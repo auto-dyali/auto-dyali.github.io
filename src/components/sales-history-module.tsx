@@ -472,7 +472,7 @@ ${Number(vente.total) - Number(vente.paid_total) > 0.001 ? `<div><span>Reste dû
                             <button
                               type="button"
                               onClick={() => { setEncaissement(v); setMontantRecu(String(reste.toFixed(2))); setError(null); }}
-                              className="btn-or px-2.5 py-1.5 text-xs"
+                              className="btn-or min-h-11 px-2.5 py-1.5 text-xs"
                             >
                               Encaisser
                             </button>
@@ -482,22 +482,22 @@ ${Number(vente.total) - Number(vente.paid_total) > 0.001 ? `<div><span>Reste dû
                               type="button"
                               disabled={traitement === v.id}
                               onClick={() => void genererFacture(v)}
-                              className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1.5 text-xs text-[#DFE7E2] disabled:opacity-40"
+                              className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-2.5 py-1.5 text-xs text-[#DFE7E2] disabled:opacity-40"
                             >
                               Facture
                             </button>
                           )}
-                          <button type="button" onClick={() => void imprimerTicketVente(v)} disabled={traitement === v.id} className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1.5 text-xs text-[#DFE7E2] disabled:opacity-40">
+                          <button type="button" onClick={() => void imprimerTicketVente(v)} disabled={traitement === v.id} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-2.5 py-1.5 text-xs text-[#DFE7E2] disabled:opacity-40">
                             Ticket
                           </button>
-                          <button type="button" onClick={() => void imprimerFacture(v)} className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1.5 text-xs text-[#DFE7E2]">
+                          <button type="button" onClick={() => void imprimerFacture(v)} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-2.5 py-1.5 text-xs text-[#DFE7E2]">
                             Imprimer
                           </button>
                           {retournable && peutRembourser && (
                             <button
                               type="button"
                               onClick={() => { setRetour(v); setMotifRetour(""); setError(null); }}
-                              className="rounded-lg border border-[#C5716B]/40 px-2.5 py-1.5 text-xs text-[#C5716B]"
+                              className="rounded-lg border border-[#C5716B]/40 min-h-11 px-2.5 py-1.5 text-xs text-[#C5716B]"
                             >
                               Retour
                             </button>
@@ -557,8 +557,8 @@ ${Number(vente.total) - Number(vente.paid_total) > 0.001 ? `<div><span>Reste dû
               <input className="champ mt-1 min-h-11" value={motifRetour} onChange={(e) => setMotifRetour(e.target.value)} placeholder="Produit défectueux, erreur de caisse…" />
             </label>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setRetour(null)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button type="button" onClick={() => void retournerVente()} disabled={traitement === retour.id} className="rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white disabled:opacity-40">
+              <button type="button" onClick={() => setRetour(null)} className="rounded-lg min-h-11 px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => void retournerVente()} disabled={traitement === retour.id} className="rounded-lg bg-[#C5716B] min-h-11 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">
                 {traitement === retour.id ? "Traitement…" : "Confirmer le remboursement"}
               </button>
             </div>
