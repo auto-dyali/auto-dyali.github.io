@@ -152,7 +152,7 @@ export async function dernieresVentes(limite = 15): Promise<{ ventes: { id: stri
 /** Retour / annulation contrôlée : re-stock, règlement négatif, statut refunded. */
 export async function retournerVente(venteId: string, reference: string, motif: string): Promise<{ ok: boolean; erreur?: string }> {
   if (!supabase) return { ok: false, erreur: "Supabase non configuré." };
-  const { data: vente, error: e1 } = await supabase.from("sales").select("id, total, status").eq("id", venteId).single();
+  const { data: vente, error: e1 } = await supabase.from("sales").select("id, total, status, establishment_id").eq("id", venteId).single();
   if (e1 || !vente) return { ok: false, erreur: e1?.message ?? "Vente introuvable." };
   if (vente.status === "refunded" || vente.status === "cancelled") return { ok: false, erreur: "Cette vente est déjà annulée/remboursée." };
 
@@ -163,6 +163,7 @@ export async function retournerVente(venteId: string, reference: string, motif: 
     if (it.product_id) {
       const qty = Math.abs(it.quantity);
       await supabase.from("stock_movements").insert({
+        establishment_id: vente.establishment_id,
         product_id: it.product_id, direction: "in", quantity: qty,
         reference: `RET-${reference}`,
       });
@@ -170,7 +171,7 @@ export async function retournerVente(venteId: string, reference: string, motif: 
       const { data: prod } = await supabase.from("products").select("stock").eq("id", it.product_id).single();
       if (prod) {
         await supabase.from("products").update({
-          stock: Number(prod.stock ?? 0) + Math.max(1, Math.round(qty)),
+          stock: Number(prod.stock ?? 0) + Math.max(0, Math.round(qty)),
         }).eq("id", it.product_id);
       }
     }

@@ -4,28 +4,36 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { ScanChamp } from "@/components/scan-champ";
+import { calculerAjustementStock, stockNormalise } from "@/lib/stock";
 
 type Product = {
   id: string;
+  establishment_id: string;
   sku: string;
   barcode: string | null;
   name: string;
   category: string;
   sale_price: number;
   min_stock: number;
+  /** Quantité réellement disponible à la vente (lue par la caisse). */
+  stock: number;
 };
 
-type Lot = { product_id: string; quantity: number };
+type Ajustement = {
+  product: Product;
+  cible: string;
+  motif: string;
+};
 
 export function StockModule() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [lots, setLots] = useState<Lot[]>([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Toutes");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [ajustement, setAjustement] = useState<Ajustement | null>(null);
   const [form, setForm] = useState({ sku: "", name: "", category: "piece", price: "", quantity: "" });
 
   async function loadStock() {
@@ -34,15 +42,15 @@ export function StockModule() {
       setLoading(false);
       return;
     }
-    const [{ data: productData, error: productError }, { data: lotData, error: lotError }] = await Promise.all([
-      supabase.from("products").select("id, sku, barcode, name, category, sale_price, min_stock").eq("is_active", true).order("name"),
-      supabase.from("product_lots").select("product_id, quantity"),
-    ]);
-    if (productError || lotError) setError(productError?.message ?? lotError?.message ?? "Impossible de charger le stock.");
-    else {
-      setProducts((productData ?? []) as Product[]);
-      setLots((lotData ?? []) as Lot[]);
-    }
+    // products.stock est LA source de vérité : c'est la valeur contrôlée par
+    // create_pos_sale_v2. Les lots (product_lots) ne servent qu'au coût d'achat.
+    const { data, error: productError } = await supabase
+      .from("products")
+      .select("id, establishment_id, sku, barcode, name, category, sale_price, min_stock, stock")
+      .eq("is_active", true)
+      .order("name");
+    if (productError) setError(productError.message);
+    else setProducts((data ?? []) as Product[]);
     setLoading(false);
   }
 
@@ -51,12 +59,23 @@ export function StockModule() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const quantityFor = (productId: string) => lots.filter((lot) => lot.product_id === productId).reduce((sum, lot) => sum + Number(lot.quantity), 0);
   const categories = useMemo(() => ["Toutes", ...Array.from(new Set(products.map((product) => product.category)))], [products]);
   const filtered = products.filter((product) => {
     const text = `${product.sku} ${product.barcode ?? ""} ${product.name} ${product.category}`.toLowerCase();
     return text.includes(query.toLowerCase()) && (category === "Toutes" || product.category === category);
   });
+
+  async function journaliserMouvement(product: Pick<Product, "id" | "establishment_id">, direction: "in" | "out", quantite: number, reference: string) {
+    if (!supabase || quantite <= 0) return null;
+    const { error: moveError } = await supabase.from("stock_movements").insert({
+      establishment_id: product.establishment_id,
+      product_id: product.id,
+      direction,
+      quantity: quantite,
+      reference,
+    });
+    return moveError;
+  }
 
   async function addProduct(event: FormEvent) {
     event.preventDefault();
@@ -70,6 +89,7 @@ export function StockModule() {
       setSaving(false);
       return;
     }
+    const quantiteInitiale = stockNormalise(form.quantity);
     const { data: product, error: insertError } = await supabase.from("products").insert({
       establishment_id: establishmentId,
       sku: form.sku.trim(),
@@ -78,26 +98,81 @@ export function StockModule() {
       sale_price: Number(form.price),
       purchase_price: Number(form.price),
       min_stock: 2,
-    }).select("id").single();
+      // Sans cette valeur, le produit affiché « en stock » (lots) restait à 0
+      // pour la caisse et toute vente échouait en « Stock insuffisant ».
+      stock: quantiteInitiale,
+    }).select("id, establishment_id").single();
     if (insertError || !product) {
       setError(insertError?.message ?? "Le produit n’a pas pu être créé.");
       setSaving(false);
       return;
     }
-    const { error: lotError } = await supabase.from("product_lots").insert({ establishment_id: establishmentId, product_id: product.id, quantity: Number(form.quantity || 0), unit_cost: Number(form.price) });
-    if (lotError) setError(lotError.message);
-    else {
-      setForm({ sku: "", name: "", category: "piece", price: "", quantity: "" });
-      setOpen(false);
-      await loadStock();
+    const created = { id: product.id, establishment_id: product.establishment_id };
+    if (quantiteInitiale > 0) {
+      const moveError = await journaliserMouvement(created, "in", quantiteInitiale, "STOCK INITIAL");
+      // Le lot conserve le coût d'achat ; il ne représente pas le disponible.
+      const { error: lotError } = await supabase.from("product_lots").insert({
+        establishment_id: establishmentId,
+        product_id: product.id,
+        quantity: quantiteInitiale,
+        unit_cost: Number(form.price),
+      });
+      if (moveError || lotError) {
+        setError(moveError?.message ?? lotError?.message ?? "Produit créé, mais le journal de stock n’a pas pu être enregistré.");
+        setSaving(false);
+        await loadStock();
+        return;
+      }
     }
+    setForm({ sku: "", name: "", category: "piece", price: "", quantity: "" });
+    setOpen(false);
+    await loadStock();
+    setSaving(false);
+  }
+
+  async function enregistrerAjustement(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !ajustement) return;
+    setSaving(true);
+    setError(null);
+    const cible = stockNormalise(ajustement.cible);
+    const mouvement = calculerAjustementStock(ajustement.product.stock, cible);
+    if (!mouvement) {
+      setAjustement(null);
+      setSaving(false);
+      return;
+    }
+    const { error: updateError } = await supabase
+      .from("products")
+      .update({ stock: cible })
+      .eq("id", ajustement.product.id)
+      .eq("establishment_id", ajustement.product.establishment_id);
+    if (updateError) {
+      setError(updateError.message);
+      setSaving(false);
+      return;
+    }
+    const motif = ajustement.motif.trim() || "Ajustement inventaire";
+    const moveError = await journaliserMouvement(
+      ajustement.product,
+      mouvement.direction,
+      mouvement.quantite,
+      `AJUSTEMENT — ${motif}`,
+    );
+    if (moveError) setError(`Stock ajusté, mais mouvement non journalisé : ${moveError.message}`);
+    setAjustement(null);
+    await loadStock();
     setSaving(false);
   }
 
   return (
     <>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Stock réel Supabase</p><h1 className="titre-or mt-1 text-2xl font-extrabold">Produits et pièces</h1><p className="mt-1 text-sm text-[#A7B7A8]">Suivi des filtres, lubrifiants et accessoires du garage.</p></div>
+        <div>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Stock réel Supabase</p>
+          <h1 className="titre-or mt-1 text-2xl font-extrabold">Produits et pièces</h1>
+          <p className="mt-1 text-sm text-[#A7B7A8]">Quantité disponible utilisée par la caisse — ajustable après inventaire.</p>
+        </div>
         <button type="button" onClick={() => setOpen(true)} className="btn-or min-h-11 px-5 text-sm">+ Nouveau produit</button>
       </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
@@ -109,11 +184,48 @@ export function StockModule() {
           </div>
           <select className="champ min-h-11 sm:w-48" value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((value) => <option key={value}>{value}</option>)}</select>
         </div>
-        {loading ? <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement du stock…</p> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Produit</th><th className="px-4 py-3">Catégorie</th><th className="px-4 py-3">Quantité</th><th className="px-4 py-3">Prix vente</th><th className="px-4 py-3">État</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{filtered.map((product) => { const quantity = quantityFor(product.id); const low = quantity <= product.min_stock; return <tr key={product.id}><td className="px-4 py-4"><p className="font-semibold text-[#E8ECE8]">{product.name}</p><p className="text-xs text-[#A7B7A8]">{product.sku}</p></td><td className="px-4 py-4 text-[#E8ECE8]/80">{product.category}</td><td className="px-4 py-4 text-[#E8ECE8]/80">{quantity}</td><td className="px-4 py-4 text-[#DFE7E2]">{formatMad(Number(product.sale_price))}</td><td className={`px-4 py-4 font-semibold ${low ? "text-[#C5716B]" : "text-[#5D9E7F]"}`}>{low ? "Stock faible" : "Normal"}</td></tr>; })}</tbody></table>{!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun produit trouvé.</p>}</div>}
+        {loading ? <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement du stock…</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <tr>
+                  <th className="px-4 py-3">Produit</th>
+                  <th className="px-4 py-3">Catégorie</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3">Prix vente</th>
+                  <th className="px-4 py-3">État</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#8FB59B]/10">
+                {filtered.map((product) => {
+                  const quantite = stockNormalise(product.stock);
+                  const low = quantite <= product.min_stock;
+                  return (
+                    <tr key={product.id}>
+                      <td className="px-4 py-4"><p className="font-semibold text-[#E8ECE8]">{product.name}</p><p className="text-xs text-[#A7B7A8]">{product.sku}</p></td>
+                      <td className="px-4 py-4 text-[#E8ECE8]/80">{product.category}</td>
+                      <td className="px-4 py-4 font-semibold tabular-nums text-[#E8ECE8]">{quantite}</td>
+                      <td className="px-4 py-4 text-[#DFE7E2]">{formatMad(Number(product.sale_price))}</td>
+                      <td className={`px-4 py-4 font-semibold ${quantite === 0 ? "text-[#C5716B]" : low ? "text-[#D6A75C]" : "text-[#5D9E7F]"}`}>{quantite === 0 ? "Rupture" : low ? "Stock faible" : "Normal"}</td>
+                      <td className="px-4 py-4 text-right"><button type="button" onClick={() => setAjustement({ product, cible: String(quantite), motif: "" })} className="rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-xs font-semibold text-[#DFE7E2]">Ajuster</button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun produit trouvé.</p>}
+          </div>
+        )}
       </section>
       {open && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-5" role="dialog" aria-modal="true" aria-labelledby="nouveau-produit-titre"><form onSubmit={addProduct} className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6"><h2 id="nouveau-produit-titre" className="titre-or text-xl font-extrabold">Nouveau produit</h2><div className="mt-5 grid gap-3">
         <div><p className="mb-1 text-xs text-[#A7B7A8]">Scannez le code-barres pour remplir la référence :</p><ScanChamp onCode={(code) => setForm((f) => ({ ...f, sku: code }))} placeholder="EAN-13 du produit…" /></div>
-        <input required className="champ min-h-11" placeholder="SKU / référence" value={form.sku} onChange={(event) => setForm({ ...form, sku: event.target.value })} /><input required className="champ min-h-11" placeholder="Nom du produit" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /><select className="champ min-h-11" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}><option value="piece">Pièce / filtre</option><option value="lubrifiant">Lubrifiant</option><option value="accessoire">Accessoire</option></select><input required min="0" step="0.01" type="number" className="champ min-h-11" placeholder="Prix de vente MAD" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} /><input min="0" step="1" type="number" className="champ min-h-11" placeholder="Quantité initiale" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: event.target.value })} /></div><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button><button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button></div></form></div>}
+        <input required className="champ min-h-11" placeholder="SKU / référence" value={form.sku} onChange={(event) => setForm({ ...form, sku: event.target.value })} /><input required className="champ min-h-11" placeholder="Nom du produit" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /><select className="champ min-h-11" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}><option value="piece">Pièce / filtre</option><option value="lubrifiant">Lubrifiant</option><option value="accessoire">Accessoire</option></select><input required min="0" step="0.01" type="number" className="champ min-h-11" placeholder="Prix de vente MAD" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} /><input min="0" step="1" type="number" className="champ min-h-11" placeholder="Stock initial (unités)" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: event.target.value })} /></div><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button><button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button></div></form></div>}
+      {ajustement && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-5" role="dialog" aria-modal="true" aria-labelledby="ajustement-titre"><form onSubmit={enregistrerAjustement} className="carte my-auto w-full max-w-md p-6"><h2 id="ajustement-titre" className="titre-or text-xl font-extrabold">Ajuster le stock</h2><p className="mt-2 text-sm text-[#A7B7A8]">{ajustement.product.name} — stock actuel : <span className="font-semibold text-[#E8ECE8]">{stockNormalise(ajustement.product.stock)}</span></p><div className="mt-5 grid gap-3">
+        <label className="grid gap-1 text-xs text-[#A7B7A8]">Stock physique constaté<input required min="0" step="1" type="number" className="champ min-h-11" value={ajustement.cible} onChange={(event) => setAjustement({ ...ajustement, cible: event.target.value })} /></label>
+        <label className="grid gap-1 text-xs text-[#A7B7A8]">Motif<input className="champ min-h-11" placeholder="Inventaire, casse, erreur de saisie…" value={ajustement.motif} onChange={(event) => setAjustement({ ...ajustement, motif: event.target.value })} /></label>
+        <p className="text-xs text-[#A7B7A8]">Le mouvement correspondant est ajouté au journal de stock.</p>
+      </div><div className="mt-6 flex justify-end gap-3"><button type="button" onClick={() => setAjustement(null)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button><button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button></div></form></div>}
     </>
   );
 }
