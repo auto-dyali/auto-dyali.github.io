@@ -14,6 +14,7 @@ import {
   journaliserImpression,
   ouvrirImpressionNavigateur,
 } from "@/lib/print-pro-client";
+import { retournerVente as executerRetourVente } from "@/modules/new-pos/services/sales.service";
 
 /**
  * Historique des ventes — §6 du cahier des charges.
@@ -360,52 +361,14 @@ ${Number(vente.total) - Number(vente.paid_total) > 0.001 ? `<div><span>Reste dû
     setTraitement(retour.id);
     setError(null);
     try {
-      const { data: profileRows } = await supabase.rpc("get_my_profile");
-      const establishmentId = profileRows?.[0]?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-      const { data: sessionData } = await supabase.auth.getSession();
-      const userId = sessionData.session?.user.id ?? null;
-
-      // 1) Retour en stock + mouvements
-      const { data: items } = await supabase.from("sale_items").select("product_id, quantity").eq("sale_id", retour.id);
-      for (const ligne of (items ?? []) as { product_id: string | null; quantity: number }[]) {
-        if (!ligne.product_id) continue;
-        await supabase.from("stock_movements").insert({
-          establishment_id: establishmentId,
-          product_id: ligne.product_id,
-          direction: "in",
-          quantity: ligne.quantity,
-          reference: `RETOUR ${retour.reference}`,
-          actor_id: userId,
-        });
-        // Remise à jour du stock réel (lecture + incrémentation défensive,
-        // la RPC decrement_product_stock ne sait que décrémenter).
-        const { data: produit } = await supabase.from("products").select("stock").eq("id", ligne.product_id).single();
-        if (produit) {
-          await supabase.from("products").update({ stock: Number(produit.stock) + ligne.quantity }).eq("id", ligne.product_id);
-        }
-      }
-
-      // 2) Remboursement tracé (paiement négatif) si un montant avait été payé
-      if (Number(retour.paid_total) > 0) {
-        await supabase.from("payments").insert({
-          establishment_id: establishmentId,
-          sale_id: retour.id,
-          method: "cash",
-          amount: -Number(retour.paid_total),
-          received_by: userId,
-        });
-      }
-
-      // 3) Vente marquée remboursée
-      const { error: majError } = await supabase
-        .from("sales")
-        .update({ status: "refunded", paid_total: 0 })
-        .eq("id", retour.id);
-      if (majError) throw new Error(majError.message);
+      // Parcours de retour centralisé dans le service POS :
+      // stock réintégré, remboursement de l'encaissé, statut refunded et
+      // MOTIF PERSISTÉ dans audit_log (F-02). L'interface ne calcule plus.
+      const resultat = await executerRetourVente(retour.id, retour.reference, motifRetour);
+      if (!resultat.ok) throw new Error(resultat.erreur ?? "Retour impossible.");
 
       setNotice(
-        `Vente ${retour.reference} remboursée et retournée en stock${motifRetour.trim() ? ` — motif : ${motifRetour.trim()}` : ""}.`,
+        `Vente ${retour.reference} remboursée et retournée en stock — motif : ${resultat.motif ?? "Non précisé"}.`,
       );
       setRetour(null);
       setMotifRetour("");

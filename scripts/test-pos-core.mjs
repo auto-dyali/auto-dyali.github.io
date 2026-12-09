@@ -22,6 +22,10 @@ import {
 import {
   construirePayloadVente, ligneVersItem, empilerOffline, fileCharge, retirerOffline, payloadValide, nouvelleReference,
 } from "../src/modules/new-pos/core/sales-engine.ts";
+import {
+  estRetourable, motifNormalise, quantiteReappro, planifierRetour, entreeAuditRetour,
+  REFUS_DEJA_REMBOURSE, MOTIF_MAX,
+} from "../src/modules/new-pos/core/return-engine.ts";
 
 let ok = 0, ko = 0;
 function test(nom, fn) {
@@ -434,6 +438,102 @@ test("stock : isolation par produit (mêmes IDs différents produits)", () => {
     10,
     "seulement p1 comptabilisé",
   );
+});
+
+// ---------------------------------------------------------------- RETOUR (F-02)
+console.log("RETOUR");
+test("retour : une vente payée ou partielle est remboursable", () => {
+  vrai(estRetourable("paid"), "paid remboursable");
+  vrai(estRetourable("partial"), "partial remboursable");
+  vrai(estRetourable("open"), "open remboursable");
+});
+test("retour : une vente remboursée ou annulée n'est PAS remboursable", () => {
+  vrai(!estRetourable("refunded"), "refunded non remboursable");
+  vrai(!estRetourable("cancelled"), "cancelled non remboursable");
+  vrai(!estRetourable(""), "statut vide non remboursable");
+  vrai(!estRetourable(null), "statut null non remboursable");
+});
+test("retour : double retour refusé avec un motif explicite", () => {
+  const plan = planifierRetour({
+    statut: "refunded", paidTotal: 100,
+    items: [{ product_id: "p1", quantity: 1 }], motif: "erreur de caisse",
+  });
+  vrai(!plan.ok, "plan refusé");
+  egal(plan.refus, REFUS_DEJA_REMBOURSE, "motif du refus");
+  egal(plan.reappro.length, 0, "aucune réintégration");
+});
+test("retour : le motif est normalisé (trim, espaces, valeur par défaut)", () => {
+  egal(motifNormalise("  erreur   de caisse  "), "erreur de caisse", "trim + espaces");
+  egal(motifNormalise(""), "Non précisé", "motif vide");
+  egal(motifNormalise(null), "Non précisé", "motif null");
+  egal(motifNormalise("   "), "Non précisé", "motif blanc");
+  vrai(motifNormalise("x".repeat(400)).length === MOTIF_MAX, "longueur bornée");
+});
+test("retour : la quantité réintégrée est exacte, sans unité fantôme", () => {
+  egal(quantiteReappro(2.5), 2.5, "2.5 conservé");
+  egal(quantiteReappro("2,50"), 2.5, "chaîne décimale");
+  egal(quantiteReappro(0), 0, "0 → 0");
+  egal(quantiteReappro(-3), 0, "négatif → 0");
+  egal(quantiteReappro(NaN), 0, "NaN → 0");
+  egal(quantiteReappro(undefined), 0, "undefined → 0");
+});
+test("retour : symétrie avec le décrément serveur (quantité exacte reprise)", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 250,
+    items: [{ product_id: "p1", quantity: 2.5 }], motif: "produit défectueux",
+  });
+  vrai(plan.ok, "plan accepté");
+  egal(plan.reappro[0].quantity, 2.5, "quantité exacte réintégrée");
+  egal(plan.articles, 1, "1 article");
+  egal(plan.quantites, 2.5, "quantité totale");
+});
+test("retour : les prestations ne touchent jamais au stock", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 100,
+    items: [{ product_id: null, quantity: 3 }], motif: "prestation annulée",
+  });
+  vrai(plan.ok, "plan accepté");
+  egal(plan.reappro.length, 0, "aucun produit réintégré");
+  egal(plan.lignes, 1, "1 ligne examinée");
+  egal(plan.articles, 0, "0 article");
+});
+test("retour : une ligne à quantité nulle ne réintègre aucune unité", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 100,
+    items: [{ product_id: "p1", quantity: 0 }], motif: "ligne vide",
+  });
+  vrai(plan.ok, "plan accepté");
+  egal(plan.reappro.length, 0, "aucune réintégration (pas d'unité fantôme)");
+});
+test("retour : on rembourse l'encaissé, jamais le total théorique", () => {
+  const plan = planifierRetour({
+    statut: "partial", paidTotal: 80,
+    items: [{ product_id: "p1", quantity: 1 }], motif: "partial",
+  });
+  egal(plan.remboursementCent, 8000, "80 MAD → 8000 centimes");
+});
+test("retour : rien encaissé → aucun remboursement", () => {
+  const plan = planifierRetour({
+    statut: "open", paidTotal: 0,
+    items: [{ product_id: "p1", quantity: 1 }], motif: "ticket non encaissé",
+  });
+  egal(plan.remboursementCent, 0, "aucun centime à rembourser");
+});
+test("retour : l'entrée d'audit porte le motif et les preuves", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 120,
+    items: [{ product_id: "p1", quantity: 2 }, { product_id: "p2", quantity: 1 }],
+    motif: "  erreur de caisse  ",
+  });
+  const audit = entreeAuditRetour({
+    reference: "V-2026-001", motif: plan.motif, articles: plan.articles,
+    lignes: plan.lignes, quantites: plan.quantites, remboursementCent: plan.remboursementCent,
+  });
+  egal(audit.motif, "erreur de caisse", "motif persisté");
+  egal(audit.reference, "V-2026-001", "référence");
+  egal(audit.articles, 2, "2 articles");
+  egal(audit.remboursement, 120, "remboursement en MAD (120 MAD encaissés)");
+  egal(audit.source, "new_pos", "source");
 });
 
 console.log(`\nRÉSULTAT : ${ok} réussi(s), ${ko} échec(s)`);
