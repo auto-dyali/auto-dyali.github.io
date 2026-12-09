@@ -222,9 +222,14 @@ export function usePos() {
       const res = await validerVente(construit.payload);
       // fileRetard se rafraîchit via rafraichirFile() (bouton / retour réseau)
       if (!res.ok) {
+        // PGRST202 : la RPC n'est pas déployée sur la base (ou cache PostgREST
+        // périmé). Message actionnable plutôt que l'erreur technique anglaise.
+        const rpcAbsente = /PGRST202|Could not find the function[\s\S]*create_pos_sale/i.test(res.erreur ?? "");
         setErreurBandeau(res.enAttenteSync
           ? `Ticket ${construit.reference} conservé hors ligne — synchronisation automatique dès le retour du réseau.`
-          : res.erreur ?? "Validation refusée par le serveur.");
+          : rpcAbsente
+            ? "Service d'encaissement indisponible sur le serveur : la fonction create_pos_sale n'est pas déployée (migrations 0021/0025 à appliquer ou cache de schéma à recharger). Aucune vente n'a été enregistrée."
+            : res.erreur ?? "Validation refusée par le serveur.");
         return null;
       }
       if (res.enAttenteSync) {

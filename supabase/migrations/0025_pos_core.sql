@@ -98,7 +98,9 @@ begin
   for v_pay in select * from jsonb_array_elements(coalesce(p_payments, '[]'::jsonb)) loop
     if coalesce((v_pay->>'amount')::numeric, 0) < 0 then raise exception 'Règlement négatif interdit.'; end if;
     -- Un règlement avec statut en_attente (ex: chèque non encaissé) n'est pas compté comme encaissé.
-    if (v_pay->>'status')::text <> 'en_attente' then
+    -- coalesce obligatoire : le payload standard n'envoie pas de statut ; sans lui,
+    -- `NULL <> 'en_attente'` vaut NULL et le règlement était ignoré (vente à tort en crédit).
+    if coalesce(v_pay->>'status', '') <> 'en_attente' then
       v_recu := v_recu + coalesce((v_pay->>'amount')::numeric, 0);
     end if;
   end loop;
