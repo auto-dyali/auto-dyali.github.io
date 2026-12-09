@@ -62,6 +62,33 @@ export function ligneVersItem(l: LignePanier): ItemsPayload {
 }
 
 /**
+ * Répartit les règlements sur le montant réellement dû.
+ * - Les modes non-espèces sont appliqués d'abord (ils ne peuvent pas dépasser
+ *   le total, cf. validerReglements).
+ * - Les espèces couvrent ensuite le reste : le surplus est la monnaie rendue,
+ *   pas un paiement. On ne l'envoie donc jamais au serveur, sinon la RPC
+ *   create_pos_sale_v2 refuse « Paiement excédentaire ».
+ */
+export function repartirPaiements(
+  reglements: Reglement[],
+  totalCent: number,
+): { method: string; amount: number }[] {
+  let reste = Math.max(0, Math.round(totalCent));
+  const paiements: { method: string; amount: number }[] = [];
+  const ajouter = (r: Reglement) => {
+    const montant = Math.round(r.montantCent);
+    if (!Number.isFinite(montant) || montant <= 0) return;
+    const applique = Math.min(montant, reste);
+    if (applique <= 0) return;
+    paiements.push({ method: mapModeBdd(r), amount: applique / 100 });
+    reste -= applique;
+  };
+  for (const r of reglements) if (r.mode !== "especes") ajouter(r);
+  for (const r of reglements) if (r.mode === "especes") ajouter(r);
+  return paiements;
+}
+
+/**
  * Construit le payload transactionnel complet du ticket courant.
  * Les totaux sont RECALCULÉS ici depuis les lignes (jamais depuis l'UI),
  * la même recomputation existe côté serveur (migration 0025).
@@ -76,9 +103,7 @@ export function construirePayloadVente(
   const statut = statutDeVente(t, reglements);
   if (statut === "opened" && !etat.client) return { erreur: "Un client est obligatoire pour une vente à crédit." };
   const items = etat.lignes.map(ligneVersItem);
-  const payments = reglements
-    .filter((r) => r.montantCent > 0)
-    .map((r) => ({ method: mapModeBdd(r), amount: r.montantCent / 100 }));
+  const payments = repartirPaiements(reglements, t.ttcCent);
   // payeCent côté moteur = montant dépassé = TTC — centré par le règlement réel.
   const paidTotal = Math.min(t.payeCent, t.ttcCent);
   const reference = nouvelleReference();
