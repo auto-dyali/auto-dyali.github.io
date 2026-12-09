@@ -90,26 +90,26 @@ export function DashboardKpis() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (state.loading) {
-    return <>{state.kpis.map((kpi) => <CarteKpi key={kpi.titre} {...kpi} />)}</>;
-  }
-
+  // Pendant le chargement comme après, on rend la MÊME grille : les cartes
+  // gardent la même largeur et ne débordent pas au moment où les KPI arrivent.
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {state.kpis.map((kpi) => (
-        <div key={kpi.titre} className="flex flex-col items-center">
-          <CarteKpi
-            titre={kpi.titre}
-            valeur={kpi.valeur}
-            variation={kpi.variation}
-            positif={kpi.positif}
-            icone={kpi.icone}
-            image={kpi.image}
-          />
-          {/* Message d'erreur ou de profil incomplet */}
-          {state.error && <p role="alert" className="mt-2 text-xs text-center text-[#C5716B]">{state.error}</p>}
-        </div>
+        <CarteKpi
+          key={kpi.titre}
+          titre={kpi.titre}
+          valeur={kpi.valeur}
+          variation={kpi.variation}
+          positif={kpi.positif}
+          icone={kpi.icone}
+          image={kpi.image}
+        />
       ))}
+      {state.error && (
+        <div className="col-span-full">
+          <p role="alert" className="mt-2 text-center text-xs text-[#C5716B]">{state.error}</p>
+        </div>
+      )}
     </div>
   );
 }
