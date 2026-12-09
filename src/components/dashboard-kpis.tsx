@@ -90,10 +90,8 @@ export function DashboardKpis() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (state.loading) {
-    return <>{state.kpis.map((kpi) => <CarteKpi key={kpi.titre} {...kpi} />)}</>;
-  }
-
+  // Pendant le chargement comme après, on rend la MÊME grille : les cartes
+  // gardent la même largeur et ne débordent pas au moment où les KPI arrivent.
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {state.kpis.map((kpi) => (
