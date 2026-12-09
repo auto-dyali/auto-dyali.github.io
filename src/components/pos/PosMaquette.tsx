@@ -16,7 +16,7 @@ import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
 import { TicketVente } from "@/modules/new-pos/components/ticket";
 import { usePos } from "@/modules/new-pos/hooks/use-pos";
 import { afMAD } from "@/modules/new-pos/core/money.ts";
-import type { ModePaiement, Produit, Reglement } from "@/modules/new-pos/types";
+import type { ModePaiement, Prestation, Produit, Reglement } from "@/modules/new-pos/types";
 
 type CategorieMaquette = {
   cle: string;
@@ -130,6 +130,15 @@ export function PosMaquette() {
     }
     return melange;
   }, [catalogue.produits, categorie, recherche]);
+
+  // Prestations (main-d'œuvre) : visibles dans « Tout » et « Prestations »,
+  // et proposées par la recherche au même titre que les produits.
+  const servicesVisibles = useMemo(() => {
+    if (categorie !== "tout" && categorie !== "prestations") return [] as Prestation[];
+    const q = recherche.trim().toLowerCase();
+    const ls = catalogue.prestations.filter((s) => !q || s.nom.toLowerCase().includes(q));
+    return ls.slice(0, categorie === "prestations" ? 12 : 4);
+  }, [catalogue.prestations, categorie, recherche]);
 
   const dejaCouvert = reglements.reduce((s, r) => s + r.montantCent, 0);
   const resteACouvrir = Math.max(0, totaux.ttcCent - dejaCouvert);
@@ -259,7 +268,30 @@ export function PosMaquette() {
                   <span className="pos-stock mt-1 w-fit">{p.source === "test" ? "démo" : p.stock > 0 ? `Stock : ${p.stock}` : "épuisé"}</span>
                 </button>
               ))}
-              {produitsVisibles.length === 0 && <p className="col-span-full py-10 text-center text-sm text-[#A7B7A8]">Aucun produit pour cette recherche.</p>}
+              {servicesVisibles.length > 0 && (
+                <p className="col-span-full mt-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+                  <span aria-hidden>🔧</span> Prestations &amp; main-d&apos;œuvre
+                </p>
+              )}
+              {servicesVisibles.map((service) => (
+                <button
+                  key={service.id}
+                  type="button"
+                  disabled={desactiveCatalogue}
+                  onClick={() => op.ajouterPrestation(service)}
+                  title={desactiveCatalogue ? "Permissions POS insuffisantes." : `Ajouter ${service.nom} au panier`}
+                  className="pos-product-card group flex min-h-28 flex-col p-3 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
+                >
+                  <span className="pos-product-media relative flex items-center justify-center text-xl" aria-hidden>🔧</span>
+                  <span className="mt-1 truncate text-[13px] font-bold leading-snug text-[#F2F7F3]" title={service.nom}>{service.nom}</span>
+                  <span className="mt-auto flex items-center justify-between gap-2">
+                    <span className="pos-price min-w-0 truncate text-base font-extrabold">{afMAD(service.prixUnitaireCent)}</span>
+                    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#F2D58A]/45 bg-[#F2D58A]/10 text-[#F2D58A]">🛒</span>
+                  </span>
+                  <span className="pos-stock mt-1 w-fit">service</span>
+                </button>
+              ))}
+              {produitsVisibles.length === 0 && servicesVisibles.length === 0 && <p className="col-span-full py-10 text-center text-sm text-[#A7B7A8]">Aucun article ni service pour cette recherche.</p>}
             </div>
           )}
 
@@ -345,7 +377,7 @@ export function PosMaquette() {
             </div>
 
             {panier.lignes.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[#A7B7A8]">Panier vide — ajoutez des produits depuis le catalogue.</p>
+              <p className="py-8 text-center text-xs text-[#A7B7A8]">Panier vide — ajoutez des produits ou des prestations depuis le catalogue.</p>
             ) : (
               <ul className="flex max-h-32 flex-col gap-2 overflow-y-auto pr-1">
                 {panier.lignes.map((l) => (
