@@ -155,10 +155,10 @@ export function DashboardAlertes() {
     <section aria-label="Alertes importantes" className="neon-panel flex h-full min-h-72 flex-col p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#F2F7F3]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="cloche" taille={18} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="cloche" taille={20} /></span>
           Alertes Importantes
         </h2>
-        <Link href="/tableau-de-bord/stock" className="text-[11px] font-bold text-[#8dffce] hover:underline">Voir tout →</Link>
+        <Link href="/tableau-de-bord/stock" className="text-xs font-bold text-[#8dffce] hover:underline min-h-11 flex items-center gap-1">Voir tout <span aria-hidden>→</span></Link>
       </div>
       {!chargee ? (
         <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement des alertes…</p>
@@ -268,10 +268,10 @@ export function DashboardActivite() {
     <section aria-label="Activité récente" className="neon-panel flex h-full min-h-72 flex-col p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#F2F7F3]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#31ffb0]/10 text-[#8dffce]"><Icone nom="historique" taille={18} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#31ffb0]/10 text-[#8dffce]"><Icone nom="historique" taille={20} /></span>
           Activité Récente
         </h2>
-        <Link href="/tableau-de-bord/historique-ventes" className="text-[11px] font-bold text-[#8dffce] hover:underline">Voir tout →</Link>
+        <Link href="/tableau-de-bord/historique-ventes" className="text-xs font-bold text-[#8dffce] hover:underline min-h-11 flex items-center gap-1">Voir tout <span aria-hidden>→</span></Link>
       </div>
       {!chargee ? (
         <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement de l’activité…</p>
@@ -307,7 +307,7 @@ export function DashboardAccesRapide() {
   return (
     <section aria-label="Accès Rapide" className="neon-panel neon-panel--gold flex h-full min-h-72 flex-col p-5">
       <h2 className="mb-4 flex items-center gap-2 text-sm font-extrabold text-[#F2F7F3]">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="plus" taille={18} /></span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="plus" taille={20} /></span>
         Accès Rapide
       </h2>
       <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3">

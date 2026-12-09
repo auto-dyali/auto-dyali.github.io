@@ -192,6 +192,19 @@ export function usePos() {
     if (panier.lignes.length === 0) { setErreurBandeau("Le panier est vide."); return null; }
     enCours.current = true;
     try {
+      // Vérification de disponibilité du stock avant calcul
+      let stockOk = true;
+      for (const ligne of panier.lignes) {
+        if (!ligne.productId) continue;
+        if (ligne.quantite <= 0) continue;
+        try {
+          if (!supabase) { stockOk = false; break; }
+          const { data: prod, error } = await supabase.from("products").select("stock").eq("id", ligne.productId).single();
+          if (error || !prod) { stockOk = false; break; }
+          if (ligne.quantite > Number(prod.stock ?? 0)) { stockOk = false; break; }
+        } catch { stockOk = false; break; }
+      }
+      if (!stockOk) { setErreurBandeau("Stock insuffisant pour un ou plusieurs produits."); return null; }
       const totauxTicket = calculerTicket(panier.lignes, panier.remiseGlobale, payeCent);
       const erreurs = validerReglements(
         totauxTicket, regs,

@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
-import { formatMad } from "@/lib/catalogue-test";
+import { afMAD } from "@/modules/new-pos/core/money";
 import { ScanChamp } from "@/components/scan-champ";
 
 export type Product = {
@@ -62,7 +62,7 @@ export function StockModule() {
     }
     const [{ data: productData, error: productError }, { data: lotData, error: lotError }] = await Promise.all([
       supabase.from("products").select("id, sku, barcode, name, category, sale_price, min_stock").eq("is_active", true).order("name"),
-      supabase.from("stock_movements").select("product_id, quantity"),
+      supabase.from("stock_movements").select("product_id, quantity, direction"),
     ]);
     if (productError || lotError) setError(productError?.message ?? lotError?.message ?? "Impossible de charger le stock.");
     else {
@@ -77,7 +77,15 @@ export function StockModule() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const quantityFor = (productId: string) => stockMovements.filter((lot) => lot.product_id === productId).reduce((sum, lot) => sum + Number(lot.quantity), 0);
+  const quantityFor = (productId: string) => stockMovements
+    .filter((lot) => lot.product_id === productId)
+    .reduce((sum, lot) => {
+      const qty = Number(lot.quantity);
+      if (!Number.isFinite(qty)) return sum; // quantité invalide : ignorée, jamais NaN
+      if (lot.direction === "in") return sum + qty;
+      if (lot.direction === "out") return sum - qty;
+      return sum; // transfert et ajustement : pas de modification automatique du solde
+    }, 0);
   const categories = useMemo(() => ["Toutes", ...Array.from(new Set(products.map((product) => product.category)))], [products]);
   const filtered = products.filter((product) => {
     const text = `${product.sku} ${product.barcode ?? ""} ${product.name} ${product.category}`.toLowerCase();
@@ -110,7 +118,7 @@ export function StockModule() {
       setSaving(false);
       return;
     }
-    const { error: lotError } = await supabase.from("stock_movements").insert({ establishment_id: establishmentId, product_id: product.id, quantity: Number(form.quantity || 0), unit_cost: Number(form.price) });
+    const { error: lotError } = await supabase.from("stock_movements").insert({ establishment_id: establishmentId, product_id: product.id, direction: "in", quantity: Number(form.quantity || 0) });
     if (lotError) setError(lotError.message);
     else {
       setForm({ sku: "", name: "", category: "piece", price: "", quantity: "" });
@@ -135,7 +143,7 @@ export function StockModule() {
           </div>
           <select className="champ min-h-11 sm:w-48" value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((value) => <option key={value}>{value}</option>)}</select>
         </div>
-        {loading ? <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement du stock…</p> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Produit</th><th className="px-4 py-3">Catégorie</th><th className="px-4 py-3">Quantité</th><th className="px-4 py-3">Prix vente</th><th className="px-4 py-3">État</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{filtered.map((product) => { const quantity = quantityFor(product.id); const low = quantity <= product.min_stock; return <tr key={product.id}><td className="px-4 py-4"><p className="font-semibold text-[#E8ECE8]">{product.name}</p><p className="text-xs text-[#A7B7A8]">{product.sku}</p></td><td className="px-4 py-4 text-[#A7B7A8]/80">{product.category}</td><td className="px-4 py-4 text-[#E8ECE8]/80">{quantity}</td><td className="px-4 py-4 text-[#DFE7E2]">{formatMad(Number(product.sale_price))}</td><td className={`px-4 py-4 font-semibold ${low ? "text-[#C5716B]" : "text-[#5D9E7F]"}`}>{low ? "Stock faible" : "Normal"}</td></tr>; })}</tbody></table>{!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun produit trouvé.</p>}</div>}
+        {loading ? <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement du stock…</p> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Produit</th><th className="px-4 py-3">Catégorie</th><th className="px-4 py-3">Quantité</th><th className="px-4 py-3">Prix vente</th><th className="px-4 py-3">État</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{filtered.map((product) => { const quantity = quantityFor(product.id); const low = quantity <= product.min_stock; return <tr key={product.id}><td className="px-4 py-4"><p className="font-semibold text-[#E8ECE8]">{product.name}</p><p className="text-xs text-[#A7B7A8]">{product.sku}</p></td><td className="px-4 py-4 text-[#A7B7A8]/80">{product.category}</td><td className="px-4 py-4 text-[#E8ECE8]/80">{quantity}</td><td className="px-4 py-4 text-[#DFE7E2]">{afMAD(Math.round(Number(product.sale_price) * 100))}</td><td className={`px-4 py-4 font-semibold ${low ? "text-[#C5716B]" : "text-[#5D9E7F]"}`}>{low ? "Stock faible" : "Normal"}</td></tr>; })}</tbody></table>{!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun produit trouvé.</p>}</div>}
         </section>
         {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-5"><form onSubmit={addProduct} className="carte w-full max-w-md p-6"><h2 className="titre-or text-xl font-extrabold">Nouveau produit</h2><div className="mt-5 grid gap-3">
           <div><p className="mb-1 text-xs text-[#A7B7A8]">Scannez le code-barres pour remplir la référence :</p><ScanChamp compact onCode={(code) => setForm((f) => ({ ...f, sku: code }))} placeholder="EAN-13 du produit…" /></div>

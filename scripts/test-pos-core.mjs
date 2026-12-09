@@ -100,6 +100,31 @@ test("groupesTva : 2 taux regroupés, tri croissant", () => {
   egal(gs[0].taux, 0, "premier = 0%");
   egal(gs[1].baseCent, 8000, "base 20%");
 });
+test("TVA 7% sur 10000 cent", () => egal(tvaLigneCent(10000, 7), 700, "7%"));
+test("TVA 10% sur 10000 cent", () => egal(tvaLigneCent(10000, 10), 1000, "10%"));
+test("TVA 7% sur montant décimal", () => egal(tvaLigneCent(10005, 7), 700, "7% arrondi"));
+test("TVA 10% sur montant décimal", () => egal(tvaLigneCent(10005, 10), 1001, "10% arrondi 1000.5 vers 1001"));
+test("TVA 3 taux dans un ticket", () => {
+  const lignes = [
+    ligne("1", 1, 10000, { tva: 20 }),
+    ligne("2", 1, 5000, { tva: 14 }),
+    ligne("3", 1, 3000, { tva: 7 }),
+  ];
+  const t = calculerTicket(lignes, { pourcent: 0, montantCent: 0 }, 0);
+  egal(t.tvaTotalCent, 2000 + 700 + 210, "TVA 3 taux");
+  egal(t.ttcCent, 10000 + 5000 + 3000 + 2000 + 700 + 210, "TTC 3 taux");
+});
+test("remise globale répartie sur plusieurs taux", () => {
+  const lignes = [
+    ligne("1", 1, 8000, { tva: 20 }),
+    ligne("2", 1, 2000, { tva: 10 }),
+    ligne("3", 1, 1000, { tva: 7 }),
+  ];
+  const t = calculerTicket(lignes, { pourcent: 0, montantCent: 1000 }, 0);
+  egal(t.remiseTotalCent, 1000, "remise globale 1000");
+  egal(t.baseHtNetCent + t.remiseTotalCent, t.brutCent, "base + remise = brut");
+  vrai(Math.abs(t.ttcCent - (t.baseHtNetCent + t.tvaTotalCent)) <= 0, "TTC cohérent");
+});
 
 // ---------------------------------------------------------------- PRICING
 console.log("PRICING ENGINE");
@@ -309,6 +334,106 @@ test("file offline : empiler / retirer / jamais doublon", () => {
   vrai(/^VNT-\d{4}-\d{4}-\d{6}-/.test(ref), "format référence");
   retirerOffline("VNT-1");
   egal(fileCharge().length, n - 1, "retiré");
+});
+
+// ---------------------------------------------------------------- STOCK (P-01)
+// Fonction pure extraite de la logique quantityFor du composant StockModule.
+function stockQuantite(mouvements, productId) {
+  return mouvements
+    .filter((m) => m.product_id === productId)
+    .reduce((sum, m) => {
+      const qty = Number(m.quantity);
+      if (!Number.isFinite(qty)) return sum; // quantité invalide : ignorée, jamais NaN
+      if (m.direction === "in") return sum + qty;
+      if (m.direction === "out") return sum - qty;
+      return sum; // transfert et ajustement : pas de modification automatique du solde
+    }, 0);
+}
+
+console.log("STOCK");
+test("stock : entrée seule augmente le stock", () => {
+  egal(stockQuantite([{ product_id: "p1", quantity: 10, direction: "in" }], "p1"), 10, "entrée = +10");
+});
+test("stock : sortie seule diminue le stock", () => {
+  egal(stockQuantite([{ product_id: "p1", quantity: 3, direction: "out" }], "p1"), -3, "sortie = -3");
+});
+test("stock : entrée puis sortie", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 3, direction: "out" },
+    ], "p1"),
+    7,
+    "10 - 3 = 7",
+  );
+});
+test("stock : mouvements mixtes (entrée, sortie, entrée)", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 3, direction: "out" },
+      { product_id: "p1", quantity: 5, direction: "in" },
+    ], "p1"),
+    12,
+    "10 - 3 + 5 = 12",
+  );
+});
+test("stock : produit sans mouvement", () => {
+  egal(stockQuantite([], "p999"), 0, "aucun mouvement = 0");
+});
+test("stock : produit inexistant dans la liste", () => {
+  egal(
+    stockQuantite([{ product_id: "p1", quantity: 10, direction: "in" }], "p2"),
+    0,
+    "produit absent = 0",
+  );
+});
+test("stock : transfert est ignoré (pas de modification automatique)", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 4, direction: "transfer" },
+    ], "p1"),
+    10,
+    "transfert ignoré = 10",
+  );
+});
+test("stock : ajustement est ignoré (pas de modification automatique)", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 5, direction: "adjustment" },
+    ], "p1"),
+    10,
+    "ajustement ignoré = 10",
+  );
+});
+test("stock : quantité invalide (NaN) traitée comme 0", () => {
+  egal(
+    stockQuantite([{ product_id: "p1", quantity: NaN, direction: "in" }], "p1"),
+    0,
+    "NaN = 0",
+  );
+});
+test("stock : quantité nulle n'affecte pas le stock", () => {
+  egal(
+    stockQuantite([{ product_id: "p1", quantity: 0, direction: "in" }], "p1"),
+    0,
+    "quantité 0 = 0",
+  );
+});
+test("stock : isolation par produit (mêmes IDs différents produits)", () => {
+  egal(
+    stockQuantite(
+      [
+        { product_id: "p1", quantity: 10, direction: "in" },
+        { product_id: "p2", quantity: 5, direction: "in" },
+      ],
+      "p1",
+    ),
+    10,
+    "seulement p1 comptabilisé",
+  );
 });
 
 console.log(`\nRÉSULTAT : ${ok} réussi(s), ${ko} échec(s)`);
