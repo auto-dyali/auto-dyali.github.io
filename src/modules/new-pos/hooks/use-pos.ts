@@ -192,6 +192,19 @@ export function usePos() {
     if (panier.lignes.length === 0) { setErreurBandeau("Le panier est vide."); return null; }
     enCours.current = true;
     try {
+      // Vérification de disponibilité du stock avant calcul
+      let stockOk = true;
+      for (const ligne of panier.lignes) {
+        if (!ligne.productId) continue;
+        if (ligne.quantite <= 0) continue;
+        try {
+          if (!supabase) { stockOk = false; break; }
+          const { data: prod, error } = await supabase.from("products").select("stock").eq("id", ligne.productId).single();
+          if (error || !prod) { stockOk = false; break; }
+          if (ligne.quantite > Number(prod.stock ?? 0)) { stockOk = false; break; }
+        } catch { stockOk = false; break; }
+      }
+      if (!stockOk) { setErreurBandeau("Stock insuffisant pour un ou plusieurs produits."); return null; }
       const totauxTicket = calculerTicket(panier.lignes, panier.remiseGlobale, payeCent);
       const erreurs = validerReglements(
         totauxTicket, regs,
@@ -209,9 +222,14 @@ export function usePos() {
       const res = await validerVente(construit.payload);
       // fileRetard se rafraîchit via rafraichirFile() (bouton / retour réseau)
       if (!res.ok) {
+        // PGRST202 : la RPC n'est pas déployée sur la base (ou cache PostgREST
+        // périmé). Message actionnable plutôt que l'erreur technique anglaise.
+        const rpcAbsente = /PGRST202|Could not find the function[\s\S]*create_pos_sale/i.test(res.erreur ?? "");
         setErreurBandeau(res.enAttenteSync
           ? `Ticket ${construit.reference} conservé hors ligne — synchronisation automatique dès le retour du réseau.`
-          : res.erreur ?? "Validation refusée par le serveur.");
+          : rpcAbsente
+            ? "Service d'encaissement indisponible sur le serveur : la fonction create_pos_sale n'est pas déployée (migrations 0021/0025 à appliquer ou cache de schéma à recharger). Aucune vente n'a été enregistrée."
+            : res.erreur ?? "Validation refusée par le serveur.");
         return null;
       }
       if (res.enAttenteSync) {
