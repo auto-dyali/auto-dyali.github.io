@@ -52,6 +52,7 @@ const modules: { label: string; icone: NomIcone; href: string; feature: FeatureK
   { label: "Import / Export", icone: "scanner", href: "/tableau-de-bord/import-export", feature: "excel" },
   { label: "Support", icone: "cloche", href: "/tableau-de-bord/support", feature: "support" },
   { label: "Notifications", icone: "cloche", href: "/tableau-de-bord/notifications", feature: "alerts" },
+  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
 ];
 
@@ -70,6 +71,7 @@ const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; 
   { label: "Planning & Rendez-vous", icone: "planning", href: "/tableau-de-bord/planning", feature: "appointments" },
   { label: "Rapports & Analyses", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
   { label: "Communication IA", icone: "plus", href: "/tableau-de-bord/assistant", feature: "ai" },
+  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
 ];
 
@@ -86,6 +88,7 @@ const modulesMaquettePos: { label: string; icone: NomIcone; href: string; featur
   { label: "Comptabilité", icone: "rapport", href: "/tableau-de-bord/facturation", feature: "invoices" },
   { label: "Rapports", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
   { label: "RH & Employés", icone: "profil", href: "/tableau-de-bord/employes", feature: "employees" },
+  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
 ];
 
