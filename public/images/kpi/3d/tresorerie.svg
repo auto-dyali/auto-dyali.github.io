@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Trésorerie">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c9"/><stop offset=".4" stop-color="#eccb73"/>
+      <stop offset=".75" stop-color="#bd8c34"/><stop offset="1" stop-color="#7c5312"/>
+    </linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c7560"/><stop offset=".55" stop-color="#174b3c"/>
+      <stop offset="1" stop-color="#08251c"/>
+    </linearGradient>
+    <linearGradient id="ed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d7d57"/><stop offset="1" stop-color="#042d1f"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="sh" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter>
+  </defs>
+  <ellipse cx="80" cy="136" rx="48" ry="8" fill="#000" opacity=".38" filter="url(#blur)"/>
+  <g filter="url(#sh)">
+    <rect x="30" y="38" width="92" height="88" rx="12" fill="url(#e)"/>
+    <rect x="30" y="38" width="92" height="88" rx="12" fill="none" stroke="url(#g)" stroke-width="2.6" opacity=".8"/>
+    <rect x="38" y="46" width="76" height="72" rx="8" fill="#061a13" opacity=".55"/>
+    <circle cx="80" cy="82" r="24" fill="url(#ed)" stroke="url(#g)" stroke-width="2.4"/>
+    <circle cx="80" cy="82" r="15" fill="#051610" stroke="#d9b25c" stroke-width="2"/>
+    <path d="M80 71v11l7 4" fill="none" stroke="url(#g)" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="99" y="76" width="7" height="13" rx="3" fill="url(#g)"/>
+    <circle cx="46" cy="54" r="2.6" fill="#5dffc0" opacity=".65"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M98 118h30l-4 12H98z" fill="#c99a3f"/>
+    <rect x="100" y="108" width="10" height="8" rx="2" fill="url(#g)"/>
+    <rect x="113" y="108" width="10" height="8" rx="2" fill="url(#g)"/>
+    <rect x="100" y="116" width="10" height="8" rx="2" fill="url(#g)"/>
+    <rect x="113" y="116" width="10" height="8" rx="2" fill="url(#g)"/>
+    <ellipse cx="48" cy="126" rx="13" ry="5" fill="url(#g)"/>
+    <path d="M35 126v6c0 2.8 5.8 5 13 5s13-2.2 13-5v-6" fill="#a97b28"/>
+    <ellipse cx="48" cy="132" rx="13" ry="5" fill="#c99a3f"/>
+  </g>
+  <path d="M43 96c6 5 12 8 20 9" fill="none" stroke="#bfffe3" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+</svg>

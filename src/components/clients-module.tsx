@@ -4,6 +4,18 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { prochaineEcheance } from "@/lib/crm";
+import {
+  TYPES_CLIENT,
+  LIBELLE_TYPE_CLIENT,
+  decoderNotes,
+  encoderNotes,
+  genererCodeClient,
+  metaClient,
+  normaliserTelephone,
+  suffixeCode,
+  validerClient,
+  type TypeClient,
+} from "@/lib/contact-form";
 
 /**
  * Clients — fiche complète (§5 du cahier des charges).
@@ -13,20 +25,68 @@ import { prochaineEcheance } from "@/lib/crm";
  * - Type de client, segmentation, détection doublons.
  */
 
-type ClientType = "particulier" | "entreprise" | "flotte" | "professionnel" | "occasionnel";
-
 type Client = {
   id: string;
   code: string;
   full_name: string;
   phone: string | null;
   email: string | null;
-  client_type: ClientType;
+  client_type?: TypeClient;
   balance_due: number;
   vehicles: { id: string; label: string }[] | null;
   segment: "nouveau" | "regulier" | "fidele" | "inactif";
   prochaineEcheance: string | null;
+  notes?: string | null;
+  address?: string | null;
+  city?: string | null;
 };
+
+type FormClient = {
+  code: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  clientType: TypeClient;
+  ice: string;
+  rc: string;
+  address: string;
+  city: string;
+  notes: string;
+  plaque: string;
+  marque: string;
+  modele: string;
+  annee: string;
+  kilometrage: string;
+};
+
+const FORM_CLIENT_VIDE: FormClient = {
+  code: "",
+  fullName: "",
+  phone: "",
+  email: "",
+  clientType: "particulier",
+  ice: "",
+  rc: "",
+  address: "",
+  city: "",
+  notes: "",
+  plaque: "",
+  marque: "",
+  modele: "",
+  annee: "",
+  kilometrage: "",
+};
+
+/** Type réel d'un client : métadonnées récentes, sinon colonne historique. */
+function typeClientDe(client: Client): TypeClient {
+  const meta = decoderNotes(client.notes).meta;
+  const brut = (meta.type ?? client.client_type ?? "particulier") as TypeClient;
+  return TYPES_CLIENT.some((t) => t.valeur === brut) ? brut : "particulier";
+}
+
+function metaClientDe(client: Client): Record<string, string> {
+  return decoderNotes(client.notes).meta;
+}
 
 type VehiculeClient = { id: string; plate: string; brand: string; model: string; year: number | null };
 
@@ -47,6 +107,15 @@ type InterventionClient = {
   diagnosis: string | null;
 };
 
+type DoublonClient = {
+  id: string;
+  code: string | null;
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  balance_due: number | null;
+};
+
 const STATUTS_INTERVENTION: Record<string, string> = {
   pending: "À faire",
   in_progress: "En cours",
@@ -63,7 +132,8 @@ export function ClientsModule() {
   const [notice, setNotice] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ fullName: "", phone: "", email: "", code: "", clientType: "particulier" as ClientType, ice: "" });
+  const [erreurs, setErreurs] = useState<string[]>([]);
+  const [form, setForm] = useState<FormClient>(FORM_CLIENT_VIDE);
   const [recherche, setRecherche] = useState("");
 
   // Fiche ouverte
@@ -83,7 +153,7 @@ export function ClientsModule() {
     }
     const { data, error: queryError } = await supabase
       .from("clients")
-      .select("id, code, full_name, phone, email, balance_due, vehicles(id)")
+      .select("id, code, full_name, phone, email, balance_due, address, city, notes, vehicles(id)")
       .order("full_name");
     if (queryError) setError(queryError.message);
     else setClients((data ?? []) as Client[]);
@@ -99,13 +169,18 @@ export function ClientsModule() {
   const clientsFiltres = useMemo(() => {
     const q = recherche.trim().toLowerCase();
     if (!q) return clients;
-    return clients.filter(
-      (c) =>
+    return clients.filter((c) => {
+      const meta = metaClientDe(c);
+      return (
         c.full_name.toLowerCase().includes(q) ||
         c.code.toLowerCase().includes(q) ||
         (c.phone ?? "").includes(q) ||
-        (c.email ?? "").toLowerCase().includes(q),
-    );
+        (c.email ?? "").toLowerCase().includes(q) ||
+        (c.address ?? "").toLowerCase().includes(q) ||
+        (c.city ?? "").toLowerCase().includes(q) ||
+        (meta.ice ?? "").includes(q)
+      );
+    });
   }, [clients, recherche]);
 
   const totalCreances = clients.reduce((s, c) => s + Number(c.balance_due ?? 0), 0);
@@ -243,138 +318,146 @@ export function ClientsModule() {
     return "inactif";
   }
   /* ---------------------------------------------------------------
-   * Normalisation de téléphone : enlève espaces, gère indicatif +212/0
-   * --------------------------------------------------------------- */
-  function normaliserTelephone(phone: string | null): string | null {
-    if (!phone) return null;
-    // Enlève tous les espaces et caractères non numériques
-    let p = phone.replace(/\s/g, "").replace(/[^\d+]/g, "");
-    // Si commence par +212 et fait 12 chiffres, remplace par 0 (numéro marocain)
-    if (p.startsWith("+212") && p.length === 13) p = "0" + p.substring(4);
-    // Si commence par 0 et fait 9 chiffres, garde tel quel
-    if (p.startsWith("0") && p.length === 9) return p;
-    // Si 8 chiffres sans 0 initial, ajoute 0
-    if (p.length === 8) p = "0" + p;
-    return p;
-  }
-
-  /* ---------------------------------------------------------------
-   * Détection de doublons — recherche client existant par téléphone/email/ICE normalisés
+   * Détection de doublons — uniquement sur des colonnes garanties
+   * (nom, téléphone, email). Aucune colonne optionnelle ici : une
+   * requête sur une colonne absente ferait échouer la création.
    * --------------------------------------------------------------- */
   async function verifierDoublonsClient(
+    fullName: string,
     phone: string | null,
     email: string | null,
-    ice: string | null,
-    excludeId: string | null = null
+    excludeId: string | null = null,
   ) {
-    if (!supabase) return { doublons: [] };
+    if (!supabase) return { doublons: [] as DoublonClient[], erreur: null as string | null };
 
-    // Normalisations
-    const phoneNorm = normaliserTelephone(phone);
-    const emailLower = (email ?? "").toLowerCase().trim();
-    const iceNorm = (ice ?? "").trim().toUpperCase();
+    const nom = fullName.trim().replace(/[,%()]/g, " ").trim();
+    const tel = normaliserTelephone(phone);
+    const mail = (email ?? "").trim().toLowerCase();
 
-    const q: string[] = [];
-    if (phoneNorm) q.push(`phone.eq.${phoneNorm}`);
-    if (emailLower) q.push(`email.eq.${emailLower}`);
-    if (iceNorm) q.push(`ice.eq.${iceNorm}`);
-    if (q.length === 0) return { doublons: [] };
+    const filtres: string[] = [];
+    if (nom) filtres.push(`full_name.ilike.%${nom}%`);
+    if (tel) filtres.push(`phone.eq.${tel}`);
+    if (mail) filtres.push(`email.eq.${mail}`);
+    if (!filtres.length) return { doublons: [] as DoublonClient[], erreur: null as string | null };
 
-    const whereClause = q.join(",");
     const { data, error } = await supabase
       .from("clients")
-      .select("id, full_name, phone, email, ice")
-      .or(`full_name.ilike.%${form.fullName.trim()}%,${whereClause}`)
-      .limit(100);
+      .select("id, code, full_name, phone, email, balance_due")
+      .or(filtres.join(","))
+      .limit(20);
 
-    if (error) return { doublons: [], erreur: error.message };
+    if (error) return { doublons: [] as DoublonClient[], erreur: error.message };
 
-    const doublons = (data ?? []).filter(
-      (c: { id: string }) => c.id !== excludeId
-    );
-    return { doublons };
+    const doublons = ((data ?? []) as DoublonClient[]).filter((c) => c.id !== excludeId);
+    return { doublons, erreur: null as string | null };
+  }
+
+  function ouvrirFormulaire() {
+    setForm({ ...FORM_CLIENT_VIDE, code: genererCodeClient(clients.map((c) => c.code)) });
+    setErreurs([]);
+    setError(null);
+    setNotice(null);
+    setFormOpen(true);
   }
 
   async function createClient(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
+
+    const validation = validerClient(form);
+    setErreurs(validation);
+    if (validation.length > 0) return;
+
     setSaving(true);
     setError(null);
+    try {
+      const { data: profileRows, error: profileError } = await supabase.rpc("get_my_profile");
+      const establishmentId = profileRows?.[0]?.establishment_id;
+      if (profileError || !establishmentId) throw new Error("Impossible de retrouver l’établissement du Manager.");
 
-    const { data: profileRows, error: profileError } = await supabase.rpc("get_my_profile");
-    const establishmentId = profileRows?.[0]?.establishment_id;
-    if (profileError || !establishmentId) {
-      setError("Impossible de retrouver l’établissement du Manager.");
-      setSaving(false);
-      return;
-    }
+      const { doublons, erreur } = await verifierDoublonsClient(form.fullName, form.phone, form.email);
+      if (erreur) throw new Error(erreur);
+      if (doublons.length > 0) {
+        setNotice(`⚠ ${doublons.length} fiche(s) similaire(s) trouvée(s). Ouvrez la fiche existante pour éviter un doublon.`);
+        setFormOpen(false);
+        const raw = doublons[0];
+        setSelection({
+          id: raw.id,
+          code: raw.code || "",
+          full_name: raw.full_name || "",
+          phone: raw.phone || null,
+          email: raw.email || null,
+          balance_due: Number(raw.balance_due ?? 0),
+          vehicles: [],
+          segment: "nouveau",
+          prochaineEcheance: null,
+        });
+        setSaving(false);
+        return;
+      }
 
-    // 👉 Détection de doublons avant création
-    const { doublons, erreur } = await verifierDoublonsClient(
-      form.phone,
-      form.email,
-      form.ice || null,
-      selection?.id || null
-    );
-    if (erreur) {
-      setError(erreur);
-      setSaving(false);
-      return;
-    }
-    if (doublons.length > 0) {
-      // Afficher les correspondances probables et laisser l'utilisateur choisir
-      setNotice(
-        `⚠ ${doublons.length} correspondance(s) probable(s) trouvée(s). Ouvrez la fiche existante ou corrigez les informations.`
-      );
-      // Afficher les correspondances probables et laisser l'utilisateur choisir
-      setNotice(
-        `⚠ ${doublons.length} correspondance(s) probable(s) trouvée(s). Ouvrez la fiche existante ou corrigez les informations.`
-      );
-      // Transformer le doublon en forme Client pour setSelection
-      const raw = doublons[0] as {
-        id: string;
-        code?: string | null;
-        full_name?: string | null;
-        phone?: string | null;
-        email?: string | null;
-        client_type?: ClientType;
-        balance_due?: number | null;
-        vehicles?: Array<{ id: string; brand?: string; model?: string }> | null;
+      const base = {
+        establishment_id: establishmentId,
+        code: form.code.trim().toUpperCase(),
+        full_name: form.fullName.trim(),
+        phone: normaliserTelephone(form.phone) || null,
+        email: form.email.trim().toLowerCase() || null,
+        address: form.address.trim() || null,
+        city: form.city.trim() || null,
+        notes: encoderNotes(metaClient(form), form.notes),
       };
-      const doublonClient: Client = {
-        id: raw.id,
-        code: raw.code || "",
-        full_name: raw.full_name || "",
-        phone: raw.phone || null,
-        email: raw.email || null,
-        client_type: raw.client_type || "particulier",
-        balance_due: Number(raw.balance_due ?? 0),
-        vehicles: (raw.vehicles ?? []).map((v) => ({ id: v.id, label: `${v.brand ?? ""} ${v.model ?? ""}`.trim() })),
-        segment: "nouveau",
-        prochaineEcheance: null,
-      };
-      setSelection(doublonClient);
-      setSaving(false);
-      return;
-    }
 
-    const { error: insertError } = await supabase.from("clients").insert({
-      establishment_id: establishmentId,
-      code: form.code.trim(),
-      full_name: form.fullName.trim(),
-      client_type: form.clientType as ClientType,
-      phone: form.phone.trim() || null,
-      email: form.email.trim() || null,
-      ice: form.ice || null,
-    });
-    if (insertError) setError(insertError.message);
-    else {
-      setNotice(`Client « ${form.fullName.trim()} » créé.`);
-      setForm({ fullName: "", phone: "", email: "", code: "", clientType: "particulier", ice: "" });
+      // Insertion volontairement sans « return=representation » : si la
+      // politique RLS autorise l'écriture mais pas la relecture immédiate,
+      // la fiche ne doit pas être considérée comme en échec (et dupliquée).
+      let codeFinal = base.code;
+      let insertion = await supabase.from("clients").insert({ ...base, code: codeFinal });
+      if (insertion.error && /duplicate|unique|23505/i.test(insertion.error.message)) {
+        codeFinal = `${base.code}-${suffixeCode()}`;
+        insertion = await supabase.from("clients").insert({ ...base, code: codeFinal });
+      }
+      if (insertion.error) throw new Error(insertion.error.message);
+
+      // Véhicule optionnel : créé seulement si l'utilisateur a saisi une plaque.
+      let avertissementVehicule = "";
+      if (form.plaque.trim()) {
+        if (!form.marque.trim() || !form.modele.trim()) {
+          avertissementVehicule = " Client créé, mais véhicule non ajouté : marque et modèle sont obligatoires.";
+        } else {
+          const { data: clientCree } = await supabase
+            .from("clients")
+            .select("id")
+            .eq("code", codeFinal)
+            .maybeSingle();
+          const clientId = clientCree?.id as string | undefined;
+          if (!clientId) {
+            avertissementVehicule = " Client créé, mais véhicule non ajouté : fiche introuvable après création.";
+          } else {
+            const { error: vehError } = await supabase.from("vehicles").insert({
+              establishment_id: establishmentId,
+              client_id: clientId,
+              plate: form.plaque.trim().toUpperCase(),
+              brand: form.marque.trim(),
+              model: form.modele.trim(),
+              year: form.annee ? Number(form.annee) : null,
+              mileage: form.kilometrage ? Number(form.kilometrage) : 0,
+              status: "active",
+            });
+            if (vehError) avertissementVehicule = ` Client créé, mais véhicule non ajouté : ${vehError.message}`;
+          }
+        }
+      }
+
+      setNotice(`Client « ${form.fullName.trim()} » créé.${avertissementVehicule}`);
+      setForm(FORM_CLIENT_VIDE);
+      setErreurs([]);
       setFormOpen(false);
       await loadClients();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Création impossible.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   return (
@@ -406,7 +489,7 @@ export function ClientsModule() {
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Clients</h1>
           <p className="mt-1 text-sm text-[#A7B7A8]">Fiches complètes : véhicules, ventes, interventions et crédit.</p>
         </div>
-        <button type="button" onClick={() => { setFormOpen(true); setError(null); setNotice(null); }} className="btn-or px-5 py-2.5 text-sm">
+        <button type="button" onClick={ouvrirFormulaire} className="btn-or px-5 py-2.5 text-sm">
           + Nouveau client
         </button>
       </div>
@@ -440,13 +523,8 @@ export function ClientsModule() {
               <tbody className="divide-y divide-[#8FB59B]/10">
                 {clientsFiltres.map((c) => {
                   const solde = Number(c.balance_due ?? 0);
-                  const typeLabel: Record<ClientType, string> = {
-                    particulier: "Particulier",
-                    entreprise: "Entreprise",
-                    flotte: "Flotte",
-                    professionnel: "Professionnel",
-                    occasionnel: "Occasionnel",
-                  };
+                  const type = typeClientDe(c);
+                  const meta = metaClientDe(c);
                   const segmentLabel: Record<"nouveau" | "regulier" | "fidele" | "inactif", string> = {
                     nouveau: "Nouveau",
                     regulier: "Régulier",
@@ -458,20 +536,29 @@ export function ClientsModule() {
                       <td className="px-5 py-4">
                         <p className="font-semibold text-[#E8ECE8]">{c.full_name}</p>
                         <p className="text-[11px] text-[#A7B7A8]">{c.code}</p>
-                        <p className="text-[10px] text-[#8FB59B]">{typeLabel[c.client_type ?? "particulier"]}</p>
-                        <p className="text-[10px] text-[#7FBF9E]">{segmentLabel[c.segment ?? "nouveau"]}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="badge-pro">{LIBELLE_TYPE_CLIENT[type]}</span>
+                          <span className={`badge-pro ${c.segment === "inactif" ? "badge-pro--muted" : "badge-pro--vert"}`}>
+                            {segmentLabel[c.segment ?? "nouveau"]}
+                          </span>
+                          {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
+                        </p>
                       </td>
                       <td className="px-5 py-4 text-[#A7B7A8]">
                         {c.phone ?? "—"}
                         {c.email && <span className="block text-[11px]">{c.email}</span>}
+                        {(c.city || c.address) && (
+                          <span className="block text-[11px] text-[#8FB59B]">
+                            {[c.address, c.city].filter(Boolean).join(", ")}
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-4 text-right text-[#DFE7E2]">{c.vehicles?.length ?? 0}</td>
                       <td className={`px-5 py-4 text-right font-bold ${solde > 0.001 ? "text-[#8FB59B]" : "text-[#5D9E7F]"}`}>
                         {formatMad(solde)}
                       </td>
                       <td className="px-5 py-4 text-right">
-                        <span className="text-[10px] uppercase text-[#A7B7A8]">{segmentLabel[c.segment ?? "nouveau"]}</span>
-                        <button type="button" onClick={() => void ouvrirFiche(c)} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] mt-1">
+                        <button type="button" onClick={() => void ouvrirFiche(c)} className="btn-sec px-3 py-1.5 text-xs">
                           Ouvrir la fiche
                         </button>
                       </td>
@@ -500,6 +587,13 @@ export function ClientsModule() {
                 <p className="mt-1 text-sm text-[#A7B7A8]">
                   {selection.code} · {selection.phone ?? "téléphone non renseigné"}
                   {selection.email ? ` · ${selection.email}` : ""}
+                </p>
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="badge-pro">{LIBELLE_TYPE_CLIENT[typeClientDe(selection)]}</span>
+                  {metaClientDe(selection).ice && <span className="badge-pro badge-pro--vert">ICE {metaClientDe(selection).ice}</span>}
+                  {(selection.address || selection.city) && (
+                    <span className="text-[#A7B7A8]">{[selection.address, selection.city].filter(Boolean).join(", ")}</span>
+                  )}
                 </p>
                 {selection.phone && (
                   <a
@@ -640,30 +734,146 @@ export function ClientsModule() {
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* Modale création                                                */}
+      {/* Modale création — fiche client professionnelle                 */}
       {/* ------------------------------------------------------------- */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-5" role="dialog" aria-modal="true" aria-labelledby="nouveau-client-titre">
-          <form onSubmit={(e) => void createClient(e)} className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
-            <h2 id="nouveau-client-titre" className="titre-or text-xl font-extrabold">Nouveau client</h2>
-            <div className="mt-5 grid gap-3">
-              <input required className="champ" placeholder="Code client (ex. CL-0006)" value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} />
-              <input required className="champ" placeholder="Nom complet" value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} />
-              <input className="champ" type="tel" placeholder="Téléphone" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
-              <input className="champ" type="email" placeholder="Email (facultatif)" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-              <select className="champ mt-1 min-h-11" value={form.clientType} onChange={(event) => setForm({ ...form, clientType: event.target.value as ClientType })} >
-                <option value="particulier">Particulier</option>
-                <option value="entreprise">Entreprise</option>
-                <option value="flotte">Flotte</option>
-                <option value="professionnel">Professionnel</option>
-                <option value="occasionnel">Occasionnel</option>
-              </select>
-              <input className="champ" placeholder="ICE / RC (Entreprise)" value={form.ice} onChange={(event) => setForm({ ...form, ice: event.target.value })} />
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button>
-            </div>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-client-titre">
+          <form onSubmit={(e) => void createClient(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">CRM garage · fiche client</p>
+                <h2 id="nouveau-client-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau client</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Créé une seule fois, disponible immédiatement au POS, dans les devis et les interventions.
+                </p>
+              </div>
+              <button type="button" onClick={() => setFormOpen(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
+
+            {erreurs.length > 0 && (
+              <div role="alert" className="form-pro__erreurs">
+                <p className="font-bold">Corrigez les points suivants :</p>
+                <ul>{erreurs.map((e) => <li key={e}>• {e}</li>)}</ul>
+              </div>
+            )}
+
+            <fieldset className="form-section">
+              <legend>Type de client</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                {TYPES_CLIENT.map((t) => {
+                  const actif = form.clientType === t.valeur;
+                  return (
+                    <button
+                      key={t.valeur}
+                      type="button"
+                      aria-pressed={actif}
+                      onClick={() => setForm({ ...form, clientType: t.valeur })}
+                      className={`form-choice ${actif ? "is-active" : ""}`}
+                    >
+                      <span className="form-choice__label">{t.label}</span>
+                      <span className="form-choice__desc">{t.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Identité &amp; contact</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Code client *</span>
+                  <input required className="champ" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} autoComplete="off" />
+                  <small>Généré automatiquement. Modifiable si votre codification est différente.</small>
+                </label>
+                <label className="form-field">
+                  <span>Nom complet *</span>
+                  <input required className="champ" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" placeholder="Ex. Youssef El Amrani" />
+                </label>
+                <label className="form-field">
+                  <span>Téléphone *</span>
+                  <input required type="tel" inputMode="tel" className="champ" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" placeholder="0612345678" />
+                  <small>Format marocain : 05 / 06 / 07 / 08 + 8 chiffres.</small>
+                </label>
+                <label className="form-field">
+                  <span>Email</span>
+                  <input type="email" className="champ" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" placeholder="client@exemple.ma" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Adresse</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Adresse</span>
+                  <input className="champ" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} autoComplete="street-address" placeholder="N° et rue" />
+                </label>
+                <label className="form-field">
+                  <span>Ville</span>
+                  <input className="champ" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} autoComplete="address-level2" placeholder="Agadir" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Informations professionnelles <span className="form-section__hint">(entreprise, flotte, revendeur)</span></legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>ICE</span>
+                  <input className="champ" inputMode="numeric" maxLength={15} value={form.ice} onChange={(e) => setForm({ ...form, ice: e.target.value.replace(/\D/g, "") })} placeholder="15 chiffres" />
+                </label>
+                <label className="form-field">
+                  <span>Registre de commerce (RC)</span>
+                  <input className="champ" value={form.rc} onChange={(e) => setForm({ ...form, rc: e.target.value })} placeholder="Ex. 12345" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Premier véhicule <span className="form-section__hint">(optionnel)</span></legend>
+              <div className="form-grid form-grid--3">
+                <label className="form-field">
+                  <span>Immatriculation</span>
+                  <input className="champ" value={form.plaque} onChange={(e) => setForm({ ...form, plaque: e.target.value.toUpperCase() })} placeholder="12345-A-1" />
+                </label>
+                <label className="form-field">
+                  <span>Marque</span>
+                  <input className="champ" value={form.marque} onChange={(e) => setForm({ ...form, marque: e.target.value })} placeholder="Renault" />
+                </label>
+                <label className="form-field">
+                  <span>Modèle</span>
+                  <input className="champ" value={form.modele} onChange={(e) => setForm({ ...form, modele: e.target.value })} placeholder="Clio" />
+                </label>
+                <label className="form-field">
+                  <span>Année</span>
+                  <input className="champ" type="number" min="1950" max="2100" value={form.annee} onChange={(e) => setForm({ ...form, annee: e.target.value })} placeholder="2019" />
+                </label>
+                <label className="form-field">
+                  <span>Kilométrage</span>
+                  <input className="champ" type="number" min="0" step="1" value={form.kilometrage} onChange={(e) => setForm({ ...form, kilometrage: e.target.value })} placeholder="85000" />
+                </label>
+              </div>
+              <p className="form-hint">Une plaque déjà enregistrée dans le garage ne sera pas dupliquée.</p>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Notes internes</legend>
+              <label className="form-field">
+                <span>Observations</span>
+                <textarea className="champ min-h-24 py-2" rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Préférences, historique, informations utiles à l’équipe…" />
+              </label>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Champs obligatoires — la fiche est enregistrée dans Supabase.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setFormOpen(false)} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">
+                  {saving ? "Enregistrement…" : "Créer le client"}
+                </button>
+              </div>
+            </footer>
           </form>
         </div>
       )}

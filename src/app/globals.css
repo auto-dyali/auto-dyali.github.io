@@ -1420,3 +1420,323 @@ label {
   .sa3d-kpi, .sa3d-btn, .sa3d-champ, .sa3d-tab { transition: none; }
   .sa3d-kpi:hover { transform: none; }
 }
+
+/* =====================================================================
+   KPI PREMIUM — illustration 3D dédiée + lien vers le module métier
+   ===================================================================== */
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 9.6rem;
+  padding: 0.95rem 1.05rem 1rem;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+a.kpi-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(212, 179, 106, 0.48);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 0 26px rgba(49, 255, 176, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.kpi-card__sheen {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  pointer-events: none;
+}
+.kpi-card__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.kpi-card__copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.kpi-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.kpi-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  flex: 0 0 1.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(212, 179, 106, 0.3);
+  background: rgba(0, 0, 0, 0.28);
+  color: #e8c56a;
+}
+.kpi-card__label {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: #b9cfc1;
+  overflow-wrap: anywhere;
+}
+.kpi-card__value {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.1vw, 1.8rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #f7fbf8;
+  text-shadow: 0 0 18px rgba(49, 255, 176, 0.16);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-card__visual {
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.42));
+  transition: transform 200ms ease;
+}
+a.kpi-card:hover .kpi-card__visual {
+  transform: scale(1.06) translateY(-2px);
+}
+.kpi-card__foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.kpi-card__trend {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.67rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #3dffb4;
+}
+.kpi-card__trend.is-down { color: #f0a8a4; }
+.kpi-card__go {
+  flex: 0 0 auto;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #e8c56a;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .kpi-card__visual { width: 62px; height: 62px; flex-basis: 62px; }
+}
+
+/* =====================================================================
+   BADGES PRO — statuts et catégories lisibles dans les tableaux
+   ===================================================================== */
+.badge-pro {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 179, 106, 0.3);
+  background: rgba(212, 179, 106, 0.1);
+  padding: 0.12rem 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  color: #e6d3a4;
+  white-space: nowrap;
+}
+.badge-pro--vert {
+  border-color: rgba(93, 158, 127, 0.42);
+  background: rgba(93, 158, 127, 0.14);
+  color: #9fe0c0;
+}
+.badge-pro--muted {
+  border-color: rgba(167, 183, 168, 0.22);
+  background: rgba(167, 183, 168, 0.08);
+  color: #a7b7a8;
+}
+
+/* =====================================================================
+   TABLEAUX PRO — en-têtes, survol et séparation homogènes sur toutes
+   les pages (le style s'applique aux tables placées dans une .carte)
+   ===================================================================== */
+.carte table { border-collapse: separate; border-spacing: 0; }
+.carte thead th {
+  background: linear-gradient(180deg, rgba(18, 39, 31, 0.98), rgba(11, 25, 20, 0.98));
+  color: #b9d3c4;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(212, 179, 106, 0.2);
+  white-space: nowrap;
+}
+.carte tbody tr { transition: background-color 140ms ease; }
+.carte tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.016); }
+.carte tbody tr:hover { background: rgba(49, 255, 176, 0.055); }
+.carte tbody td { border-bottom: 1px solid rgba(143, 181, 156, 0.08); vertical-align: middle; }
+.carte tbody tr:last-child td { border-bottom: 0; }
+
+/* =====================================================================
+   FORMULAIRES PRO — sections, libellés, aides et pied d'action
+   ===================================================================== */
+.form-pro { padding: 0; }
+.form-pro__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.4rem;
+  border-bottom: 1px solid rgba(212, 179, 106, 0.18);
+  background: linear-gradient(180deg, rgba(38, 49, 46, 0.98), rgba(32, 42, 39, 0.97));
+  backdrop-filter: blur(10px);
+}
+.form-pro__eyebrow {
+  margin: 0;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b7a77f;
+}
+.form-pro__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 2.35rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(167, 183, 168, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: #d7e3da;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.form-pro__close:hover { border-color: rgba(212, 179, 106, 0.5); color: #f0d79b; }
+.form-pro__erreurs {
+  margin: 1rem 1.4rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(197, 113, 107, 0.4);
+  background: rgba(197, 113, 107, 0.14);
+  color: #f0b6b1;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.form-pro__erreurs ul { margin: 0.25rem 0 0; padding: 0; list-style: none; }
+.form-pro__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.95rem 1.4rem;
+  border-top: 1px solid rgba(212, 179, 106, 0.18);
+  background: linear-gradient(0deg, rgba(32, 42, 39, 0.99), rgba(38, 49, 46, 0.97));
+  backdrop-filter: blur(10px);
+}
+.form-pro__footnote { margin: 0; font-size: 0.68rem; color: #8da298; }
+.form-section {
+  margin: 1rem 1.4rem;
+  padding: 1rem;
+  border: 1px solid rgba(167, 183, 168, 0.14);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.014);
+}
+.form-section legend {
+  padding: 0 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d8c9a4;
+}
+.form-section__hint {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #8da298;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.form-field > span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #c9dbd0;
+}
+.form-field small {
+  font-size: 0.66rem;
+  line-height: 1.3;
+  color: #8da298;
+}
+.form-hint { margin: 0.55rem 0 0; font-size: 0.68rem; color: #8da298; }
+.form-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 3.4rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(167, 183, 168, 0.18);
+  background: rgba(0, 0, 0, 0.2);
+  transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+.form-choice:hover { border-color: rgba(212, 179, 106, 0.4); transform: translateY(-1px); }
+.form-choice.is-active {
+  border-color: rgba(49, 255, 176, 0.55);
+  background: linear-gradient(180deg, rgba(49, 255, 176, 0.14), rgba(49, 255, 176, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(49, 255, 176, 0.16);
+}
+.form-choice__label { font-size: 0.76rem; font-weight: 800; color: #edf5ef; }
+.form-choice__desc { font-size: 0.63rem; line-height: 1.25; color: #a7b7a8; }
+
+@media (max-width: 640px) {
+  .form-grid, .form-grid--3 { grid-template-columns: 1fr; }
+  .form-section { margin: 0.75rem; padding: 0.8rem; }
+  .form-pro__head, .form-pro__foot { padding: 0.85rem; }
+  .form-pro__foot { flex-direction: column; align-items: stretch; }
+  .form-pro__foot > div { justify-content: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card, .kpi-card__visual, .form-choice, .carte tbody tr { transition: none; }
+  a.kpi-card:hover, a.kpi-card:hover .kpi-card__visual, .form-choice:hover { transform: none; }
+}
