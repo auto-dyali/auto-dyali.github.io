@@ -209,7 +209,6 @@ export function PosMaquette() {
           </span>
         </label>
         <button type="button" onClick={vider} className="neon-btn-gold min-h-11 shrink-0 px-4 text-sm">＋ Nouvelle Vente</button>
-        <button type="button" onClick={() => window.print()} className="neon-btn-ghost hidden min-h-11 shrink-0 px-4 text-sm sm:inline-flex">⎙ Imprimer</button>
       </div>
 
       {catalogue.mode === "test" && (
