@@ -166,6 +166,15 @@ export function ClientsModule() {
     // Rechargement initial unique.
   }, []);
 
+  // Recherche globale du bandeau : /tableau-de-bord/clients?q=...
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const q = new URLSearchParams(window.location.search).get("q");
+      if (q) setRecherche(q);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const clientsFiltres = useMemo(() => {
     const q = recherche.trim().toLowerCase();
     if (!q) return clients;
@@ -178,7 +187,8 @@ export function ClientsModule() {
         (c.email ?? "").toLowerCase().includes(q) ||
         (c.address ?? "").toLowerCase().includes(q) ||
         (c.city ?? "").toLowerCase().includes(q) ||
-        (meta.ice ?? "").includes(q)
+        (meta.ice ?? "").includes(q) ||
+        (c.vehicles ?? []).some((v) => v.label.toLowerCase().includes(q))
       );
     });
   }, [clients, recherche]);

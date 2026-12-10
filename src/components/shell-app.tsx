@@ -254,9 +254,11 @@ export function ShellApp({
     </button>
   );
 
-  const recherche = (e: FormEvent) => {
+  const recherche = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // TODO PHASE 6 : recherche globale branchée sur l'API.
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    if (!q) return;
+    router.push(`/tableau-de-bord/clients/?q=${encodeURIComponent(q)}`);
   };
 
   const estMaquette = actif === "Tableau de bord" || actif === "Point de vente";
@@ -414,7 +416,7 @@ export function ShellApp({
             <form onSubmit={recherche} className="hidden min-w-0 flex-1 md:flex md:justify-center">
               <label className="maquette-search flex min-h-11 w-full max-w-xl items-center gap-3 rounded-full px-4">
                 <span aria-hidden className="text-[#D9F4E7]">⌕</span>
-                <input type="search" placeholder="Rechercher un client, un véhicule, une intervention..." className="w-full border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" aria-label="Rechercher un client, un véhicule, une intervention" />
+                <input name="q" type="search" placeholder="Rechercher un client, un véhicule (plaque), un téléphone…" className="w-full border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" aria-label="Rechercher un client ou un véhicule" />
                 <span aria-hidden className="text-[#F2D58A]">⫼</span>
               </label>
             </form>
@@ -427,7 +429,7 @@ export function ShellApp({
               </div>
 
               <form onSubmit={recherche} className="hidden md:block">
-                <input type="search" placeholder="Rechercher un client, un véhicule, une intervention..." className="champ maquette-search w-64 py-2 text-sm" aria-label="Rechercher" />
+                <input name="q" type="search" placeholder="Client, véhicule, téléphone…" className="champ maquette-search w-64 py-2 text-sm" aria-label="Rechercher un client ou un véhicule" />
               </form>
             </>
           )}
