@@ -854,6 +854,52 @@ label {
   cursor: not-allowed;
 }
 
+/* ---------------------------------------------------------------------
+   POS TACTILE — écran fixe, une seule vision.
+   La page ne défile pas (md+) : le catalogue et les lignes du panier
+   défilent uniquement en interne, sans barre visible.
+   --------------------------------------------------------------------- */
+.pos-ecran .pos-categories,
+.pos-ecran .pos-product-grid,
+.pos-ecran .pos-lignes {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+}
+.pos-ecran .pos-categories::-webkit-scrollbar,
+.pos-ecran .pos-product-grid::-webkit-scrollbar,
+.pos-ecran .pos-lignes::-webkit-scrollbar {
+  display: none;
+}
+.pos-ecran .pos-cart-panel,
+.pos-ecran .pos-payment-panel {
+  min-height: 0;
+}
+
+@media (min-width: 768px) {
+  .pos-ecran .pos-product-card {
+    min-height: 0;
+  }
+  .pos-ecran .pos-product-media {
+    height: 1.9rem;
+  }
+  .pos-ecran .pos-cart-panel {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 760px) {
+  .pos-ecran .pos-cat-pill {
+    min-height: 3rem;
+  }
+  .pos-ecran .pos-product-card {
+    padding: 0.4rem;
+  }
+  .pos-ecran .pos-product-card .pos-stock {
+    display: none;
+  }
+}
+
 .dashboard-alert-dot {
   box-shadow: 0 0 12px rgba(49, 255, 176, 0.35);
 }

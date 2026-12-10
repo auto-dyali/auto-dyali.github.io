@@ -89,7 +89,7 @@ export function AtelierModule() {
   const [saving, setSaving] = useState(false);
   const [vehicles, setVehicles] = useState<{ id: string; plate: string; brand: string; model: string; client_id: string }[]>([]);
   const [clients, setClients] = useState<{ id: string; full_name: string }[]>([]);
-  const [form, setForm] = useState({ vehicleId: "", clientId: "", diagnosis: "" });
+  const [form, setForm] = useState({ vehicleId: "", clientId: "", diagnosis: "", assignedTo: "", dueAt: "" });
   const [filtreStatut, setFiltreStatut] = useState("actifs");
 
   // Détail d’un ordre : tâches + historique du véhicule
@@ -299,6 +299,8 @@ export function AtelierModule() {
         client_id: form.clientId,
         reference,
         diagnosis: form.diagnosis.trim() || null,
+        assigned_to: form.assignedTo || null,
+        due_at: form.dueAt ? new Date(`${form.dueAt}T18:00:00`).toISOString() : null,
         status: "pending",
         total_amount: 0,
       });
@@ -306,7 +308,7 @@ export function AtelierModule() {
     else {
       setNotice(`Ordre ${reference} créé.`);
       setOpen(false);
-      setForm({ vehicleId: "", clientId: "", diagnosis: "" });
+      setForm({ vehicleId: "", clientId: "", diagnosis: "", assignedTo: "", dueAt: "" });
       await loadOrders();
     }
     setSaving(false);
@@ -549,42 +551,70 @@ export function AtelierModule() {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-5" role="dialog" aria-modal="true" aria-label="Nouvel ordre de réparation">
-          <form onSubmit={(e) => void addOrder(e)} className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
-            <h2 className="titre-or text-xl font-extrabold">Nouvel ordre de réparation</h2>
-            <div className="mt-5 grid gap-3">
-              <ComboRecherche
-                required
-                value={form.vehicleId}
-                ariaLabel="Sélectionner le véhicule"
-                placeholder="Sélectionner le véhicule…"
-                options={vehicles.map((vehicle) => ({
-                  value: vehicle.id,
-                  label: `${vehicle.brand} ${vehicle.model}`,
-                  hint: vehicle.plate,
-                }))}
-                onChange={(vehicleId) => {
-                  const vehicle = vehicles.find((item) => item.id === vehicleId);
-                  setForm({ ...form, vehicleId, clientId: vehicle?.client_id ?? form.clientId });
-                }}
-              />
-              <ComboRecherche
-                required
-                value={form.clientId}
-                ariaLabel="Sélectionner le client"
-                placeholder="Sélectionner le client…"
-                options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
-                onChange={(clientId) => setForm({ ...form, clientId })}
-              />
-              <textarea
-                className="champ min-h-28"
-                placeholder="Diagnostic ou besoin du client"
-                value={form.diagnosis}
-                onChange={(event) => setForm({ ...form, diagnosis: event.target.value })}
-              />
+          <form onSubmit={(e) => void addOrder(e)} className="carte my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="titre-or text-xl font-extrabold">Nouvel ordre de réparation</h2>
+                <p className="mt-1 text-xs text-[#A7B7A8]">Le client est repris automatiquement de la fiche véhicule. Affectez un technicien et une échéance pour le planning.</p>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="form-field sm:col-span-2">
+                <span>Véhicule *</span>
+                <ComboRecherche
+                  required
+                  value={form.vehicleId}
+                  ariaLabel="Sélectionner le véhicule"
+                  placeholder="Sélectionner le véhicule…"
+                  options={vehicles.map((vehicle) => ({
+                    value: vehicle.id,
+                    label: `${vehicle.brand} ${vehicle.model}`,
+                    hint: vehicle.plate,
+                  }))}
+                  onChange={(vehicleId) => {
+                    const vehicle = vehicles.find((item) => item.id === vehicleId);
+                    setForm({ ...form, vehicleId, clientId: vehicle?.client_id ?? form.clientId });
+                  }}
+                />
+              </label>
+              <label className="form-field">
+                <span>Client *</span>
+                <ComboRecherche
+                  required
+                  value={form.clientId}
+                  ariaLabel="Sélectionner le client"
+                  placeholder="Sélectionner le client…"
+                  options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
+                  onChange={(clientId) => setForm({ ...form, clientId })}
+                />
+              </label>
+              <label className="form-field">
+                <span>Technicien affecté</span>
+                <select className="champ" value={form.assignedTo} onChange={(event) => setForm({ ...form, assignedTo: event.target.value })}>
+                  <option value="">Non affecté</option>
+                  {employes.map((emp) => <option key={emp.id} value={emp.id}>{emp.full_name}</option>)}
+                </select>
+              </label>
+              <label className="form-field">
+                <span>Échéance de restitution</span>
+                <input type="date" className="champ" value={form.dueAt} onChange={(event) => setForm({ ...form, dueAt: event.target.value })} />
+              </label>
+              <label className="form-field sm:col-span-2">
+                <span>Diagnostic / demande du client *</span>
+                <textarea
+                  required
+                  className="champ min-h-28 py-2"
+                  placeholder="Ex. bruit au freinage, voyant moteur, révision des 60 000 km…"
+                  value={form.diagnosis}
+                  onChange={(event) => setForm({ ...form, diagnosis: event.target.value })}
+                />
+                <small>Décrivez le symptôme constaté et la demande exacte : c’est la base de l’ordre de réparation.</small>
+              </label>
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button>
+              <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Créer l’ordre"}</button>
             </div>
           </form>
         </div>

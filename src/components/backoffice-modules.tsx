@@ -219,7 +219,10 @@ export function CaisseModule() {
                 </>
               ) : (
                 <>
-                  <input type="number" min="0" step="0.01" className="champ mt-4" placeholder="Fond de caisse initial (MAD)" value={opening} onChange={(e) => setOpening(e.target.value)} />
+                  <label className="form-field mt-4">
+                    <span>Fond de caisse initial (MAD)</span>
+                    <input type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={opening} onChange={(e) => setOpening(e.target.value)} />
+                  </label>
                   <button type="button" onClick={() => void ouvrirCaisse()} disabled={saving} className="btn-or mt-4 px-4 py-2 text-sm">Ouvrir la caisse</button>
                 </>
               )}
@@ -227,13 +230,22 @@ export function CaisseModule() {
 
             <section className="carte p-5">
               <h2 className="font-bold">Nouvelle dépense</h2>
-              <form onSubmit={enregistrerDepense} className="mt-4 grid gap-3">
-                <input required className="champ" placeholder="Libellé" value={expense.label} onChange={(e) => setExpense({ ...expense, label: e.target.value })} />
-                <select className="champ" value={expense.category} onChange={(e) => setExpense({ ...expense, category: e.target.value })}>
-                  {Object.entries(CATEGORIES_DEPENSE).map(([cle, label]) => <option key={cle} value={cle}>{label}</option>)}
-                </select>
-                <input required type="number" min="0" step="0.01" className="champ" placeholder="Montant MAD" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
-                <Submit saving={saving} />
+              <form onSubmit={enregistrerDepense} className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="form-field sm:col-span-2">
+                  <span>Libellé de la dépense *</span>
+                  <input required className="champ" placeholder="Ex. achat pièces fournisseur" value={expense.label} onChange={(e) => setExpense({ ...expense, label: e.target.value })} />
+                </label>
+                <label className="form-field">
+                  <span>Catégorie</span>
+                  <select className="champ" value={expense.category} onChange={(e) => setExpense({ ...expense, category: e.target.value })}>
+                    {Object.entries(CATEGORIES_DEPENSE).map(([cle, label]) => <option key={cle} value={cle}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Montant (MAD) *</span>
+                  <input required type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
+                </label>
+                <div className="sm:col-span-2"><Submit saving={saving} /></div>
               </form>
             </section>
           </div>
@@ -512,25 +524,43 @@ export function PlanningModule() {
 
       {open && (
         <Modal title="Nouveau rendez-vous" close={() => setOpen(false)}>
-          <form onSubmit={ajouterRdv} className="grid gap-3">
-            <select className="champ" value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value, vehicleId: "" })}>
-              <option value="">Client au comptoir</option>
-              {clients.map((c) => <option key={String(c.id)} value={String(c.id)}>{String(c.full_name)}</option>)}
-            </select>
-            <select className="champ" value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })}>
-              <option value="">Aucun véhicule</option>
-              {vehiculesFiltres.map((v) => <option key={String(v.id)} value={String(v.id)}>{String(v.brand)} {String(v.model)} · {String(v.plate)}</option>)}
-            </select>
-            <input required type="datetime-local" className="champ" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
-            <select className="champ" value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">Technicien — non affecté</option>
-              {employees.map((emp) => <option key={String(emp.id)} value={String(emp.id)}>{String(emp.full_name)}</option>)}
-            </select>
-            <select className="champ" value={form.canal} onChange={(e) => setForm({ ...form, canal: e.target.value })}>
-              {Object.entries(CANAUX_RDV).map(([cle, label]) => <option key={cle} value={cle}>{label}</option>)}
-            </select>
-            <input className="champ" placeholder="Notes (panne décrite, pièces…)" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            <Submit saving={saving} />
+          <form onSubmit={ajouterRdv} className="grid gap-4 sm:grid-cols-2">
+            <label className="form-field">
+              <span>Client</span>
+              <select className="champ" value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value, vehicleId: "" })}>
+                <option value="">Client au comptoir</option>
+                {clients.map((c) => <option key={String(c.id)} value={String(c.id)}>{String(c.full_name)}</option>)}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>Véhicule</span>
+              <select className="champ" value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })}>
+                <option value="">Aucun véhicule</option>
+                {vehiculesFiltres.map((v) => <option key={String(v.id)} value={String(v.id)}>{String(v.brand)} {String(v.model)} · {String(v.plate)}</option>)}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>Date et heure du rendez-vous *</span>
+              <input required type="datetime-local" className="champ" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>Technicien affecté</span>
+              <select className="champ" value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
+                <option value="">Non affecté</option>
+                {employees.map((emp) => <option key={String(emp.id)} value={String(emp.id)}>{String(emp.full_name)}</option>)}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>Canal de prise de rendez-vous</span>
+              <select className="champ" value={form.canal} onChange={(e) => setForm({ ...form, canal: e.target.value })}>
+                {Object.entries(CANAUX_RDV).map(([cle, label]) => <option key={cle} value={cle}>{label}</option>)}
+              </select>
+            </label>
+            <label className="form-field sm:col-span-2">
+              <span>Notes / panne décrite</span>
+              <textarea className="champ min-h-24 py-2" placeholder="Ex. cliente signale un bruit au freinage, souhaite attendre sur place…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            </label>
+            <div className="sm:col-span-2"><Submit saving={saving} /></div>
           </form>
         </Modal>
       )}
@@ -543,7 +573,21 @@ export function AchatsModule() {
   const { rows: suppliers } = useRows("suppliers", "id, name", "name");
   const [open, setOpen] = useState(false); const [saving, setSaving] = useState(false); const [form, setForm] = useState({ supplierId: "", total: "", expected: "" });
   async function add(event: FormEvent) { event.preventDefault(); if (!supabase) return; setSaving(true); const { data: profile } = await supabase.rpc("get_my_profile"); const reference = `ACH-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`; const { data, error: insertError } = await supabase.from("purchase_orders").insert({ establishment_id: profile?.[0]?.establishment_id, supplier_id: form.supplierId, reference, expected_at: form.expected || null, total_amount: Number(form.total), status: "draft" }).select("id, reference, status, ordered_at, expected_at, total_amount, paid_amount, suppliers(name)").single(); if (insertError) { setSaving(false); return; } setRows((current) => [data as Row, ...current]); setOpen(false); setForm({ supplierId: "", total: "", expected: "" }); setSaving(false); }
-  return <><Header eyebrow="Approvisionnement Supabase" title="Achats" description="Commandes fournisseurs et suivi des réceptions." /><ErrorBox error={error} /><div className="mb-5 flex justify-end"><button className="btn-or px-4 py-2 text-sm" onClick={() => setOpen(true)}>+ Nouvelle commande</button></div><section className="carte overflow-hidden"><Loading loading={loading} /><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Commande</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-4 py-4 font-semibold text-[#DFE7E2]">{String(row.reference)}</td><td className="px-4 py-4">{String((row.suppliers as Row | null)?.name ?? "—")}</td><td className="px-4 py-4 text-[#A7B7A8]">{date(row.ordered_at)}</td><td className="px-4 py-4 text-[#DFE7E2]">{money(row.total_amount)}</td><td className="px-4 py-4 text-[#A7B7A8]">{String(row.status)}</td></tr>)}</tbody></table>{!loading && !rows.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune commande fournisseur.</p>}</div></section>{open && <Modal title="Nouvelle commande" close={() => setOpen(false)}><form onSubmit={add} className="grid gap-3"><ComboRecherche required value={form.supplierId} ariaLabel="Sélectionner le fournisseur" placeholder="Sélectionner le fournisseur…" options={suppliers.map((supplier) => ({ value: String(supplier.id), label: String(supplier.name) }))} onChange={(supplierId) => setForm({ ...form, supplierId })} /><input required type="number" min="0" step="0.01" className="champ" placeholder="Montant estimé MAD" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} /><input type="date" className="champ" value={form.expected} onChange={(e) => setForm({ ...form, expected: e.target.value })} /><Submit saving={saving} /></form></Modal>}</>;
+  return <><Header eyebrow="Approvisionnement Supabase" title="Achats" description="Commandes fournisseurs et suivi des réceptions." /><ErrorBox error={error} /><div className="mb-5 flex justify-end"><button className="btn-or px-4 py-2 text-sm" onClick={() => setOpen(true)}>+ Nouvelle commande</button></div><section className="carte overflow-hidden"><Loading loading={loading} /><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Commande</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-4 py-4 font-semibold text-[#DFE7E2]">{String(row.reference)}</td><td className="px-4 py-4">{String((row.suppliers as Row | null)?.name ?? "—")}</td><td className="px-4 py-4 text-[#A7B7A8]">{date(row.ordered_at)}</td><td className="px-4 py-4 text-[#DFE7E2]">{money(row.total_amount)}</td><td className="px-4 py-4 text-[#A7B7A8]">{String(row.status)}</td></tr>)}</tbody></table>{!loading && !rows.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune commande fournisseur.</p>}</div></section>{open && <Modal title="Nouvelle commande" close={() => setOpen(false)}><form onSubmit={add} className="grid gap-4">
+              <label className="form-field">
+                <span>Fournisseur *</span>
+                <ComboRecherche required value={form.supplierId} ariaLabel="Sélectionner le fournisseur" placeholder="Sélectionner le fournisseur…" options={suppliers.map((supplier) => ({ value: String(supplier.id), label: String(supplier.name) }))} onChange={(supplierId) => setForm({ ...form, supplierId })} />
+              </label>
+              <label className="form-field">
+                <span>Montant estimé HT (MAD) *</span>
+                <input required type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} />
+              </label>
+              <label className="form-field">
+                <span>Réception prévue</span>
+                <input type="date" className="champ" value={form.expected} onChange={(e) => setForm({ ...form, expected: e.target.value })} />
+              </label>
+              <Submit saving={saving} />
+            </form></Modal>}</>;
 }
 
 export function FacturationModule() {

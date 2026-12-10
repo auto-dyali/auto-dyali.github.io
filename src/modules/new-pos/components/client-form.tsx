@@ -8,16 +8,19 @@
 
 import { useState } from "react";
 import type { Client } from "../types";
+import { creerClient, creerVehicule } from "../services/customers.service.ts";
 
 export function ClientFormulaire({
   surCreer,
   surSelectionner,
+  surAvertissement,
   clients,
   recherche,
   surRecherche,
 }: {
   surCreer: (c: Client) => void;
   surSelectionner: (c: Client | null) => void;
+  surAvertissement?: (message: string) => void;
   clients: Client[];
   recherche: string;
   surRecherche: (q: string) => void;
@@ -53,21 +56,53 @@ export function ClientFormulaire({
     if (!prenom.trim()) { setErreur("Le prénom est obligatoire."); return; }
     const tel = telephone.trim();
     if (!tel || tel.length < 6) { setErreur("Téléphone invalide (6 chiffres minimum)."); return; }
+    if (genre === "professionnel" && !entreprise.trim()) { setErreur("Le nom de l’entreprise est obligatoire pour un client professionnel."); return; }
+
+    const vehiculesSaisis = vehicules.filter((v) => v.plaque.trim() || v.marque.trim() || v.modele.trim() || v.annee.trim() || v.vin.trim() || v.kilometrage.trim());
+    for (const v of vehiculesSaisis) {
+      if (!v.plaque.trim() || !v.marque.trim() || !v.modele.trim()) {
+        setErreur("Véhicule incomplet : immatriculation, marque et modèle sont obligatoires.");
+        return;
+      }
+    }
 
     setEnCours(true);
     try {
-      const c: Client = {
-        id: `cli-${Date.now()}`, // ID temporaire, remplacé par le vrai après INSERT
-        nomComplet: genre === "professionnel" && entreprise.trim()
-          ? `${entreprise.trim()} (${prenom.trim()} ${nom.trim()})`
-          : `${prenom.trim()} ${nom.trim()}`,
+      const resultat = await creerClient({
+        nom,
+        prenom,
         telephone: tel,
-        email: email.trim() || undefined,
         genre,
-        soldeDuCent: 0,
-      };
-      surCreer(c as Client);
-      surSelectionner(c as Client);
+        entreprise,
+        email,
+        adresse,
+        ville,
+        whatsapp,
+        notes,
+      });
+      if (resultat.erreur || !resultat.client) {
+        setErreur(resultat.erreur ?? "Le client n’a pas pu être créé.");
+        return;
+      }
+
+      const client = resultat.client;
+      const erreursVehicules: string[] = [];
+      for (const v of vehiculesSaisis) {
+        const vehicule = await creerVehicule({
+          clientId: client.id,
+          plaque: v.plaque,
+          marque: v.marque,
+          modele: v.modele,
+          annee: v.annee ? Number(v.annee) : null,
+          mileage: v.kilometrage ? Number(v.kilometrage) : null,
+        });
+        if (vehicule.erreur) erreursVehicules.push(`${v.plaque.trim().toUpperCase()} : ${vehicule.erreur}`);
+      }
+
+      surCreer(client);
+      if (erreursVehicules.length) {
+        surAvertissement?.(`Client créé, mais véhicule(s) non ajouté(s) — ${erreursVehicules.join(" · ")}`);
+      }
     } finally {
       setEnCours(false);
     }

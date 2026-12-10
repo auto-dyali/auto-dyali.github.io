@@ -241,20 +241,29 @@ export function EmployesModule() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-5" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
           <form onSubmit={(e) => void creerEmploye(e)} className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
             <h2 id="nouvel-emp-titre" className="titre-or text-xl font-extrabold">Nouvel employé</h2>
-            <div className="mt-5 grid gap-3">
-              <input required className="champ" placeholder="Code (ex. EMP-005)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-              <input required className="champ" placeholder="Nom complet" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-              <select className="champ" value={form.jobTitle} onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}>
-                <option>Mécanicien</option>
-                <option>Électricien</option>
-                <option>Carrossier</option>
-                <option>Conseiller service</option>
-                <option>Caissier</option>
-                <option>Manager</option>
-              </select>
-              <label className="text-xs text-[#A7B7A8]">
-                Heures par semaine
-                <input type="number" min="1" max="60" step="0.5" className="champ mt-1 min-h-11" value={form.weeklyHours} onChange={(e) => setForm({ ...form, weeklyHours: e.target.value })} />
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="form-field">
+                <span>Code employé *</span>
+                <input required className="champ" placeholder="EMP-005" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+              </label>
+              <label className="form-field">
+                <span>Nom complet *</span>
+                <input required className="champ" placeholder="Youssef El Amrani" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" />
+              </label>
+              <label className="form-field">
+                <span>Poste</span>
+                <select className="champ" value={form.jobTitle} onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}>
+                  <option>Mécanicien</option>
+                  <option>Électricien</option>
+                  <option>Carrossier</option>
+                  <option>Conseiller service</option>
+                  <option>Caissier</option>
+                  <option>Manager</option>
+                </select>
+              </label>
+              <label className="form-field">
+                <span>Heures par semaine</span>
+                <input type="number" min="1" max="60" step="0.5" className="champ" value={form.weeklyHours} onChange={(e) => setForm({ ...form, weeklyHours: e.target.value })} />
               </label>
             </div>
             <div className="mt-6 flex justify-end gap-3">
