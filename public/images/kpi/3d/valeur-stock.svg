@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Valeur du stock">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset=".4" stop-color="#eccb73"/>
+      <stop offset=".75" stop-color="#bd8c34"/><stop offset="1" stop-color="#7c5312"/>
+    </linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ef0a8"/><stop offset=".55" stop-color="#159a67"/>
+      <stop offset="1" stop-color="#07543b"/>
+    </linearGradient>
+    <linearGradient id="ed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c7d55"/><stop offset="1" stop-color="#043020"/>
+    </linearGradient>
+    <linearGradient id="et" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a8e6c"/><stop offset="1" stop-color="#0a5c40"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="sh" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".42"/></filter>
+  </defs>
+  <ellipse cx="80" cy="138" rx="50" ry="8" fill="#000" opacity=".38" filter="url(#blur)"/>
+  <g filter="url(#sh)">
+    <path d="M28 96l26-13 26 13-26 13z" fill="url(#et)"/>
+    <path d="M28 96v26l26 13V96z" fill="url(#e)"/>
+    <path d="M80 96v39l26-13V83z" fill="url(#ed)"/>
+    <path d="M28 96l26 13 26-13-26-13z" fill="url(#et)"/>
+    <path d="M54 96v26" stroke="url(#g)" stroke-width="9" opacity=".9"/>
+    <path d="M80 96l26-13v13" fill="none" stroke="#0a4631" stroke-width="2" opacity=".5"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M80 60l24-12 24 12-24 12z" fill="url(#et)"/>
+    <path d="M80 60v24l24 12V72z" fill="url(#e)"/>
+    <path d="M128 60v24l-24 12V72z" fill="url(#ed)"/>
+    <path d="M104 60v24" stroke="url(#g)" stroke-width="8" opacity=".9"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M42 48l22-11 22 11-22 11z" fill="url(#et)"/>
+    <path d="M42 48v22l22 11V59z" fill="url(#e)"/>
+    <path d="M86 48v22L64 81V59z" fill="url(#ed)"/>
+    <path d="M64 48v22" stroke="url(#g)" stroke-width="8" opacity=".9"/>
+  </g>
+  <g opacity=".85">
+    <rect x="36" y="106" width="14" height="3" rx="1.5" fill="#c9ffe8"/>
+    <rect x="36" y="112" width="9" height="3" rx="1.5" fill="#c9ffe8" opacity=".7"/>
+    <rect x="90" y="70" width="13" height="3" rx="1.5" fill="#c9ffe8" opacity=".8"/>
+  </g>
+</svg>

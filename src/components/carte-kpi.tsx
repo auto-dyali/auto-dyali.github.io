@@ -1,6 +1,11 @@
+import Link from "next/link";
 import { Icone, type NomIcone } from "@/components/icones";
 
-/** Carte KPI de la maquette : titre, grande valeur dorée, variation colorée. */
+/**
+ * Carte KPI premium : illustration 3D dédiée, valeur, variation et lien
+ * vers la page métier correspondante. Le lien matérialise la relation
+ * logique tableau de bord → module (rapports, stock, atelier, caisse…).
+ */
 export function CarteKpi({
   titre,
   valeur,
@@ -8,6 +13,7 @@ export function CarteKpi({
   positif,
   icone,
   image,
+  href,
 }: {
   titre: string;
   valeur: string;
@@ -15,25 +21,44 @@ export function CarteKpi({
   positif: boolean;
   icone: NomIcone;
   image?: string;
+  href?: string;
 }) {
-  return (
-    <article className="neon-kpi relative flex min-h-40 min-w-0 flex-col justify-between gap-4 overflow-hidden p-5 transition hover:border-[#31ffb0]/50">
-      {image && <div aria-hidden className="absolute inset-0 bg-cover bg-center opacity-20" style={{ backgroundImage: `url('${image}')` }} />}
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-[#07180f]/40 via-[#07180f]/30 to-[#07180f]/80" />
-      <div className="relative z-10 flex h-full min-w-0 flex-col justify-between gap-4">
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/25 bg-black/30 text-[#F2D58A]">
-          <Icone nom={icone} taille={24} />
-        </span>
-        <h3 className="min-w-0 break-words text-right text-sm font-medium text-[#D9F4E7]/90">{titre}</h3>
+  const contenu = (
+    <>
+      <span aria-hidden className="kpi-card__sheen" />
+      <div className="kpi-card__body">
+        <div className="kpi-card__copy">
+          <div className="kpi-card__head">
+            <span className="kpi-card__icon">
+              <Icone nom={icone} taille={18} />
+            </span>
+            <h3 className="kpi-card__label">{titre}</h3>
+          </div>
+          <p className="kpi-card__value">{valeur}</p>
+        </div>
+        {image && (
+          <span
+            role="img"
+            aria-label={titre}
+            className="kpi-card__visual"
+            style={{ backgroundImage: `url('${image}')` }}
+          />
+        )}
       </div>
-      <div className="min-w-0">
-        <p className="neon-kpi__value break-words text-2xl font-extrabold leading-tight tracking-tight tabular-nums">{valeur}</p>
-        <p className={`neon-kpi__up mt-1 text-xs font-bold ${positif ? "" : "text-[#F0A8A4]"}`}>
-          {variation}
-        </p>
+      <div className="kpi-card__foot">
+        <span className={`kpi-card__trend ${positif ? "" : "is-down"}`}>{variation}</span>
+        {href && <span className="kpi-card__go">Détail →</span>}
       </div>
-      </div>
-    </article>
+    </>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="neon-kpi kpi-card" aria-label={`${titre} — ouvrir le détail`}>
+        {contenu}
+      </Link>
+    );
+  }
+
+  return <article className="neon-kpi kpi-card">{contenu}</article>;
 }

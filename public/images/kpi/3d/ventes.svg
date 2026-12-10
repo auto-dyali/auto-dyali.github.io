@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Ventes">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/><stop offset=".4" stop-color="#eccb73"/>
+      <stop offset=".75" stop-color="#bd8c34"/><stop offset="1" stop-color="#7c5312"/>
+    </linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5dffc0"/><stop offset=".5" stop-color="#1fcd88"/>
+      <stop offset="1" stop-color="#08704b"/>
+    </linearGradient>
+    <linearGradient id="ed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c7d55"/><stop offset="1" stop-color="#05402c"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="sh" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".45"/></filter>
+  </defs>
+  <ellipse cx="80" cy="138" rx="46" ry="8" fill="#000" opacity=".38" filter="url(#blur)"/>
+  <path d="M34 40h12l7 14" fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g filter="url(#sh)">
+    <path d="M52 56h74l-12 40H64z" fill="url(#e)"/>
+    <path d="M52 56h74l-3 10H49z" fill="url(#g)"/>
+    <path d="M64 96h50l2-8H62z" fill="url(#ed)"/>
+    <path d="M58 70h62M61 80h56" stroke="#0a3d2b" stroke-width="3" opacity=".28"/>
+  </g>
+  <g>
+    <ellipse cx="72" cy="62" rx="12" ry="5" fill="url(#g)"/>
+    <path d="M60 62v6c0 2.8 5.4 5 12 5s12-2.2 12-5v-6" fill="#b9892f"/>
+    <ellipse cx="72" cy="68" rx="12" ry="5" fill="#d9ab4e"/>
+    <ellipse cx="98" cy="60" rx="10" ry="4.2" fill="url(#g)"/>
+    <path d="M88 60v5c0 2.3 4.5 4.2 10 4.2s10-1.9 10-4.2v-5" fill="#b9892f"/>
+    <ellipse cx="98" cy="65" rx="10" ry="4.2" fill="#d9ab4e"/>
+  </g>
+  <g filter="url(#sh)">
+    <circle cx="68" cy="120" r="11" fill="#0a1c16"/>
+    <circle cx="68" cy="120" r="7" fill="url(#g)"/>
+    <circle cx="68" cy="120" r="2.6" fill="#4b320c"/>
+    <circle cx="110" cy="120" r="11" fill="#0a1c16"/>
+    <circle cx="110" cy="120" r="7" fill="url(#g)"/>
+    <circle cx="110" cy="120" r="2.6" fill="#4b320c"/>
+  </g>
+  <g stroke="url(#g)" stroke-width="4" stroke-linecap="round" opacity=".75">
+    <path d="M132 62h10M130 74h12M128 86h8"/>
+  </g>
+</svg>
