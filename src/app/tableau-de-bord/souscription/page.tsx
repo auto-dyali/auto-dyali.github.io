@@ -264,11 +264,7 @@ export default function SouscriptionClientPage() {
         <section className="carte p-6 rounded-xl mb-8">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Modules inclus ({features.length})</h3>
-            {features.length > 8 && (
-              <button type="button" className="text-[11px] text-[#8FB59B] hover:text-[#DFE7E2]">
-                Tout afficher
-              </button>
-            )}
+            <p className="text-[11px] text-[#A7B7A8]">Tous les modules actifs de votre forfait.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {features.map((f) => (
