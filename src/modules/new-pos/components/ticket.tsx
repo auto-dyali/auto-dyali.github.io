@@ -1,70 +1,228 @@
 "use client";
 
-import { afMAD } from "../core/money";
+/**
+ * Ticket / petite facture imprimable affiché après validation d'un paiement.
+ * - Aperçu lisible à l'écran (format ticket de caisse).
+ * - Impression 80 mm monochrome, sans dépendance à la couleur de l'écran.
+ * - Repli sur l'impression du navigateur si les fenêtres pop-up sont bloquées.
+ */
+
+import { useEffect, useMemo, useState } from "react";
 import type { TicketTermine } from "../hooks/use-pos";
+import { etablissementCourant, ouvrirImpressionNavigateur } from "@/lib/print-pro-client";
+import { libelleMethode } from "@/lib/print-pro";
+import {
+  construireTicketHtml,
+  montantMad,
+  type EtablissementImpression,
+  type TicketImpression,
+} from "@/lib/ticket-impression";
 
-export function TicketVente({ ticket }: { ticket: TicketTermine }) {
+const STATUTS: Record<string, string> = {
+  paid: "Payé",
+  open: "À régler",
+  partial: "Partiellement payé",
+  refunded: "Remboursé",
+  cancelled: "Annulé",
+};
+
+export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFermer: () => void }) {
+  const [etab, setEtab] = useState<EtablissementImpression | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  // En-tête réel de l'établissement (nom, adresse, téléphone) — jamais inventé.
+  useEffect(() => {
+    let vivant = true;
+    void etablissementCourant()
+      .then((e) => {
+        if (!vivant || !e) return;
+        setEtab({ nom: e.nom, adresse: e.adresse, ville: e.ville, telephone: e.telephone, email: e.email });
+      })
+      .catch(() => {
+        // Pas d'en-tête distant : le ticket reste imprimable avec « AUTO DYALI ».
+      });
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  // Fermeture au clavier (Échap) — l'écran de vente est déjà prêt derrière.
+  useEffect(() => {
+    const auClavier = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onFermer();
+    };
+    window.addEventListener("keydown", auClavier);
+    return () => window.removeEventListener("keydown", auClavier);
+  }, [onFermer]);
+
+  const donnees = useMemo<TicketImpression>(() => {
+    const vehicule = ticket.vehicule
+      ? [ticket.vehicule.plaque, [ticket.vehicule.marque, ticket.vehicule.modele].filter(Boolean).join(" ")]
+          .filter(Boolean)
+          .join(" — ")
+      : null;
+
+    return {
+      reference: ticket.reference,
+      date: ticket.date,
+      statut: ticket.statut,
+      client: ticket.client?.nomComplet ?? null,
+      vehicule,
+      lignes: ticket.lignes.map((l) => ({
+        libelle: l.libelle,
+        quantite: l.quantite,
+        prixUnitaire: l.prixUnitaireCent / 100,
+      })),
+      brutHt: ticket.totaux.brutCent / 100,
+      remise: ticket.totaux.remiseTotalCent / 100,
+      baseHtNette: ticket.totaux.baseHtNetCent / 100,
+      tvaParTaux: ticket.totaux.tvaParTaux.map((g) => ({ taux: g.taux, montant: g.tvaCent / 100 })),
+      totalTtc: ticket.totaux.ttcCent / 100,
+      reglements: ticket.reglements.map((r) => ({
+        mode: libelleMethode(r.mode, "fr"),
+        montant: r.montantCent / 100,
+      })),
+      monnaie: ticket.totaux.monnaieRendueCent / 100,
+      reste: ticket.totaux.resteDuCent / 100,
+    };
+  }, [ticket]);
+
+  const etablissement: EtablissementImpression = etab ?? { nom: "AUTO DYALI" };
+
+  function imprimer() {
+    setErreur(null);
+    try {
+      const html = construireTicketHtml(donnees, etablissement);
+      const res = ouvrirImpressionNavigateur(html);
+      if (res.ok) return;
+      // Pop-up bloquée : repli sur l'impression du navigateur (l'aperçu est
+      // isolé par la feuille @media print de globals.css).
+      setErreur(res.message ?? "Impression bloquée par le navigateur.");
+      document.body.classList.add("ticket-impression-active");
+      window.print();
+      document.body.classList.remove("ticket-impression-active");
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Impression impossible.");
+    }
+  }
+
+  const statut = STATUTS[ticket.statut] ?? ticket.statut;
+  const paye = ticket.totaux.payeCent;
+
   return (
-    <section aria-label="Ticket de vente" className="carte-premium rounded-xl p-4 space-y-3 max-w-[320px]">
-      <div className="flex items-center justify-between border-b border-[#46524D]/60 pb-2">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-[#8da298]">AUTO DYALI</p>
-          <p className="text-sm font-extrabold text-[#E8ECE8]">Ticket de vente</p>
-        </div>
-        <span className="text-[11px] text-[#A7B7A8]">{ticket.date}</span>
-      </div>
+    <div
+      className="ticket-overlay fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-black/75 p-3 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Ticket de vente ${ticket.reference}`}
+    >
+      <div className="ticket-modal w-full max-w-[420px] overflow-hidden rounded-2xl border border-[#D6A34D]/35 bg-[#07130d] shadow-[0_30px_120px_rgba(0,0,0,0.65)]">
+        {/* --- Aperçu papier ------------------------------------------------- */}
+        <div className="ticket-paper max-h-[72vh] overflow-y-auto bg-white px-4 py-5 text-[#111] sm:px-6">
+          <header className="ticket-paper__head">
+            <p className="ticket-paper__etab">{etablissement.nom}</p>
+            {[etablissement.adresse, etablissement.ville].filter(Boolean).length > 0 && (
+              <p>{[etablissement.adresse, etablissement.ville].filter(Boolean).join(", ")}</p>
+            )}
+            {etablissement.telephone && <p>Tél : {etablissement.telephone}</p>}
+            {etablissement.email && <p>{etablissement.email}</p>}
+          </header>
 
-      <div className="space-y-1 text-[11px] text-[#A7B7A8]">
-        <div className="flex justify-between">
-          <span>Référence</span><span className="text-[#E8ECE8] font-mono">{ticket.reference}</span>
-        </div>
-        {ticket.client && (
-          <div className="flex justify-between">
-            <span>Client</span><span className="text-[#E8ECE8]">{ticket.client.nomComplet}</span>
+          <div className="ticket-paper__title">
+            <span className="ticket-paper__doctype">
+              {ticket.statut === "paid" || paye >= ticket.totaux.ttcCent ? "TICKET DE VENTE" : "TICKET — À RÉGLER"}
+            </span>
+            <span className="ticket-paper__ref">N° {ticket.reference}</span>
+            <span>{ticket.date}</span>
+            <span>Client : {ticket.client?.nomComplet ?? "Comptoir"}</span>
+            {donnees.vehicule && <span>Véhicule : {donnees.vehicule}</span>}
           </div>
-        )}
-        {ticket.vehicule && (
-          <div className="flex justify-between">
-            <span>Véhicule</span><span className="text-[#E8ECE8]">{ticket.vehicule.plaque}</span>
+
+          <table className="ticket-paper__table">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th className="num">Qté × PU</th>
+                <th className="num">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              {donnees.lignes.map((l, i) => (
+                <tr key={`${l.libelle}-${i}`}>
+                  <td>{l.libelle}</td>
+                  <td className="num">
+                    {l.quantite} × {montantMad(l.prixUnitaire)}
+                  </td>
+                  <td className="num">{montantMad(l.quantite * l.prixUnitaire)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="ticket-paper__totaux">
+            <div><span>Sous-total HT</span><span>{montantMad(donnees.brutHt)}</span></div>
+            {donnees.remise > 0.004 && (
+              <div><span>Remise</span><span>− {montantMad(donnees.remise)}</span></div>
+            )}
+            <div><span>Base HT nette</span><span>{montantMad(donnees.baseHtNette)}</span></div>
+            {donnees.tvaParTaux.map((g) => (
+              <div key={g.taux}>
+                <span>TVA {g.taux === 0 ? "exonérée" : `${g.taux}%`}</span>
+                <span>{montantMad(g.montant)}</span>
+              </div>
+            ))}
+            <div className="ticket-paper__total"><span>TOTAL TTC</span><span>{montantMad(donnees.totalTtc)}</span></div>
           </div>
-        )}
-      </div>
 
-      <ul className="space-y-1.5 text-sm">
-        {ticket.lignes.map((l, i) => (
-          <li key={i} className="flex justify-between border-b border-[#46524D]/40 pb-1 text-[11px]">
-            <div className="flex flex-col">
-              <span className="text-[#E8ECE8]">{l.libelle}</span>
-              <span className="text-[#8da298]">×{l.quantite} @ {(l.prixUnitaireCent / 100).toFixed(2)} MAD</span>
-              {l.remisePourcent > 0 && <span className="text-[#D6A34D]">−{l.remisePourcent}%</span>}
-            </div>
-            <span className="text-[#D0C6AE] font-mono">{(l.prixUnitaireCent * l.quantite / 100).toFixed(2)}</span>
-          </li>
-        ))}
-      </ul>
+          <div className="ticket-paper__paiements">
+            {donnees.reglements.length > 0 ? (
+              donnees.reglements.map((r, i) => (
+                <div key={`${r.mode}-${i}`}><span>{r.mode}</span><span>{montantMad(r.montant)}</span></div>
+              ))
+            ) : (
+              <p>Aucun règlement encaissé.</p>
+            )}
+            {donnees.monnaie > 0.004 && (
+              <div className="gras"><span>Monnaie rendue</span><span>{montantMad(donnees.monnaie)}</span></div>
+            )}
+            {donnees.reste > 0.004 && (
+              <div className="gras"><span>Reste à payer</span><span>{montantMad(donnees.reste)}</span></div>
+            )}
+          </div>
 
-      <div className="border-t border-[#46524D]/60 pt-2 space-y-1 text-xs">
-        <div className="flex justify-between"><span>Sous-total HT</span><span className="text-[#E8ECE8]">{afMAD(ticket.totaux.baseHtNetCent)}</span></div>
-        <div className="flex justify-between text-[#4D9B73]"><span>Remises</span><span>−{afMAD(ticket.totaux.remiseTotalCent)}</span></div>
-        {ticket.totaux.tvaParTaux.map((g) => (
-          <div key={g.taux} className="flex justify-between"><span>TVA {g.taux === 0 ? "(exo.)" : `${g.taux}%`}</span><span className="text-[#E8ECE8]">{afMAD(g.tvaCent)}</span></div>
-        ))}
-        <div className="flex justify-between border-t border-[#46524D]/60 pt-1 font-bold text-[#E8ECE8]">
-          <span>Total TTC</span><span className="text-[#D0C6AE]">{afMAD(ticket.totaux.ttcCent)}</span>
+          <p className="ticket-paper__merci">Merci de votre confiance — {etablissement.nom}</p>
+          <p className="ticket-paper__statut">Statut : {statut}</p>
+        </div>
+
+        {/* --- Actions -------------------------------------------------------- */}
+        <div className="ticket-no-print space-y-2 border-t border-[#D6A34D]/25 bg-[#07130d] p-3">
+          {erreur && (
+            <p role="alert" className="rounded-lg border border-[#F0A8A4]/30 bg-[#F0A8A4]/10 px-2.5 py-1.5 text-[11px] text-[#F0A8A4]">
+              {erreur} L’aperçu est isolé : validez l’impression du navigateur.
+            </p>
+          )}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={imprimer}
+              autoFocus
+              className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black"
+            >
+              ⎙ Imprimer le ticket
+            </button>
+            <button
+              type="button"
+              onClick={onFermer}
+              className="neon-btn-ghost min-h-12 flex-1 text-sm"
+            >
+              Fermer
+            </button>
+          </div>
+          <p className="text-center text-[10px] text-[#8da298]">
+            Ticket 80 mm — les montants sont ceux validés par le serveur.
+          </p>
         </div>
       </div>
-
-      <div className="space-y-1 text-xs">
-        <p className="text-[#A7B7A8]">Règlements</p>
-        {ticket.reglements.map((r, i) => (
-          <div key={i} className="flex justify-between text-sm"><span>{r.mode}</span><span className="text-[#E8ECE8]">{afMAD(r.montantCent)}</span></div>
-        ))}
-        <div className="flex justify-between border-t border-[#46524D]/40 pt-1 font-bold text-[#D0C6AE]">
-          <span>Monnaie à rendre</span><span>{afMAD(ticket.totaux.monnaieRendueCent)}</span>
-        </div>
-      </div>
-
-      <p className="text-[10px] text-[#8da298] text-center">Merci de votre confiance — AUTO DYALI</p>
-    </section>
+    </div>
   );
 }

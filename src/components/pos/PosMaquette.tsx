@@ -88,7 +88,7 @@ export function PosMaquette() {
     catalogue, chargementCat,
     panier, totaux, reglements, op, vider, setReglements,
     clients, choisirClient, estGestionnaire, permPosEdit, role,
-    fileRetard, syncInfo, validerVenteCourante, erreurBandeau, infoValidation, ticketTermine,
+    fileRetard, syncInfo, validerVenteCourante, erreurBandeau, infoValidation, ticketTermine, fermerTicket,
   } = usePos();
 
   const [recherche, setRecherche] = useState("");
@@ -512,7 +512,7 @@ export function PosMaquette() {
         </div>
       )}
 
-      {ticketTermine && <TicketVente ticket={ticketTermine} />}
+      {ticketTermine && <TicketVente ticket={ticketTermine} onFermer={fermerTicket} />}
 
       {/* Barre de paiement fixe smartphone (< md) : mode + moyens + Finaliser.
           Le design PC/tablette (>= md) est inchangé. */}

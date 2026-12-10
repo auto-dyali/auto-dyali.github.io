@@ -240,6 +240,9 @@ export function usePos() {
     }
   }, [panier, permPosEdit, estGestionnaire]);
 
+  /** Ferme le ticket sans toucher au panier suivant (déjà réinitialisé). */
+  const fermerTicket = useCallback(() => setTicketTermine(null), []);
+
   // ---- opérations panier (déléguées au cart-engine) -----------------------
   const op = useMemo(() => ({
     ajouterProduit: (p: Produit, q = 1) => setPanier((e) => ajouterProduit(e, p, q)),
@@ -277,6 +280,6 @@ export function usePos() {
     // offline
     fileRetard, syncInfo,
     // validation
-    validerVenteCourante, erreurBandeau, infoValidation, ticketTermine,
+    validerVenteCourante, erreurBandeau, infoValidation, ticketTermine, fermerTicket,
   };
 }
