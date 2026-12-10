@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { catalogueTest, formatMad, type ProduitTest } from "@/lib/catalogue-test";
+import { messageRuptures, rupturesStock } from "@/lib/stock-guard";
 
 /**
  * Module Devis AUTO DYALI — §6 du cahier des charges.
@@ -250,6 +251,27 @@ export function QuotesModule() {
       if (itemsError) throw new Error(itemsError.message);
       if (!items?.length) throw new Error("Ce devis ne contient aucune ligne.");
 
+      // Garde-fou AVANT toute écriture : un devis ne doit jamais vendre
+      // au-delà du stock réel. Agrégé par produit (un produit peut apparaître
+      // sur plusieurs lignes du devis).
+      const idsProduits = Array.from(
+        new Set(items.map((l) => l.product_id).filter((id): id is string => Boolean(id))),
+      );
+      if (idsProduits.length > 0) {
+        const { data: produits, error: produitsError } = await supabase
+          .from("products")
+          .select("id, name, stock")
+          .in("id", idsProduits);
+        if (produitsError) throw new Error(produitsError.message);
+        const ruptures = rupturesStock(
+          items.map((l) => ({ productId: l.product_id, quantite: Number(l.quantity) })),
+          (produits ?? []).map((p) => ({ id: p.id, nom: p.name ?? "Produit", stock: Number(p.stock ?? 0) })),
+        );
+        if (ruptures.length > 0) {
+          throw new Error(`Conversion refusée — stock insuffisant : ${messageRuptures(ruptures)}.`);
+        }
+      }
+
       const { data: profileRows } = await supabase.rpc("get_my_profile");
       const establishmentId = profileRows?.[0]?.establishment_id;
       if (!establishmentId) throw new Error("Établissement introuvable.");
@@ -288,10 +310,12 @@ export function QuotesModule() {
       );
       if (linesError) throw new Error(linesError.message);
 
-      // Sortie de stock pour les lignes liées à un produit
+      // Sortie de stock pour les lignes liées à un produit.
+      // La RPC est atomique : toute survente est refusée (elle lève une
+      // erreur) et la vente est annulée plutôt que laissée incohérente.
       for (const ligne of items) {
         if (!ligne.product_id) continue;
-        await supabase.from("stock_movements").insert({
+        const { error: mvtError } = await supabase.from("stock_movements").insert({
           establishment_id: establishmentId,
           product_id: ligne.product_id,
           direction: "out",
@@ -299,7 +323,18 @@ export function QuotesModule() {
           reference,
           actor_id: userId,
         });
-        await supabase.rpc("decrement_product_stock", { p_product_id: ligne.product_id, p_quantity: ligne.quantity });
+        if (mvtError) {
+          await supabase.from("sales").update({ status: "cancelled" }).eq("id", sale.id);
+          throw new Error(`Mouvement de stock non enregistré pour « ${ligne.label} » : ${mvtError.message}. Vente annulée.`);
+        }
+        const { error: stockError } = await supabase.rpc("decrement_product_stock", {
+          p_product_id: ligne.product_id,
+          p_quantity: ligne.quantity,
+        });
+        if (stockError) {
+          await supabase.from("sales").update({ status: "cancelled" }).eq("id", sale.id);
+          throw new Error(`Stock insuffisant sur « ${ligne.label} » : ${stockError.message}. Vente annulée.`);
+        }
       }
 
       const { error: quoteError } = await supabase
