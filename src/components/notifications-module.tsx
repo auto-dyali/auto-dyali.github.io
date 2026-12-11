@@ -92,6 +92,7 @@ export function NotificationsModule() {
    * --------------------------------------------------------------- */
   async function envoyer(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     if (!clientId) { setError("Sélectionnez un destinataire."); return; }
     setSaving(true);
@@ -236,9 +237,12 @@ export function NotificationsModule() {
               </p>
             )}
 
-            <button type="submit" disabled={saving} className="btn-or min-h-11 w-full text-sm disabled:opacity-40">
-              {saving ? "Envoi…" : canal === "whatsapp" ? "Ouvrir WhatsApp" : canal === "email" ? "Envoyer l’email" : "Envoyer"}
-            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => { setTitre(""); setMessage(""); }} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-4 text-sm text-[#DFE7E2]">Effacer</button>
+              <button type="submit" disabled={saving} className="btn-or min-h-11 flex-1 text-sm disabled:opacity-40">
+                {saving ? "Envoi…" : canal === "whatsapp" ? "Ouvrir WhatsApp" : canal === "email" ? "Envoyer l’email" : "Envoyer"}
+              </button>
+            </div>
           </form>
         </section>
 

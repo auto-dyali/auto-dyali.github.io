@@ -82,6 +82,7 @@ function PreAchatInner() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return; // anti double-soumission (Entrée)
     setErreur(null);
     const errs = validatePrePurchaseInput(form);
     setFieldErrors(errs);

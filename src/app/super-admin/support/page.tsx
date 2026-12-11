@@ -100,6 +100,7 @@ export default function SupportPage() {
 
   async function repondre(e: FormEvent) {
     e.preventDefault();
+    if (enCours) return; // anti double-soumission (Entrée)
     if (!supabase || !selection || !reponse.trim()) return;
     setEnCours(true);
     setErreur(null);

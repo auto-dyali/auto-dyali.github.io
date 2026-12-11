@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 type Vehicle = {
   id: string;
@@ -78,6 +79,7 @@ export function VehiculesModule() {
 
   async function addVehicle(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     setSaving(true);
     setError(null);
@@ -243,7 +245,7 @@ export function VehiculesModule() {
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_VIDE))) setOpen(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le véhicule"}</button>
             </div>
           </form>

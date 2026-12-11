@@ -168,6 +168,7 @@ export function CatalogueModule() {
    * --------------------------------------------------------------- */
   async function declarerCompat() {
     if (!supabase || !vehiculeSelectionne || !produitSelectionne) return;
+    if (saving) return; // anti double-soumission
     if (!source.trim()) { setError("Une source est obligatoire : catalogue fabricant, référence OEM, validation technique…"); return; }
     setSaving(true);
     setError(null);

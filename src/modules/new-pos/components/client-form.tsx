@@ -51,6 +51,7 @@ export function ClientFormulaire({
   const [enCours, setEnCours] = useState(false);
 
   async function creer() {
+    if (enCours) return; // anti double-soumission
     setErreur(null);
     if (!nom.trim()) { setErreur("Le nom est obligatoire."); return; }
     if (!prenom.trim()) { setErreur("Le prénom est obligatoire."); return; }

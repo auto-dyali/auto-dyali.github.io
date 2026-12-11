@@ -160,6 +160,7 @@ export function ChequesModule() {
           <input className="champ sm:col-span-2 lg:col-span-4" placeholder="Notes / champs OCR à corriger manuellement" aria-label="Notes et corrections OCR" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         </div>
         <div className="mt-4 flex justify-end">
+          <button type="button" onClick={() => setForm((f) => ({ ...f, bank: "", number: "", beneficiary: "", amount: "", image_url: "", notes: "" }))} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
           <button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le chèque"}</button>
         </div>
       </form>

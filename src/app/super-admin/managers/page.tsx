@@ -97,6 +97,7 @@ export default function ManagersPage() {
 
   async function basculer(row: Manager) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);

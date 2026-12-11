@@ -27,6 +27,7 @@ export default function ConnexionPage() {
 
   async function soumettre(e: FormEvent) {
     e.preventDefault();
+    if (enCours) return; // anti double-soumission (Entrée)
     setErreur(null);
 
     const identifiant = email.trim();

@@ -238,6 +238,7 @@ export function AchatsComplementsModule() {
               <input min="0" step="0.01" type="number" className="champ min-h-11" placeholder="Prix unitaire" aria-label="Prix unitaire du retour" value={formRetour.prix} onChange={(e) => setFormRetour({ ...formRetour, prix: e.target.value })} />
             </div>
             <input className="champ min-h-11" placeholder="Motif (défaut : Retour fournisseur)" aria-label="Motif du retour" value={formRetour.reason} onChange={(e) => setFormRetour({ ...formRetour, reason: e.target.value })} />
+            <button type="button" onClick={() => setFormRetour({ supplier_id: "", reason: "", product_id: "", quantite: "", prix: "" })} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
             <button type="submit" disabled={saving} className="btn-or min-h-11 text-sm">{saving ? "Enregistrement…" : "Créer le retour"}</button>
           </form>
 
@@ -272,6 +273,7 @@ export function AchatsComplementsModule() {
               <label className="text-xs text-[#A7B7A8]">Date<input type="date" className="champ mt-1 min-h-11" value={formFacture.invoice_date} onChange={(e) => setFormFacture({ ...formFacture, invoice_date: e.target.value })} /></label>
               <label className="text-xs text-[#8FB59B]">Échéance<input type="date" className="champ mt-1 min-h-11" value={formFacture.due_date} onChange={(e) => setFormFacture({ ...formFacture, due_date: e.target.value })} /></label>
             </div>
+            <button type="button" onClick={() => setFormFacture({ supplier_id: "", number: "", invoice_date: "", due_date: "", total: "" })} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
             <button type="submit" disabled={saving} className="btn-or min-h-11 text-sm">{saving ? "Enregistrement…" : "Enregistrer la facture"}</button>
           </form>
 

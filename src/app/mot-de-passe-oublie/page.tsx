@@ -13,6 +13,7 @@ export default function MotDePasseOubliePage() {
 
   async function envoyer(e: FormEvent) {
     e.preventDefault();
+    if (enCours) return; // anti double-soumission (Entrée)
     setErreur(null);
     setSuccès(false);
     setEnCours(true);

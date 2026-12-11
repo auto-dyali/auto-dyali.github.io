@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 /**
  * Support & tickets — §4 du cahier des charges.
@@ -56,7 +57,8 @@ export function SupportModule() {
 
   const [ouvert, setOuvert] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ subject: "", body: "", category: "question", priority: "normal" });
+  const FORM_TICKET_VIDE = { subject: "", body: "", category: "question", priority: "normal" };
+  const [form, setForm] = useState(FORM_TICKET_VIDE);
 
   const [selection, setSelection] = useState<string | null>(null);
   const [reponse, setReponse] = useState("");
@@ -113,6 +115,7 @@ export function SupportModule() {
    * --------------------------------------------------------------- */
   async function creerTicket(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     setSaving(true);
     setError(null);
@@ -147,7 +150,7 @@ export function SupportModule() {
 
       setNotice(`Ticket « ${form.subject.trim()} » ouvert.`);
       setOuvert(false);
-      setForm({ subject: "", body: "", category: "question", priority: "normal" });
+      setForm(FORM_TICKET_VIDE);
       await charger();
       setSelection(ticket.id);
     } catch (e) {
@@ -159,6 +162,7 @@ export function SupportModule() {
 
   async function envoyerReponse(event: FormEvent) {
     event.preventDefault();
+    if (envoiReponse) return; // anti double-soumission (Entrée)
     if (!supabase || !selection || !reponse.trim()) return;
     setEnvoiReponse(true);
     setError(null);
@@ -332,9 +336,12 @@ export function SupportModule() {
                     className="champ w-full py-2 text-sm"
                     required
                   />
-                  <button type="submit" disabled={envoiReponse || !reponse.trim()} className="btn-or mt-2 w-full px-4 py-2 text-sm disabled:opacity-40">
-                    {envoiReponse ? "Envoi…" : "Répondre"}
-                  </button>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" onClick={() => setReponse("")} disabled={envoiReponse || !reponse.trim()} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Effacer</button>
+                    <button type="submit" disabled={envoiReponse || !reponse.trim()} className="btn-or flex-1 px-4 py-2 text-sm disabled:opacity-40">
+                      {envoiReponse ? "Envoi…" : "Répondre"}
+                    </button>
+                  </div>
                 </form>
               )}
             </>
@@ -379,7 +386,7 @@ export function SupportModule() {
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOuvert(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_TICKET_VIDE))) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm disabled:opacity-40">{saving ? "Envoi…" : "Ouvrir le ticket"}</button>
             </div>
           </form>

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { formatMad } from "@/lib/catalogue-test";
 import { modeleBonInterventionHtml, libelleStatut, type DonneesBon, type Etablissement } from "@/lib/print-pro";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import {
   chargerImprimantes,
   compterImpressions,
@@ -204,21 +205,26 @@ export function AtelierModule() {
 
   async function ajouterTache(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !selection || !nouvelleTache.trim()) return;
-    const { error: insertError } = await supabase.from("work_order_tasks").insert({
-      establishment_id: (await supabase.rpc("get_my_profile")).data?.[0]?.establishment_id,
-      work_order_id: selection.id,
-      label: nouvelleTache.trim(),
-      price: Number(prixTache) || 0,
-      status: "pending",
-      technician_id: selection.assigned_to,
-    });
-    if (insertError) setError(insertError.message);
-    else {
-      setNouvelleTache("");
-      setPrixTache("");
-      await ouvrirDetail(selection);
-      await loadOrders();
+    if (!supabase || saving || !selection || !nouvelleTache.trim()) return;
+    setSaving(true);
+    try {
+      const { error: insertError } = await supabase.from("work_order_tasks").insert({
+        establishment_id: (await supabase.rpc("get_my_profile")).data?.[0]?.establishment_id,
+        work_order_id: selection.id,
+        label: nouvelleTache.trim(),
+        price: Number(prixTache) || 0,
+        status: "pending",
+        technician_id: selection.assigned_to,
+      });
+      if (insertError) setError(insertError.message);
+      else {
+        setNouvelleTache("");
+        setPrixTache("");
+        await ouvrirDetail(selection);
+        await loadOrders();
+      }
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -234,6 +240,7 @@ export function AtelierModule() {
    * --------------------------------------------------------------- */
   async function changerStatut(order: WorkOrder, statut: string) {
     if (!supabase) return;
+    if (saving) return; // anti double-soumission
     setTraitement(order.id);
     setError(null);
     const { error: majError } = await supabase
@@ -253,6 +260,7 @@ export function AtelierModule() {
 
   async function affecterTechnicien(order: WorkOrder, employeId: string) {
     if (!supabase) return;
+    if (saving) return; // anti double-soumission
     setTraitement(order.id);
     setError(null);
     const { error: majError } = await supabase
@@ -270,6 +278,7 @@ export function AtelierModule() {
 
   async function basculerValidation(order: WorkOrder) {
     if (!supabase) return;
+    if (saving) return; // anti double-soumission
     setTraitement(order.id);
     const { error: majError } = await supabase
       .from("work_orders")
@@ -285,6 +294,7 @@ export function AtelierModule() {
 
   async function addOrder(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase || !form.vehicleId || !form.clientId) return;
     setSaving(true);
     setError(null);
@@ -613,7 +623,7 @@ export function AtelierModule() {
               </label>
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(form.vehicleId !== "" || form.clientId !== "" || form.diagnosis !== "" || form.assignedTo !== "" || form.dueAt !== "")) setOpen(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Créer l’ordre"}</button>
             </div>
           </form>

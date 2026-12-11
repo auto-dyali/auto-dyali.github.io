@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { FEATURE_LABEL } from "@/lib/features";
 import { exporterCSV } from "@/lib/crm-csv";
 import { useNotification } from "@/lib/use-notification";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 type Lead = {
   id: string;
@@ -66,10 +67,11 @@ export function CrmModule() {
   const [pageSize] = useState(20); // taille de page configurable
 
   // --- État formulaire et modal ---
-  const [form, setForm] = useState({
+  const FORM_LEAD_VIDE = {
     company: "", contact: "", email: "", phone: "", city: "", activity: "",
     stage: "prospect", plan: "", notes: "", nextAction: "",
-  });
+  };
+  const [form, setForm] = useState(FORM_LEAD_VIDE);
   const [ouvert, setOuvert] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selection, setSelection] = useState<Lead | null>(null);
@@ -329,6 +331,7 @@ export function CrmModule() {
    * --------------------------------------------------------------- */
   async function creerLead(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     setSaving(true);
     setError(null);
@@ -388,6 +391,7 @@ export function CrmModule() {
 
   async function changerEtape(lead: Lead, stage: string) {
     if (!supabase) return;
+    if (saving) return; // anti double-soumission
     setTraitement(lead.id);
     setError(null);
     const { error: majError } = await supabase
@@ -417,7 +421,9 @@ export function CrmModule() {
 
   async function ajouterNote(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !selection || !note.trim()) return;
+    if (!supabase || saving || !selection || !note.trim()) return;
+    setSaving(true);
+    try {
     const { error: insertError } = await supabase.from("crm_events").insert({
       lead_id: selection.id,
       event_type: typeNote,
@@ -428,6 +434,9 @@ export function CrmModule() {
       setNote("");
       await chargerEvenements();
       await charger();
+      }
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -969,7 +978,7 @@ export function CrmModule() {
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
-                onClick={() => setOuvert(false)}
+                onClick={() => { if (peutAbandonner(objetModifie(form, FORM_LEAD_VIDE))) setOuvert(false); }}
                 className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]"
               >
                 Annuler

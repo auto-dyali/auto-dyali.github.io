@@ -162,6 +162,7 @@ export function SalesHistoryModule() {
    * --------------------------------------------------------------- */
   async function encaisserVente() {
     if (!supabase || !encaissement) return;
+    if (traitement) return; // anti double-soumission
     setError(null);
     const reste = Math.max(0, Number(encaissement.total) - Number(encaissement.paid_total));
     const montant = Number(montantRecu) || 0;
@@ -205,6 +206,7 @@ export function SalesHistoryModule() {
 
   async function genererFacture(vente: Vente) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(vente.id);
     setError(null);
     try {
@@ -353,6 +355,7 @@ ${Number(vente.total) - Number(vente.paid_total) > 0.001 ? `<div><span>Reste dû
 
   async function retournerVente() {
     if (!supabase || !retour) return;
+    if (traitement) return; // anti double-soumission
     // Garde-fou : permission de remboursement vérifiée avant exécution.
     if (!peutRembourser) {
       setError("Permission refusée : le remboursement n'est pas autorisé pour votre rôle.");

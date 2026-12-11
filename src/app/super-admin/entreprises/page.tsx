@@ -127,6 +127,7 @@ export default function EntreprisesPage() {
 
   async function basculer(row: Row) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -142,6 +143,7 @@ export default function EntreprisesPage() {
 
   async function changerPlan(row: Row, plan: string) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -154,6 +156,7 @@ export default function EntreprisesPage() {
 
   async function archiver(row: Row, archive: boolean) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     if (!window.confirm(archive ? `Archiver « ${row.name} » ? Les données sont conservées et l'action est journalisée.` : `Restaurer « ${row.name} » ?`)) return;
     setTraitement(row.id);
     setErreur(null);
@@ -166,6 +169,7 @@ export default function EntreprisesPage() {
 
   async function renouveler(row: Row) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     if (!window.confirm(`Renouveler l'abonnement de « ${row.name} » pour 12 mois ?`)) return;
     setTraitement(row.id);
     setErreur(null);
@@ -208,6 +212,7 @@ export default function EntreprisesPage() {
 
   async function supprimerDefinitivement(row: Row) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     const ok = window.confirm(
       `SUPPRESSION DÉFINITIVE de « ${row.name} ».\n\n` +
       "Cette opération est irréversible. Les données métier et l'historique d'audit sont conservés. " +

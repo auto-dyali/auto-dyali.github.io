@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 /**
  * Module pneumatiques AUTO DYALI — §8 du cahier des charges.
@@ -48,7 +49,7 @@ export function TireModule() {
 
   const [ouvert, setOuvert] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
+  const FORM_PNEU_VIDE = {
     fabricant: "",
     modele: "",
     reference: "",
@@ -62,7 +63,8 @@ export function TireModule() {
     prixAchat: "",
     prixVente: "",
     stock: "",
-  });
+  };
+  const [form, setForm] = useState(FORM_PNEU_VIDE);
 
   async function charger() {
     if (!supabase) {
@@ -143,6 +145,7 @@ export function TireModule() {
    * --------------------------------------------------------------- */
   async function creerPneu(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     setSaving(true);
     setError(null);
@@ -415,7 +418,7 @@ export function TireModule() {
             </p>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOuvert(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_PNEU_VIDE))) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm disabled:opacity-40">{saving ? "Création…" : "Créer la fiche pneu"}</button>
             </div>
           </form>

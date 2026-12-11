@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
+import { peutAbandonner } from "@/lib/form-annulation";
 
 type Row = Record<string, unknown>;
 const money = (value: unknown) => `${Number(value ?? 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`;
@@ -21,7 +22,22 @@ function Loading({ loading }: { loading: boolean }) { return loading ? <p classN
 
 
 function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) { return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-5" role="dialog" aria-modal="true" aria-label={title}><div className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6"><div className="flex justify-between"><h2 className="titre-or text-xl font-extrabold">{title}</h2><button type="button" onClick={close} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button></div><div className="mt-5">{children}</div></div></div>; }
-function Submit({ saving }: { saving: boolean }) { return <div className="mt-3 flex justify-end"><button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button></div>; }
+function Submit({ saving, onAnnuler, libelle = "Enregistrer", confirmeAbandon }: { saving: boolean; onAnnuler?: () => void; libelle?: string; confirmeAbandon?: () => boolean }) {
+  return (
+    <div className="mt-3 flex justify-end gap-3">
+      {onAnnuler && (
+        <button
+          type="button"
+          onClick={() => { if (confirmeAbandon && !peutAbandonner(confirmeAbandon())) return; onAnnuler(); }}
+          className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]"
+        >
+          Annuler
+        </button>
+      )}
+      <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : libelle}</button>
+    </div>
+  );
+}
 
 type SessionCaisse = { id: string; opening_amount: number; closing_amount: number | null; expected_amount: number | null; opened_at: string; closed_at: string | null };
 type Depense = { id: string; category: string; label: string; amount: number; spent_at: string };
@@ -223,7 +239,7 @@ export function CaisseModule() {
                     <span>Fond de caisse initial (MAD)</span>
                     <input type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={opening} onChange={(e) => setOpening(e.target.value)} />
                   </label>
-                  <button type="button" onClick={() => void ouvrirCaisse()} disabled={saving} className="btn-or mt-4 px-4 py-2 text-sm">Ouvrir la caisse</button>
+                  <div className="mt-4 flex gap-2"><button type="button" onClick={() => setOpening("")} disabled={saving || opening === ""} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Effacer</button><button type="button" onClick={() => void ouvrirCaisse()} disabled={saving} className="btn-or px-4 py-2 text-sm">Ouvrir la caisse</button></div>
                 </>
               )}
             </section>
@@ -245,7 +261,7 @@ export function CaisseModule() {
                   <span>Montant (MAD) *</span>
                   <input required type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
                 </label>
-                <div className="sm:col-span-2"><Submit saving={saving} /></div>
+                <div className="sm:col-span-2 flex justify-end gap-3"><button type="button" onClick={() => setExpense({ label: "", category: "autre", amount: "" })} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button><button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
               </form>
             </section>
           </div>
@@ -560,7 +576,7 @@ export function PlanningModule() {
               <span>Notes / panne décrite</span>
               <textarea className="champ min-h-24 py-2" placeholder="Ex. cliente signale un bruit au freinage, souhaite attendre sur place…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
-            <div className="sm:col-span-2"><Submit saving={saving} /></div>
+            <div className="sm:col-span-2"><Submit saving={saving} onAnnuler={() => setOpen(false)} libelle="Créer le rendez-vous" confirmeAbandon={() => form.start !== ""} /></div>
           </form>
         </Modal>
       )}
@@ -571,8 +587,31 @@ export function PlanningModule() {
 export function AchatsModule() {
   const { rows, setRows, loading, error } = useRows("purchase_orders", "id, reference, status, ordered_at, expected_at, total_amount, paid_amount, suppliers(name)");
   const { rows: suppliers } = useRows("suppliers", "id, name", "name");
-  const [open, setOpen] = useState(false); const [saving, setSaving] = useState(false); const [form, setForm] = useState({ supplierId: "", total: "", expected: "" });
-  async function add(event: FormEvent) { event.preventDefault(); if (!supabase) return; setSaving(true); const { data: profile } = await supabase.rpc("get_my_profile"); const reference = `ACH-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`; const { data, error: insertError } = await supabase.from("purchase_orders").insert({ establishment_id: profile?.[0]?.establishment_id, supplier_id: form.supplierId, reference, expected_at: form.expected || null, total_amount: Number(form.total), status: "draft" }).select("id, reference, status, ordered_at, expected_at, total_amount, paid_amount, suppliers(name)").single(); if (insertError) { setSaving(false); return; } setRows((current) => [data as Row, ...current]); setOpen(false); setForm({ supplierId: "", total: "", expected: "" }); setSaving(false); }
+  const [open, setOpen] = useState(false); const [saving, setSaving] = useState(false); const [erreurForm, setErreurForm] = useState<string | null>(null); const [form, setForm] = useState({ supplierId: "", total: "", expected: "" });
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || saving) return;
+    setSaving(true); setErreurForm(null);
+    try {
+      const { data: profile, error: profileError } = await supabase.rpc("get_my_profile");
+      const establishmentId = profile?.[0]?.establishment_id;
+      if (profileError || !establishmentId) throw new Error("Établissement introuvable.");
+      const reference = `ACH-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
+      const { data, error: insertError } = await supabase
+        .from("purchase_orders")
+        .insert({ establishment_id: establishmentId, supplier_id: form.supplierId, reference, expected_at: form.expected || null, total_amount: Number(form.total), status: "draft" })
+        .select("id, reference, status, ordered_at, expected_at, total_amount, paid_amount, suppliers(name)")
+        .single();
+      if (insertError) throw new Error(insertError.message);
+      setRows((current) => [data as Row, ...current]);
+      setOpen(false);
+      setForm({ supplierId: "", total: "", expected: "" });
+    } catch (e) {
+      setErreurForm(e instanceof Error ? e.message : "Enregistrement impossible.");
+    } finally {
+      setSaving(false);
+    }
+  }
   return <><Header eyebrow="Approvisionnement Supabase" title="Achats" description="Commandes fournisseurs et suivi des réceptions." /><ErrorBox error={error} /><div className="mb-5 flex justify-end"><button type="button" className="btn-or px-4 py-2 text-sm" onClick={() => setOpen(true)}>+ Nouvelle commande</button></div><section className="carte overflow-hidden"><Loading loading={loading} /><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Commande</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-4 py-4 font-semibold text-[#DFE7E2]">{String(row.reference)}</td><td className="px-4 py-4">{String((row.suppliers as Row | null)?.name ?? "—")}</td><td className="px-4 py-4 text-[#A7B7A8]">{date(row.ordered_at)}</td><td className="px-4 py-4 text-[#DFE7E2]">{money(row.total_amount)}</td><td className="px-4 py-4 text-[#A7B7A8]">{String(row.status)}</td></tr>)}</tbody></table>{!loading && !rows.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune commande fournisseur.</p>}</div></section>{open && <Modal title="Nouvelle commande" close={() => setOpen(false)}><form onSubmit={add} className="grid gap-4">
               <label className="form-field">
                 <span>Fournisseur *</span>
@@ -586,7 +625,8 @@ export function AchatsModule() {
                 <span>Réception prévue</span>
                 <input type="date" className="champ" value={form.expected} onChange={(e) => setForm({ ...form, expected: e.target.value })} />
               </label>
-              <Submit saving={saving} />
+              {erreurForm && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-3 py-2 text-xs text-[#C5716B]">{erreurForm}</p>}
+              <div className="sm:col-span-2"><Submit saving={saving} onAnnuler={() => setOpen(false)} libelle="Créer la commande" confirmeAbandon={() => Boolean(form.supplierId || form.total)} /></div>
             </form></Modal>}</>;
 }
 
@@ -629,8 +669,16 @@ export function RecentSalesModule() {
 }
 
 export function ParametresModule() {
-  const [data, setData] = useState<Row | null>(null); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [message, setMessage] = useState<string | null>(null);
-  useEffect(() => { const timer = window.setTimeout(async () => { if (!supabase) { setLoading(false); return; } const { data: profile } = await supabase.rpc("get_my_profile"); const { data: establishment } = await supabase.from("establishments").select("id, name, slug, address, city, phone, email, currency, timezone, plan").eq("id", profile?.[0]?.establishment_id).single(); setData(establishment as Row | null); setLoading(false); }, 0); return () => window.clearTimeout(timer); }, []);
-  async function save(event: FormEvent) { event.preventDefault(); if (!supabase || !data) return; setSaving(true); const { error } = await supabase.from("establishments").update({ name: data.name, address: data.address, city: data.city, phone: data.phone, email: data.email }).eq("id", data.id); setMessage(error?.message ?? "Paramètres enregistrés."); setSaving(false); }
-  return <><Header eyebrow="Configuration Supabase" title="Paramètres" description="Identité et coordonnées de l’établissement AUTO DYALI." />{loading ? <section className="carte p-8"><Loading loading /></section> : data ? <form onSubmit={save} className="carte max-w-2xl p-6"><div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm text-[#A7B7A8]">Nom de l’établissement<input className="champ" value={String(data.name ?? "")} onChange={(e) => setData({ ...data, name: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Ville<input className="champ" value={String(data.city ?? "")} onChange={(e) => setData({ ...data, city: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Téléphone<input className="champ" value={String(data.phone ?? "")} onChange={(e) => setData({ ...data, phone: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Email<input className="champ" type="email" value={String(data.email ?? "")} onChange={(e) => setData({ ...data, email: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8] sm:col-span-2">Adresse<input className="champ" value={String(data.address ?? "")} onChange={(e) => setData({ ...data, address: e.target.value })} /></label></div>{message && <p className="mt-4 text-sm text-[#7FBF9E]">{message}</p>}<button type="submit" disabled={saving} className="btn-or mt-6 px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</button></form> : <p className="carte p-6 text-sm text-[#C5716B]">Établissement introuvable.</p>}</>;
+  const [data, setData] = useState<Row | null>(null); const [initial, setInitial] = useState<Row | null>(null); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [message, setMessage] = useState<string | null>(null); const [erreurEnreg, setErreurEnreg] = useState<string | null>(null);
+  useEffect(() => { const timer = window.setTimeout(async () => { if (!supabase) { setLoading(false); return; } const { data: profile } = await supabase.rpc("get_my_profile"); const { data: establishment } = await supabase.from("establishments").select("id, name, slug, address, city, phone, email, currency, timezone, plan").eq("id", profile?.[0]?.establishment_id).single(); setData(establishment as Row | null); setInitial(establishment as Row | null); setLoading(false); }, 0); return () => window.clearTimeout(timer); }, []);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !data || saving) return;
+    setSaving(true); setMessage(null); setErreurEnreg(null);
+    const { error } = await supabase.from("establishments").update({ name: data.name, address: data.address, city: data.city, phone: data.phone, email: data.email }).eq("id", data.id);
+    if (error) setErreurEnreg(error.message);
+    else { setMessage("Paramètres enregistrés."); setInitial(data); }
+    setSaving(false);
+  }
+  return <><Header eyebrow="Configuration Supabase" title="Paramètres" description="Identité et coordonnées de l’établissement AUTO DYALI." />{loading ? <section className="carte p-8"><Loading loading /></section> : data ? <form onSubmit={save} className="carte max-w-2xl p-6"><div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm text-[#A7B7A8]">Nom de l’établissement<input className="champ" value={String(data.name ?? "")} onChange={(e) => setData({ ...data, name: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Ville<input className="champ" value={String(data.city ?? "")} onChange={(e) => setData({ ...data, city: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Téléphone<input className="champ" value={String(data.phone ?? "")} onChange={(e) => setData({ ...data, phone: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Email<input className="champ" type="email" value={String(data.email ?? "")} onChange={(e) => setData({ ...data, email: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8] sm:col-span-2">Adresse<input className="champ" value={String(data.address ?? "")} onChange={(e) => setData({ ...data, address: e.target.value })} /></label></div>{message && <p role="status" className="mt-4 text-sm text-[#7FBF9E]">{message}</p>}{erreurEnreg && <p role="alert" className="mt-4 text-sm text-[#F0A8A4]">{erreurEnreg}</p>}<div className="mt-6 flex justify-end gap-3"><button type="button" disabled={saving || !data || !initial || JSON.stringify(initial) === JSON.stringify(data)} onClick={() => { setData(initial); setMessage(null); setErreurEnreg(null); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Annuler</button><button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</button></div></form> : <p className="carte p-6 text-sm text-[#C5716B]">Établissement introuvable.</p>}</>;
 }

@@ -73,6 +73,7 @@ export default function PlansPage() {
   }, [features]);
 
   async function basculerFeature(planCode: string, featureKey: string, next: boolean) {
+    if (traitement) return; // anti double-soumission
     if (!supabase) return;
     const cle = `${planCode}:${featureKey}`;
     setTraitement(cle);
@@ -88,6 +89,7 @@ export default function PlansPage() {
   }
 
   async function enregistrerPlan(code: string) {
+    if (traitement) return; // anti double-soumission
     if (!supabase) return;
     const b = brouillon[code];
     if (!b) return;
