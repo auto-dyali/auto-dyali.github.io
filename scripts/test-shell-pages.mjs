@@ -14,6 +14,14 @@
  *   4. l'entrée « Mon abonnement » existe dans les 3 listes de navigation ;
  *   5. la page « Souscription » est bien dans le shell et hors du legacy.
  *
+ * Depuis le 11/12/2026 (AUTO_D) le test couvre aussi l'espace Super Admin :
+ *  6. chaque page module Super Admin rend `ModulePage` exactement une fois ;
+ *  7. aucun composant enfant ne ré-embarque `ModulePage` ou `SuperAdminShell`
+ *     (cause du double menu latéral de /super-admin/souscription/) ;
+ *  8. `SubscriptionStudio` ne rend que son en-tête et ses étapes, dans le
+ *     shell fourni par la page ;
+ *  9. `SuperAdminShell` n'expose qu'une seule barre latérale.
+ *
  * Exécution : node --test scripts/test-shell-pages.mjs
  */
 
@@ -27,6 +35,13 @@ const RACINE = fileURLToPath(new URL("..", import.meta.url));
 const APP = join(RACINE, "src", "app", "tableau-de-bord");
 const SHELL = join(RACINE, "src", "components", "shell-app.tsx");
 const PAGE_SOUSCRIPTION = join(APP, "souscription", "page.tsx");
+
+// Espace Super Admin (AUTO_D, correctif « double menu latéral »).
+const APP_SUPER_ADMIN = join(RACINE, "src", "app", "super-admin");
+const SHELL_SUPER_ADMIN = join(RACINE, "src", "components", "super-admin-shell.tsx");
+const MODULE_SUPER_ADMIN = join(RACINE, "src", "components", "super-admin-module-page.tsx");
+const STUDIO_SOUSCRIPTION = join(RACINE, "src", "components", "subscription-studio.tsx");
+const HUB_SUPER_ADMIN = join(APP_SUPER_ADMIN, "page.tsx");
 
 /** Liste récursive des fichiers d'un dossier. */
 function listerFichiers(dossier) {
@@ -106,4 +121,73 @@ test("Le menu « Mon abonnement » pointe vers la page rendue dans le shell", ()
     SOURCE_SHELL.includes('label: "Mon abonnement"'),
     "le shell doit exposer « Mon abonnement »",
   );
+});
+
+/* ------------------------------------------------------------------ *
+ * Espace Super Admin — un seul shell par page (correctif 11/12/2026)
+ * ------------------------------------------------------------------ */
+
+const PAGES_SUPER_ADMIN = listerFichiers(APP_SUPER_ADMIN)
+  .filter((f) => f.endsWith("page.tsx"))
+  .sort();
+
+test("Chaque page module Super Admin rend ModulePage (un seul shell par écran)", () => {
+  // Le hub /super-admin/ est le seul écran qui pilote directement
+  // SuperAdminShell (tableau de bord d'accueil) : il est exclu par conception.
+  // Une page peut contenir plusieurs retours exclusifs (ex. onboarding :
+  // formulaire OU résultat), d'où le seuil « au moins un » ; l'unicité du
+  // shell rendu est garantie par les tests « composant enfant » ci-dessous.
+  const modules = PAGES_SUPER_ADMIN.filter((f) => f !== HUB_SUPER_ADMIN);
+  assert.ok(modules.length >= 19, `seulement ${modules.length} page(s) module trouvée(s)`);
+
+  const anomalies = modules
+    .map((f) => {
+      const rendu = sansCommentaires(lire(f));
+      return { fichier: relative(RACINE, f), occurrences: (rendu.match(/<ModulePage\b/g) ?? []).length };
+    })
+    .filter((x) => x.occurrences < 1);
+
+  assert.deepEqual(
+    anomalies,
+    [],
+    `page(s) module sans ModulePage : ${anomalies.map((x) => `${x.fichier} (${x.occurrences})`).join(", ")}`,
+  );
+});
+
+test("Aucun composant enfant ne ré-embarque ModulePage (2e barre latérale)", () => {
+  const composants = listerFichiers(join(RACINE, "src", "components")).filter((f) => f.endsWith(".tsx"));
+  const coupables = composants
+    .filter((f) => /from\s+["']@\/components\/super-admin-module-page["']/.test(sansCommentaires(lire(f))))
+    .map((f) => relative(RACINE, f));
+  assert.deepEqual(coupables, [], `composant(s) important ModulePage : ${coupables.join(", ")}`);
+});
+
+test("Aucun composant enfant ne ré-embarque SuperAdminShell (shell imbriqué)", () => {
+  const composants = listerFichiers(join(RACINE, "src", "components")).filter((f) => f.endsWith(".tsx"));
+  const coupables = composants
+    .filter((f) => /from\s+["']@\/components\/super-admin-shell["']/.test(sansCommentaires(lire(f))))
+    .map((f) => relative(RACINE, f));
+  // Seul le conteneur `ModulePage` est autorisé à porter le shell.
+  assert.deepEqual(coupables, [relative(RACINE, MODULE_SUPER_ADMIN)], `shell(s) imbriqué(s) : ${coupables.join(", ")}`);
+});
+
+test("SubscriptionStudio ne rend ni ModulePage ni SuperAdminShell", () => {
+  const rendu = sansCommentaires(lire(STUDIO_SOUSCRIPTION));
+  assert.ok(!/<ModulePage\b/.test(rendu), "SubscriptionStudio ne doit plus rendre ModulePage");
+  assert.ok(!/<SuperAdminShell\b/.test(rendu), "SubscriptionStudio ne doit pas rendre SuperAdminShell");
+  assert.ok(!/from\s+["']@\/components\/super-admin-module-page["']/.test(rendu), "import ModulePage interdit");
+  assert.ok(rendu.includes("<ModuleHeader"), "SubscriptionStudio doit conserver son en-tête métier");
+});
+
+test("La page /super-admin/souscription/ fournit l'unique shell du studio", () => {
+  const source = lire(join(APP_SUPER_ADMIN, "souscription", "page.tsx"));
+  assert.match(source, /<ModulePage\b/, "la page doit rendre ModulePage");
+  assert.match(source, /<SubscriptionStudio\s*\/>/, "la page doit rendre le studio");
+  assert.equal((sansCommentaires(source).match(/<ModulePage\b/g) ?? []).length, 1, "un seul ModulePage attendu");
+});
+
+test("SuperAdminShell n'expose qu'une seule barre latérale", () => {
+  const rendu = sansCommentaires(lire(SHELL_SUPER_ADMIN));
+  assert.equal((rendu.match(/<aside\b/g) ?? []).length, 1, "un seul <aside> attendu dans le shell Super Admin");
+  assert.equal((rendu.match(/id="menu-super-admin"/g) ?? []).length, 1, "un seul menu #menu-super-admin attendu");
 });

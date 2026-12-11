@@ -16,8 +16,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
-import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Erreur, Vide } from "@/components/super-admin-page";
 import { useNotification } from "@/lib/use-notification";
 import { ComboRecherche } from "@/components/combo-recherche";
@@ -216,15 +216,27 @@ export function SubscriptionStudio() {
   if (plans.length === 0) return <Vide titre="Aucun forfait" detail="Aucun forfait n'est configuré dans Supabase." />;
 
   return (
-    <ModulePage titre="Subscription Studio">
+    <>
       <ModuleHeader
         surtitre="AUTO DYALI · MEGA PRO Enterprise Premium"
-        titre="Souscription de forfait"
+        titre="Subscription Studio"
         description="Créez ou modifiez un abonnement à partir des forfaits réels configurés dans Supabase. Aucun prix n'est inventé : si un forfait n'a pas de tarif, la confirmation est bloquée."
         action={
-          <button type="button" onClick={() => setEtape("choix")} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
-            Nouveau forfait
-          </button>
+          <>
+            <Link
+              href="/super-admin/plans/"
+              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+            >
+              Gérer les forfaits
+            </Link>
+            <button
+              type="button"
+              onClick={() => setEtape("choix")}
+              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+            >
+              Nouveau forfait
+            </button>
+          </>
         }
       />
 
@@ -258,7 +270,7 @@ export function SubscriptionStudio() {
         />
       )}
       {etape === "confirmation" && <EtapeConfirmation resultat={resultat} />}
-    </ModulePage>
+    </>
   );
 }
 
