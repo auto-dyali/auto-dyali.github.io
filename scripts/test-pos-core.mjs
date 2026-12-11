@@ -22,6 +22,10 @@ import {
 import {
   construirePayloadVente, ligneVersItem, empilerOffline, fileCharge, retirerOffline, payloadValide, nouvelleReference,
 } from "../src/modules/new-pos/core/sales-engine.ts";
+import {
+  estRetourable, motifNormalise, quantiteReappro, planifierRetour, entreeAuditRetour,
+  REFUS_DEJA_REMBOURSE, MOTIF_MAX,
+} from "../src/modules/new-pos/core/return-engine.ts";
 
 let ok = 0, ko = 0;
 function test(nom, fn) {
@@ -99,6 +103,31 @@ test("groupesTva : 2 taux regroupés, tri croissant", () => {
   egal(gs.length, 2, "deux groupes");
   egal(gs[0].taux, 0, "premier = 0%");
   egal(gs[1].baseCent, 8000, "base 20%");
+});
+test("TVA 7% sur 10000 cent", () => egal(tvaLigneCent(10000, 7), 700, "7%"));
+test("TVA 10% sur 10000 cent", () => egal(tvaLigneCent(10000, 10), 1000, "10%"));
+test("TVA 7% sur montant décimal", () => egal(tvaLigneCent(10005, 7), 700, "7% arrondi"));
+test("TVA 10% sur montant décimal", () => egal(tvaLigneCent(10005, 10), 1001, "10% arrondi 1000.5 vers 1001"));
+test("TVA 3 taux dans un ticket", () => {
+  const lignes = [
+    ligne("1", 1, 10000, { tva: 20 }),
+    ligne("2", 1, 5000, { tva: 14 }),
+    ligne("3", 1, 3000, { tva: 7 }),
+  ];
+  const t = calculerTicket(lignes, { pourcent: 0, montantCent: 0 }, 0);
+  egal(t.tvaTotalCent, 2000 + 700 + 210, "TVA 3 taux");
+  egal(t.ttcCent, 10000 + 5000 + 3000 + 2000 + 700 + 210, "TTC 3 taux");
+});
+test("remise globale répartie sur plusieurs taux", () => {
+  const lignes = [
+    ligne("1", 1, 8000, { tva: 20 }),
+    ligne("2", 1, 2000, { tva: 10 }),
+    ligne("3", 1, 1000, { tva: 7 }),
+  ];
+  const t = calculerTicket(lignes, { pourcent: 0, montantCent: 1000 }, 0);
+  egal(t.remiseTotalCent, 1000, "remise globale 1000");
+  egal(t.baseHtNetCent + t.remiseTotalCent, t.brutCent, "base + remise = brut");
+  vrai(Math.abs(t.ttcCent - (t.baseHtNetCent + t.tvaTotalCent)) <= 0, "TTC cohérent");
 });
 
 // ---------------------------------------------------------------- PRICING
@@ -309,6 +338,202 @@ test("file offline : empiler / retirer / jamais doublon", () => {
   vrai(/^VNT-\d{4}-\d{4}-\d{6}-/.test(ref), "format référence");
   retirerOffline("VNT-1");
   egal(fileCharge().length, n - 1, "retiré");
+});
+
+// ---------------------------------------------------------------- STOCK (P-01)
+// Fonction pure extraite de la logique quantityFor du composant StockModule.
+function stockQuantite(mouvements, productId) {
+  return mouvements
+    .filter((m) => m.product_id === productId)
+    .reduce((sum, m) => {
+      const qty = Number(m.quantity);
+      if (!Number.isFinite(qty)) return sum; // quantité invalide : ignorée, jamais NaN
+      if (m.direction === "in") return sum + qty;
+      if (m.direction === "out") return sum - qty;
+      return sum; // transfert et ajustement : pas de modification automatique du solde
+    }, 0);
+}
+
+console.log("STOCK");
+test("stock : entrée seule augmente le stock", () => {
+  egal(stockQuantite([{ product_id: "p1", quantity: 10, direction: "in" }], "p1"), 10, "entrée = +10");
+});
+test("stock : sortie seule diminue le stock", () => {
+  egal(stockQuantite([{ product_id: "p1", quantity: 3, direction: "out" }], "p1"), -3, "sortie = -3");
+});
+test("stock : entrée puis sortie", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 3, direction: "out" },
+    ], "p1"),
+    7,
+    "10 - 3 = 7",
+  );
+});
+test("stock : mouvements mixtes (entrée, sortie, entrée)", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 3, direction: "out" },
+      { product_id: "p1", quantity: 5, direction: "in" },
+    ], "p1"),
+    12,
+    "10 - 3 + 5 = 12",
+  );
+});
+test("stock : produit sans mouvement", () => {
+  egal(stockQuantite([], "p999"), 0, "aucun mouvement = 0");
+});
+test("stock : produit inexistant dans la liste", () => {
+  egal(
+    stockQuantite([{ product_id: "p1", quantity: 10, direction: "in" }], "p2"),
+    0,
+    "produit absent = 0",
+  );
+});
+test("stock : transfert est ignoré (pas de modification automatique)", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 4, direction: "transfer" },
+    ], "p1"),
+    10,
+    "transfert ignoré = 10",
+  );
+});
+test("stock : ajustement est ignoré (pas de modification automatique)", () => {
+  egal(
+    stockQuantite([
+      { product_id: "p1", quantity: 10, direction: "in" },
+      { product_id: "p1", quantity: 5, direction: "adjustment" },
+    ], "p1"),
+    10,
+    "ajustement ignoré = 10",
+  );
+});
+test("stock : quantité invalide (NaN) traitée comme 0", () => {
+  egal(
+    stockQuantite([{ product_id: "p1", quantity: NaN, direction: "in" }], "p1"),
+    0,
+    "NaN = 0",
+  );
+});
+test("stock : quantité nulle n'affecte pas le stock", () => {
+  egal(
+    stockQuantite([{ product_id: "p1", quantity: 0, direction: "in" }], "p1"),
+    0,
+    "quantité 0 = 0",
+  );
+});
+test("stock : isolation par produit (mêmes IDs différents produits)", () => {
+  egal(
+    stockQuantite(
+      [
+        { product_id: "p1", quantity: 10, direction: "in" },
+        { product_id: "p2", quantity: 5, direction: "in" },
+      ],
+      "p1",
+    ),
+    10,
+    "seulement p1 comptabilisé",
+  );
+});
+
+// ---------------------------------------------------------------- RETOUR (F-02)
+console.log("RETOUR");
+test("retour : une vente payée ou partielle est remboursable", () => {
+  vrai(estRetourable("paid"), "paid remboursable");
+  vrai(estRetourable("partial"), "partial remboursable");
+  vrai(estRetourable("open"), "open remboursable");
+});
+test("retour : une vente remboursée ou annulée n'est PAS remboursable", () => {
+  vrai(!estRetourable("refunded"), "refunded non remboursable");
+  vrai(!estRetourable("cancelled"), "cancelled non remboursable");
+  vrai(!estRetourable(""), "statut vide non remboursable");
+  vrai(!estRetourable(null), "statut null non remboursable");
+});
+test("retour : double retour refusé avec un motif explicite", () => {
+  const plan = planifierRetour({
+    statut: "refunded", paidTotal: 100,
+    items: [{ product_id: "p1", quantity: 1 }], motif: "erreur de caisse",
+  });
+  vrai(!plan.ok, "plan refusé");
+  egal(plan.refus, REFUS_DEJA_REMBOURSE, "motif du refus");
+  egal(plan.reappro.length, 0, "aucune réintégration");
+});
+test("retour : le motif est normalisé (trim, espaces, valeur par défaut)", () => {
+  egal(motifNormalise("  erreur   de caisse  "), "erreur de caisse", "trim + espaces");
+  egal(motifNormalise(""), "Non précisé", "motif vide");
+  egal(motifNormalise(null), "Non précisé", "motif null");
+  egal(motifNormalise("   "), "Non précisé", "motif blanc");
+  vrai(motifNormalise("x".repeat(400)).length === MOTIF_MAX, "longueur bornée");
+});
+test("retour : la quantité réintégrée est exacte, sans unité fantôme", () => {
+  egal(quantiteReappro(2.5), 2.5, "2.5 conservé");
+  egal(quantiteReappro("2,50"), 2.5, "chaîne décimale");
+  egal(quantiteReappro(0), 0, "0 → 0");
+  egal(quantiteReappro(-3), 0, "négatif → 0");
+  egal(quantiteReappro(NaN), 0, "NaN → 0");
+  egal(quantiteReappro(undefined), 0, "undefined → 0");
+});
+test("retour : symétrie avec le décrément serveur (quantité exacte reprise)", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 250,
+    items: [{ product_id: "p1", quantity: 2.5 }], motif: "produit défectueux",
+  });
+  vrai(plan.ok, "plan accepté");
+  egal(plan.reappro[0].quantity, 2.5, "quantité exacte réintégrée");
+  egal(plan.articles, 1, "1 article");
+  egal(plan.quantites, 2.5, "quantité totale");
+});
+test("retour : les prestations ne touchent jamais au stock", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 100,
+    items: [{ product_id: null, quantity: 3 }], motif: "prestation annulée",
+  });
+  vrai(plan.ok, "plan accepté");
+  egal(plan.reappro.length, 0, "aucun produit réintégré");
+  egal(plan.lignes, 1, "1 ligne examinée");
+  egal(plan.articles, 0, "0 article");
+});
+test("retour : une ligne à quantité nulle ne réintègre aucune unité", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 100,
+    items: [{ product_id: "p1", quantity: 0 }], motif: "ligne vide",
+  });
+  vrai(plan.ok, "plan accepté");
+  egal(plan.reappro.length, 0, "aucune réintégration (pas d'unité fantôme)");
+});
+test("retour : on rembourse l'encaissé, jamais le total théorique", () => {
+  const plan = planifierRetour({
+    statut: "partial", paidTotal: 80,
+    items: [{ product_id: "p1", quantity: 1 }], motif: "partial",
+  });
+  egal(plan.remboursementCent, 8000, "80 MAD → 8000 centimes");
+});
+test("retour : rien encaissé → aucun remboursement", () => {
+  const plan = planifierRetour({
+    statut: "open", paidTotal: 0,
+    items: [{ product_id: "p1", quantity: 1 }], motif: "ticket non encaissé",
+  });
+  egal(plan.remboursementCent, 0, "aucun centime à rembourser");
+});
+test("retour : l'entrée d'audit porte le motif et les preuves", () => {
+  const plan = planifierRetour({
+    statut: "paid", paidTotal: 120,
+    items: [{ product_id: "p1", quantity: 2 }, { product_id: "p2", quantity: 1 }],
+    motif: "  erreur de caisse  ",
+  });
+  const audit = entreeAuditRetour({
+    reference: "V-2026-001", motif: plan.motif, articles: plan.articles,
+    lignes: plan.lignes, quantites: plan.quantites, remboursementCent: plan.remboursementCent,
+  });
+  egal(audit.motif, "erreur de caisse", "motif persisté");
+  egal(audit.reference, "V-2026-001", "référence");
+  egal(audit.articles, 2, "2 articles");
+  egal(audit.remboursement, 120, "remboursement en MAD (120 MAD encaissés)");
+  egal(audit.source, "new_pos", "source");
 });
 
 console.log(`\nRÉSULTAT : ${ok} réussi(s), ${ko} échec(s)`);
