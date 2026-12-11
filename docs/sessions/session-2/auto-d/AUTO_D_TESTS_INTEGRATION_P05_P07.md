@@ -2,7 +2,7 @@
 
 **Date** : 11 décembre 2026
 **Session** : 2 — AUTO_D (continuation après fusion P-01→P-07 et correctif double menu)
-**Branche de phase** : `feature/auto-d-b02-b03-refund-securise` — HEAD = `578127b`
+**Branche de phase** : `feature/auto-d-b02-b03-refund-securise` — HEAD = `dc0b2a3`
 **Base de la branche** : `main` = `e76d403` (= `origin/main`)
 **Branche AUTO_D d'origine** : `auto-d-dashboard-amelioration` = `4446223` (conservée, intacte)
 **Déploiement en ligne** : `main` = `e76d403`, run GitHub Actions `48689965883` ✅ (inchangé par ce dossier)
@@ -486,6 +486,7 @@ feature/auto-d-b02-b03-…  936f927  feat(pos): garde-fou serveur du rembourseme
                                   + arbitrage B-03
                           ed644a6  docs(auto-d): dossier consolidé + canal d'écriture Staging
                           578127b  chore(pos): scripts npm de la preuve locale
+                          dc0b2a3  docs(auto-d): réconciliation des SHA du dossier
 ```
 
 ---
