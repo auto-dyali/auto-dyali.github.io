@@ -16,6 +16,8 @@
     "test:pos": "node --test scripts/test-pos-core.mjs",
     "test:pos:integration": "node --import ./scripts/register-alias.mjs scripts/test-pos-return-integration.mjs",
     "test:pos:contract": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f scripts/pos-contract-readonly.sql",
+    "test:pos:local": "bash scripts/test-pos-return-local.sh",
+    "test:pos:b03": "node scripts/measure-b03-stock-symmetry.mjs",
     "test:crm": "node --test scripts/test-crm-csv.mjs scripts/test-crm.mjs",
     "test:onboarding": "node --test scripts/test-onboarding.mjs",
     "test:gv551": "node --test scripts/test-onboarding-contract.mjs scripts/test-activation.mjs scripts/test-permissions.mjs scripts/test-providers.mjs scripts/test-migrations-51.mjs scripts/test-edge-functions-51.mjs",

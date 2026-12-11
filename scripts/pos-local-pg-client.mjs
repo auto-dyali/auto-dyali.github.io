@@ -82,10 +82,6 @@ function colonnes(sel) {
   return String(sel).split(",").map((c) => c.trim()).filter(Boolean).join(", ");
 }
 
-function jsonArray(sqlSelect) {
-  return `select coalesce(json_agg(t), '[]'::json) from (${sqlSelect}) t`;
-}
-
 /* --------------------------------------------------------------- client --- */
 
 /**
@@ -116,18 +112,6 @@ export function creerClientLocal({ userId, email = "", role = "authenticated" })
       `begin;\nset local role authenticated;\n${poserJwt}\n${requete}\ncommit;`,
     );
     return r;
-  };
-
-  const run = (sql) => {
-    const r = exec(sql);
-    if (r.code !== 0) {
-      return { data: null, error: { message: r.message ?? "erreur SQL", code: undefined } };
-    }
-    try {
-      return { data: r.stdout ? JSON.parse(r.stdout) : null, error: null };
-    } catch {
-      return { data: null, error: { message: `réponse illisible : ${r.stdout.slice(0, 120)}` } };
-    }
   };
 
   const builder = (table, mode) => {
