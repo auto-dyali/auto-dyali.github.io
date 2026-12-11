@@ -1,11 +1,12 @@
 # AUTO D — DOSSIER CONSOLIDÉ : TESTS D'INTÉGRATION IT-01→IT-11, CORRECTION B-02, VERDICT B-03
 
-**Date** : 11 décembre 2026
+**Date** : 11 décembre 2026 — **GO exécuté** (voir §12)
 **Session** : 2 — AUTO_D (continuation après fusion P-01→P-07 et correctif double menu)
-**Branche de phase** : `feature/auto-d-b02-b03-refund-securise` — HEAD = `dc0b2a3`
-**Base de la branche** : `main` = `e76d403` (= `origin/main`)
+**`main`** : `bdee343` — *Merge AUTO_D B-02/B-03 (garde-fou serveur du remboursement) dans main* (= `origin/main`)
+**Branche de phase** : `feature/auto-d-b02-b03-refund-securise` = `51688f4` (conservée, entièrement fusionnée dans `main`)
 **Branche AUTO_D d'origine** : `auto-d-dashboard-amelioration` = `4446223` (conservée, intacte)
-**Déploiement en ligne** : `main` = `e76d403`, run GitHub Actions `48689965883` ✅ (inchangé par ce dossier)
+**Déploiement en ligne** : run GitHub Actions `48807133335` ✅ (sha `bdee343`) — site https://auto-dyali.github.io/
+**Staging** : migrations B-02 **et** B-03 **appliquées** le 11/12/2026 (§12)
 **Chantier RM-GV5** : non touché — aucun fichier du dossier `gv5-97` modifié, aucun établissement RM-GV5 utilisé
 
 > Ce dossier est le **livrable unique** de la séquence : il consolide les
@@ -18,37 +19,43 @@
 
 ## 1. VERDICT
 
-### 1.1 Verdict de la séquence
+### 1.1 Verdict de la séquence — GO EXÉCUTÉ le 11/12/2026
 
 | # | Objet | Verdict | Fondement |
 |---|---|---|---|
-| 1 | **B-02** — contrôle de rôle serveur du remboursement | ✅ **CORRIGÉ** (code + migration + rollback, prouvé par 69/69) | Faille reproduite puis fermée, mesurée dans les deux sens (§5) |
-| 2 | **B-03** — type de `products.stock` | ✅ **ARBITRÉ** : `numeric(12,2)` — plan d'application prêt, **non appliqué** (GO requis) | Mesure : cycle vente→retour non réversible en `integer` (écart +1), exact en `numeric` (écart 0) (§7) |
+| 1 | **B-02** — contrôle de rôle serveur du remboursement | ✅ **CORRIGÉ ET APPLIQUÉ** (code + migration + rollback, 69/69, ACL durcie) | Faille reproduite puis fermée, mesurée dans les deux sens (§5) · **appliqué sur Staging** (§12) |
+| 2 | **B-03** — type de `products.stock` | ✅ **ARBITRÉ ET APPLIQUÉ** : `numeric(12,2)` — 0 produit modifié | Cycle vente→retour non réversible en `integer` (écart +1), exact en `numeric` (écart 0) (§7) · **appliqué sur Staging** (§12) |
 | 3 | **IT-01 → IT-11** | ✅ **CONFORMES** sur base réelle migrée (69/69) | Vrai code de production exécuté contre PostgreSQL local migré (§5) |
-| 4 | **Exécution sur Staging** | 🔴 **NON EXÉCUTABLE** — 4 variables manquantes | Aucun identifiant Manager/employee Staging n'est disponible (§6) |
-| 5 | **Déploiement du correctif B-02** | 🔴 **NO-GO tant que la migration n'est pas appliquée sur la cible** | Ordre obligatoire : migration → client (§6.3) |
+| 4 | **Fusion + déploiement** | ✅ **FAIT** — `main` = `bdee343`, run `48807133335` ✅, code B-02 vérifié dans le bundle en ligne | §12 |
+| 5 | **Exécution app-level sur Staging** | 🔴 **TOUJOURS BLOQUÉE** — 4 variables manquantes | Aucun identifiant Manager/employee Staging n'est disponible (§6.2) |
 
 ### 1.2 GO / NO-GO
 
-> ### 🟡 **GO PARTIEL — conditionnel**
+> ### 🟢 **GO EXÉCUTÉ** — correction B-02 et arbitrage B-03 livrés, appliqués et déployés
 >
-> **GO** pour : le commit `936f927` (code, migration B-02, plan B-03, outillage
-> de preuve) — il est poussé sur une **branche de phase dédiée**, sans
-> fusion, sans déploiement, sans écriture distante.
+> **Fait le 11/12/2026** (détail et preuves en §12) :
 >
-> **NO-GO** tant que l'un de ces trois points n'est pas levé :
+> | Étape | Résultat |
+> |---|---|
+> | Migration **B-02** appliquée sur **Staging** | ✅ `refund_pos_sale` `SECURITY DEFINER` · ACL `{postgres, authenticated}` (anon et service_role révoqués) · **6 policies RLS restrictives** |
+> | Migration **B-03** appliquée sur **Staging** | ✅ `products.stock` : `integer` → `numeric(12,2)` · **0 produit modifié** · 0 stock négatif |
+> | Migrations tracées | ✅ `supabase_migrations.schema_migrations` : 64 → **66** |
+> | Fusion dans `main` | ✅ `bdee343` (sur un `main` à jour, PR #11 incluse et préservée à l'identique) |
+> | Déploiement | ✅ run `48807133335` · site https://auto-dyali.github.io/ · bundle POS vérifié : `refund_pos_sale`, RPC-first, message de refus manager, `getSession()` null-safe |
+>
+> **Ce qui reste ouvert (hors périmètre de ce GO)** :
 >
 > | # | Levier | Qui | Preuve attendue |
 > |---|---|---|---|
-> | **L1** | **GO d'écriture Staging** + application de la migration B-02 (`20261211090000_refund_pos_sale_role_guard.sql`) | Propriétaire / DBA | `refund_pos_sale` présente + 6 policies restrictives dans `pg_policies` |
-> | **L2** | **Identifiants de test Staging** (Manager + employee) | Propriétaire / MOA | `TEST_MANAGER_EMAIL/PASSWORD`, `TEST_EMPLOYEE_EMAIL/PASSWORD` (§6.2) |
-> | **L3** | **GO d'arbitrage B-03** (type de `products.stock`) | Propriétaire / Produit | Application de `supabase/apply/0033_PLAN_B03_PRODUCTS_STOCK_NUMERIC.sql` sur Staging |
+> | **L2** | **Identifiants de test Staging** (Manager + employee) | Propriétaire / MOA | `TEST_MANAGER_EMAIL/PASSWORD`, `TEST_EMPLOYEE_EMAIL/PASSWORD` (§6.2) — **IT-01→IT-11 sur Staging n'ont donc pas encore été joués en conditions réelles** |
+> | **L4** | **Migration B-02 sur Production** | Propriétaire / DBA | La Production n'a **pas** été écrite (interdiction explicite) : elle fonctionne encore via le repli client, et **la faille B-02 y reste ouverte** jusqu'à application de la même migration |
 >
-> **Justification du GO partiel** : le défaut de sécurité est **corrigé,
-> testé et réversible** ; il n'est simplement pas encore **appliqué** à la
-> cible, et le code ne peut pas être déployé avant la migration (sinon le
-> parcours de retour casse). Aucune donnée distante n'a été écrite ; aucune
-> décision n'a été prise à la place du propriétaire.
+> **Ordre obligatoire rappelé** : la migration doit précéder le client sur
+> chaque cible. C'est respecté sur Staging (migration appliquée **avant**
+> la fusion et le déploiement). Sur Production, le client déployé
+> détecte l'absence de RPC (`PGRST202`) et bascule sur le repli contrôlé :
+> **aucune régression**, mais **pas de fermeture de la faille** tant que
+> la migration n'y est pas appliquée.
 
 ---
 
@@ -86,11 +93,11 @@
 
 | Élément | Valeur |
 |---|---|
-| `main` | `e76d403` — `Merge AUTO_D (P-01→P-07 + correctif double menu) dans main` |
-| `origin/main` | `e76d403` (identique) |
+| `main` | `bdee343` — *Merge AUTO_D B-02/B-03 (garde-fou serveur du remboursement) dans main* |
+| `origin/main` | `bdee343` (identique) |
 | `auto-d-dashboard-amelioration` | `4446223` (conservée, non modifiée par cette séquence) |
 | **Branche de phase** | `feature/auto-d-b02-b03-refund-securise` ← `936f927` (+1 898 lignes / −31, 15 fichiers) |
-| Déploiement | run `48689965883` ✅ — site https://auto-dyali.github.io/ |
+| Déploiement | run `48807133335` ✅ (sha `bdee343`) — site https://auto-dyali.github.io/ |
 
 ### 3.2 Staging — inspection **lecture seule** (`scripts/pos-contract-staging-readonly.sql`)
 
@@ -238,7 +245,7 @@ de base possibles et produit un rapport JSON par état.
 | `npm test` | ✅ **226/226** (68 tests du moteur POS dont 11 sur le retour) |
 | `npx tsc --noEmit` | ✅ **0 erreur** |
 | `npx eslint` (fichiers modifiés) | ✅ **0 erreur** |
-| `npm run build` | ✅ (validé au commit `e76d403` ; code B-02 non déployé) |
+| `npm run build` | ✅ (validé au commit `bdee343`, déployé par le run `48807133335`) |
 
 ---
 
@@ -282,7 +289,7 @@ export TEST_EMPLOYEE_PASSWORD="…"
 ### 6.3 Commande exacte (ordre obligatoire)
 
 ```bash
-# ÉTAPE 1 — migration B-02 sur Staging (écriture, GO requis L1)
+# ÉTAPE 1 — migration B-02 sur Staging (écriture, GO L1) — ✅ FAIT le 11/12 (§11.3)
 bash scripts/psql-write-staging.sh --go --migration=20261211090000_refund_pos_sale_role_guard
 #   • canal STAGING uniquement (la production est refusée sans exception) ;
 #   • GO explicite obligatoire ; liste blanche des migrations ;
@@ -370,7 +377,7 @@ avec les **vraies** fonctions serveur (`create_pos_sale_v2` de la migration
 > 2 décimales via `arrondi2`). Elle n'est recommandée qu'en cas de refus
 > du `numeric`.
 
-### 7.3 Plan d'application — **préparé, non appliqué**
+### 7.3 Plan d'application — **APPLIQUÉ sur Staging le 11/12/2026** (voir §11.5)
 
 | Élément | Chemin |
 |---|---|
@@ -406,28 +413,43 @@ tracée.
 
 | ID | Risque | Sévérité | État | Traitement |
 |---|---|---|---|---|
-| **R1** | La faille B-02 est **ouverte sur Staging** tant que la migration n'est pas appliquée | 🔴 Haute | **Ouvert** | Migration prête (`936f927`) ; application = levier **L1** |
+| **R1** | La faille B-02 est **ouverte sur Staging** tant que la migration n'est pas appliquée | ✅ **RÉSOLU sur Staging** (migration appliquée le 11/12, §11.3) ; ⚠ **reste ouverte sur Production** (aucune écriture Production autorisée) | Migration prête (`936f927`) ; **levier L4** pour la Production |
 | **R2** | IT-01→IT-11 **non exécutés sur Staging** (identifiants absents) | 🔴 Haute | **Ouvert** | Protocole et variables listés (§6.2) ; levier **L2** |
-| **R3** | Déployer le client **avant** la migration casserait le parcours de retour sur la cible | 🔴 Haute | **Contrôlé** | Ordre obligatoire documenté (§6.3) ; le repli client limite la casse mais n'est pas une solution |
-| **R4** | Dérive de stock ±1 par cycle sur quantités fractionnaires (B-03) | 🟠 Moyenne | **Mesurée** (état A) | Plan B-03 prêt ; arbitrage = levier **L3** ; en attendant, la dérive est journalisée |
-| **R5** | Le code B-02 n'est **pas mergé** dans `main` ni déployé | 🟠 Moyenne | **Volontaire** | Branche de phase `feature/auto-d-b02-b03-refund-securise` ; fusion = décision après L1 |
+| **R3** | Déployer le client **avant** la migration casserait le parcours de retour sur la cible | ✅ **RÉSOLU** — migrations appliquées **avant** la fusion et le déploiement (§11.1) ; en Production, le repli prend le relais (aucune régression) | Ordre obligatoire documenté (§6.3) |
+| **R4** | Dérive de stock ±1 par cycle sur quantités fractionnaires (B-03) | ✅ **RÉSOLU sur Staging** — `products.stock` en `numeric(12,2)`, dérive nulle (§11.5) ; ⚠ reste `integer` en Production | Migration B-03 prête ; **levier L4** pour la Production |
+| **R5** | Le code B-02 n'est **pas mergé** dans `main` ni déployé | ✅ **RÉSOLU** — fusion `bdee343`, déploiement `48807133335` ✅ | — |
 | **R6** | Traces `audit_log` non supprimables par un manager (policy `saas_admin_all_audit_log`) | 🟡 Faible | **Documenté** | Signalé par le harnais ; utiliser un compte `saas_admin` de test pour un nettoyage complet |
-| **R7** | Le dépôt n'est pas la source de vérité du schéma (B-05 : 22 catégories en base contre 5 dans `0001` ; 64 migrations en base contre 55 dans le dépôt) | 🟠 Moyenne | **Ouvert** (hors périmètre AUTO_D) | Chaque migration corrective est vérifiée contre la base cible avant application ; le canal `psql-readonly.sh` permet ce contrôle |
+| **R7** | Le dépôt n'est pas la source de vérité du schéma (B-05 : 22 catégories produit en base contre 5 dans `0001` ; 66 migrations en base après AUTO_D contre 55 dans le dépôt) | 🟠 Moyenne | **Ouvert** (hors périmètre AUTO_D) | Chaque migration corrective est vérifiée contre la base cible avant application ; le canal `psql-readonly.sh` permet ce contrôle |
 | **R8** | Le MCP Supabase reste inaccessible (`OAuth refresh` en erreur) | 🟡 Faible | **Contourné** | Pooler + `BEGIN READ ONLY` ; le canal MCP reste à réautoriser |
-| **R9** | L'instance PostgreSQL locale reproduit l'état du dépôt, pas celui de Staging (2 migrations ignorées, 64 vs 55) | 🟡 Faible | **Maîtrisé** | Les 2 migrations ignorées portent sur la réconciliation d'onboarding, hors parcours POS ; l'exécution sur Staging (L2) reste la preuve ultime |
+| **R9** | L'instance PostgreSQL locale reproduit l'état du dépôt, pas celui de Staging (2 migrations ignorées, 66 vs 55) | 🟡 Faible | **Maîtrisé** | Les 2 migrations ignorées portent sur la réconciliation d'onboarding, hors parcours POS ; l'exécution sur Staging (L2) reste la preuve ultime |
 | **R10** | `formatMad` importé d'un module de démonstration dans 10+ composants (A-01) | 🟡 Faible | **Hors périmètre** | Refactor transversal, non bloquant pour AUTO_D |
 
 ---
 
 ## 9. GARANTIES DE CETTE SÉQUENCE
 
-- **Aucune écriture distante** : Staging et Production ont été interrogés
+> **Attention — cette section décrit les garanties de la phase de
+> préparation (avant GO).** Après exécution du GO du 11/12/2026, ces
+> garanties sont maintenues **sur Production**, et augmentées de §11.10
+> (ce qui a été fait, et sur quelle cible).
+- **Aucune écriture sur Production** : Production a été interrogé
   **exclusivement** en `BEGIN READ ONLY` (enforcement prouvé). Aucune
-  migration, aucun `db push`, aucune création de compte, aucun
-  déploiement, aucun workflow déclenché.
-- **Aucun accès Production en écriture** : le harnais refuse Production
-  sans `--allow-production` (drapeau jamais utilisé) ; aucun identifiant
-  Manager de Production n'a été demandé.
+  migration, aucune donnée, aucun compte, aucun `db push` sur Production.
+  Le harnais refuse Production sans `--allow-production` (drapeau jamais
+  utilisé) ; aucun identifiant Manager de Production n'a été demandé.
+- **Écritures distantes limitées à Staging, sur autorisation** : les
+  migrations B-02 et B-03 ont été appliquées **sur Staging uniquement**,
+  via `scripts/psql-write-staging.sh` (cible codée en dur, GO explicite,
+  liste blanche, sauvegarde avant, contrôle après, enregistrement dans le
+  suivi des migrations).
+- **Aucune donnée métier modifiée** : les 2 produits de Staging ont une
+  valeur de stock **identique** avant/après la migration B-03
+  (contrôle independent : `produits_modifies = 0`), 0 stock négatif.
+- **Aucun identifiant de test demandé en Production** : les 4 variables
+  manquantes (`TEST_MANAGER_*`, `TEST_EMPLOYEE_*`) concernent **Staging**.
+- **Déploiement** : un seul déploiement, déclenché par la fusion dans
+  `main` (run `48807133335`, sha `bdee343`), après application des
+  migrations sur Staging.
 - **RM-GV5 intact** : aucun fichier de `docs/sessions/session-2/gv5-97/`
   modifié ni commité ; l'établissement de vérification
   `c396fd8b-5587-4665-829f-875db5f95d1a` est exclu de tout test ; le
@@ -481,27 +503,187 @@ tracée.
 
 ```
 main                      e76d403  Merge AUTO_D (P-01→P-07 + correctif double menu)
-auto-d-dashboard-…        4446223  fix(dashboard): supprimer le double menu latéral
+                          1cbec74  Merge PR #11 (boutons logiques, libellés accessibles)
 feature/auto-d-b02-b03-…  936f927  feat(pos): garde-fou serveur du remboursement (B-02)
                                   + arbitrage B-03
                           ed644a6  docs(auto-d): dossier consolidé + canal d'écriture Staging
                           578127b  chore(pos): scripts npm de la preuve locale
-                          dc0b2a3  docs(auto-d): réconciliation des SHA du dossier
+                          b2dd700  docs(auto-d): réconciliation des SHA du dossier
+                          2c7756b  fix(pos): la relecture de stock ne doit jamais faire
+                                  échouer le retour
+                          c339437  fix(pos): révoquer EXECUTE à anon et service_role
+                          51688f4  chore(auto-d): preuves de l'application B-02/B-03
+main                      bdee343  Merge AUTO_D B-02/B-03 (garde-fou serveur du remboursement)
 ```
 
 ---
 
-## 11. PROCHAINES ACTIONS (dans l'ordre)
+## 11. EXÉCUTION DU GO — 11/12/2026 (chronologie et preuves)
+
+### 11.1 Ordre effectivement respecté
+
+```
+1. Correctif de robustesse (relecture de stock non bloquante)   2c7756b
+2. Durcissement ACL de la RPC (revoke anon / service_role)      c339437
+3. Preuves d'application + suivi des migrations                  51688f4
+4. ➜ MIGRATION B-02 APPLIQUÉE SUR STAGING      (avant fusion)
+5. ➜ MIGRATION B-03 APPLIQUÉE SUR STAGING      (avant fusion)
+6. Fusion dans main (sur main à jour, PR #11 incluse)           bdee343
+7. ➜ DÉPLOIEMENT                                                48807133335 ✅
+```
+
+> L'ordre « migration → client » a été **tenu** : les deux migrations
+> ont été appliquées sur Staging **avant** la fusion et le déploiement du
+> client qui les appelle.
+
+### 11.2 État « avant » (pré-vol lecture seule sur Staging)
+
+| Objet | Avant |
+|---|---|
+| `refund_pos_sale` | **absente** (0) |
+| policies `_guard` | **0** |
+| `products.stock` | `integer` |
+| migrations enregistrées | 64 |
+
+### 11.3 Application B-02 sur Staging
+
+Commande : `bash scripts/psql-write-staging.sh --go --migration=20261211090000_refund_pos_sale_role_guard`
+
+Contrôle post-application (retour de la commande) :
+
+```
+     proname     | prosecdef |             args
+-----------------+-----------+------------------------------
+ refund_pos_sale | t         | p_sale_id uuid, p_motif text
+
+    tablename    |          policyname          |  cmd   | permissive
+-----------------+-------------------------------+--------+-------------
+ payments        | payments_delete_guard        | DELETE | RESTRICTIVE
+ payments        | payments_refund_guard        | INSERT | RESTRICTIVE
+ sales           | sales_delete_guard           | DELETE | RESTRICTIVE
+ sales           | sales_refund_guard           | UPDATE | RESTRICTIVE
+ stock_movements | stock_movements_delete_guard | DELETE | RESTRICTIVE
+ stock_movements | stock_movements_refund_guard | INSERT | RESTRICTIVE
+```
+
+### 11.4 Découverte en cours d'application — privilèges par défaut Supabase
+
+> ⚠ **Constat** : après la première application, l'ACL de la RPC était
+> `{postgres, anon, authenticated, service_role}` — alors que la migration
+> ne révoquait que `PUBLIC`. **Les privilèges par défaut de Supabase
+> accordent `EXECUTE` à `anon` et `service_role` sur toute fonction
+> créée** : un `REVOKE … FROM public` ne les retire pas.
+>
+> **Correction** (`c339437`) : la migration révoque désormais
+> **explicitement** `anon` et `service_role`.
+>
+> ACL après correction (vérification indépendante, lecture seule) :
+
+| Contrôle | Avant correction | Après correction |
+|---|---|---|
+| `anon` EXECUTE | ❌ `true` | ✅ **`false`** |
+| `service_role` EXECUTE | ❌ `true` | ✅ **`false`** |
+| `authenticated` EXECUTE | ✅ `true` | ✅ `true` |
+| ACL brute | `{postgres,anon,authenticated,service_role}` | ✅ **`{postgres,authenticated}`** |
+
+### 11.5 Application B-03 sur Staging
+
+Commande : `bash scripts/psql-write-staging.sh --go --migration=20261211091500_products_stock_numeric`
+
+```
+CREATE TABLE
+INSERT 0 2
+ALTER TABLE
+DO
+✓ B-03 : products.stock est désormais numeric(12,2) — aucune valeur modifiée.
+```
+
+Vérification indépendante (lecture seule) :
+
+| Contrôle | Résultat |
+|---|---|
+| `type_stock` | `numeric(12,2)` ✅ |
+| produits sauvegardés | 2 |
+| **produits dont la valeur a changé** | **0** ✅ |
+| stocks négatifs | 0 ✅ |
+| valeur produit 1 | `1` → `1.00` (identique) ✅ |
+| valeur produit 2 | `8` → `8.00` (identique) ✅ |
+
+### 11.6 Suivi des migrations
+
+Les 2 migrations ont été enregistrées dans
+`supabase_migrations.schema_migrations` **dans la même transaction** que
+leur application (corrigé dans le canal d'écriture) : sans cela, un futur
+`supabase db push` les aurait rejouées.
+
+| Indicateur | Avant | Après |
+|---|---|---|
+| migrations enregistrées | 64 | **66** ✅ |
+
+### 11.7 Fusion et déploiement
+
+| Contrôle | Résultat |
+|---|---|
+| `main` local vs `origin/main` au moment de la fusion | ⚠ `main` avait **2 commits de retard** (PR #11 poussée entre-temps) → fusion refaite sur `1cbec74` plutôt que sur `e76d403` |
+| Conflits | **aucun** (PR #11 : 12 fichiers `src/app` + `src/components` ; AUTO_D : `scripts/`, `supabase/`, `sales.service.ts`, `docs/` — zéro chevauchement) |
+| PR #11 préservée | ✅ `git diff 1cbec74 HEAD -- src/app src/components` → **vide** (identique) |
+| Commit de fusion | `bdee343` |
+| Preuves avant push | `tsc` 0 · ESLint 0 · `npm test` **226/226** · `npm run build` ✅ · matrice locale A 69/69, B 63/63, C 69/69 |
+| Run de déploiement | **`48807133335`** ✅ *success* |
+| Site | https://auto-dyali.github.io/ → HTTP 200 ✅ |
+
+### 11.8 Contrôle du bundle déployé (site public)
+
+| Contrôle | Résultat |
+|---|---|
+| Chunk POS identifié | `/_next/static/chunks/2ttyoj1wvr6op.js` |
+| `refund_pos_sale` présent | ✅ (index 33767) |
+| **Ordre RPC-first** | ✅ `client_fallback` (index 37540) **après** la RPC |
+| Détection `PGRST202` | ✅ présente |
+| Message de refus manager | ✅ `Remboursement réservé au rôle manager (rôle actuel : …)` (échappement `\xe9`) |
+| Contrôle de rôle client | ✅ `manager` / `saas_admin` |
+| `getSession()` null-safe | ✅ |
+| `deriveStock` / `viaRpc` | ✅ |
+
+### 11.9 Non-régression de la Production (aucune écriture)
+
+Contrôles **lecture seule** sur `nxmsqqoflskfajqrqddw` avant déploiement :
+
+| Objet | État Production | Conséquence |
+|---|---|---|
+| `refund_pos_sale` | absente | le client bascule sur le **repli contrôlé** (rôle vérifié via `get_my_profile`) |
+| `get_my_profile` | **présente**, retourne `role` et `establishment_id` | le contrôle de rôle du repli fonctionne ✅ |
+| `products.stock` | `integer` | le repli applique la quantité exacte, la base arrondit (comportement identique à l'existant) |
+
+→ **Aucune régression attendue en Production**, et **aucune écriture
+Production** n'a été faite (la migration y reste à appliquer par le
+propriétaire — levier **L4**).
+
+### 11.10 Ce qui n'a PAS été fait (par respect des consignes)
+
+- ❌ aucune écriture sur **Production** (ni migration, ni données, ni comptes) ;
+- ❌ aucun identifiant Manager/employee demandé en **Production** ;
+- ❌ aucun compte créé en **Production** ;
+- ❌ aucune donnée métier existante modifiée (les 2 produits de Staging ont
+  une **valeur identique** avant/après) ;
+- ❌ RM-GV5 : aucun fichier du dossier `gv5-97` modifié ni commité ;
+- ❌ IT-01→IT-11 **sur Staging** : non joués, faute d'identifiants de test
+  (levier **L2**) — la preuve équivalente a été produite en local contre
+  une base migrée (§5).
+
+---
+
+## 12. PROCHAINES ACTIONS
 
 | # | Action | Autorisation requise | Responsable |
 |---|---|---|---|
-| 1 | Fournir `TEST_MANAGER_*` et `TEST_EMPLOYEE_*` de **Staging** | — (L2) | Propriétaire / MOA |
-| 2 | Appliquer la migration B-02 sur **Staging** | **GO d'écriture** (L1) | Propriétaire / DBA |
-| 3 | Vérifier le contrat sur Staging (lecture seule) : RPC + 6 policies | inclus dans L1 | DBA |
-| 4 | Exécuter IT-01→IT-11 sur Staging (`--execute --go --allow-host=…`) | inclus dans L1 | MOA |
-| 5 | Arbitrer B-03 : appliquer ou refuser `numeric(12,2)` | **GO d'arbitrage** (L3) | Propriétaire / Produit |
-| 6 | Fusionner `feature/auto-d-b02-b03-refund-securise` dans `main` **après** L1 | GO de fusion | Propriétaire |
-| 7 | Déployer le client **après** la migration | GO de déploiement | Propriétaire |
+| 1 | Fournir `TEST_MANAGER_*` et `TEST_EMPLOYEE_*` de **Staging** | — (levier **L2**) | Propriétaire / MOA |
+| 2 | Exécuter IT-01→IT-11 sur Staging (`--execute --go --allow-host=…`) | inclus dans le GO déjà donné | MOA |
+| 3 | Appliquer la migration B-02 sur **Production** (fermeture de la faille) | **GO d'écriture Production** (levier **L4**) | Propriétaire / DBA |
+| 4 | Appliquer la migration B-03 sur **Production** (cohérence du type de stock) | inclus dans le même GO | Propriétaire / DBA |
+| 5 | Vérifier Production après migration (ACL, policies, type) | inclus dans le même GO | DBA |
 
-> Aucun déploiement n'a été effectué par cette séquence : le site public
-> reste sur `e76d403`.
+> Le site public est sur `bdee343` (run `48807133335`). Staging est dans
+> l'état cible B-02 + B-03. La Production fonctionne via le repli client
+> (sans régression) mais **sa faille B-02 reste ouverte** jusqu'à
+> l'action 3.
