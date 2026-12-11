@@ -157,8 +157,20 @@ export async function dernieresVentes(limite = 15): Promise<{ ventes: { id: stri
 /**
  * Retour / annulation contrôlée : re-stock, règlement négatif, statut refunded.
  *
- * Source unique de vérité du parcours de retour (l'interface « Historique des
- * ventes » appelle CE service). Corrections livrées :
+ * AUTO_D (11/12/2026) — B-02 : le contrôle de rôle est désormais **serveur**.
+ *
+ *   1. Chemin privilégié : la RPC `refund_pos_sale` (migration
+ *      20261211090000_refund_pos_sale_role_guard.sql) — atomique (une seule
+ *      transaction : aucun état partiel), refus explicite `42501` pour tout
+ *      rôle autre que manager / saas_admin, motif persisté dans `audit_log`.
+ *   2. Repli transitoire : si la RPC n'est pas encore déployée sur la base
+ *      (erreur « fonction introuvable »), le même plan est appliqué via les
+ *      tables — après un contrôle de rôle côté client (défense en profondeur)
+ *      et avec les garde-fous RLS de la migration qui bloquent de toute façon
+ *      l'écriture « façon remboursement » pour un non-manager.
+ *
+ * Le client ne décide plus : le moteur pur `planifierRetour` calcule, le
+ * serveur applique. Corrections livrées :
  *   - F-02 : le motif est **persisté** dans `audit_log` (action
  *     `pos_sale_refund`) au lieu d'être perdu (`void motif`) ;
  *   - `establishment_id` / `actor_id` désormais fournis : les inserts
@@ -167,6 +179,10 @@ export async function dernieresVentes(limite = 15): Promise<{ ventes: { id: stri
  *     total théorique (risque de sur-remboursement) ;
  *   - plus d'unité fantôme (`Math.max(1, …)`) : la quantité exacte est
  *     réintégrée, comme lors du décrément serveur ;
+ *   - `products.stock` est un INTEGER alors que le grand livre est numeric :
+ *     l'écart d'arrondi est mesuré (`deriveStock`) et journalisé (B-03) ;
+ *     si la colonne devient `numeric` (plan B-03), la réintégration est
+ *     exacte et la dérive est nulle — mesurée, jamais supposée ;
  *   - chaque étape est vérifiée : à la première erreur, on s'arrête et on
  *     renvoie l'erreur (jamais de « faux succès »).
  */
@@ -174,6 +190,7 @@ export async function retournerVente(
   venteId: string,
   reference: string,
   motif: string,
+  client: typeof supabase = supabase,
 ): Promise<{
   ok: boolean;
   erreur?: string;
@@ -183,17 +200,61 @@ export async function retournerVente(
   articles?: number;
   /** Montant remboursé (MAD, positif). */
   remboursement?: number;
+  /** Écart d'arrondi entre le grand livre (numeric) et `products.stock` (integer). */
+  deriveStock?: number;
+  /** Type réel de `products.stock` côté serveur (B-03) : `integer` ou `numeric…`. */
+  typeStock?: string;
+  /** Le remboursement a été appliqué par la RPC serveur (contrôle de rôle). */
+  viaRpc?: boolean;
 }> {
-  if (!supabase) return { ok: false, erreur: "Supabase non configuré." };
+  if (!client) return { ok: false, erreur: "Supabase non configuré." };
 
-  const { data: vente, error: e1 } = await supabase
+  /* ---- 1) Chemin serveur : RPC atomique + contrôle de rôle ---- */
+  const { data: rpcData, error: rpcError } = await client.rpc("refund_pos_sale", {
+    p_sale_id: venteId,
+    p_motif: motif,
+  });
+  if (!rpcError) {
+    const r = (rpcData ?? {}) as {
+      motif?: string; articles?: number; remboursement?: number; derive_stock?: number;
+      type_stock?: string;
+    };
+    return {
+      ok: true,
+      motif: r.motif ?? motif,
+      articles: Number(r.articles ?? 0),
+      remboursement: Number(r.remboursement ?? 0),
+      deriveStock: Number(r.derive_stock ?? 0),
+      typeStock: r.type_stock,
+      viaRpc: true,
+    };
+  }
+  // Refus métier du serveur (rôle insuffisant, vente déjà remboursée, …) :
+  // on le remonte tel quel, sans tentative de contournement.
+  if (!rpcAbsente(rpcError)) {
+    return { ok: false, erreur: rpcError.message ?? "Remboursement refusé par le serveur." };
+  }
+
+  /* ---- 2) Repli : la RPC n'est pas déployée sur cette base ---- */
+  // Défense en profondeur : sans la RPC, on vérifie le rôle AVANT d'écrire.
+  const { data: profilRows, error: eProfil } = await client.rpc("get_my_profile");
+  if (eProfil) return { ok: false, erreur: `Contrôle de rôle impossible : ${eProfil.message}` };
+  const role = (profilRows as { role?: string }[] | null)?.[0]?.role;
+  if (role !== "manager" && role !== "saas_admin") {
+    return {
+      ok: false,
+      erreur: `Remboursement réservé au rôle manager (rôle actuel : ${role ?? "inconnu"}).`,
+    };
+  }
+
+  const { data: vente, error: e1 } = await client
     .from("sales")
     .select("id, reference, total, paid_total, status, establishment_id")
     .eq("id", venteId)
     .single();
   if (e1 || !vente) return { ok: false, erreur: e1?.message ?? "Vente introuvable." };
 
-  const { data: items, error: e2 } = await supabase
+  const { data: items, error: e2 } = await client
     .from("sale_items")
     .select("product_id, quantity")
     .eq("sale_id", venteId);
@@ -210,13 +271,17 @@ export async function retournerVente(
 
   const establishmentId = vente.establishment_id as string | null;
   if (!establishmentId) return { ok: false, erreur: "Établissement introuvable." };
-  const { data: sessionData } = await supabase.auth.getSession();
-  const actorId = sessionData.session?.user.id ?? null;
+  // `getSession()` peut renvoyer `data: null` (session absente / erreur
+  // d'authentification) : on ne doit JAMAIS lever une TypeError ici —
+  // l'appelant attend un résultat contrôlé, pas une exception.
+  const { data: sessionData } = await client.auth.getSession();
+  const actorId = sessionData?.session?.user?.id ?? null;
 
   // 1) Réintégration stock : mouvement d'abord (jamais de stock sans trace),
   //    puis mise à jour du stock réel (pas de RPC d'incrément disponible).
+  let deriveStock = 0;
   for (const ligne of plan.reappro) {
-    const { error: eMvt } = await supabase.from("stock_movements").insert({
+    const { error: eMvt } = await client.from("stock_movements").insert({
       establishment_id: establishmentId,
       product_id: ligne.product_id,
       direction: "in",
@@ -226,22 +291,37 @@ export async function retournerVente(
     });
     if (eMvt) return { ok: false, erreur: `Mouvement de stock refusé : ${eMvt.message}` };
 
-    const { data: prod, error: eProd } = await supabase
+    const { data: prod, error: eProd } = await client
       .from("products")
       .select("stock")
       .eq("id", ligne.product_id)
       .single();
     if (eProd) return { ok: false, erreur: `Produit introuvable : ${eProd.message}` };
-    const { error: eStock } = await supabase
+    // B-03 : on applique la quantité EXACTE ; c'est la base qui décide de
+    // la représentation (compteur `numeric` → exact ; compteur `integer` →
+    // arrondi à l'affectation). Le delta RÉELLEMENT appliqué est ensuite
+    // mesuré par relecture : la dérive est donc rapportée juste, quel que
+    // soit le type de colonne, et jamais déduite par approximation.
+    const stockAvant = Number(prod.stock ?? 0);
+    const { error: eStock } = await client
       .from("products")
-      .update({ stock: Number(prod.stock ?? 0) + ligne.quantity })
+      .update({ stock: stockAvant + ligne.quantity })
       .eq("id", ligne.product_id);
     if (eStock) return { ok: false, erreur: `Stock non réintégré : ${eStock.message}` };
+
+    const { data: prodApres, error: eRelire } = await client
+      .from("products")
+      .select("stock")
+      .eq("id", ligne.product_id)
+      .single();
+    if (eRelire) return { ok: false, erreur: `Stock non vérifiable : ${eRelire.message}` };
+    const deltaApplique = Number(prodApres.stock ?? 0) - stockAvant;
+    deriveStock += ligne.quantity - deltaApplique;
   }
 
   // 2) Remboursement tracé : règlement négatif du montant ENCAISSÉ.
   if (plan.remboursementCent > 0) {
-    const { error: ePay } = await supabase.from("payments").insert({
+    const { error: ePay } = await client.from("payments").insert({
       establishment_id: establishmentId,
       sale_id: venteId,
       method: "cash",
@@ -253,7 +333,7 @@ export async function retournerVente(
 
   // 3) Vente marquée remboursée (dernière étape : le statut n'est announce
   //    remboursé qu'une fois le stock et la caisse traités).
-  const { error: e5 } = await supabase
+  const { error: e5 } = await client
     .from("sales")
     .update({ status: "refunded", paid_total: 0 })
     .eq("id", venteId);
@@ -261,20 +341,24 @@ export async function retournerVente(
 
   // 4) Journalisation du motif (F-02) : la traçabilité du retour survivait
   //    à la vente et était lisible par l'établissement (audit_log).
-  const { error: eAudit } = await supabase.from("audit_log").insert({
+  const { error: eAudit } = await client.from("audit_log").insert({
     establishment_id: establishmentId,
     actor_id: actorId,
     action: "pos_sale_refund",
     entity: "sale",
     entity_id: venteId,
-    payload_json: entreeAuditRetour({
-      reference,
-      motif: plan.motif,
-      articles: plan.articles,
-      lignes: plan.lignes,
-      quantites: plan.quantites,
-      remboursementCent: plan.remboursementCent,
-    }),
+    payload_json: {
+      ...entreeAuditRetour({
+        reference,
+        motif: plan.motif,
+        articles: plan.articles,
+        lignes: plan.lignes,
+        quantites: plan.quantites,
+        remboursementCent: plan.remboursementCent,
+      }),
+      derive_stock: deriveStock,
+      controle_role: "client_fallback",
+    },
   });
   if (eAudit) return { ok: false, erreur: `Retour effectué mais motif non journalisé : ${eAudit.message}` };
 
@@ -283,5 +367,17 @@ export async function retournerVente(
     motif: plan.motif,
     articles: plan.articles,
     remboursement: depuisCentimes(plan.remboursementCent),
+    deriveStock,
+    viaRpc: false,
   };
+}
+
+/**
+ * La RPC `refund_pos_sale` est-elle absente de la base cible ?
+ * (base non migrée : PostgREST renvoie PGRST202 / 42883).
+ */
+function rpcAbsente(error: { message?: string; code?: string }): boolean {
+  const code = error?.code ?? "";
+  if (code === "PGRST202" || code === "42883") return true;
+  return /could not find the function|does not exist|function .*not found/i.test(error?.message ?? "");
 }
