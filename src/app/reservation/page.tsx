@@ -191,6 +191,7 @@ export default function ReservationPage() {
                 value={form.client_name}
                 onChange={handleInputChange}
                 placeholder="Nom complet"
+                aria-label="Nom complet"
                 className="champ w-full min-h-11 rounded border border-[#8FB59B]/15 bg-[#2C3735] text-[#E8ECE8] placeholder-[#A7B7A8]"
               />
               <input
@@ -199,6 +200,7 @@ export default function ReservationPage() {
                 value={form.client_phone}
                 onChange={handleInputChange}
                 placeholder="Téléphone"
+                aria-label="Téléphone"
                 className="champ w-full min-h-11 rounded border border-[#8FB59B]/15 bg-[#2C3735] text-[#E8ECE8] placeholder-[#A7B7A8]"
               />
             </div>
@@ -209,6 +211,7 @@ export default function ReservationPage() {
               value={form.client_email}
               onChange={handleInputChange}
               placeholder="Email"
+              aria-label="Email"
               className="champ w-full min-h-11 rounded border border-[#8FB59B]/15 bg-[#2C3735] text-[#E8ECE8] placeholder-[#A7B7A8]"
             />
             <input
@@ -217,6 +220,7 @@ export default function ReservationPage() {
               value={form.client_address}
               onChange={handleInputChange}
               placeholder="Adresse"
+              aria-label="Adresse"
               className="champ w-full min-h-11 rounded border border-[#8FB59B]/15 bg-[#2C3735] text-[#E8ECE8] placeholder-[#A7B7A8]"
             />
           </div>

@@ -173,7 +173,7 @@ export function ScanProModule() {
           <input
             type="text"
             inputMode="numeric"
-            placeholder="Préfixe GS1 (vide = code de test)"
+            placeholder="Préfixe GS1 (vide = code de test)" aria-label="Préfixe GS1"
             value={genPrefix}
             onChange={(e) => setGenPrefix(e.target.value)}
             className="champ min-h-10"
@@ -181,12 +181,12 @@ export function ScanProModule() {
           <input
             type="text"
             inputMode="numeric"
-            placeholder="Numéro (vide = automatique)"
+            placeholder="Numéro (vide = automatique)" aria-label="Numéro de code"
             value={genNumber}
             onChange={(e) => setGenNumber(e.target.value)}
             className="champ min-h-10"
           />
-          <button onClick={genererCode} className="btn-or min-h-10 text-sm">Générer</button>
+          <button type="button" onClick={genererCode} className="btn-or min-h-10 text-sm">Générer</button>
         </div>
 
         {genResult && (
@@ -199,7 +199,7 @@ export function ScanProModule() {
             <div className="mt-3 flex justify-center rounded bg-white p-2">
               <svg ref={svgRef} />
             </div>
-            <button
+            <button type="button"
               onClick={() => void enregistrerGenere()}
               disabled={saving || !selectedId}
               className="btn-or mt-3 w-full px-4 py-2 text-sm disabled:opacity-40"

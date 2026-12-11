@@ -16,12 +16,14 @@ export function ModuleTable({
   placeholder,
   actionLabel = "Ajouter",
   onAdd,
+  onDetail,
 }: {
   rows: ModuleRow[];
   headers: string[];
   placeholder: string;
   actionLabel?: string;
   onAdd?: () => void;
+  onDetail?: (row: ModuleRow) => void;
 }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("Tous");
@@ -61,7 +63,7 @@ export function ModuleTable({
               <tr key={row.id} className="hover:bg-[#344440]/30">
                 <td className="px-4 py-4"><p className="font-semibold text-[#E8ECE8]">{row.primary}</p><p className="text-xs text-[#A7B7A8]">{row.secondary}</p></td>
                 {row.cells.map((cell, index) => <td key={`${row.id}-${index}`} className="px-4 py-4 text-[#E8ECE8]/80">{cell}</td>)}
-                <td className="px-4 py-4"><button type="button" className="text-xs font-semibold text-[#8FB59B] hover:underline">Voir le détail</button></td>
+                <td className="px-4 py-4">{onDetail && <button type="button" onClick={() => onDetail(row)} className="text-xs font-semibold text-[#8FB59B] hover:underline">Voir le détail</button>}</td>
               </tr>
             ))}
           </tbody>

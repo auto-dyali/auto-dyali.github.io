@@ -172,6 +172,7 @@ export default function ConnexionPage() {
                 type="text"
                 autoComplete="username"
                 placeholder="Identifiant ou email"
+                aria-label="Identifiant ou email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -189,6 +190,7 @@ export default function ConnexionPage() {
                 type={motPasseVisible ? "text" : "password"}
                 autoComplete="current-password"
                 placeholder="Mot de passe"
+                aria-label="Mot de passe"
                 value={motPasse}
                 onChange={(e) => setMotPasse(e.target.value)}
               />

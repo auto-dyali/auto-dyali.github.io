@@ -271,7 +271,7 @@ export function PrintProModule() {
       <section className="carte p-5">
         <div className="flex items-center justify-between">
           <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Imprimantes de l&apos;établissement</p>
-          <button onClick={() => { setEdition({ ...VIDE }); setFormOuvert(true); }} className="btn-or min-h-10 px-4 py-1.5 text-sm">+ Ajouter</button>
+          <button type="button" onClick={() => { setEdition({ ...VIDE }); setFormOuvert(true); }} className="btn-or min-h-10 px-4 py-1.5 text-sm">+ Ajouter</button>
         </div>
         {chargement ? <p className="mt-3 text-sm text-[#A7B7A8]">Chargement…</p> : imprimantes.length === 0 ? (
           <p className="mt-3 text-sm text-[#A7B7A8]">Aucune imprimante configurée — ajoutez la vôtre (ticket 58/80 mm ou A4).</p>
@@ -296,8 +296,8 @@ export function PrintProModule() {
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1.5">
-                    <button onClick={() => void testerImprimante(p)} disabled={enregistre} className="btn-or min-h-10 px-3 py-1 text-xs disabled:opacity-40">Tester</button>
-                    <button
+                    <button type="button" onClick={() => void testerImprimante(p)} disabled={enregistre} className="btn-or min-h-10 px-3 py-1 text-xs disabled:opacity-40">Tester</button>
+                    <button type="button"
                       onClick={() => {
                         setEdition({
                           id: p.id, label: p.label, connexion: p.connexion, format: p.format,
@@ -314,7 +314,7 @@ export function PrintProModule() {
                       Modifier
                     </button>
                     {p.actif && (
-                      <button onClick={() => void desactiverImprimante(p)} disabled={enregistre} className="min-h-10 rounded-lg bg-[#C5716B]/15 px-3 py-1 text-xs text-[#C5716B] disabled:opacity-40">Désactiver</button>
+                      <button type="button" onClick={() => void desactiverImprimante(p)} disabled={enregistre} className="min-h-10 rounded-lg bg-[#C5716B]/15 px-3 py-1 text-xs text-[#C5716B] disabled:opacity-40">Désactiver</button>
                     )}
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export function PrintProModule() {
         <section className="carte p-5">
           <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">{edition.id ? "Modifier l&apos;imprimante" : "Nouvelle imprimante"}</p>
           <form onSubmit={enregistrerImprimante} className="mt-3 grid gap-2 sm:grid-cols-2">
-            <input type="text" placeholder="Libellé (ex. Caisse 1 — 80 mm)" value={edition.label} onChange={(e) => setEdition({ ...edition, label: e.target.value })} className="champ min-h-11" />
+            <input type="text" placeholder="Libellé (ex. Caisse 1 — 80 mm)" aria-label="Libellé de l’imprimante" value={edition.label} onChange={(e) => setEdition({ ...edition, label: e.target.value })} className="champ min-h-11" />
             <select value={edition.connexion} onChange={(e) => setEdition({ ...edition, connexion: e.target.value as ConnexionImprimante })} className="champ min-h-11">
               {(Object.keys(CONNEXION_LABEL) as ConnexionImprimante[]).map((c) => <option key={c} value={c}>{CONNEXION_LABEL[c]}</option>)}
             </select>
@@ -345,12 +345,12 @@ export function PrintProModule() {
             </select>
             {(edition.connexion === "usb") && (
               <>
-                <input type="text" placeholder="Vendor ID USB (hex, ex. 04b8)" value={edition.usb_vendor_id} onChange={(e) => setEdition({ ...edition, usb_vendor_id: e.target.value })} className="champ min-h-11" />
-                <input type="text" placeholder="Product ID USB (hex, ex. 0202)" value={edition.usb_product_id} onChange={(e) => setEdition({ ...edition, usb_product_id: e.target.value })} className="champ min-h-11" />
+                <input type="text" placeholder="Vendor ID USB (hex, ex. 04b8)" aria-label="Vendor ID USB" value={edition.usb_vendor_id} onChange={(e) => setEdition({ ...edition, usb_vendor_id: e.target.value })} className="champ min-h-11" />
+                <input type="text" placeholder="Product ID USB (hex, ex. 0202)" aria-label="Product ID USB" value={edition.usb_product_id} onChange={(e) => setEdition({ ...edition, usb_product_id: e.target.value })} className="champ min-h-11" />
               </>
             )}
             {(edition.connexion === "reseau") && (
-              <input type="text" placeholder="IP du poste / imprimante (indicatif)" value={edition.adresse_reseau} onChange={(e) => setEdition({ ...edition, adresse_reseau: e.target.value })} className="champ min-h-11 sm:col-span-2" />
+              <input type="text" placeholder="IP du poste / imprimante (indicatif)" aria-label="Adresse IP du poste ou de l’imprimante" value={edition.adresse_reseau} onChange={(e) => setEdition({ ...edition, adresse_reseau: e.target.value })} className="champ min-h-11 sm:col-span-2" />
             )}
             <fieldset className="sm:col-span-2">
               <legend className="mb-1 text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Imprimante par défaut pour</legend>
@@ -368,7 +368,7 @@ export function PrintProModule() {
                 ))}
               </div>
             </fieldset>
-            <input type="text" placeholder="Notes (optionnel)" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} className="champ min-h-11 sm:col-span-2" />
+            <input type="text" placeholder="Notes (optionnel)" aria-label="Notes" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} className="champ min-h-11 sm:col-span-2" />
             <div className="flex gap-2 sm:col-span-2">
               <button type="submit" disabled={enregistre} className="btn-or min-h-11 flex-1 px-4 py-2 text-sm disabled:opacity-40">{enregistre ? "Enregistrement…" : "Enregistrer"}</button>
               <button type="button" onClick={() => setFormOuvert(false)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
@@ -394,7 +394,7 @@ export function PrintProModule() {
                 <span className="flex items-center gap-2">
                   <span className={`text-xs ${t.status === "ok" ? "text-[#7FBF9E]" : "text-[#C5716B]"}`}>{t.status === "ok" ? "OK" : "Erreur"}</span>
                   <span className="text-[10px] text-[#8DA298]">{new Date(t.created_at).toLocaleString("fr-FR")}</span>
-                  <button onClick={() => reimprimer(t)} className="min-h-10 rounded border border-[#8FB59B]/40 px-2 py-0.5 text-xs text-[#DFE7E2]">Réimprimer</button>
+                  <button type="button" onClick={() => reimprimer(t)} className="min-h-10 rounded border border-[#8FB59B]/40 px-2 py-0.5 text-xs text-[#DFE7E2]">Réimprimer</button>
                 </span>
               </li>
             ))}

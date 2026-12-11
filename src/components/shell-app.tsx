@@ -379,7 +379,7 @@ export function ShellApp({
           <aside className="carte absolute top-0 left-0 flex h-full w-64 flex-col rounded-none p-5 overflow-y-auto">
             <div className="flex items-center justify-between">
               <Logo compact />
-              <button
+              <button type="button"
                 onClick={() => setOuvert(false)}
                 aria-label="Fermer le menu"
                 className="rounded-lg bg-[#344440] px-2 py-1 text-[#E8ECE8]"
@@ -415,7 +415,7 @@ export function ShellApp({
       <div className={`flex min-w-0 flex-1 flex-col ${estPosFixe ? "md:h-full md:min-h-0" : ""}`}>
         {/* En-tête */}
         <header className="carte maquette-header sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 lg:px-7">
-          <button
+          <button type="button"
             className="lg:hidden min-h-11 min-w-11 touch-manipulation rounded-lg bg-[#344440] p-2.5"
             onClick={() => setOuvert(true)}
             aria-label="Ouvrir le menu"
@@ -431,7 +431,7 @@ export function ShellApp({
               <label className="maquette-search flex min-h-11 w-full max-w-xl items-center gap-3 rounded-full px-4">
                 <span aria-hidden className="text-[#D9F4E7]">⌕</span>
                 <input name="q" type="search" placeholder="Rechercher un client, un véhicule (plaque), un téléphone…" className="w-full border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" aria-label="Rechercher un client ou un véhicule" />
-                <span aria-hidden className="text-[#F2D58A]">⫼</span>
+                <button type="submit" aria-label="Lancer la recherche" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#F2D58A] transition hover:bg-white/10">⌕</button>
               </label>
             </form>
           ) : (
@@ -442,8 +442,9 @@ export function ShellApp({
                 </p>
               </div>
 
-              <form onSubmit={recherche} className="hidden md:block">
+              <form onSubmit={recherche} className="hidden items-center gap-2 md:flex">
                 <input name="q" type="search" placeholder="Client, véhicule, téléphone…" className="champ maquette-search w-64 py-2 text-sm" aria-label="Rechercher un client ou un véhicule" />
+                <button type="submit" aria-label="Lancer la recherche" className="maquette-icon-btn flex h-10 w-10 items-center justify-center rounded-xl text-[#F2D58A]">⌕</button>
               </form>
             </>
           )}
