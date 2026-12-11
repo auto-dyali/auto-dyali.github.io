@@ -48,17 +48,17 @@ export default function CommunicationsPage() {
 
       {/* Onglets de prévisualisation */}
       <div className="mb-6 flex gap-2">
-        <button
+        <button type="button"
           onClick={() => setOngletActif("email-invitation")}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "email-invitation" ? "bg-[#5D9E7F] text-white" : "text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>
           E-mail invitation Manager
         </button>
-        <button
+        <button type="button"
           onClick={() => setOngletActif("whatsapp")}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "whatsapp" ? "bg-[#5D9E7F] text-white" : "text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>
           WhatsApp
         </button>
-        <button
+        <button type="button"
           onClick={() => setOngletActif("email-admin")}
           className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "email-admin" ? "bg-[#5D9E7F] text-white" : "text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>
           E-mail confirmation admin

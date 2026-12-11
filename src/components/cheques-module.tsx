@@ -149,15 +149,15 @@ export function ChequesModule() {
       <form onSubmit={ajouter} className="carte mb-5 p-5">
         <h2 className="font-bold">Nouveau chèque</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <input required className="champ" placeholder="Banque" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })} />
-          <input required className="champ" placeholder="Numéro du chèque" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} />
-          <input required className="champ" placeholder="Bénéficiaire" value={form.beneficiary} onChange={(e) => setForm({ ...form, beneficiary: e.target.value })} />
-          <input required type="number" min="0.01" step="0.01" className="champ" placeholder="Montant MAD" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+          <input required className="champ" placeholder="Banque" aria-label="Banque" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })} />
+          <input required className="champ" placeholder="Numéro du chèque" aria-label="Numéro du chèque" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} />
+          <input required className="champ" placeholder="Bénéficiaire" aria-label="Bénéficiaire" value={form.beneficiary} onChange={(e) => setForm({ ...form, beneficiary: e.target.value })} />
+          <input required type="number" min="0.01" step="0.01" className="champ" placeholder="Montant MAD" aria-label="Montant en MAD" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           <label className="text-xs text-[#A7B7A8]">Date d’émission<input type="date" className="champ mt-1" value={form.issue_date} onChange={(e) => setForm({ ...form, issue_date: e.target.value })} /></label>
           <label className="text-xs text-[#A7B7A8]">Date de réception<input type="date" className="champ mt-1" value={form.received_date} onChange={(e) => setForm({ ...form, received_date: e.target.value })} /></label>
           <label className="text-xs text-[#A7B7A8]">Date d’échéance<input type="date" className="champ mt-1" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></label>
-          <input className="champ" placeholder="URL image du chèque (capture)" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} />
-          <input className="champ sm:col-span-2 lg:col-span-4" placeholder="Notes / champs OCR à corriger manuellement" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          <input className="champ" placeholder="URL image du chèque (capture)" aria-label="URL de l’image du chèque" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} />
+          <input className="champ sm:col-span-2 lg:col-span-4" placeholder="Notes / champs OCR à corriger manuellement" aria-label="Notes et corrections OCR" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         </div>
         <div className="mt-4 flex justify-end">
           <button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le chèque"}</button>

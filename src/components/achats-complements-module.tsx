@@ -234,10 +234,10 @@ export function AchatsComplementsModule() {
               {produits.map((p) => <option key={p.id} value={p.id}>{p.name} — stock {p.stock}</option>)}
             </select>
             <div className="grid grid-cols-2 gap-3">
-              <input required min="1" step="1" type="number" className="champ min-h-11" placeholder="Quantité" value={formRetour.quantite} onChange={(e) => setFormRetour({ ...formRetour, quantite: e.target.value })} />
-              <input min="0" step="0.01" type="number" className="champ min-h-11" placeholder="Prix unitaire" value={formRetour.prix} onChange={(e) => setFormRetour({ ...formRetour, prix: e.target.value })} />
+              <input required min="1" step="1" type="number" className="champ min-h-11" placeholder="Quantité" aria-label="Quantité à retourner" value={formRetour.quantite} onChange={(e) => setFormRetour({ ...formRetour, quantite: e.target.value })} />
+              <input min="0" step="0.01" type="number" className="champ min-h-11" placeholder="Prix unitaire" aria-label="Prix unitaire du retour" value={formRetour.prix} onChange={(e) => setFormRetour({ ...formRetour, prix: e.target.value })} />
             </div>
-            <input className="champ min-h-11" placeholder="Motif (défaut : Retour fournisseur)" value={formRetour.reason} onChange={(e) => setFormRetour({ ...formRetour, reason: e.target.value })} />
+            <input className="champ min-h-11" placeholder="Motif (défaut : Retour fournisseur)" aria-label="Motif du retour" value={formRetour.reason} onChange={(e) => setFormRetour({ ...formRetour, reason: e.target.value })} />
             <button type="submit" disabled={saving} className="btn-or min-h-11 text-sm">{saving ? "Enregistrement…" : "Créer le retour"}</button>
           </form>
 
@@ -267,8 +267,8 @@ export function AchatsComplementsModule() {
               {fournisseurs.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
             <div className="grid grid-cols-2 gap-3">
-              <input required className="champ min-h-11" placeholder="N° de facture" value={formFacture.number} onChange={(e) => setFormFacture({ ...formFacture, number: e.target.value })} />
-              <input required min="0.01" step="0.01" type="number" className="champ min-h-11" placeholder="Montant total" value={formFacture.total} onChange={(e) => setFormFacture({ ...formFacture, total: e.target.value })} />
+              <input required className="champ min-h-11" placeholder="N° de facture" aria-label="Numéro de facture" value={formFacture.number} onChange={(e) => setFormFacture({ ...formFacture, number: e.target.value })} />
+              <input required min="0.01" step="0.01" type="number" className="champ min-h-11" placeholder="Montant total" aria-label="Montant total de la facture" value={formFacture.total} onChange={(e) => setFormFacture({ ...formFacture, total: e.target.value })} />
               <label className="text-xs text-[#A7B7A8]">Date<input type="date" className="champ mt-1 min-h-11" value={formFacture.invoice_date} onChange={(e) => setFormFacture({ ...formFacture, invoice_date: e.target.value })} /></label>
               <label className="text-xs text-[#8FB59B]">Échéance<input type="date" className="champ mt-1 min-h-11" value={formFacture.due_date} onChange={(e) => setFormFacture({ ...formFacture, due_date: e.target.value })} /></label>
             </div>
