@@ -1,0 +1,20 @@
+    tablename    |          policyname          |  cmd   | permissive  
+-----------------+------------------------------+--------+-------------
+ payments        | payments_delete_guard        | DELETE | RESTRICTIVE
+ payments        | payments_refund_guard        | INSERT | RESTRICTIVE
+ sales           | sales_delete_guard           | DELETE | RESTRICTIVE
+ sales           | sales_refund_guard           | UPDATE | RESTRICTIVE
+ stock_movements | stock_movements_delete_guard | DELETE | RESTRICTIVE
+ stock_movements | stock_movements_refund_guard | INSERT | RESTRICTIVE
+(6 rows)
+
+     proname     | prosecdef | pg_get_function_identity_arguments 
+-----------------+-----------+------------------------------------
+ refund_pos_sale | t         | p_sale_id uuid, p_motif text
+(1 row)
+
+ stock_type 
+------------
+ integer
+(1 row)
+

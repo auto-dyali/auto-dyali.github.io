@@ -1,0 +1,13 @@
+ tablename | policyname | cmd | permissive 
+-----------+------------+-----+------------
+(0 rows)
+
+ proname | prosecdef | pg_get_function_identity_arguments 
+---------+-----------+------------------------------------
+(0 rows)
+
+ stock_type 
+------------
+ integer
+(1 row)
+

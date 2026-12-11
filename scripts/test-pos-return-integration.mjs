@@ -19,6 +19,8 @@
  *   SUPABASE_URL ou NEXT_PUBLIC_SUPABASE_URL   — URL du projet visé
  *   SUPABASE_PUBLISHABLE_KEY ou NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
  *   TEST_MANAGER_EMAIL / TEST_MANAGER_PASSWORD — compte manager de test
+ *   TEST_EMPLOYEE_EMAIL / TEST_EMPLOYEE_PASSWORD — compte employee de test
+ *                                                 (IT-11 ; obligatoire)
  *
  * Exemples :
  *   node --import ./scripts/register-alias.mjs scripts/test-pos-return-integration.mjs
@@ -82,8 +84,8 @@ const CAS = [
     attendu: "0 stock_movements pour cette ligne" },
   { id: "IT-10", ref: "—", titre: "Vente non encaissée : statut refunded sans écriture de caisse",
     attendu: "ok=true | 0 payments | stock réintégré" },
-  { id: "IT-11", ref: "—", titre: "Rôle non autorisé (employee) : blocage attendu",
-    attendu: "REQUIET : à valider côté serveur (RLS par rôle) — non couvert par le code actuel" },
+  { id: "IT-11", ref: "—", titre: "Rôle employee : blocage du remboursement + fermeture du contournement API direct",
+    attendu: "service refusé (42501 / 'réservé au rôle manager') | écriture directe refusée (paiement négatif, statut refunded, mouvement RET-) | suppression de trace refusée | aucune écriture par l'employé" },
 ];
 
 function afficherProtocole() {
@@ -96,11 +98,19 @@ function afficherProtocole() {
   console.log("  2. Compte manager de l'établissement de test (email + mot de passe).");
   console.log("     Le compte doit avoir : must_change_password = false et");
   console.log("     permissions(module='pos', can_edit=true) pour son rôle.");
-  console.log("  3. Établissement de test : ne jamais utiliser l'établissement de");
+  console.log("  3. Compte employee de test (email + mot de passe) — IT-11.");
+  console.log("     Rôle attendu : 'employee', même établissement que le manager,");
+  console.log("     must_change_password = false.");
+  console.log("  4. Établissement de test : ne jamais utiliser l'établissement de");
   console.log("     vérification RM-GV5 (c396fd8b-5587-4665-829f-875db5f95d1a).");
-  console.log("  4. Fenêtre d'exécution annoncée et snapshot des compteurs au départ.");
-  console.log("  5. Accord de nettoyage : les fixtures créées sont supprimées en fin");
-  console.log("     de run sauf --keep (alors, cleanup manuel obligatoire).\n");
+  console.log("  5. Fenêtre d'exécution annoncée et snapshot des compteurs au départ.");
+  console.log("  6. Accord de nettoyage : les fixtures créées sont supprimées en fin");
+  console.log("     de run sauf --keep (alors, cleanup manuel obligatoire).");
+  console.log("     ⚠ audit_log : seule la policy 'saas_admin_all_audit_log' autorise");
+  console.log("     le DELETE → un compte MANAGER ne peut pas effacer les traces");
+  console.log("     d'audit qu'il a créées (elles restent en base, sans impact");
+  console.log("     fonctionnel). Pour un nettoyage à 100 %, utiliser un compte");
+  console.log("     saas_admin de test.\n");
   console.log("── Matrice des tests ───────────────────────────────────────────────────");
   for (const c of CAS) {
     console.log(`  ${c.id}${c.ref !== "—" ? ` (${c.ref})` : ""} — ${c.titre}`);
@@ -117,7 +127,10 @@ function afficherProtocole() {
   console.log("\n── Critères de succès ────────────────────────────────────────────────");
   console.log("  • IT-01 et IT-02 : verdict conforme (le parcours réel est validé).");
   console.log("  • IT-03 à IT-10 : verdict conforme ou anomalie documentée.");
-  console.log("  • IT-11 : non exécutable sans décision sur le contrôle de rôle.");
+  console.log("  • IT-11 : le remboursement est refusé POUR L'EMPLOYÉ et aucune");
+  console.log("    écriture directe n'est possible (contournement API fermé).");
+  console.log("    ⚠ Sur une base NON migrée (état actuel de Staging), IT-11 doit");
+  console.log("    échouer : c'est la démonstration de la faille B-02.");
   console.log("  • Compteurs de tables identiques au snapshot après nettoyage.");
 }
 
@@ -192,6 +205,7 @@ async function executer() {
 
   // 2) Snapshot
   const snapshot = await compteurs();
+  const snapshotHorodatage = new Date(Date.now() - 5000).toISOString();
   console.log(`Snapshot : ${JSON.stringify(snapshot)}\n`);
 
   const produits = [];
@@ -318,12 +332,128 @@ async function executer() {
     vrai(res10.ok, "retour accepté");
     egal((await paiements(v10.id)).filter((p) => Number(p.amount) < 0).length, 0, "aucun remboursement (rien encaissé)");
     egal((await lireVente(v10.id)).status, "refunded", "statut refunded");
+
+    /* ---------------- IT-11 : rôle employee ------------------------------- */
+    console.log("\nIT-11 — rôle « employee » : remboursement refusé + contournement API direct");
+    const p11 = await creerProduit(`${prefixe}-PE`, "Produit test retour K", 10);
+    produits.push(p11);
+    const v11 = await creerVente(`${prefixe}-VE`, [{ product_id: p11.id, quantity: 1, label: "Produit test retour K", unit_price: 40 }], 40, 40, "paid");
+    ventes.push(v11);
+
+    const emailEmp = ENV.TEST_EMPLOYEE_EMAIL, mdpEmp = ENV.TEST_EMPLOYEE_PASSWORD;
+    if (!emailEmp || !mdpEmp) {
+      console.error("  ⚠ IT-11 NON EXÉCUTÉ : TEST_EMPLOYEE_EMAIL / TEST_EMPLOYEE_PASSWORD absents.");
+      echecs.push("IT-11 non exécuté (compte employee de test absent)");
+      ko++;
+    } else {
+      // Client séparé : la session manager ne doit pas être polluée.
+      const { createClient } = await import("@supabase/supabase-js");
+      const clientEmp = createClient(URL_CIBLE, CLE, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const { data: sessEmp, error: eAuthEmp } = await clientEmp.auth.signInWithPassword({
+        email: emailEmp, password: mdpEmp,
+      });
+      if (eAuthEmp || !sessEmp?.user) {
+        console.error(`  ✗ Authentification employé échouée : ${eAuthEmp?.message ?? "session absente"}`);
+        echecs.push("IT-11 : authentification employee impossible");
+        ko++;
+      } else {
+        const { data: profilEmp } = await clientEmp.rpc("get_my_profile");
+        const roleEmp = profilEmp?.[0]?.role;
+        const etabEmp = profilEmp?.[0]?.establishment_id ?? null;
+        console.log(`  Compte employé : ${emailEmp} | rôle=${roleEmp} | établissement=${etabEmp}`);
+        vrai(roleEmp === "employee", "le compte de test a bien le rôle « employee »");
+        vrai(etabEmp === etabId, "l'employé est dans le même établissement que le manager");
+
+        // 11.a — l'employé appelle le service de remboursement
+        const res11 = await retournerVente(v11.id, v11.reference, "tentative employé", clientEmp);
+        vrai(res11.ok === false, "service de remboursement refusé pour l'employé");
+        vrai(/manager|42501/i.test(res11.erreur ?? ""), `message de refus explicite (${res11.erreur})`);
+        egal((await lireVente(v11.id)).status, "paid", "la vente n'a pas été touchée");
+
+        // 11.b — contournement : écriture DIRECTE via l'API REST
+        const avant11 = await compteurs();
+        const stockAvant = (await lireProduit(p11.id)).stock;
+
+        const payDirect = await clientEmp.from("payments").insert({
+          establishment_id: etabId, sale_id: v11.id, method: "cash", amount: -40,
+          received_by: sessEmp.user.id,
+        });
+        const updDirect = await clientEmp.from("sales")
+          .update({ status: "refunded", paid_total: 0 }).eq("id", v11.id);
+        const mvtDirect = await clientEmp.from("stock_movements").insert({
+          establishment_id: etabId, product_id: p11.id, direction: "in", quantity: 1,
+          reference: `RET-${v11.reference}`, actor_id: sessEmp.user.id,
+        });
+        vrai(!!payDirect.error, `paiement négatif direct REFUSÉ (${payDirect.error?.message ?? ""})`);
+        vrai(!!updDirect.error, `passage direct à 'refunded' REFUSÉ (${updDirect.error?.message ?? ""})`);
+        vrai(!!mvtDirect.error, `mouvement de retour direct REFUSÉ (${mvtDirect.error?.message ?? ""})`);
+        const apres11 = await compteurs();
+        egal(apres11.payments, avant11.payments, "0 paiement créé par l'employé");
+        egal(apres11.stock_movements, avant11.stock_movements, "0 mouvement créé par l'employé");
+        egal((await lireProduit(p11.id)).stock, stockAvant, "stock inchangé");
+        egal((await lireVente(v11.id)).status, "paid", "vente inchangée");
+
+        // 11.c — suppression directe de traces (effacement de la caisse)
+        // NB : en PostgreSQL, une policy DELETE violée FILTRE la ligne
+        // (aucune erreur, 0 ligne supprimée) — le critère est « la trace
+        // existe encore ».
+        const mvtRef = await client.from("stock_movements").insert({
+          establishment_id: etabId, product_id: p11.id, direction: "in", quantity: 1,
+          reference: `TRACE-${v11.reference}`, actor_id: (await client.auth.getSession()).data?.session?.user?.id ?? null,
+        });
+        vrai(!mvtRef.error, "trace de stock de référence créée par le manager");
+
+        await clientEmp.from("payments").delete().eq("sale_id", v11.id);
+        await clientEmp.from("stock_movements").delete().eq("reference", `TRACE-${v11.reference}`);
+        await clientEmp.from("sales").delete().eq("id", v11.id);
+
+        const tracesRestantes = await paiements(v11.id);
+        const mvtRestant = await client.from("stock_movements").select("*")
+          .eq("reference", `TRACE-${v11.reference}`).then((r) => r.data ?? []);
+        const venteRestante = await client.from("sales").select("*").eq("id", v11.id).then((r) => r.data ?? []);
+        vrai(tracesRestantes.length >= 1, "suppression d'une trace de caisse REFUSÉE — la trace est toujours là");
+        egal(mvtRestant.length, 1, "suppression d'un mouvement de stock REFUSÉE");
+        egal(venteRestante.length, 1, "suppression de la vente REFUSÉE");
+
+        // 11.d — pas de régression pour le manager
+        const payMgr = await client.from("payments").insert({
+          establishment_id: etabId, sale_id: v11.id, method: "cash", amount: 5,
+          received_by: (await client.auth.getSession()).data?.session?.user?.id ?? null,
+        });
+        vrai(!payMgr.error, "le manager peut toujours enregistrer un règlement (pas de régression)");
+      }
+    }
+
+    /* ---------------- IT-12 (non numéroté) : cohérence globale ------------- */
+    console.log("\nCohérence globale d'une vente remboursée (vente / paiement / stock / audit)");
+    const vCoherent = await lireVente(v1.id);
+    const pCoherent = await paiements(v1.id);
+    const mCoherent = await mouvements(v1.reference);
+    const aCoherent = await audits(v1.id);
+    const sommeEncaisse = pCoherent.filter((p) => Number(p.amount) > 0).reduce((s, p) => s + Number(p.amount), 0);
+    const sommeRembourse = Math.abs(pCoherent.filter((p) => Number(p.amount) < 0).reduce((s, p) => s + Number(p.amount), 0));
+    egal(vCoherent.status, "refunded", "cohérence : vente = refunded");
+    egal(Number(vCoherent.paid_total), 0, "cohérence : vente soldée (paid_total = 0)");
+    egal(sommeEncaisse, sommeRembourse, "cohérence : remboursement = encaissement");
+    egal(mCoherent.length, 1, "cohérence : 1 mouvement de stock");
+    egal(aCoherent.length, 1, "cohérence : 1 audit");
   } finally {
     if (!KEEP) {
       console.log("\nNettoyage des fixtures…");
       for (const v of ventes) await nettoyerVente(v);
       for (const p of produits) await nettoyerProduit(p.id);
-      console.log(`Compteurs après nettoyage : ${JSON.stringify(await compteurs())}`);
+      const apresNettoyage = await compteurs();
+      console.log(`Compteurs après nettoyage : ${JSON.stringify(apresNettoyage)}`);
+      // audit_log : traces résiduelles attendues si le compte n'est pas
+      // saas_admin (policy de suppression réservé au rôle saas_admin).
+      const { count: auditsResiduels } = await client
+        .from("audit_log").select("*", { count: "exact", head: true })
+        .gte("created_at", snapshotHorodatage);
+      if (auditsResiduels && auditsResiduels > 0) {
+        console.log(`⚠ ${auditsResiduels} trace(s) d'audit résiduelle(s) — suppressedibles uniquement par un compte saas_admin.`);
+      }
     } else {
       console.log("\n--keep : fixtures CONSERVÉES (nettoyage manuel obligatoire).");
     }
@@ -389,10 +519,17 @@ const paiements = (saleId) => client.from("payments").select("*").eq("sale_id", 
 const audits = (saleId) => client.from("audit_log").select("*").eq("entity_id", saleId).then((r) => r.data ?? []);
 
 async function nettoyerVente(vente) {
-  await client.from("audit_log").delete().eq("entity_id", vente.id);
+  // audit_log : seule la policy `saas_admin_all_audit_log` autorise le
+  // DELETE → avec un compte manager, la suppression échoue (traces
+  // résiduelles, sans impact fonctionnel). Le retour est vérifié.
+  const delAudit = await client.from("audit_log").delete().eq("entity_id", vente.id);
+  if (delAudit.error) {
+    console.log(`  ⚠ traces d'audit résiduelles pour ${vente.reference} : ${delAudit.error.message}`);
+  }
   await client.from("payments").delete().eq("sale_id", vente.id);
   await client.from("sale_items").delete().eq("sale_id", vente.id);
   await client.from("stock_movements").delete().eq("reference", `RET-${vente.reference}`);
+  await client.from("stock_movements").delete().eq("reference", `TRACE-${vente.reference}`);
   await client.from("sales").delete().eq("id", vente.id);
 }
 async function nettoyerProduit(id) {
