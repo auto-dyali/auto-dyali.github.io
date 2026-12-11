@@ -2,7 +2,7 @@
 
 **Date** : 11 décembre 2026
 **Session** : 2 — AUTO_D (continuation après fusion P-01→P-07 et correctif double menu)
-**Branche de phase** : `feature/auto-d-b02-b03-refund-securise` — HEAD = `936f927`
+**Branche de phase** : `feature/auto-d-b02-b03-refund-securise` — HEAD = `578127b`
 **Base de la branche** : `main` = `e76d403` (= `origin/main`)
 **Branche AUTO_D d'origine** : `auto-d-dashboard-amelioration` = `4446223` (conservée, intacte)
 **Déploiement en ligne** : `main` = `e76d403`, run GitHub Actions `48689965883` ✅ (inchangé par ce dossier)
@@ -465,6 +465,8 @@ tracée.
 | `scripts/psql-write-staging.sh` | Canal SQL **écriture Staging uniquement** (GO obligatoire, liste blanche, sauvegarde avant, contrôle après) |
 | `scripts/pos-contract-staging-readonly.sql` | Contrat B-02/B-03 rejouable sur Staging |
 | `scripts/test-pos-return-integration.mjs` | Harnais **Staging** étendu à IT-11 (compte employee) |
+| `scripts/psql-write-staging.sh` | Canal SQL **écriture Staging uniquement** (GO obligatoire, liste blanche, sauvegarde avant, contrôle après) |
+| `package.json` | scripts `test:pos:local` (matrice A/B/C) et `test:pos:b03` (mesure B-03) |
 
 ### 10.2 Dossier
 
@@ -482,6 +484,8 @@ main                      e76d403  Merge AUTO_D (P-01→P-07 + correctif double 
 auto-d-dashboard-…        4446223  fix(dashboard): supprimer le double menu latéral
 feature/auto-d-b02-b03-…  936f927  feat(pos): garde-fou serveur du remboursement (B-02)
                                   + arbitrage B-03
+                          ed644a6  docs(auto-d): dossier consolidé + canal d'écriture Staging
+                          578127b  chore(pos): scripts npm de la preuve locale
 ```
 
 ---
