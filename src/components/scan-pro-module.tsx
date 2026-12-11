@@ -122,6 +122,7 @@ export function ScanProModule() {
   }
 
   async function enregistrerGenere() {
+    if (saving) return; // anti double-soumission
     if (!genResult) {
       setError("Générez d'abord un code.");
       return;

@@ -46,6 +46,7 @@ export default function ReservationPage() {
   });
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
 
   // Charger les services actifs
   useEffect(() => {
@@ -79,6 +80,7 @@ export default function ReservationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (envoi) return; // anti double-soumission
 
     if (!form.service_id || !form.slot_start || !form.client_name) {
       setError("Veuillez remplir tous les champs obligatoires.");
@@ -92,6 +94,7 @@ export default function ReservationPage() {
       return;
     }
 
+    setEnvoi(true);
     try {
       const durationMinutes = form.duration_min || 60;
       const slotStart = new Date(form.slot_start);
@@ -128,6 +131,8 @@ export default function ReservationPage() {
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur lors de la réservation.");
+    } finally {
+      setEnvoi(false);
     }
   };
 
@@ -265,7 +270,7 @@ export default function ReservationPage() {
               ></textarea>
           </div>
 
-          <button type="submit" className="btn-or w-full py-3 text-sm font-bold">
+          <button type="submit" disabled={envoi} className="btn-or w-full py-3 text-sm font-bold disabled:opacity-50">
             {success ? "Réservation effectuée !" : "Envoyer la réservation"}
           </button>
         </form>

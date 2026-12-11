@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { ScanChamp } from "@/components/scan-champ";
 import { calculerAjustementStock, stockNormalise } from "@/lib/stock";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 type Product = {
   id: string;
@@ -36,7 +37,8 @@ export function StockModule() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [ajustement, setAjustement] = useState<Ajustement | null>(null);
-  const [form, setForm] = useState({ sku: "", name: "", brand: "", category: "piece", purchase: "", price: "", quantity: "", minStock: "2" });
+  const FORM_PRODUIT_VIDE = { sku: "", name: "", brand: "", category: "piece", purchase: "", price: "", quantity: "", minStock: "2" };
+  const [form, setForm] = useState(FORM_PRODUIT_VIDE);
 
   async function loadStock() {
     if (!supabase) {
@@ -81,6 +83,7 @@ export function StockModule() {
 
   async function addProduct(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     setSaving(true);
     setError(null);
@@ -128,7 +131,7 @@ export function StockModule() {
         return;
       }
     }
-    setForm({ sku: "", name: "", brand: "", category: "piece", purchase: "", price: "", quantity: "", minStock: "2" });
+    setForm(FORM_PRODUIT_VIDE);
     setOpen(false);
     await loadStock();
     setSaving(false);
@@ -136,6 +139,7 @@ export function StockModule() {
 
   async function enregistrerAjustement(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase || !ajustement) return;
     setSaving(true);
     setError(null);
@@ -284,7 +288,7 @@ export function StockModule() {
             </div>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_PRODUIT_VIDE))) setOpen(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Créer le produit"}</button>
             </div>
           </form>

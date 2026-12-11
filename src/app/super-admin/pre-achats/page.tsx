@@ -118,6 +118,7 @@ export default function PreAchatsPage() {
 
   async function changerStatut(row: RequestRow, to: EtatPreAchat) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     if (to === "paiement_confirme") {
       notifyError({ title: "Action refusée", message: "Un paiement ne peut être marqué confirmé que sur preuve réelle du fournisseur de paiement. Cette action n'est pas automatisée." });
       return;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { prochaineEcheance } from "@/lib/crm";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import {
   TYPES_CLIENT,
   LIBELLE_TYPE_CLIENT,
@@ -228,6 +229,7 @@ export function ClientsModule() {
 
   async function encaisserSolde() {
     if (!supabase || !selection) return;
+    if (saving) return; // anti double-soumission
     const montant = Number(montantRecu) || 0;
     if (montant <= 0) { setError("Saisissez le montant encaissé."); return; }
     if (montant > Number(selection.balance_due) + 0.001) {
@@ -372,6 +374,7 @@ export function ClientsModule() {
 
   async function createClient(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
 
     const validation = validerClient(form);
@@ -643,7 +646,7 @@ export function ClientsModule() {
                 <button type="button" onClick={() => void encaisserSolde()} disabled={saving} className="btn-or px-4 py-2 text-sm disabled:opacity-40">
                   {saving ? "Enregistrement…" : "Valider l’encaissement"}
                 </button>
-                <button type="button" onClick={() => setEncaissement(false)} className="px-3 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+                <button type="button" onClick={() => { if (peutAbandonner(montantRecu !== "")) setEncaissement(false); }} className="px-3 py-2 text-sm text-[#A7B7A8]">Annuler</button>
                 <p className="w-full text-[11px] text-[#A7B7A8]">
                   Le paiement est enregistré sur la vente à crédit la plus ancienne et le solde est recalculé.
                 </p>
@@ -878,7 +881,7 @@ export function ClientsModule() {
             <footer className="form-pro__foot">
               <p className="form-pro__footnote">* Champs obligatoires — la fiche est enregistrée dans Supabase.</p>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setFormOpen(false)} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_CLIENT_VIDE))) setFormOpen(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
                 <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">
                   {saving ? "Enregistrement…" : "Créer le client"}
                 </button>

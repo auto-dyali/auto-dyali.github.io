@@ -96,6 +96,7 @@ export default function AbonnementsPage() {
 
   async function renouveler(r: Sub) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(`renew-${r.establishment_id}`);
     const { error } = await supabase.rpc("admin_renew_subscription", {
       p_establishment_id: r.establishment_id,
@@ -111,6 +112,7 @@ export default function AbonnementsPage() {
 
   async function reactiver(r: Sub) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(`reactivate-${r.establishment_id}`);
     const { error } = await supabase.rpc("admin_reactivate_subscription", { p_establishment_id: r.establishment_id });
     setTraitement(null);
@@ -123,6 +125,7 @@ export default function AbonnementsPage() {
 
   async function expirer(r: Sub) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(`expire-${r.establishment_id}`);
     const { error } = await supabase.rpc("admin_expire_subscription", { p_establishment_id: r.establishment_id });
     setTraitement(null);

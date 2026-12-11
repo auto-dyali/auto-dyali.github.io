@@ -333,6 +333,7 @@ export function AbonneWorkspace({
   }
 
   async function executerEtab() {
+    if (traitement) return; // anti double-soumission
     const erreurs = validerEtab(etab);
     setErreursEtab(erreurs);
     if (Object.keys(erreurs).length > 0) {
@@ -371,6 +372,7 @@ export function AbonneWorkspace({
 
   function enregistrerEtab(e: FormEvent) {
     e.preventDefault();
+    if (traitement) return; // anti double-soumission
     const erreurs = validerEtab(etab);
     setErreursEtab(erreurs);
     if (Object.keys(erreurs).length > 0) {
@@ -399,6 +401,7 @@ export function AbonneWorkspace({
   }
 
   async function executerManager() {
+    if (traitement) return; // anti double-soumission
     const erreurs: Record<string, string> = {};
     if (!manager.full_name.trim()) erreurs.full_name = "Le nom est obligatoire.";
     if (manager.email.trim() && !EMAIL_RE.test(manager.email.trim())) erreurs.email = "E-mail invalide.";
@@ -434,6 +437,7 @@ export function AbonneWorkspace({
 
   function enregistrerManager(e: FormEvent) {
     e.preventDefault();
+    if (traitement) return; // anti double-soumission
     const erreurs: Record<string, string> = {};
     if (!manager.full_name.trim()) erreurs.full_name = "Le nom est obligatoire.";
     if (manager.email.trim() && !EMAIL_RE.test(manager.email.trim())) erreurs.email = "E-mail invalide.";
@@ -453,6 +457,7 @@ export function AbonneWorkspace({
   }
 
   async function executerAbonnement() {
+    if (traitement) return; // anti double-soumission
     if (paidMonths < 1 || paidMonths > 120) {
       warning({ title: "Durée invalide", message: "La durée payante doit être comprise entre 1 et 120 mois." });
       return;
@@ -483,6 +488,7 @@ export function AbonneWorkspace({
 
   function enregistrerAbonnement(e: FormEvent) {
     e.preventDefault();
+    if (traitement) return; // anti double-soumission
     if (paidMonths < 1 || paidMonths > 120 || trialDays < 0 || trialDays > 365) {
       warning({ title: "Durées invalides", message: "Vérifiez la durée payante (1–120 mois) et l'essai (0–365 jours)." });
       return;
@@ -504,6 +510,7 @@ export function AbonneWorkspace({
   }
 
   async function actionCycle(nom: "admin_set_establishment_status" | "admin_renew_subscription", args: Record<string, unknown>, message: string) {
+    if (traitement) return; // anti double-soumission
     setTraitement(nom);
     const resultat = await rpc(nom, args);
     setTraitement(null);
@@ -515,6 +522,7 @@ export function AbonneWorkspace({
   }
 
   async function executerPermissions() {
+    if (traitement) return; // anti double-soumission
     const interdites = permissions.filter((p) => !details.plan_features.some((f) => f.feature_key === p.module && f.enabled));
     if (interdites.length > 0) {
       warning({ title: "Permissions non autorisées", message: `Modules hors formule : ${interdites.map((p) => p.module).join(", ")}.` });
@@ -536,6 +544,7 @@ export function AbonneWorkspace({
 
   function enregistrerPermissions(e: FormEvent) {
     e.preventDefault();
+    if (traitement) return; // anti double-soumission
     const interdites = permissions.filter((p) => !details.plan_features.some((f) => f.feature_key === p.module && f.enabled));
     if (interdites.length > 0) {
       warning({ title: "Permissions non autorisées", message: `Modules hors formule : ${interdites.map((p) => p.module).join(", ")}.` });

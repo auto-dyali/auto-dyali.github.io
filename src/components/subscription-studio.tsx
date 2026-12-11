@@ -168,6 +168,7 @@ export function SubscriptionStudio() {
 
   const soumettre = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (traitement) return; // anti double-soumission
     if (!planSelectionneObj) return;
     if (!peutConfirmer) {
       notifyError({ title: "Configuration incomplète", message: "Vérifiez le forfait, la durée et l'essai. Les prix doivent être configurés." });

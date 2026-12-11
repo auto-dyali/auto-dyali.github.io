@@ -75,6 +75,7 @@ export default function GaragesPage() {
 
   async function basculer(row: Etab) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);

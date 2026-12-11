@@ -107,6 +107,7 @@ export default function EmployeesPage() {
 
   async function basculer(row: Employee) {
     if (!supabase) return;
+    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -128,6 +129,7 @@ export default function EmployeesPage() {
   }
 
   async function creerOuModifierEmploye() {
+    if (traitement) return; // anti double-soumission
     if (!supabase) return;
     setTraitement(formId ?? "nouveau");
     setErreur(null);

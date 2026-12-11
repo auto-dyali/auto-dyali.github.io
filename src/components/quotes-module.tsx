@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { catalogueTest, formatMad, type ProduitTest } from "@/lib/catalogue-test";
 import { messageRuptures, rupturesStock } from "@/lib/stock-guard";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 /**
  * Module Devis AUTO DYALI — §6 du cahier des charges.
@@ -166,6 +167,7 @@ export function QuotesModule() {
    * --------------------------------------------------------------- */
   async function creerDevis(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
     if (!lignes.length) { setError("Ajoutez au moins une ligne au devis."); return; }
     setSaving(true);
@@ -608,7 +610,7 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
             </label>
 
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOuvert(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(lignes.length > 0)) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button type="submit" disabled={saving || !lignes.length} className="btn-or px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
                 {saving ? "Création…" : "Créer le devis"}
               </button>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 /**
  * Employés & RH — §9 du cahier des charges.
@@ -37,7 +38,8 @@ export function EmployesModule() {
   const [notice, setNotice] = useState<string | null>(null);
   const [ouvert, setOuvert] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ code: "", fullName: "", jobTitle: "Mécanicien", weeklyHours: "40" });
+  const FORM_EMPLOYE_VIDE = { code: "", fullName: "", jobTitle: "Mécanicien", weeklyHours: "40" };
+  const [form, setForm] = useState(FORM_EMPLOYE_VIDE);
   const [filtre, setFiltre] = useState("actifs");
 
   async function loadEmployees() {
@@ -100,7 +102,7 @@ export function EmployesModule() {
 
   async function creerEmploye(event: FormEvent) {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || saving) return;
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -120,7 +122,7 @@ export function EmployesModule() {
       if (insertError) throw new Error(insertError.message);
       setNotice(`Employé « ${form.fullName.trim()} » ajouté à l’équipe.`);
       setOuvert(false);
-      setForm({ code: "", fullName: "", jobTitle: "Mécanicien", weeklyHours: "40" });
+      setForm(FORM_EMPLOYE_VIDE);
       await loadEmployees();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Création impossible.");
@@ -267,7 +269,7 @@ export function EmployesModule() {
               </label>
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setOuvert(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_EMPLOYE_VIDE))) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
               <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button>
             </div>
           </form>

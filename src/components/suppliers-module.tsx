@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
+import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import {
   decoderNotes,
   encoderNotes,
@@ -175,6 +176,7 @@ export function FournisseursModule() {
 
   async function recevoirCommande(commande: Commande) {
     if (!supabase || !selection) return;
+    if (saving) return; // anti double-soumission
     setTraitement(commande.id);
     setError(null);
     try {
@@ -268,6 +270,7 @@ export function FournisseursModule() {
 
   async function creerFournisseur(event: FormEvent) {
     event.preventDefault();
+    if (saving) return; // anti double-soumission (Entrée)
     if (!supabase) return;
 
     const validation = validerFournisseur(form);
@@ -623,7 +626,7 @@ export function FournisseursModule() {
             <footer className="form-pro__foot">
               <p className="form-pro__footnote">* Champ obligatoire — la fiche est enregistrée dans Supabase.</p>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setOuvert(false)} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_FOURNISSEUR_VIDE))) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
                 <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">
                   {saving ? "Enregistrement…" : "Créer le fournisseur"}
                 </button>

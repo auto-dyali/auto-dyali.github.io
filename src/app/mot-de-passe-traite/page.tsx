@@ -32,6 +32,7 @@ function FormulaireNouveauMotDePasse() {
 
   async function motDePasseValide(e: FormEvent) {
     e.preventDefault();
+    if (enCours) return; // anti double-soumission (Entrée)
     setErreur(null);
     setEnCours(true);
 

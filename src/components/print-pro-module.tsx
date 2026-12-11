@@ -126,7 +126,7 @@ export function PrintProModule() {
 
   async function enregistrerImprimante(e: FormEvent) {
     e.preventDefault();
-    if (!supabase || !etab) return;
+    if (!supabase || !etab || enregistre) return;
     setEnregistre(true);
     setErreur(null);
     setMessage(null);
@@ -165,7 +165,7 @@ export function PrintProModule() {
   }
 
   async function desactiverImprimante(p: ImprimanteRow) {
-    if (!supabase || !etab) return;
+    if (!supabase || !etab || enregistre) return;
     setEnregistre(true);
     try {
       const { error } = await supabase.from("printer_configs").update({ actif: false }).eq("id", p.id);
