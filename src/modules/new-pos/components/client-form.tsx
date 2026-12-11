@@ -196,10 +196,12 @@ export function ClientFormulaire({
         </div>
       </details>
 
-      {erreur && <p className="text-[11px] text-[#C66A68]">{erreur}</p>}
-      <button type="button" disabled={enCours} onClick={creer} className="btn-premium min-h-14 w-full text-base font-extrabold tracking-wide">
-        {enCours ? "CRÉATION…" : "AJOUTER LE CLIENT"}
-      </button>
+      <div className="sticky bottom-0 -mx-3 -mb-3 mt-2 rounded-b-xl border-t border-[#46524D]/60 bg-[#303A38] px-3 py-2.5">
+        {erreur && <p className="mb-1.5 text-[11px] text-[#C66A68]">{erreur}</p>}
+        <button type="button" disabled={enCours} onClick={creer} className="btn-premium min-h-12 w-full text-base font-extrabold tracking-wide">
+          {enCours ? "CRÉATION…" : "AJOUTER LE CLIENT"}
+        </button>
+      </div>
 
       {/* sélection rapide client existant */}
       <div className="flex flex-col gap-1 pt-2 border-t border-[#46524D]/40">
