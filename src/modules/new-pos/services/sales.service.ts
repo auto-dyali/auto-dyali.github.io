@@ -302,6 +302,11 @@ export async function retournerVente(
     // arrondi à l'affectation). Le delta RÉELLEMENT appliqué est ensuite
     // mesuré par relecture : la dérive est donc rapportée juste, quel que
     // soit le type de colonne, et jamais déduite par approximation.
+    //
+    // ⚠ La relecture est une MESURE, pas une condition de succès : si elle
+    // échoue, on poursuit (l'écriture est déjà faite) au lieu de renvoyer
+    // un échec — sinon l'appelant proposerait un réessui qui doublerait la
+    // réintégration du stock. On retombe alors sur l'estimation.
     const stockAvant = Number(prod.stock ?? 0);
     const { error: eStock } = await client
       .from("products")
@@ -314,9 +319,13 @@ export async function retournerVente(
       .select("stock")
       .eq("id", ligne.product_id)
       .single();
-    if (eRelire) return { ok: false, erreur: `Stock non vérifiable : ${eRelire.message}` };
-    const deltaApplique = Number(prodApres.stock ?? 0) - stockAvant;
-    deriveStock += ligne.quantity - deltaApplique;
+    if (eRelire) {
+      // Mesure impossible : on estime l'écart (compteur entier probable).
+      deriveStock += ligne.quantity - Math.round(ligne.quantity);
+    } else {
+      const deltaApplique = Number(prodApres.stock ?? 0) - stockAvant;
+      deriveStock += ligne.quantity - deltaApplique;
+    }
   }
 
   // 2) Remboursement tracé : règlement négatif du montant ENCAISSÉ.
