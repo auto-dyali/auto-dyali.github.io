@@ -191,7 +191,16 @@ begin
 end;
 $$;
 
+-- Privilèges d'exécution : le remboursement n'est accessible qu'à un
+-- utilisateur AUTHENTIFIÉ (rôle applicatif vérifié dans le corps de la
+-- fonction). Les privilèges par défaut de Supabase accordent `EXECUTE` à
+-- `anon` et `service_role` sur TOUTE fonction créée : il faut donc les
+-- révoquer EXPLICITEMENT, un simple `REVOKE … FROM public` ne suffit pas
+-- (constaté sur Staging le 11/12/2026 : ACL
+-- `{postgres,anon,authenticated,service_role}` après le premier revoke).
 revoke all on function public.refund_pos_sale(uuid, text) from public;
+revoke all on function public.refund_pos_sale(uuid, text) from anon;
+revoke all on function public.refund_pos_sale(uuid, text) from service_role;
 grant execute on function public.refund_pos_sale(uuid, text) to authenticated;
 
 /* --------------------------------------------------- 2. garde-fous RLS */

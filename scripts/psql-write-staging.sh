@@ -49,6 +49,7 @@ fi
 # Liste blanche : seuls les fichiers explicitement validés par AUTO_D.
 declare -a AUTORISES=(
   "20261211090000_refund_pos_sale_role_guard|supabase/migrations/20261211090000_refund_pos_sale_role_guard.sql"
+  "20261211091500_products_stock_numeric|supabase/apply/0033_PLAN_B03_PRODUCTS_STOCK_NUMERIC.sql"
 )
 FICHIER=""
 for entree in "${AUTORISES[@]}"; do
@@ -112,12 +113,34 @@ SAUVEGARDE="$DOSSIER_PREUVE/${HORODATAGE}_avant_${MIGRATION}.txt"
   echo "select format_type(a.atttypid,a.atttypmod) as stock_type
      from pg_attribute a
     where a.attrelid='public.products'::regclass and a.attname='stock' and not a.attisdropped;"
+  echo ""
+  echo "-- valeur du stock de chaque produit (avant migration)"
+  echo "select id, sku, stock from public.products order by sku;"
 } | psql_staging > "$SAUVEGARDE"
 echo "▸ Sauvegarde : $SAUVEGARDE"
 
 # --- 2) Application de la migration (une seule transaction) ------------------
 { echo "BEGIN;"; cat "$FICHIER"; echo "COMMIT;"; } | psql_staging
 echo "▸ Migration appliquée."
+
+# --- 2b) Enregistrement dans le suivi des migrations --------------------------
+# Sans cela, un futur `supabase db push` considérerait la migration comme
+# non appliquée et la rejouerait. La ligne est insérée dans la MÊME
+# transaction que la migration pour rester atomique.
+{
+  echo "BEGIN;"
+  echo "do \$\$"
+  echo "begin"
+  echo "  if to_regclass('supabase_migrations.schema_migrations') is not null then"
+  echo "    insert into supabase_migrations.schema_migrations (version, name, statements)"
+  echo "    values ('${MIGRATION}', '${MIGRATION}', array[]::text[])"
+  echo "    on conflict (version) do nothing;"
+  echo "  end if;"
+  echo "end"
+  echo "\$\$;"
+  echo "COMMIT;"
+} | psql_staging
+echo "▸ Migration enregistrée dans supabase_migrations.schema_migrations (version ${MIGRATION})."
 
 # --- 3) Contrôle post-application (lecture seule, dans le même script) ------
 echo "▸ Contrôle post-application :"
