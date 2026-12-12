@@ -1,0 +1,34 @@
+ stock_type 
+------------
+ integer
+(1 row)
+
+ nb_produits | stock_total | stock_min | stock_max | nb_stock_negatif |         empreinte_stock          
+-------------+-------------+-----------+-----------+------------------+----------------------------------
+          15 |         133 |         0 |        40 |                0 | c32f7b6c2b23cd06d0165cca12327727
+(1 row)
+
+   table_name    |          polname           | cmd |    type     |                              using_expr                              |                   check_expr                    
+-----------------+----------------------------+-----+-------------+----------------------------------------------------------------------+-------------------------------------------------
+ audit_log       | managers_insert_audit_log  | a   | PERMISSIVE  |                                                                      | (is_saas_admin() OR is_manager())
+ audit_log       | password_rotation_required | *   | RESTRICTIVE | (NOT must_change_password())                                         | (NOT must_change_password())
+ audit_log       | saas_admin_all_audit_log   | *   | PERMISSIVE  | is_saas_admin()                                                      | is_saas_admin()
+ audit_log       | tenant_isolation           | *   | PERMISSIVE  | (establishment_id = current_establishment_id())                      | (establishment_id = current_establishment_id())
+ audit_log       | tenant_select_audit_log    | r   | PERMISSIVE  | ((establishment_id = current_establishment_id()) OR is_saas_admin()) | 
+ payments        | password_rotation_required | *   | RESTRICTIVE | (NOT must_change_password())                                         | (NOT must_change_password())
+ payments        | tenant_isolation           | *   | PERMISSIVE  | (establishment_id = current_establishment_id())                      | (establishment_id = current_establishment_id())
+ sales           | password_rotation_required | *   | RESTRICTIVE | (NOT must_change_password())                                         | (NOT must_change_password())
+ sales           | tenant_isolation           | *   | PERMISSIVE  | (establishment_id = current_establishment_id())                      | (establishment_id = current_establishment_id())
+ stock_movements | password_rotation_required | *   | RESTRICTIVE | (NOT must_change_password())                                         | (NOT must_change_password())
+ stock_movements | tenant_isolation           | *   | PERMISSIVE  | (establishment_id = current_establishment_id())                      | (establishment_id = current_establishment_id())
+(11 rows)
+
+ proname | prosecdef | proacl | args 
+---------+-----------+--------+------
+(0 rows)
+
+ b03_backup 
+------------
+ 
+(1 row)
+

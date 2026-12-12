@@ -53,12 +53,14 @@ export default function ConnexionPage() {
       const { data, error } = await supabase.rpc("resolve_login_email", { p_login: identifiant });
       if (error) {
         setEnCours(false);
-        const c = classerErreur(error);
-        setErreur(
-          /could not find the function|PGRST202/i.test(error.message)
-            ? "Connexion par identifiant indisponible : migration 0039 non appliquée. Utilisez votre e-mail."
-            : c.message,
-        );
+        if (/could not find the function|PGRST202/i.test(error.message)) {
+          setErreur("Connexion par identifiant indisponible : migration 0039 non appliquée. Utilisez votre e-mail.");
+          return;
+        }
+        // Erreur technique (ex. 42501 « permission denied for function ») :
+        // afficher le détail technique, jamais le message générique
+        // « Accès refusé : vous n'avez pas le droit d'effectuer cette opération. »
+        setErreur(`Impossible de résoudre l'identifiant « ${identifiant} » : ${error.message}`);
         return;
       }
       if (!data || typeof data !== "string") {
@@ -80,15 +82,20 @@ export default function ConnexionPage() {
     const { data: profileRows, error: profileError } = await supabase.rpc("get_my_profile");
     const profile = profileRows?.[0];
 
-    if (!profile) {
+    if (profileError || !profile) {
       setEnCours(false);
       if (profileError) {
-        // Une erreur RPC sur get_my_profile (réseau, 42501, etc.) ne doit pas
-        // bloquer la connexion avec un « Accès refusé » : la session est valide
-        // (Supabase Auth a accepté le mot de passe). On redirige vers le
-        // tableau de bord et le profil sera rechargé par le shell.
-        setErreur(null);
-        router.replace("/tableau-de-bord/");
+        const c = classerErreur(profileError);
+        if (c.famille === "autorisation") {
+          // Vrai refus d'autorisation (fail-closed) : le profil est introuvable
+          // et la session est invalidée. Le détail technique est affiché.
+          await supabase.auth.signOut();
+          setErreur(c.message + (c.detail ? ` (${c.detail})` : ""));
+          return;
+        }
+        // Une panne réseau/serveur ne doit pas déconnecter l'utilisateur :
+        // la session reste valide, seul le chargement du profil a échoué.
+        setErreur(c.message);
         return;
       }
       setErreur("Votre profil n’est pas encore configuré. Demandez à l’administrateur de vous associer à un établissement.");
@@ -99,26 +106,25 @@ export default function ConnexionPage() {
     // Rotation obligatoire du mot de passe temporaire.
     const { data: etatSecurite, error: securiteError } = await supabase.rpc("get_my_security_state");
     setEnCours(false);
+    if (securiteError) {
+      const c = classerErreur(securiteError);
+      if (c.famille === "autorisation") {
+        // Vrai refus d'autorisation (fail-closed) : on ne peut pas vérifier
+        // le statut du compte, la session est invalidée.
+        await supabase.auth.signOut();
+        setErreur(c.message + (c.detail ? ` (${c.detail})` : ""));
+        return;
+      }
+      // Erreur de lecture (réseau/serveur) : la session reste valide ; le
+      // statut du compte sera re-vérifié par le shell à l'arrivée.
+    }
 
     // Suspension réelle : un profil désactivé ne doit pas obtenir de session
     // utilisable, même si Supabase Auth a accepté le mot de passe. Les champs
     // `is_active` / `establishment_*` sont fournis par la migration 0045.
-    // Une erreur RPC (réseau, 42501, etc.) ne bloque pas la connexion : on se
-    // base uniquement sur les valeurs explicites retournées par le serveur.
     const securite = etatSecurite as
       | { must_change_password?: boolean; is_active?: boolean; establishment_is_active?: boolean | null; establishment_suspended_at?: string | null }
       | null;
-    if (securiteError) {
-      const c = classerErreur(securiteError);
-      if (c.famille === "autorisation") {
-        // L'appel de sécurité a échoué (ex. policy RLS temporairement bloquée).
-        // On ne refuse pas l'accès : la session est valide, on redirige vers le
-        // tableau de bord et le profil sera rechargé.
-        setErreur(null);
-        router.replace("/tableau-de-bord/");
-        return;
-      }
-    }
     if (securite?.is_active === false) {
       await supabase.auth.signOut();
       setErreur("Compte suspendu : l'accès a été désactivé par l'administrateur. Contactez le support AUTO DYALI.");

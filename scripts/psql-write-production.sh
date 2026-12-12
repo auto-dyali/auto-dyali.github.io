@@ -89,6 +89,7 @@ declare -a AUTORISES=(
   "0040_admin_set_subscription_upsert|supabase/migrations/0040_fix_admin_set_subscription_upsert.sql|supabase/rollbacks/auto-d/0040_admin_set_subscription_rollback.sql"
   "0047_storage_quota_and_usage|supabase/migrations/0047_storage_quota_and_usage_prepared_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0047_storage_quota_rollback.sql"
   "0048_production_missing_admin_rpcs|supabase/migrations/0048_production_missing_admin_rpcs.sql|supabase/rollbacks/auto-d/0048_production_missing_admin_rpcs_rollback.sql"
+  "ops-fix-manager-login-rls|ops/fix-manager-login-rls.sql|supabase/rollbacks/auto-d/fix-manager-login-rls.sql"
 )
 FICHIER=""
 ROLLBACK=""
