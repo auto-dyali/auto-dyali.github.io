@@ -1,0 +1,92 @@
+═══════════════════════════════════════════════════════════════════
+ AUTO DYALI — 0044 — PRÉCONTRÔLES (LECTURE SEULE)
+═══════════════════════════════════════════════════════════════════
+ Environnement     : PRODUCTION
+ Projet Supabase   : nxmsqqoflskfajqrqddw
+ Point d'entrée    : aws-0-eu-west-1.pooler.supabase.com:6543 (pooler Supabase)
+ Rôle de connexion : postgres.nxmsqqoflskfajqrqddw
+ Script de contrôle: ops/precheck-0044.sql
+ Horodatage (UTC)  : 2026-12-12T15:37:11Z
+ Migration visée   : supabase/migrations/0044_contacts_et_stock_atomique.sql
+ SHA-256 migration : db0b70fc751372a52606db4af76752cd2287708f5f411e929382ec040a85e6f9
+═══════════════════════════════════════════════════════════════════
+
+[OK  ] IDENTITE           base de données                                           base=postgres | rôle=postgres
+[OK  ] IDENTITE           projet Supabase                                            projet = nxmsqqoflskfajqrqddw (PRODUCTION) — la référence est portée par le rôle de connexion postgres.nxmsqqoflskfajqrqddw ; port pooler 6543
+[OK  ] IDENTITE           transaction de lecture seule                               transaction_read_only=on | default_transaction_read_only=off
+[OK  ] IDENTITE           version PostgreSQL                                         17.11 | instance=2a05:d018:837:ae01:4234:a56a:5ad9:3868/128
+[OK  ] TABLES             table public.clients                                       présente
+[OK  ] TABLES             table public.products                                      présente
+[OK  ] TABLES             table public.stock_movements                               présente
+[OK  ] TABLES             table public.suppliers                                     présente
+[OK  ] COLONNES REQUISES  clients.id                                                 uuid NOT NULL
+[OK  ] COLONNES REQUISES  clients.notes                                              text
+[OK  ] COLONNES REQUISES  products.establishment_id                                  uuid NOT NULL
+[OK  ] COLONNES REQUISES  products.id                                                uuid NOT NULL
+[OK  ] COLONNES REQUISES  products.stock                                             integer NOT NULL
+[OK  ] COLONNES REQUISES  stock_movements.actor_id                                   uuid
+[OK  ] COLONNES REQUISES  stock_movements.direction                                  USER-DEFINED NOT NULL
+[OK  ] COLONNES REQUISES  stock_movements.establishment_id                           uuid NOT NULL
+[OK  ] COLONNES REQUISES  stock_movements.id                                         uuid NOT NULL
+[OK  ] COLONNES REQUISES  stock_movements.lot_id                                     uuid
+[OK  ] COLONNES REQUISES  stock_movements.product_id                                 uuid NOT NULL
+[OK  ] COLONNES REQUISES  stock_movements.quantity                                   numeric NOT NULL
+[OK  ] COLONNES REQUISES  stock_movements.reference                                  text
+[OK  ] COLONNES REQUISES  stock_movements.related_work_order                         uuid
+[OK  ] COLONNES REQUISES  suppliers.id                                               uuid NOT NULL
+[OK  ] COLONNES REQUISES  suppliers.notes                                            text
+[OK  ] COMPATIBILITE      products.stock est un entier (integer)                     integer
+[INFO] COMPATIBILITE      products.updated_at (absente = attendu en Production)      ABSENTE (schéma réel) — 0044 v3 n'écrit que stock ; la version 0012 en place est cassée (column updated_at does not exist)
+[OK  ] COMPATIBILITE      stock_movements.actor_id accepte NULL (auth.uid() peut être NULL en session SQL Editor) nullable
+[OK  ] COMPATIBILITE      stock_movements.direction = enum stock_move_dir            stock_move_dir
+[OK  ] COMPATIBILITE      stock_movements.establishment_id NOT NULL (rempli par la RPC) NOT NULL
+[OK  ] COMPATIBILITE      stock_movements.quantity accepte un entier (numeric)       numeric
+[OK  ] FONCTIONS REQUISES fonction auth.uid()                                        présente
+[OK  ] FONCTIONS REQUISES fonction public.current_establishment_id                   uuid
+[OK  ] FONCTIONS REQUISES fonction public.is_manager                                 boolean
+[OK  ] FONCTIONS REQUISES fonction public.is_saas_admin                              boolean
+[OK  ] FONCTIONS REQUISES type enum public.stock_move_dir                            in,out,transfer,adjustment
+[OK  ] ROLES              rôle anon                                                 bypassrls=false | superuser=false
+[OK  ] ROLES              rôle authenticated                                        bypassrls=false | superuser=false
+[OK  ] ROLES              rôle service_role                                         bypassrls=true | superuser=false
+[INFO] OBJETS 0044        colonne clients.client_type                                à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne clients.ice                                        à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne clients.rc                                         à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.address                                  à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.category                                 à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.city                                     à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.delivery_delay                           à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.ice                                      à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.payment_terms                            à créer par 0044 (normal)
+[INFO] OBJETS 0044        colonne suppliers.rc                                       à créer par 0044 (normal)
+[INFO] OBJETS 0044        contrainte clients.client_type_check                       à créer par 0044 (normal)
+[INFO] OBJETS 0044        fonction public.ad_notes_meta                              à créer par 0044 (normal)
+[INFO] OBJETS 0044        fonction public.ad_sync_contact_meta                       à créer par 0044 (normal)
+[OK  ] OBJETS 0044        fonction public.decrement_product_stock                    déjà présente (migration déjà appliquée ?)
+[INFO] OBJETS 0044        fonction public.mouvement_stock                            à créer par 0044 (normal)
+[INFO] OBJETS 0044        trigger trg_clients_ad_meta                                à créer par 0044 (normal)
+[INFO] OBJETS 0044        trigger trg_suppliers_ad_meta                              à créer par 0044 (normal)
+[OK  ] CONFLITS           aucune surcharge de mouvement_stock                        surcharges trouvées = 0
+[OK  ] CONFLITS           clients.notes / suppliers.notes de type text               colonnes notes de type text trouvées = 2
+[OK  ] CONFLITS           decrement_product_stock existe (types uuid,integer)        présente (sera remplacée par la version durcie)
+[OK  ] CONFLITS           valeurs "type" des métadonnées compatibles avec la contrainte 0044 aucune métadonnée client
+[INFO] DONNEES            clients à synchroniser                                    total=0 | avec métadonnées [[AD]]=0
+[INFO] DONNEES            fournisseurs à synchroniser                               total=0 | avec métadonnées [[AD]]=0
+[OK  ] DONNEES            notes ouvertes sans marqueur de fin [[/AD]]                clients=0 | fournisseurs=0 (ignorées par le décodeur, non bloquant)
+[OK  ] DONNEES            stock produits négatif ou fractionnaire                   produits=15 | négatifs=0 | fractionnaires=0
+[INFO] PRIVILEGES AVANT   anon EXECUTE sur decrement_product_stock                   OUI — à corriger : 0044 retire PUBLIC et anon
+[OK  ] PRIVILEGES AVANT   authenticated EXECUTE sur current_establishment_id         état observé
+[OK  ] PRIVILEGES AVANT   authenticated EXECUTE sur decrement_product_stock (app)    doit rester OUI après 0044
+[OK  ] PRIVILEGES AVANT   authenticated EXECUTE sur is_saas_admin                    état observé
+[INFO] PRIVILEGES AVANT   PUBLIC EXECUTE sur decrement_product_stock                 OUI — à corriger : 0044 retire PUBLIC
+[INFO] CONTEXTE           journal des migrations (supabase_migrations.schema_migrations) absent — les migrations de ce projet sont appliquées manuellement
+[INFO] CONTEXTE           RLS activé sur clients / suppliers                        RLS actif sur 2 table(s) sur 2 — 0044 ne modifie aucune policy
+[OK  ] CONTEXTE           schéma auth accessible                                    auth.uid() utilisé par mouvement_stock
+
+───────────────────────────────────────────────────────────────
+ Bilan : PASS=48  INFO=23  FAIL=0
+ RÉSULTAT GLOBAL : PASS — aucun contrôle bloquant.
+ Rappel : ce script n'exécute aucune écriture ; l'application de 0044
+          exige un GO explicite mentionnant l'environnement, le
+          fichier et son SHA-256 exact.
+───────────────────────────────────────────────────────────────

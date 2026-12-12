@@ -1,0 +1,57 @@
+═══════════════════════════════════════════════════════════════════
+ AUTO DYALI — 0044 — POSTCONTRÔLES
+═══════════════════════════════════════════════════════════════════
+ Environnement     : PRODUCTION
+ Projet Supabase   : nxmsqqoflskfajqrqddw
+ Point d'entrée    : aws-0-eu-west-1.pooler.supabase.com:6543 (pooler Supabase)
+ Rôle de connexion : postgres.nxmsqqoflskfajqrqddw
+ Script de contrôle: ops/postcheck-0044.sql
+ Horodatage (UTC)  : 2026-12-12T15:37:38Z
+ Migration contrôlée : supabase/migrations/0044_contacts_et_stock_atomique.sql
+ SHA-256 migration    : db0b70fc751372a52606db4af76752cd2287708f5f411e929382ec040a85e6f9
+═══════════════════════════════════════════════════════════════════
+
+[ECHEC] COLONNES             clients.client_type                                      ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             clients.ice                                              ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             clients.rc                                               ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.address                                        ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.category                                       ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.city                                           ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.delivery_delay                                 ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.ice                                            ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.payment_terms                                  ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] COLONNES             suppliers.rc                                             ABSENTE — 0044 non appliquée ou incomplète
+[ECHEC] CONTRAINTE           clients.client_type_check                                ABSENTE
+[ECHEC] TRIGGERS             clients.trg_clients_ad_meta                              ABSENT ou désactivé
+[ECHEC] TRIGGERS             clients.trg_suppliers_ad_meta                            ABSENT ou désactivé
+[ECHEC] FONCTIONS            public.ad_notes_meta                                     ABSENTE ou signature inattendue
+[ECHEC] FONCTIONS            public.ad_sync_contact_meta                              ABSENTE ou signature inattendue
+[OK  ] FONCTIONS            public.decrement_product_stock                           présente (types corrects)
+[ECHEC] FONCTIONS            public.mouvement_stock                                   ABSENTE ou signature inattendue
+[ECHEC] CORPS DES FONCTIONS  ad_notes_meta : IMMUTABLE                                décodage sans effet de bord
+[ECHEC] CORPS DES FONCTIONS  ad_sync_contact_meta : SECURITY DEFINER                  indispensable : ad_notes_meta est sans EXECUTE pour PUBLIC et anon
+[ECHEC] CORPS DES FONCTIONS  ad_sync_contact_meta : notes inchangées = sortie immédiate une saisie directe n'est jamais écrasée
+[ECHEC] CORPS DES FONCTIONS  decrement_product_stock : aucune écriture de products.updated_at corrige le défaut « column updated_at does not exist »
+[ECHEC] CORPS DES FONCTIONS  decrement_product_stock : garde stricte (is not true)    NULL ou false doit être refusé
+[ECHEC] CORPS DES FONCTIONS  decrement_product_stock : refus de survente              avant : greatest(stock - qty, 0) — la vente était silencieusement tronquée
+[ECHEC] CORPS DES FONCTIONS  decrement_product_stock : verrou de ligne (FOR UPDATE)   atomicité de la décrémentation
+[OK  ] CORPS DES FONCTIONS  mouvement_stock : aucune écriture de products.updated_at la colonne n'existe pas en Production
+[ECHEC] CORPS DES FONCTIONS  mouvement_stock : garde stricte (is not true)            NULL ou false doit être refusé
+[ECHEC] CORPS DES FONCTIONS  mouvement_stock : journalisation dans stock_movements    quantité décomptée = quantité journalisée
+[ECHEC] CORPS DES FONCTIONS  mouvement_stock : quantité entière obligatoire         pas d'arrondi masqué
+[ECHEC] CORPS DES FONCTIONS  mouvement_stock : refus de survente                      la sortie supérieure au stock doit lever une exception
+[ECHEC] CORPS DES FONCTIONS  mouvement_stock : verrou de ligne (FOR UPDATE)           atomicité de la décrémentation
+[ECHEC] PRIVILEGES           PUBLIC EXECUTE sur decrement_product_stock               OUI — PUBLIC peut exécuter
+[ECHEC] PRIVILEGES           anon EXECUTE sur decrement_product_stock                 OUI — non conforme
+[OK  ] PRIVILEGES           authenticated EXECUTE sur decrement_product_stock        OUI — application autorisée
+[OK  ] PRIVILEGES           service_role EXECUTE sur decrement_product_stock         OUI — tâches serveur autorisées
+[OK  ] DONNEES              aucun stock négatif                                     produits négatifs = 0
+[INFO] DONNEES              clients renseignés par la synchronisation               total=0 | renseignés=0
+[INFO] DONNEES              fournisseurs renseignés par la synchronisation          total=0 | renseignés=0
+[OK  ] DONNEES              mouvements de stock cohérents (quantité > 0)           mouvements invalides = 0
+[OK  ] DONNEES              mouvements de stock rattachés à un établissement      mouvements sans établissement = 0
+
+───────────────────────────────────────────────────────────────
+ Bilan structure : PASS=7  INFO=2  FAIL=30
+ RÉSULTAT GLOBAL : FAIL
+───────────────────────────────────────────────────────────────

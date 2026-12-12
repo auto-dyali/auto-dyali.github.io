@@ -1,0 +1,43 @@
+BEGIN
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+DO
+CREATE FUNCTION
+COMMENT
+CREATE FUNCTION
+psql:supabase/migrations/0044_contacts_et_stock_atomique.sql:188: NOTICE:  trigger "trg_clients_ad_meta" for relation "public.clients" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+psql:supabase/migrations/0044_contacts_et_stock_atomique.sql:193: NOTICE:  trigger "trg_suppliers_ad_meta" for relation "public.suppliers" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+UPDATE 0
+UPDATE 0
+CREATE FUNCTION
+COMMENT
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+COMMIT

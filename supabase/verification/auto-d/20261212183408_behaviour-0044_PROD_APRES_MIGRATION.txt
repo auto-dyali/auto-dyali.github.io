@@ -1,0 +1,16 @@
+BEGIN
+psql:<stdin>:270: NOTICE:  [PASS] | T01 autorisation : contexte non manager refusé | message=Accès refusé : réservé aux managers.
+psql:<stdin>:270: NOTICE:  [PASS] | T02 direction NULL refusée | message=Direction non supportée ici : NULL
+psql:<stdin>:270: NOTICE:  [PASS] | T03 quantité fractionnaire refusée | message=Quantité invalide : doit être un nombre entier (0.5).
+psql:<stdin>:270: NOTICE:  [PASS] | T04 survente refusée et stock inchangé | message=Stock insuffisant : demandé 1040, disponible 40. | stock=40→40
+psql:<stdin>:270: NOTICE:  [PASS] | T05 entrée de 1 : stock +1 et journal 1 | ok | stock=40→41 | journal=1.00/in
+psql:<stdin>:270: NOTICE:  [PASS] | T06 sortie de 1 : stock -1 et journal 1 | ok | stock=41→40 | journal=1.00/out
+psql:<stdin>:270: NOTICE:  [PASS] | T07 insertion client : métadonnées → colonnes remplies | client_type=entreprise | ice=TEST-ICE
+psql:<stdin>:270: NOTICE:  [PASS] | T08 suppression des métadonnées → colonnes mises à NULL | client_type=NULL | ice=NULL | rc=NULL
+psql:<stdin>:270: NOTICE:  [PASS] | T09 saisie directe préservée quand notes est inchangé | client_type=particulier | ice=SAISIE DIRECTE
+psql:<stdin>:270: NOTICE:  [PASS] | T10 insertion avec saisie directe sans métadonnées → valeur conservée | client_type=flotte
+psql:<stdin>:270: NOTICE:  [PASS] | T11 insertion fournisseur : métadonnées → colonnes remplies | category=pieces | city=Casablanca
+psql:<stdin>:270: NOTICE:  [PASS] | T12 suppression des métadonnées fournisseur → colonnes NULL | category=NULL | city=NULL
+psql:<stdin>:270: NOTICE:  BILAN COMPORTEMENTAL : 12 test(s) réussi(s) sur 12
+DO
+ROLLBACK

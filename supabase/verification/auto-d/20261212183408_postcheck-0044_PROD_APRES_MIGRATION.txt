@@ -1,0 +1,53 @@
+BEGIN
+COLONNES|clients.client_type|PASS|présente (text)
+COLONNES|clients.ice|PASS|présente (text)
+COLONNES|clients.rc|PASS|présente (text)
+COLONNES|suppliers.address|PASS|présente (text)
+COLONNES|suppliers.category|PASS|présente (text)
+COLONNES|suppliers.city|PASS|présente (text)
+COLONNES|suppliers.delivery_delay|PASS|présente (text)
+COLONNES|suppliers.ice|PASS|présente (text)
+COLONNES|suppliers.payment_terms|PASS|présente (text)
+COLONNES|suppliers.rc|PASS|présente (text)
+CONTRAINTE|clients.client_type_check|PASS|CHECK (((client_type IS NULL) OR (client_type = ANY (ARRAY['particulier'::text, 'entreprise'::text, 'flotte'::text, 'professionnel'::text, 'occasionnel'::text])))) NOT VALID
+TRIGGERS|clients.trg_clients_ad_meta|PASS|actif
+TRIGGERS|clients.trg_suppliers_ad_meta|PASS|actif
+FONCTIONS|public.ad_notes_meta|PASS|présente (types corrects)
+FONCTIONS|public.ad_sync_contact_meta|PASS|présente (types corrects)
+FONCTIONS|public.decrement_product_stock|PASS|présente (types corrects)
+FONCTIONS|public.mouvement_stock|PASS|présente (types corrects)
+CORPS DES FONCTIONS|ad_notes_meta : IMMUTABLE|PASS|décodage sans effet de bord
+CORPS DES FONCTIONS|ad_sync_contact_meta : SECURITY DEFINER|PASS|indispensable : ad_notes_meta est sans EXECUTE pour PUBLIC et anon
+CORPS DES FONCTIONS|ad_sync_contact_meta : notes inchangées = sortie immédiate|PASS|une saisie directe n'est jamais écrasée
+CORPS DES FONCTIONS|decrement_product_stock : aucune écriture de products.updated_at|PASS|corrige le défaut « column updated_at does not exist »
+CORPS DES FONCTIONS|decrement_product_stock : garde stricte (is not true)|PASS|NULL ou false doit être refusé
+CORPS DES FONCTIONS|decrement_product_stock : refus de survente|PASS|avant : greatest(stock - qty, 0) — la vente était silencieusement tronquée
+CORPS DES FONCTIONS|decrement_product_stock : verrou de ligne (FOR UPDATE)|PASS|atomicité de la décrémentation
+CORPS DES FONCTIONS|mouvement_stock : aucune écriture de products.updated_at|PASS|la colonne n'existe pas en Production
+CORPS DES FONCTIONS|mouvement_stock : garde stricte (is not true)|PASS|NULL ou false doit être refusé
+CORPS DES FONCTIONS|mouvement_stock : journalisation dans stock_movements|PASS|quantité décomptée = quantité journalisée
+CORPS DES FONCTIONS|mouvement_stock : quantité entière obligatoire|PASS|pas d'arrondi masqué
+CORPS DES FONCTIONS|mouvement_stock : refus de survente|PASS|la sortie supérieure au stock doit lever une exception
+CORPS DES FONCTIONS|mouvement_stock : verrou de ligne (FOR UPDATE)|PASS|atomicité de la décrémentation
+PRIVILEGES|PUBLIC EXECUTE sur ad_notes_meta|PASS|non — PUBLIC exclu
+PRIVILEGES|PUBLIC EXECUTE sur ad_sync_contact_meta|PASS|non — PUBLIC exclu
+PRIVILEGES|PUBLIC EXECUTE sur decrement_product_stock|PASS|non — PUBLIC exclu
+PRIVILEGES|PUBLIC EXECUTE sur mouvement_stock|PASS|non — PUBLIC exclu
+PRIVILEGES|anon EXECUTE sur ad_notes_meta|PASS|non — conforme
+PRIVILEGES|anon EXECUTE sur ad_sync_contact_meta|PASS|non — conforme
+PRIVILEGES|anon EXECUTE sur decrement_product_stock|PASS|non — conforme
+PRIVILEGES|anon EXECUTE sur mouvement_stock|PASS|non — conforme
+PRIVILEGES|authenticated EXECUTE sur ad_notes_meta|PASS|OUI — application autorisée
+PRIVILEGES|authenticated EXECUTE sur ad_sync_contact_meta|PASS|OUI — application autorisée
+PRIVILEGES|authenticated EXECUTE sur decrement_product_stock|PASS|OUI — application autorisée
+PRIVILEGES|authenticated EXECUTE sur mouvement_stock|PASS|OUI — application autorisée
+PRIVILEGES|service_role EXECUTE sur ad_notes_meta|PASS|OUI — tâches serveur autorisées
+PRIVILEGES|service_role EXECUTE sur ad_sync_contact_meta|PASS|OUI — tâches serveur autorisées
+PRIVILEGES|service_role EXECUTE sur decrement_product_stock|PASS|OUI — tâches serveur autorisées
+PRIVILEGES|service_role EXECUTE sur mouvement_stock|PASS|OUI — tâches serveur autorisées
+DONNEES|aucun stock négatif|PASS|produits négatifs = 0
+DONNEES|clients renseignés par la synchronisation|INFO|total=0 | renseignés=0
+DONNEES|fournisseurs renseignés par la synchronisation|INFO|total=0 | renseignés=0
+DONNEES|mouvements de stock cohérents (quantité > 0)|PASS|mouvements invalides = 0
+DONNEES|mouvements de stock rattachés à un établissement|PASS|mouvements sans établissement = 0
+COMMIT

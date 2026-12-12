@@ -23,7 +23,29 @@
 --     répercutée, sans écraser une saisie directe si `notes` est inchangée ;
 --   * privilèges : exécution réservée à authenticated + service_role,
 --     explicitement retirée à PUBLIC et anon.
-
+--
+-- Version v3 (fichier local, non commité) — trois corrections issues des
+-- précontrôles Production du 2026-12-12 (les tests v2 restent valides) :
+--   (1) public.ad_sync_contact_meta() passe en SECURITY DEFINER : le
+--       trigger appelle public.ad_notes_meta(), dont l'EXECUTE est retiré
+--       à PUBLIC et anon. Sans SECURITY DEFINER, toute écriture faite par
+--       un rôle sans droit EXECUTE sur le décodeur échouerait avec
+--       « permission denied for function ad_notes_meta » au lieu de
+--       synchroniser la fiche. Le trigger ne modifie que NEW/OLD : aucun
+--       élargissement de privilège (le contrôle RLS reste effectué par
+--       PostgreSQL sur le rôle appelant, hors du trigger).
+--   (2) À l'INSERT, une valeur saisie directement dans une colonne dédiée
+--       n'est plus écrasée quand la métadonnée correspondante est absente
+--       (rien à synchroniser). En UPDATE, la suppression d'une clé reste
+--       fidèlement répercutée (colonne mise à NULL) et une saisie directe
+--       est préservée tant que `notes` est inchangé.
+--   (3) Les deux RPC n'écrivent plus `updated_at` : la colonne
+--       `products.updated_at` N'EXISTE PAS sur la base de production
+--       (products ne porte que created_at). La version 0012 en place
+--       échoue donc à l'appel avec « column updated_at does not exist »
+--       (module Devis → Vente cassé). Aucune écriture de cette colonne
+--       n'est nécessaire : l'application ne l'utilise pas.
+--
 begin;
 
 -- ---------------------------------------------------------------------------
@@ -102,37 +124,61 @@ comment on function public.ad_notes_meta(text) is
 --    - à l'insertion : remplit les colonnes encore nulles ;
 --    - à la mise à jour des notes : reflète fidèlement les métadonnées ;
 --    - si les notes ne sont pas modifiées, les colonnes sont préservées.
+--    SECURITY DEFINER : le trigger décode toujours via ad_notes_meta(),
+--    quel que soit le rôle appelant (ad_notes_meta est sans EXECUTE pour
+--    PUBLIC et anon). Aucune donnée n'est lue : seul le texte de la ligne
+--    en cours d'écriture est décodé.
 -- ---------------------------------------------------------------------------
 create or replace function public.ad_sync_contact_meta()
 returns trigger
 language plpgsql
-set search_path = public
+security definer
+set search_path = pg_catalog, public
 as $$
 declare
   m jsonb;
 begin
+  -- notes inchangées → sortie immédiate : une saisie directe dans les
+  -- colonnes dédiées n'est jamais écrasée.
   if tg_op = 'UPDATE' and new.notes is not distinct from old.notes then
     return new;
   end if;
 
   m := public.ad_notes_meta(new.notes);
 
-  -- POINT 4 — notes modifiées → les colonnes suivent fidèlement les
-  -- métadonnées : présent → valeur, absent/vidé → NULL (suppression
-  -- synchronisée). Les notes inchangées sortent plus haut : une valeur
-  -- saisie directement dans les colonnes n'est jamais écrasée.
+  -- POINT 4 — notes modifiées (INSERT ou UPDATE) → les colonnes suivent
+  -- fidèlement les métadonnées : présent → valeur, absent/vidé → NULL
+  -- (suppression synchronisée).
+  -- À l'INSERT, une valeur saisie directement est conservée quand la
+  -- métadonnée correspondante est absente (il n'y a rien à synchroniser).
   if tg_table_name = 'clients' then
-    new.client_type := nullif(m->>'type', '');
-    new.ice := nullif(m->>'ice', '');
-    new.rc := nullif(m->>'rc', '');
+    if tg_op = 'INSERT' then
+      new.client_type := coalesce(nullif(m->>'type', ''), new.client_type);
+      new.ice         := coalesce(nullif(m->>'ice', ''), new.ice);
+      new.rc          := coalesce(nullif(m->>'rc', ''), new.rc);
+    else
+      new.client_type := nullif(m->>'type', '');
+      new.ice         := nullif(m->>'ice', '');
+      new.rc          := nullif(m->>'rc', '');
+    end if;
   elsif tg_table_name = 'suppliers' then
-    new.category := nullif(m->>'categorie', '');
-    new.ice := nullif(m->>'ice', '');
-    new.rc := nullif(m->>'rc', '');
-    new.address := nullif(m->>'adresse', '');
-    new.city := nullif(m->>'ville', '');
-    new.payment_terms := nullif(m->>'conditions', '');
-    new.delivery_delay := nullif(m->>'delai', '');
+    if tg_op = 'INSERT' then
+      new.category       := coalesce(nullif(m->>'categorie', ''), new.category);
+      new.ice            := coalesce(nullif(m->>'ice', ''), new.ice);
+      new.rc             := coalesce(nullif(m->>'rc', ''), new.rc);
+      new.address        := coalesce(nullif(m->>'adresse', ''), new.address);
+      new.city           := coalesce(nullif(m->>'ville', ''), new.city);
+      new.payment_terms  := coalesce(nullif(m->>'conditions', ''), new.payment_terms);
+      new.delivery_delay := coalesce(nullif(m->>'delai', ''), new.delivery_delay);
+    else
+      new.category       := nullif(m->>'categorie', '');
+      new.ice            := nullif(m->>'ice', '');
+      new.rc             := nullif(m->>'rc', '');
+      new.address        := nullif(m->>'adresse', '');
+      new.city           := nullif(m->>'ville', '');
+      new.payment_terms  := nullif(m->>'conditions', '');
+      new.delivery_delay := nullif(m->>'delai', '');
+    end if;
   end if;
 
   return new;
@@ -231,12 +277,16 @@ begin
       using errcode = 'P0001';
   end if;
 
+  -- POINT 2 / 6 — Écriture du stock sous verrou de ligne, puis journal.
+  --   `products.updated_at` n'existe PAS sur la base de production
+  --   (products ne porte que created_at) : aucune écriture de cette
+  --   colonne ici, sinon la RPC lèverait « column updated_at does not
+  --   exist » — c'est exactement le défaut de la version 0012 en place.
   update public.products
      set stock = case
                    when p_direction = 'in' then v_stock + v_delta
                    else v_stock - v_delta
-                 end,
-         updated_at = now()
+                 end
    where id = p_product_id
    returning stock into v_stock;
 
@@ -295,9 +345,10 @@ begin
       using errcode = 'P0001';
   end if;
 
+  -- Même correction que pour mouvement_stock : `products.updated_at`
+  -- n'existe pas en production, son écriture ferait échouer la RPC.
   update public.products
-     set stock = v_stock - p_quantity,
-         updated_at = now()
+     set stock = v_stock - p_quantity
    where id = p_product_id;
 end;
 $$;
