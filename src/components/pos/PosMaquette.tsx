@@ -420,19 +420,21 @@ export function PosMaquette() {
 
       {clientFormOuvert && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Nouveau client">
-          <div className="my-auto w-full max-w-2xl rounded-2xl border border-[#31ffb0]/25 bg-[#07180f] p-3 shadow-2xl">
-            <div className="mb-2 flex items-center justify-between gap-3 px-1">
+          <div className="my-auto flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#31ffb0]/25 bg-[#07180f] p-3 shadow-2xl">
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-3 px-1">
               <h2 className="text-base font-extrabold text-[#F2F7F3]">Nouveau client</h2>
               <button type="button" onClick={() => setClientFormOuvert(false)} aria-label="Fermer le formulaire client" className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#31ffb0]/25 bg-black/30 text-lg text-[#F2F7F3]">✕</button>
             </div>
-            <ClientFormulaire
-              surCreer={(c) => { void choisirClient(c); void rechargerClients(); setClientFormOuvert(false); }}
-              surSelectionner={choisirClient}
-              surAvertissement={setAvertissementClient}
-              clients={clients}
-              recherche={rechClient}
-              surRecherche={setRechClient}
-            />
+            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+              <ClientFormulaire
+                surCreer={(c) => { void choisirClient(c); void rechargerClients(); setClientFormOuvert(false); }}
+                surSelectionner={choisirClient}
+                surAvertissement={setAvertissementClient}
+                clients={clients}
+                recherche={rechClient}
+                surRecherche={setRechClient}
+              />
+            </div>
           </div>
         </div>
       )}

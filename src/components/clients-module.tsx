@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { prochaineEcheance } from "@/lib/crm";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { PaireMarqueModele } from "@/components/selection-vehicule";
 import {
   TYPES_CLIENT,
   LIBELLE_TYPE_CLIENT,
@@ -846,17 +847,17 @@ export function ClientsModule() {
             <fieldset className="form-section">
               <legend>Premier véhicule <span className="form-section__hint">(optionnel)</span></legend>
               <div className="form-grid form-grid--3">
+                <div className="sm:col-span-3">
+                  <PaireMarqueModele
+                    marqueNom={form.marque}
+                    modeleNom={form.modele}
+                    surMarque={(nom) => setForm({ ...form, marque: nom })}
+                    surModele={(nom) => setForm({ ...form, modele: nom })}
+                  />
+                </div>
                 <label className="form-field">
                   <span>Immatriculation</span>
                   <input className="champ" value={form.plaque} onChange={(e) => setForm({ ...form, plaque: e.target.value.toUpperCase() })} placeholder="12345-A-1" />
-                </label>
-                <label className="form-field">
-                  <span>Marque</span>
-                  <input className="champ" value={form.marque} onChange={(e) => setForm({ ...form, marque: e.target.value })} placeholder="Renault" />
-                </label>
-                <label className="form-field">
-                  <span>Modèle</span>
-                  <input className="champ" value={form.modele} onChange={(e) => setForm({ ...form, modele: e.target.value })} placeholder="Clio" />
                 </label>
                 <label className="form-field">
                   <span>Année</span>

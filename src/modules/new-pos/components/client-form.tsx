@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import type { Client } from "../types";
+import { PaireMarqueModele } from "@/components/selection-vehicule";
 import { creerClient, creerVehicule } from "../services/customers.service.ts";
 
 export function ClientFormulaire({
@@ -185,21 +186,29 @@ export function ClientFormulaire({
         </summary>
         <div className="p-2 space-y-2">
           {vehicules.map((v, i) => (
-            <div key={i} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" placeholder="Immatriculation" value={v.plaque} onChange={(e) => { const nv = [...vehicules]; nv[i].plaque = e.target.value; setVehicules(nv); }} aria-label="Immatriculation" />
-              <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" placeholder="Marque" value={v.marque} onChange={(e) => { const nv = [...vehicules]; nv[i].marque = e.target.value; setVehicules(nv); }} aria-label="Marque" />
-              <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" placeholder="Modèle" value={v.modele} onChange={(e) => { const nv = [...vehicules]; nv[i].modele = e.target.value; setVehicules(nv); }} aria-label="Modèle" />
-              <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" placeholder="Année" value={v.annee} onChange={(e) => { const nv = [...vehicules]; nv[i].annee = e.target.value; setVehicules(nv); }} aria-label="Année" inputMode="numeric" />
+            <div key={i} className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" placeholder="Immatriculation" value={v.plaque} onChange={(e) => { const nv = [...vehicules]; nv[i].plaque = e.target.value; setVehicules(nv); }} aria-label="Immatriculation" />
+                <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" placeholder="Année" value={v.annee} onChange={(e) => { const nv = [...vehicules]; nv[i].annee = e.target.value; setVehicules(nv); }} aria-label="Année" inputMode="numeric" />
+              </div>
+              <PaireMarqueModele
+                marqueNom={v.marque}
+                modeleNom={v.modele}
+                surMarque={(nom) => { const nv = [...vehicules]; nv[i].marque = nom; setVehicules(nv); }}
+                surModele={(nom) => { const nv = [...vehicules]; nv[i].modele = nom; setVehicules(nv); }}
+              />
             </div>
           ))}
           <button type="button" onClick={() => setVehicules([...vehicules, { plaque: "", marque: "", modele: "", annee: "", motorisation: "", vin: "", kilometrage: "" }])} className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-xs text-[#49675B]">+ Ajouter un véhicule</button>
         </div>
       </details>
 
-      {erreur && <p className="text-[11px] text-[#C66A68]">{erreur}</p>}
-      <button type="button" disabled={enCours} onClick={creer} className="btn-premium min-h-14 w-full text-base font-extrabold tracking-wide">
-        {enCours ? "CRÉATION…" : "AJOUTER LE CLIENT"}
-      </button>
+      <div className="sticky bottom-0 -mx-3 -mb-3 mt-2 rounded-b-xl border-t border-[#46524D]/60 bg-[#303A38] px-3 py-2.5">
+        {erreur && <p className="mb-1.5 text-[11px] text-[#C66A68]">{erreur}</p>}
+        <button type="button" disabled={enCours} onClick={creer} className="btn-premium min-h-12 w-full text-base font-extrabold tracking-wide">
+          {enCours ? "CRÉATION…" : "AJOUTER LE CLIENT"}
+        </button>
+      </div>
 
       {/* sélection rapide client existant */}
       <div className="flex flex-col gap-1 pt-2 border-t border-[#46524D]/40">
