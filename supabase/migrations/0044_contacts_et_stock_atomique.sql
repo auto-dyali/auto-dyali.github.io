@@ -15,7 +15,14 @@
 --     automatiquement à chaque écriture de `notes` (l'UI actuelle continue
 --     donc de fonctionner sans être modifiée) ;
 --   * le stock ne peut plus devenir négatif ni être décrémenté en dessous
---     du disponible, même avec deux ventes simultanées (verrou de ligne).
+--     du disponible, même avec deux ventes simultanées (verrou de ligne) ;
+--   * autorisation stricte (NULL = refus), direction NULL/non autorisée
+--     rejetée, quantité entière obligatoire, cohérence garantie entre la
+--     quantité décomptée du stock et celle enregistrée au journal ;
+--   * synchronisation notes → colonnes : la suppression de métadonnées est
+--     répercutée, sans écraser une saisie directe si `notes` est inchangée ;
+--   * privilèges : exécution réservée à authenticated + service_role,
+--     explicitement retirée à PUBLIC et anon.
 
 begin;
 
@@ -110,18 +117,22 @@ begin
 
   m := public.ad_notes_meta(new.notes);
 
+  -- POINT 4 — notes modifiées → les colonnes suivent fidèlement les
+  -- métadonnées : présent → valeur, absent/vidé → NULL (suppression
+  -- synchronisée). Les notes inchangées sortent plus haut : une valeur
+  -- saisie directement dans les colonnes n'est jamais écrasée.
   if tg_table_name = 'clients' then
-    if nullif(m->>'type', '') is not null then new.client_type := m->>'type'; end if;
-    if nullif(m->>'ice', '') is not null then new.ice := m->>'ice'; end if;
-    if nullif(m->>'rc', '') is not null then new.rc := m->>'rc'; end if;
+    new.client_type := nullif(m->>'type', '');
+    new.ice := nullif(m->>'ice', '');
+    new.rc := nullif(m->>'rc', '');
   elsif tg_table_name = 'suppliers' then
-    if nullif(m->>'categorie', '') is not null then new.category := m->>'categorie'; end if;
-    if nullif(m->>'ice', '') is not null then new.ice := m->>'ice'; end if;
-    if nullif(m->>'rc', '') is not null then new.rc := m->>'rc'; end if;
-    if nullif(m->>'adresse', '') is not null then new.address := m->>'adresse'; end if;
-    if nullif(m->>'ville', '') is not null then new.city := m->>'ville'; end if;
-    if nullif(m->>'conditions', '') is not null then new.payment_terms := m->>'conditions'; end if;
-    if nullif(m->>'delai', '') is not null then new.delivery_delay := m->>'delai'; end if;
+    new.category := nullif(m->>'categorie', '');
+    new.ice := nullif(m->>'ice', '');
+    new.rc := nullif(m->>'rc', '');
+    new.address := nullif(m->>'adresse', '');
+    new.city := nullif(m->>'ville', '');
+    new.payment_terms := nullif(m->>'conditions', '');
+    new.delivery_delay := nullif(m->>'delai', '');
   end if;
 
   return new;
@@ -179,19 +190,28 @@ declare
   v_stock integer;
   v_delta integer;
 begin
-  if not (public.is_manager() or public.is_saas_admin()) then
+  -- POINT 1 — Autorisation stricte : NULL ou false = refus.
+  -- `is not true` traite NULL comme un refus : aucun contournement possible.
+  if public.is_manager() is not true and public.is_saas_admin() is not true then
     raise exception 'Accès refusé : réservé aux managers.' using errcode = '42501';
   end if;
 
+  -- POINT 3 — Direction : NULL ou valeur non autorisée = rejet explicite.
+  if p_direction is null or p_direction not in ('in', 'out') then
+    raise exception 'Direction non supportée ici : %', coalesce(p_direction::text, 'NULL') using errcode = '22023';
+  end if;
+
+  -- POINT 2 — Quantité : strictement positive et ENTIÈRE. Le stock est un
+  -- compteur d'unités : la quantité décomptée doit être exactement celle
+  -- journalisée dans stock_movements (aucun arrondi masqué).
   if p_quantity is null or p_quantity <= 0 then
-    raise exception 'Quantité invalide : %', p_quantity using errcode = '22023';
+    raise exception 'Quantité invalide : %', coalesce(p_quantity::text, 'NULL') using errcode = '22023';
+  end if;
+  if p_quantity <> round(p_quantity) then
+    raise exception 'Quantité invalide : doit être un nombre entier (%).', p_quantity using errcode = '22023';
   end if;
 
-  if p_direction not in ('in', 'out') then
-    raise exception 'Direction non supportée ici : %', p_direction using errcode = '22023';
-  end if;
-
-  v_delta := greatest(round(p_quantity)::integer, 1);
+  v_delta := round(p_quantity)::integer;
 
   -- Verrou de ligne : deux ventes simultanées ne peuvent pas lire le même
   -- stock puis le décrémenter toutes les deux.
@@ -223,7 +243,7 @@ begin
   insert into public.stock_movements
     (establishment_id, product_id, lot_id, direction, quantity, reference, related_work_order, actor_id)
   values
-    (v_est, p_product_id, p_lot_id, p_direction, p_quantity, p_reference, p_related_work_order, auth.uid());
+    (v_est, p_product_id, p_lot_id, p_direction, v_delta, p_reference, p_related_work_order, auth.uid());
 
   return v_stock;
 end;
@@ -250,7 +270,8 @@ declare
   v_est   uuid := public.current_establishment_id();
   v_stock integer;
 begin
-  if not (public.is_manager() or public.is_saas_admin()) then
+  -- POINT 1 — Autorisation stricte : NULL ou false = refus.
+  if public.is_manager() is not true and public.is_saas_admin() is not true then
     raise exception 'Accès refusé : réservé aux managers.' using errcode = '42501';
   end if;
 
@@ -284,14 +305,26 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 9. Droits : jamais d'exécution publique, seulement aux utilisateurs connectés
 -- ---------------------------------------------------------------------------
+-- POINT 5 — Aucune exécution pour PUBLIC ni pour anon (anon hérite de
+-- PUBLIC, le revoke explicite garantit l'intention même si l'héritage
+-- change). Les droits de l'application (authenticated) et des tâches
+-- serveur (service_role, jamais exposé côté navigateur) sont préservés.
 revoke all on function public.ad_notes_meta(text) from public;
+revoke execute on function public.ad_notes_meta(text) from anon;
 revoke all on function public.ad_sync_contact_meta() from public;
+revoke execute on function public.ad_sync_contact_meta() from anon;
 revoke all on function public.mouvement_stock(uuid, public.stock_move_dir, numeric, text, uuid, uuid) from public;
+revoke execute on function public.mouvement_stock(uuid, public.stock_move_dir, numeric, text, uuid, uuid) from anon;
 revoke all on function public.decrement_product_stock(uuid, integer) from public;
+revoke execute on function public.decrement_product_stock(uuid, integer) from anon;
 
 grant execute on function public.ad_notes_meta(text) to authenticated;
+grant execute on function public.ad_notes_meta(text) to service_role;
 grant execute on function public.ad_sync_contact_meta() to authenticated;
+grant execute on function public.ad_sync_contact_meta() to service_role;
 grant execute on function public.mouvement_stock(uuid, public.stock_move_dir, numeric, text, uuid, uuid) to authenticated;
+grant execute on function public.mouvement_stock(uuid, public.stock_move_dir, numeric, text, uuid, uuid) to service_role;
 grant execute on function public.decrement_product_stock(uuid, integer) to authenticated;
+grant execute on function public.decrement_product_stock(uuid, integer) to service_role;
 
 commit;
