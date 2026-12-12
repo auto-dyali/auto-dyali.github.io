@@ -3,6 +3,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
+import { SelectionVehicule, VEHICULE_VIDE, type ValeurVehicule } from "@/components/selection-vehicule";
+
+const CARBURANT_PAR_ENERGIE: Record<string, string> = {
+  essence: "essence",
+  diesel: "diesel",
+  gpl: "gpl",
+  hybride: "hybride",
+  hybride_rechargeable: "hybride",
+  electrique: "electrique",
+};
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
 type Vehicle = {
@@ -49,6 +59,7 @@ export function VehiculesModule() {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(FORM_VIDE);
+  const [selection, setSelection] = useState<ValeurVehicule>(VEHICULE_VIDE);
 
   async function loadVehicles() {
     if (!supabase) {
@@ -105,6 +116,7 @@ export function VehiculesModule() {
     if (insertError) setError(insertError.message);
     else {
       setForm(FORM_VIDE);
+      setSelection(VEHICULE_VIDE);
       setOpen(false);
       await loadVehicles();
     }
@@ -209,19 +221,22 @@ export function VehiculesModule() {
                 <input className="champ" maxLength={17} placeholder="17 caractères" value={form.vin} onChange={(event) => setForm({ ...form, vin: event.target.value.toUpperCase() })} autoComplete="off" />
               </label>
 
-              <label className="form-field">
-                <span>Marque *</span>
-                <input required className="champ" placeholder="Renault" value={form.brand} onChange={(event) => setForm({ ...form, brand: event.target.value })} autoComplete="off" />
-              </label>
-              <label className="form-field">
-                <span>Modèle *</span>
-                <input required className="champ" placeholder="Clio" value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} autoComplete="off" />
-              </label>
-
-              <label className="form-field">
-                <span>Année</span>
-                <input type="number" min="1900" max="2100" className="champ" placeholder="2019" value={form.year} onChange={(event) => setForm({ ...form, year: event.target.value })} />
-              </label>
+              <div className="form-field sm:col-span-2">
+                <span>Marque, modèle, génération, année, motorisation (catalogue) *</span>
+                <SelectionVehicule
+                  valeur={selection}
+                  surChange={(v) => {
+                    setSelection(v);
+                    setForm((f) => ({
+                      ...f,
+                      brand: v.marqueNom.trim(),
+                      model: v.modeleNom.trim(),
+                      ...(v.annee ? { year: v.annee } : {}),
+                      ...(v.energie && CARBURANT_PAR_ENERGIE[v.energie] ? { fuel: CARBURANT_PAR_ENERGIE[v.energie] } : {}),
+                    }));
+                  }}
+                />
+              </div>
               <label className="form-field">
                 <span>Kilométrage</span>
                 <input type="number" min="0" className="champ" placeholder="85000" value={form.mileage} onChange={(event) => setForm({ ...form, mileage: event.target.value })} />
