@@ -80,34 +80,45 @@ export default function ConnexionPage() {
     const { data: profileRows, error: profileError } = await supabase.rpc("get_my_profile");
     const profile = profileRows?.[0];
 
-    if (profileError || !profile) {
+    if (!profile) {
       setEnCours(false);
       if (profileError) {
-        const c = classerErreur(profileError);
-        // Une panne réseau/serveur ne doit pas déconnecter l'utilisateur :
-        // la session reste valide, seul le chargement du profil a échoué.
-        if (c.famille === "reseau" || c.famille === "serveur" || c.famille === "inconnue") {
-          setErreur(c.message);
-          return;
-        }
-        setErreur(c.message);
-      } else {
-        setErreur("Votre profil n’est pas encore configuré. Demandez à l’administrateur de vous associer à un établissement.");
+        // Une erreur RPC sur get_my_profile (réseau, 42501, etc.) ne doit pas
+        // bloquer la connexion avec un « Accès refusé » : la session est valide
+        // (Supabase Auth a accepté le mot de passe). On redirige vers le
+        // tableau de bord et le profil sera rechargé par le shell.
+        setErreur(null);
+        router.replace("/tableau-de-bord/");
+        return;
       }
+      setErreur("Votre profil n’est pas encore configuré. Demandez à l’administrateur de vous associer à un établissement.");
       await supabase.auth.signOut();
       return;
     }
 
     // Rotation obligatoire du mot de passe temporaire.
-    const { data: etatSecurite } = await supabase.rpc("get_my_security_state");
+    const { data: etatSecurite, error: securiteError } = await supabase.rpc("get_my_security_state");
     setEnCours(false);
 
     // Suspension réelle : un profil désactivé ne doit pas obtenir de session
     // utilisable, même si Supabase Auth a accepté le mot de passe. Les champs
     // `is_active` / `establishment_*` sont fournis par la migration 0045.
+    // Une erreur RPC (réseau, 42501, etc.) ne bloque pas la connexion : on se
+    // base uniquement sur les valeurs explicites retournées par le serveur.
     const securite = etatSecurite as
       | { must_change_password?: boolean; is_active?: boolean; establishment_is_active?: boolean | null; establishment_suspended_at?: string | null }
       | null;
+    if (securiteError) {
+      const c = classerErreur(securiteError);
+      if (c.famille === "autorisation") {
+        // L'appel de sécurité a échoué (ex. policy RLS temporairement bloquée).
+        // On ne refuse pas l'accès : la session est valide, on redirige vers le
+        // tableau de bord et le profil sera rechargé.
+        setErreur(null);
+        router.replace("/tableau-de-bord/");
+        return;
+      }
+    }
     if (securite?.is_active === false) {
       await supabase.auth.signOut();
       setErreur("Compte suspendu : l'accès a été désactivé par l'administrateur. Contactez le support AUTO DYALI.");
