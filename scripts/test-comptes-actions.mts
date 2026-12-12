@@ -24,24 +24,26 @@ import {
 } from "../src/lib/comptes-actions.ts";
 
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
-const lire = (...chemin) => readFileSync(join(RACINE, ...chemin), "utf8");
+const lire = (...chemin: string[]) => readFileSync(join(RACINE, ...chemin), "utf8");
+
+type Role = "manager" | "employee";
 
 /* ------------------------------------------------------------------ *
  * 1. Actions proposées par compte
  * ------------------------------------------------------------------ */
 
 test("Un compte actif propose Modifier, Suspendre, Supprimer", () => {
-  const actions = actionsPourCompte({ id: "u1", full_name: "A", role: "manager", is_active: true });
+  const actions = actionsPourCompte({ id: "u1", full_name: "A", role: "manager" as Role, is_active: true });
   assert.deepEqual(actions, ["modifier", "suspendre", "supprimer"]);
 });
 
 test("Un compte inactif propose Modifier, Réactiver, Supprimer", () => {
-  const actions = actionsPourCompte({ id: "u1", full_name: "A", role: "employee", is_active: false });
+  const actions = actionsPourCompte({ id: "u1", full_name: "A", role: "employee" as Role, is_active: false });
   assert.deepEqual(actions, ["modifier", "reactiver", "supprimer"]);
 });
 
 test("La suppression de son propre compte est refusée côté interface", () => {
-  const compte = { id: "u1", full_name: "A", role: "manager", is_active: true };
+  const compte = { id: "u1", full_name: "A", role: "manager" as Role, is_active: true };
   assert.equal(peutSupprimerCompte(compte, "u1"), false);
   assert.equal(peutSupprimerCompte(compte, "u2"), true);
   assert.equal(peutSupprimerCompte(compte, null), false);

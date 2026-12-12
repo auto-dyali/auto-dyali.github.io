@@ -166,6 +166,7 @@ export default function ManagersPage() {
 
   async function enregistrer() {
     if (!supabase || !formId) return;
+    if (traitement !== null) return;
     setTraitement(formId);
     setErreur(null);
     const { error } = await supabase.rpc("admin_update_manager", {
@@ -188,6 +189,7 @@ export default function ManagersPage() {
 
   async function supprimerDefinitivement() {
     if (!supabase || !suppression) return;
+    if (traitement !== null) return;
     if (!confirmationSuppressionValide(confirmationNom, suppression.full_name)) {
       setErreur("Le nom saisi ne correspond pas au manager à supprimer.");
       return;

@@ -203,6 +203,7 @@ export default function EmployeesPage() {
   }
 
   async function basculer(row: Employee) {
+    if (traitement !== null) return;
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -225,6 +226,7 @@ export default function EmployeesPage() {
 
   async function creerEmploye() {
     if (!supabase) return;
+    if (traitement !== null) return;
     setErreur(null);
     const nom = formFullName.trim();
     const code = formCode.trim();
@@ -285,6 +287,7 @@ export default function EmployeesPage() {
 
   async function enregistrerModification() {
     if (!formId) return;
+    if (traitement !== null) return;
     setTraitement(formId);
     setErreur(null);
     const { erreur: err, repli } = await enregistrerCompte(formId, {
@@ -306,6 +309,7 @@ export default function EmployeesPage() {
 
   async function supprimerDefinitivement() {
     if (!supabase || !suppression) return;
+    if (traitement !== null) return;
     if (!confirmationSuppressionValide(confirmationNom, suppression.full_name)) {
       setErreur("Le nom saisi ne correspond pas à l'employé à supprimer.");
       return;

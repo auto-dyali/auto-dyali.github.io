@@ -31,7 +31,7 @@ import {
 } from "../src/lib/stockage.ts";
 
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
-const lire = (...chemin) => readFileSync(join(RACINE, ...chemin), "utf8");
+const lire = (...chemin: string[]) => readFileSync(join(RACINE, ...chemin), "utf8");
 
 /* ------------------------------------------------------------------ *
  * 1. Liste 5 → 30 Go

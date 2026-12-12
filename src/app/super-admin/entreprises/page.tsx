@@ -136,6 +136,7 @@ export default function EntreprisesPage() {
 
   async function basculer(row: Row) {
     if (!supabase) return;
+    if (traitement !== null) return;
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -151,6 +152,7 @@ export default function EntreprisesPage() {
 
   async function changerPlan(row: Row, plan: string) {
     if (!supabase) return;
+    if (traitement !== null) return;
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -163,6 +165,7 @@ export default function EntreprisesPage() {
 
   async function archiver(row: Row, archive: boolean) {
     if (!supabase) return;
+    if (traitement !== null) return;
     if (!window.confirm(archive ? `Archiver « ${row.name} » ? Les données sont conservées et l'action est journalisée.` : `Restaurer « ${row.name} » ?`)) return;
     setTraitement(row.id);
     setErreur(null);
@@ -175,6 +178,7 @@ export default function EntreprisesPage() {
 
   async function renouveler(row: Row) {
     if (!supabase) return;
+    if (traitement !== null) return;
     if (!window.confirm(`Renouveler l'abonnement de « ${row.name} » pour 12 mois ?`)) return;
     setTraitement(row.id);
     setErreur(null);
@@ -217,6 +221,7 @@ export default function EntreprisesPage() {
 
   async function supprimerDefinitivement(row: Row) {
     if (!supabase) return;
+    if (traitement !== null) return;
 
     // 0) L'utilisateur recopie le nom exact : garde-fou côté interface,
     //    contrôlé aussi côté serveur (NOM_DE_CONFIRMATION).
@@ -315,6 +320,7 @@ export default function EntreprisesPage() {
   /** Reprise d'une demande interrompue : lit l'état réel côté serveur. */
   async function reprendrePurge(id: string) {
     if (!supabase) return;
+    if (traitement !== null) return;
     setTraitement("purge-suivi");
     const { data, error } = await supabase.rpc("admin_get_establishment_purge_request", { p_request_id: id });
     setTraitement(null);
@@ -361,6 +367,7 @@ export default function EntreprisesPage() {
 
   async function approuverPurge() {
     if (!supabase || !purgeDemande) return;
+    if (traitement !== null) return;
     setTraitement("purge-approbation");
     const { error } = await supabase.rpc("admin_second_approve_purge_request", { p_request_id: purgeDemande.id });
     setTraitement(null);
@@ -373,6 +380,7 @@ export default function EntreprisesPage() {
 
   async function finaliserPurge() {
     if (!supabase || !purgeDemande) return;
+    if (traitement !== null) return;
     if (!window.confirm(`Finaliser la suppression définitive de « ${purgeDemande.nom} » ? Cette action est irréversible.`)) return;
     setTraitement("purge-finalisation");
     const { error } = await supabase.rpc("admin_finalize_establishment_purge", { p_request_id: purgeDemande.id });
