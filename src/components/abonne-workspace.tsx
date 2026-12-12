@@ -20,6 +20,15 @@ import { supabase } from "@/lib/supabase-browser";
 import { classerErreur } from "@/lib/supabase-errors";
 import { dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import { traduireErreurRpc, formatPrix } from "@/lib/comptes-actions";
+import {
+  formaterOctets,
+  formaterQuotaMo,
+  niveauAlerteStockage,
+  CATEGORIES_STOCKAGE,
+  libelleAlerteStockage,
+  type StatutStockage,
+} from "@/lib/stockage";
 import {
   Champ3D,
   Zone3D,
@@ -210,6 +219,17 @@ export function AbonneWorkspace({
   const [editSub, setEditSub] = useState(false);
   const [traitement, setTraitement] = useState<string | null>(null);
 
+  type PlanTarif = {
+    code: string;
+    label: string;
+    price_monthly: number | null;
+    price_yearly: number | null;
+    storage_mb: number | null;
+  };
+  const [planTarif, setPlanTarif] = useState<PlanTarif | null>(null);
+  const [statutStockage, setStatutStockage] = useState<StatutStockage | null>(null);
+  const [stockageIndisponible, setStockageIndisponible] = useState(false);
+
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [snapshotPermissions, setSnapshotPermissions] = useState<Permission[]>([]);
   const [editPerms, setEditPerms] = useState(false);
@@ -276,6 +296,29 @@ export function AbonneWorkspace({
     setPaidMonths(1);
     setTrialDays(0);
     setStartDate(txt(sub.started_at).slice(0, 10) || new Date().toISOString().slice(0, 10));
+
+    // Quota (forfait) et occupation réelle (registre 0047). Si la migration
+    // d'occupation n'est pas appliquée, le quota reste affiché et l'absence
+    // de suivi est explicite — aucun chiffre n'est inventé.
+    const codePlan = txt(d.establishment?.plan ?? abonne.plan);
+    const [planRes, stockageRes] = await Promise.all([
+      supabase!
+        .from("plans")
+        .select("code, label, price_monthly, price_yearly, storage_mb")
+        .eq("code", codePlan)
+        .maybeSingle(),
+      supabase!.rpc("establishment_storage_status", { p_establishment_id: abonne.id }),
+    ]);
+    if (!planRes.error && planRes.data) setPlanTarif(planRes.data as PlanTarif);
+    else setPlanTarif(null);
+    if (stockageRes.error) {
+      setStockageIndisponible(true);
+      setStatutStockage(null);
+    } else {
+      setStockageIndisponible(false);
+      setStatutStockage((stockageRes.data ?? null) as StatutStockage | null);
+    }
+
     setChargement(false);
   }, [abonne]);
 
@@ -295,10 +338,25 @@ export function AbonneWorkspace({
     if (!supabase) return null;
     const { data, error } = await supabase.rpc(nom, args);
     if (error) {
-      notifyError({ title: "Opération refusée", message: error.message });
+      notifyError({ title: "Opération refusée", message: traduireErreurRpc(error.message) });
       return null;
     }
     return (data ?? null) as Enregistrement | null;
+  }
+
+  /**
+   * RPC `returns void` : un succès renvoie `data = null`. L'ancien code
+   * confondait ce `null` avec un échec, donc « Suspendre » / « Renouveler »
+   * étaient affichés comme refusés alors que le serveur avait bien écrit.
+   */
+  async function rpcVoid(nom: string, args: Record<string, unknown>): Promise<boolean> {
+    if (!supabase) return false;
+    const { error } = await supabase.rpc(nom, args);
+    if (error) {
+      notifyError({ title: "Opération refusée", message: traduireErreurRpc(error.message) });
+      return false;
+    }
+    return true;
   }
 
   /** Lignes du récapitulatif : uniquement les valeurs réellement modifiées. */
@@ -512,9 +570,9 @@ export function AbonneWorkspace({
   async function actionCycle(nom: "admin_set_establishment_status" | "admin_renew_subscription", args: Record<string, unknown>, message: string) {
     if (traitement) return; // anti double-soumission
     setTraitement(nom);
-    const resultat = await rpc(nom, args);
+    const ok = await rpcVoid(nom, args);
     setTraitement(null);
-    if (resultat !== null) {
+    if (ok) {
       success({ title: "Cycle de vie mis à jour", message });
       onSaved();
       await charger();
@@ -764,6 +822,13 @@ export function AbonneWorkspace({
                           {abonne.archived_at && <Pastille ton="attente" texte="Archivé" />}
                         </div>
                       </div>
+                      <div>
+                        <span className="sa3d-label">Stockage attribué</span>
+                        <p className="mt-1 text-sm font-semibold text-[#E8ECE8]">
+                          {formaterQuotaMo(planTarif?.storage_mb ?? statutStockage?.quota_mb ?? null)}
+                          {statutStockage ? ` — ${statutStockage.percent ?? 0} % utilisés` : ""}
+                        </p>
+                      </div>
                     </div>
                   </Section3D>
 
@@ -907,6 +972,49 @@ export function AbonneWorkspace({
                     <Ligne label="Début" valeur={dateFrCourte(txt(sub.started_at))} />
                     <Ligne label="Fin d'essai" valeur={dateFrCourte(txt(sub.trial_ends_at))} />
                     <Ligne label="Échéance payante" valeur={dateFrCourte(txt(sub.current_period_end))} />
+                    <Ligne label="Prix mensuel" valeur={formatPrix(planTarif?.price_monthly)} />
+                    <Ligne label="Prix annuel" valeur={formatPrix(planTarif?.price_yearly)} />
+                    <Ligne
+                      label="Stockage attribué"
+                      valeur={`${formaterQuotaMo(planTarif?.storage_mb ?? statutStockage?.quota_mb ?? null)}${planTarif ? ` — forfait ${planTarif.label}` : ""}`}
+                    />
+                    <Ligne
+                      label="Occupation"
+                      valeur={statutStockage
+                        ? `${formaterOctets(statutStockage.used_bytes)} utilisés · ${statutStockage.percent ?? 0} %`
+                        : stockageIndisponible
+                          ? "Suivi d'occupation non disponible (migration 0047 non appliquée)"
+                          : "Aucune donnée d'occupation"}
+                    />
+                    {statutStockage && ["alerte_80", "alerte_95"].includes(niveauAlerteStockage(statutStockage.percent)) && (
+                      <p
+                        role="status"
+                        className={`rounded-lg px-3 py-2 text-xs ${
+                          niveauAlerteStockage(statutStockage.percent) === "alerte_95"
+                            ? "bg-[#C5716B]/15 text-[#E7A39D]"
+                            : "bg-[#D6A34D]/15 text-[#E4C88F]"
+                        }`}
+                      >
+                        {libelleAlerteStockage(niveauAlerteStockage(statutStockage.percent))}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-[#A7B7A8]">
+                      Le quota couvre : {CATEGORIES_STOCKAGE.map((c) => c.label).join(" · ")}. Aucune suppression
+                      automatique n&apos;est déclenchée par le quota.
+                    </p>
+                    {statutStockage && Object.keys(statutStockage.categories ?? {}).length > 0 && (
+                      <div className="rounded-lg border border-[#8FB59B]/15 p-3">
+                        <p className="mb-2 text-[11px] uppercase tracking-[0.2em] text-[#A7B7A8]">Occupation par catégorie</p>
+                        <ul className="grid gap-1 text-xs text-[#E8ECE8]">
+                          {CATEGORIES_STOCKAGE.filter((c) => (statutStockage.categories?.[c.cle] ?? 0) > 0).map((c) => (
+                            <li key={c.cle} className="flex justify-between gap-3">
+                              <span>{c.label}</span>
+                              <span className="font-semibold">{formaterOctets(statutStockage.categories[c.cle])}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     {editSub && (
                       <Ligne
                         label="Aperçu (avant enregistrement)"

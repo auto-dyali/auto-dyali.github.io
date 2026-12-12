@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-12T19:46:59.922Z",
+  "base": "local (PostgreSQL 18, migrations du dépôt)",
+  "objet": "Diagnostic connexion a.naji : compte actif OK / compte suspendu bloqué / établissement suspendu bloqué",
+  "ok": 11,
+  "ko": 0,
+  "echecs": [],
+  "preuves": [
+    {
+      "libelle": "get_my_security_state sans erreur",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "is_active = true (compte actif)",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "libelle": "establishment_is_active = true (établissement actif)",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "libelle": "rôle = manager",
+      "ok": true,
+      "detail": "manager"
+    },
+    {
+      "libelle": "must_change_password = false",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "libelle": "is_active = false après suspension",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "libelle": "blocage attendu : is_active === false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "establishment_is_active = false (établissement suspendu)",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "libelle": "establishment_suspended_at renseigné",
+      "ok": true,
+      "detail": "2026-12-12T19:46:58.914407+00:00"
+    },
+    {
+      "libelle": "compte et établissement rétablis",
+      "ok": true,
+      "detail": "{\"role\":\"manager\",\"user_id\":\"d051e0aa-71d8-4369-bdfe-4bd9929b8309\",\"login_id\":null,\"full_name\":\"Manager Actif\",\"is_active\":true,\"establishment_id\":\"5afe6fe4-7f0f-472d-a1c7-f6b341f97217\",\"password_changed_at\":null,\"must_change_password\":false,\"establishment_is_active\":true,\"establishment_suspended_at\":null,\"temporary_password_expires_at\":null}"
+    },
+    {
+      "libelle": "Fixtures supprimées",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

@@ -15,13 +15,15 @@
  *  - Historisation via audit_log.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
 import { ModuleHeader, Chargement, Erreur, Vide } from "@/components/super-admin-page";
 import { useNotification } from "@/lib/use-notification";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { dateFrCourte } from "@/lib/csv-export";
+import { formatPrix, peutSouscrire, prixMensuelEffectif, totalSouscription, traduireErreurRpc } from "@/lib/comptes-actions";
+import { formaterQuotaMo } from "@/lib/stockage";
 
 type Plan = {
   code: string;
@@ -35,6 +37,7 @@ type Plan = {
   storage_mb: number;
 };
 type FeatureRow = { plan_code: string; feature_key: string; enabled: boolean };
+type EtablissementOption = { id: string; name: string; plan: string };
 
 type SouscriptionResultat = {
   plan: string;
@@ -65,11 +68,12 @@ const ESSAI_OPTIONS = [
   { label: "Personnalisé", value: -1 },
 ] as const;
 
-const DEVISE = "MAD";
 
 export function SubscriptionStudio() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [features, setFeatures] = useState<FeatureRow[]>([]);
+  const [etablissements, setEtablissements] = useState<EtablissementOption[]>([]);
+  const [etablissementId, setEtablissementId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [etape, setEtape] = useState<"choix" | "details" | "confirmation">("choix");
@@ -101,14 +105,17 @@ export function SubscriptionStudio() {
     void (async () => {
       if (!supabase) return;
       setLoading(true);
-      const [p, f] = await Promise.all([
+      const [p, f, etabsRes] = await Promise.all([
         supabase.from("plans").select("code, label, description, price_monthly, price_yearly, trial_days, max_users, max_sites, storage_mb").order("price_monthly"),
         supabase.from("plan_features").select("plan_code, feature_key, enabled"),
+        supabase.from("establishments").select("id, name, plan").order("name"),
       ]);
       if (p.error) setErreur(p.error.message);
       else setPlans((p.data ?? []) as Plan[]);
       if (f.error) setErreur(f.error.message);
       else setFeatures((f.data ?? []) as FeatureRow[]);
+      if (etabsRes.error) setErreur(etabsRes.error.message);
+      else setEtablissements((etabsRes.data ?? []) as EtablissementOption[]);
       setLoading(false);
     })();
   }, []);
@@ -134,18 +141,15 @@ export function SubscriptionStudio() {
   }, [planSelectionneObj, paidMonths, maintenant]);
 
   const prixTotal = useMemo(() => {
-    if (!planSelectionneObj || planSelectionneObj.price_monthly === null || planSelectionneObj.price_yearly === null) return null;
-    const annees = paidMonths / 12;
-    return planSelectionneObj.price_yearly * annees;
+    if (!planSelectionneObj) return null;
+    return totalSouscription(planSelectionneObj, paidMonths);
   }, [planSelectionneObj, paidMonths]);
 
   const peutConfirmer = useMemo(() => {
     if (!planSelectionneObj) return false;
-    if (planSelectionneObj.price_monthly === null && planSelectionneObj.price_yearly === null) return false;
-    if (paidMonths < 1 || paidMonths > 120) return false;
-    if (trialDays < 0 || trialDays > 365) return false;
-    return true;
-  }, [planSelectionneObj, paidMonths, trialDays]);
+    if (!etablissementId) return false;
+    return peutSouscrire(planSelectionneObj, paidMonths, trialDays);
+  }, [planSelectionneObj, paidMonths, trialDays, etablissementId]);
 
   const selectionnerPlan = useCallback((code: string) => {
     setPlanSelectionne(code);
@@ -171,7 +175,7 @@ export function SubscriptionStudio() {
     if (traitement) return; // anti double-soumission
     if (!planSelectionneObj) return;
     if (!peutConfirmer) {
-      notifyError({ title: "Configuration incomplète", message: "Vérifiez le forfait, la durée et l'essai. Les prix doivent être configurés." });
+      notifyError({ title: "Configuration incomplète", message: "Sélectionnez un établissement et vérifiez la durée, l'essai et le prix du forfait." });
       return;
     }
     setTraitement("creation");
@@ -184,9 +188,11 @@ export function SubscriptionStudio() {
     }
 
     try {
-      // Créer l'abonnement via RPC admin_set_subscription (UPSERT)
+      // UPSERT réel côté serveur : création si absent, mise à jour sinon.
+      // L'établissement est désormais explicitement sélectionné (auparavant
+      // l'appel envoyait `p_establishment_id: ""`, donc échouait toujours).
       const { error: subError } = await supabase.rpc("admin_set_subscription", {
-        p_establishment_id: "", // sera fourni par le caller / contexte établissement
+        p_establishment_id: etablissementId,
         p_plan: planSelectionneObj.code,
         p_paid_months: paidMonths,
         p_trial_days: trialDays,
@@ -204,9 +210,10 @@ export function SubscriptionStudio() {
         personnalisation,
       } as SouscriptionResultat);
       setEtape("confirmation");
-      notifySuccess({ title: "Souscription créée", message: `Forfait ${planSelectionneObj.label.toUpperCase()} configuré.` });
+      notifySuccess({ title: "Souscription enregistrée", message: `Forfait ${planSelectionneObj.label.toUpperCase()} appliqué à ${etablissements.find((e) => e.id === etablissementId)?.name ?? etablissementId}.` });
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : "Échec de la souscription.");
+      const message = err instanceof Error ? err.message : (err as { message?: string })?.message ?? "Échec de la souscription.";
+      setErreur(traduireErreurRpc(message));
     } finally {
       setTraitement(null);
     }
@@ -260,6 +267,9 @@ export function SubscriptionStudio() {
           setPermissionsBrouillon={setPermissionsBrouillon}
           features={features}
           featuresMap={featuresMap}
+          etablissements={etablissements}
+          etablissementId={etablissementId}
+          setEtablissementId={setEtablissementId}
           prixTotal={prixTotal}
           dateFinEssai={dateFinEssai}
           dateEcheancePayante={dateEcheancePayante}
@@ -298,11 +308,11 @@ function EtapeChoix({
             <div className="mt-4 space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-[#A7B7A8]">Prix mensuel</span>
-                <span className="font-mono">{plan.price_monthly === null ? "Non configuré" : `${plan.price_monthly.toLocaleString()} ${DEVISE}`}</span>
+                <span className="font-mono">{formatPrix(plan.price_monthly)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#A7B7A8]">Prix annuel</span>
-                <span className="font-mono">{plan.price_yearly === null ? "Non configuré" : `${plan.price_yearly.toLocaleString()} ${DEVISE}`}</span>
+                <span className="font-mono">{formatPrix(plan.price_yearly)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#A7B7A8]">Essai inclus</span>
@@ -311,6 +321,10 @@ function EtapeChoix({
               <div className="flex justify-between">
                 <span className="text-[#A7B7A8]">Utilisateurs max</span>
                 <span className="font-mono">{plan.max_users}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#A7B7A8]">Stockage (Go)</span>
+                <span className="font-mono">{formaterQuotaMo(plan.storage_mb)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#A7B7A8]">Fonctionnalités</span>
@@ -348,6 +362,9 @@ function EtapeDetails({
   setPermissionsBrouillon,
   features,
   featuresMap,
+  etablissements,
+  etablissementId,
+  setEtablissementId,
   prixTotal,
   dateFinEssai,
   dateEcheancePayante,
@@ -373,6 +390,9 @@ function EtapeDetails({
   setPermissionsBrouillon: (v: Record<string, { can_view: boolean; can_create: boolean; can_edit: boolean; can_delete: boolean }>) => void;
   features: FeatureRow[];
   featuresMap: Map<string, boolean>;
+  etablissements: EtablissementOption[];
+  etablissementId: string;
+  setEtablissementId: (v: string) => void;
   prixTotal: number | null;
   dateFinEssai: Date | null;
   dateEcheancePayante: Date | null;
@@ -403,6 +423,29 @@ function EtapeDetails({
             <p className="text-[12px] text-[#A7B7A8]">{plan.description}</p>
           </div>
           <span className="px-3 py-1 rounded-full bg-[#5D9E7F]/10 text-[10px] text-[#7FBF9E] font-bold">{plan.code.toUpperCase()}</span>
+        </div>
+        <div className="mt-4 grid gap-2">
+          <label className="text-xs text-[#A7B7A8] font-semibold" htmlFor="souscription-etablissement">
+            Établissement concerné
+          </label>
+          <ComboRecherche
+            options={etablissements.map((e) => ({
+              value: e.id,
+              label: e.name,
+              hint: `Forfait actuel : ${e.plan.toUpperCase()}`,
+            }))}
+            value={etablissementId}
+            onChange={setEtablissementId}
+            placeholder="Rechercher un établissement…"
+            ariaLabel="Établissement concerné par la souscription"
+            required
+            vide="Aucun établissement ne correspond."
+          />
+          {!etablissementId && (
+            <p className="text-[11px] text-[#D6A34D]">
+              La souscription ne peut être confirmée sans établissement : l&apos;ancien appel envoyait un identifiant vide.
+            </p>
+          )}
         </div>
       </section>
 
@@ -535,6 +578,10 @@ function EtapeDetails({
             <span className="font-mono">{trialDays > 0 ? `${trialDays} jours` : "Aucun"}</span>
           </div>
           <div className="flex justify-between">
+            <span className="text-[#A7B7A8]">Stockage (Go)</span>
+            <span className="font-mono">{formaterQuotaMo(plan.storage_mb)}</span>
+          </div>
+          <div className="flex justify-between">
             <span className="text-[#A7B7A8]">Fin d&apos;essai</span>
             <span className="font-mono">{dateFinEssai ? dateFrCourte(dateFinEssai.toISOString().slice(0, 10)) : "—"}</span>
           </div>
@@ -544,7 +591,7 @@ function EtapeDetails({
           </div>
           <div className="flex justify-between border-t border-[#8FB59B]/20 pt-3">
             <span className="text-[#A7B7A8]">Montant total</span>
-            <span className="font-mono font-bold">{prixTotal === null ? "Non configuré" : prixTotal.toLocaleString() + " " + DEVISE}</span>
+            <span className="font-mono font-bold">{prixTotal === null ? "Non configuré" : formatPrix(prixTotal)}</span>
           </div>
         </div>
       </section>
@@ -560,9 +607,11 @@ function EtapeDetails({
         >
           {traitement === "creation" ? "Création…" : peutConfirmer ? "Confirmer la souscription" : "Prix non configuré — blocage"}
         </button>
-        {!peutConfirmer && plan.price_monthly === null && plan.price_yearly === null && (
+        {!peutConfirmer && (prixMensuelEffectif(plan) === null ? (
           <p className="mt-2 text-[11px] text-[#C5716B]">Ce forfait n&apos;a pas de prix configuré dans Supabase. La confirmation est bloquée.</p>
-        )}
+        ) : !etablissementId ? (
+          <p className="mt-2 text-[11px] text-[#D6A34D]">Sélectionnez l&apos;établissement à souscrire.</p>
+        ) : null)}
       </div>
     </form>
   );

@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-12T19:02:22.055Z",
+  "base": "local (PostgreSQL 18, migrations du dépôt + émulation storage)",
+  "ok": 36,
+  "ko": 0,
+  "echecs": [],
+  "preuves": [
+    {
+      "libelle": "Policy INSERT présente",
+      "ok": true,
+      "detail": "etablissements_insert_own|INSERT, etablissements_select_own|SELECT, etablissements_update_own|UPDATE"
+    },
+    {
+      "libelle": "Policy SELECT présente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Policy UPDATE présente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "AUCUNE policy DELETE (suppression physique interdite)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Le bucket est privé",
+      "ok": true,
+      "detail": "public=false"
+    },
+    {
+      "libelle": "Le Manager A dépose dans son propre dossier",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Le Manager A ne peut PAS déposer dans le dossier de l'établissement B",
+      "ok": true,
+      "detail": "new row violates row-level security policy for table \"objects\""
+    },
+    {
+      "libelle": "Aucun objet n'a été créé dans le dossier de l'établissement B",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Avant : aucune occupation enregistrée",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "libelle": "Upload via le module de raccordement",
+      "ok": true,
+      "detail": "{\"ok\":true,\"id\":\"8077fa3f-321a-46a9-9b1a-b2eafd69aebc\",\"bucket\":\"etablissements\",\"chemin\":\"529a81f6-2211-4573-9d0e-3950e3ae960e/devis/1797102139473-Facture-Cheq"
+    },
+    {
+      "libelle": "Le bucket utilisé est le bucket privé",
+      "ok": true,
+      "detail": "etablissements"
+    },
+    {
+      "libelle": "Le chemin respecte le format {etab}/{catégorie}/{fichier}",
+      "ok": true,
+      "detail": "529a81f6-2211-4573-9d0e-3950e3ae960e/devis/1797102139473-Facture-Cheque-42.pdf"
+    },
+    {
+      "libelle": "Aucune alerte à 4 Ko sur 1 Go",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "libelle": "Le registre compte exactement la taille réelle",
+      "ok": true,
+      "detail": "4096"
+    },
+    {
+      "libelle": "L'occupation est ventilée par catégorie",
+      "ok": true,
+      "detail": "{\"devis\":4096}"
+    },
+    {
+      "libelle": "Le serveur confirme qu'aucune suppression automatique n'est active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Une seule ligne au registre",
+      "ok": true,
+      "detail": "devis|etablissements|4096"
+    },
+    {
+      "libelle": "La ligne contient catégorie, bucket et taille",
+      "ok": true,
+      "detail": "devis|etablissements|4096"
+    },
+    {
+      "libelle": "Un dépôt qui dépasse le quota est refusé",
+      "ok": true,
+      "detail": "QUOTA_DEPASSE"
+    },
+    {
+      "libelle": "Un quota non configuré bloque le dépôt",
+      "ok": true,
+      "detail": "QUOTA_NON_CONFIGURE"
+    },
+    {
+      "libelle": "Le module refuse le dépôt hors quota",
+      "ok": true,
+      "detail": "QUOTA_DEPASSE"
+    },
+    {
+      "libelle": "AUCUN objet n'a été déposé lors du refus",
+      "ok": true,
+      "detail": "4 → 4"
+    },
+    {
+      "libelle": "À 95 % après dépôt, l'upload est accepté mais signalé",
+      "ok": true,
+      "detail": "alerte_95 (95 %)"
+    },
+    {
+      "libelle": "Le pourcentage projeté vaut exactement 95 %",
+      "ok": true,
+      "detail": "95"
+    },
+    {
+      "libelle": "À 80 % après dépôt, l'upload est accepté mais signalé",
+      "ok": true,
+      "detail": "alerte_80 (80 %)"
+    },
+    {
+      "libelle": "Sous 80 %, aucune alerte",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "libelle": "Au-delà de 100 %, le dépôt est refusé (aucun fichier déposé)",
+      "ok": true,
+      "detail": "QUOTA_DEPASSE"
+    },
+    {
+      "libelle": "Le retrait logique est accepté",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "La ligne du registre est marquée retirée (deleted_at)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Le fichier physique est TOUJOURS présent : rien n'est supprimé",
+      "ok": true,
+      "detail": "1 objet(s)"
+    },
+    {
+      "libelle": "L'occupation ne compte plus le fichier retiré",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "libelle": "Aucune policy DELETE sur storage.objects",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Aucune policy DELETE sur le registre des quotas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Le rôle authenticated ne peut pas supprimer une ligne du registre",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "libelle": "Le Super Admin peut déposer dans n'importe quel dossier",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Fixtures supprimées",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

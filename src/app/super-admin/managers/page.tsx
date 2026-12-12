@@ -4,6 +4,13 @@
  * AUTO DYALI — Super Admin › Comptes & Managers
  * Profils `manager` réels, jointure avec le répertoire `clients`
  * (email/code par téléphone), activation/désactivation journalisée.
+ *
+ * AUTO_D (12/12/2026) — parcours complet des actions :
+ *   • Modifier / Suspendre / Réactiver passent par `admin_update_manager`
+ *     (garde Super Admin + journalisation côté serveur) ;
+ *   • Supprimer définitivement passe par `admin_delete_member_account`
+ *     (migration 0045) après recopie exacte du nom ;
+ *   • aucune écriture directe dans `profiles` depuis l'interface.
  */
 
 import Link from "next/link";
@@ -11,13 +18,22 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
+import { AbonneActionsMenu } from "@/components/super-admin-actions-menu";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import {
+  actionsPourCompte,
+  confirmationSuppressionValide,
+  peutSupprimerCompte,
+  traduireErreurRpc,
+  type CompteAction,
+} from "@/lib/comptes-actions";
 
 type Manager = {
   id: string;
   full_name: string;
   phone: string | null;
+  login_id: string | null;
   establishment_id: string | null;
   is_active: boolean;
   created_at: string;
@@ -36,10 +52,28 @@ export default function ManagersPage() {
   const [recherche, setRecherche] = useState("");
   const [filtreEtat, setFiltreEtat] = useState<"tous" | "actifs" | "inactifs">("tous");
   const [traitement, setTraitement] = useState<string | null>(null);
+  const [acteurId, setActeurId] = useState<string | null>(null);
   const { success: notifySuccess, error: notifyError } = useNotification();
 
+  // Édition
+  const [formOuvert, setFormOuvert] = useState(false);
+  const [formId, setFormId] = useState<string | null>(null);
+  const [formFullName, setFormFullName] = useState("");
+  const [formPhone, setFormPhone] = useState("");
+  const [formLoginId, setFormLoginId] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+
+  // Suppression définitive
+  const [suppression, setSuppression] = useState<Manager | null>(null);
+  const [confirmationNom, setConfirmationNom] = useState("");
+
   useEffect(() => {
-    void charger();
+    void (async () => {
+      if (!supabase) return;
+      const { data } = await supabase.auth.getSession();
+      setActeurId(data.session?.user.id ?? null);
+      await charger();
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -48,7 +82,7 @@ export default function ManagersPage() {
     setLoading(true);
     setErreur(null);
     const [profiles, etabs, directory] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, phone, establishment_id, role, is_active, created_at").eq("role", "manager").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, full_name, phone, login_id, establishment_id, role, is_active, created_at").eq("role", "manager").order("created_at", { ascending: false }),
       supabase.from("establishments").select("id, name"),
       supabase.from("clients").select("code, email, phone"),
     ]);
@@ -71,6 +105,7 @@ export default function ManagersPage() {
           id: p.id as string,
           full_name: p.full_name as string,
           phone,
+          login_id: (p.login_id as string | null) ?? null,
           establishment_id: estabId,
           is_active: Boolean(p.is_active),
           created_at: (p.created_at as string) ?? "",
@@ -89,33 +124,111 @@ export default function ManagersPage() {
       if (filtreEtat === "actifs" && !r.is_active) return false;
       if (filtreEtat === "inactifs" && r.is_active) return false;
       if (!q) return true;
-      return [r.full_name, r.phone, r.email, r.code, r.establishment_name]
+      return [r.full_name, r.phone, r.email, r.code, r.establishment_name, r.login_id]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
   }, [rows, recherche, filtreEtat]);
 
-  async function basculer(row: Manager) {
+  async function changerEtat(row: Manager, actif: boolean) {
     if (!supabase) return;
     if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
-    const { error } = await supabase.from("profiles").update({ is_active: !row.is_active }).eq("id", row.id);
+    const { error } = await supabase.rpc("admin_update_manager", {
+      p_profile_id: row.id,
+      p_full_name: row.full_name,
+      p_login_id: row.login_id,
+      p_phone: row.phone,
+      p_is_active: actif,
+      // Ne jamais réécrire l'e-mail Auth depuis l'annuaire `clients` :
+      // null = « conserver l'e-mail actuel » dans admin_update_manager.
+      p_email: null,
+    });
     if (error) {
-      setErreur(`${error.message} (vérifiez la policy profiles / les grants)`);
+      setErreur(traduireErreurRpc(error.message));
     } else {
-      await supabase.from("audit_log").insert({
-        actor_id: (await supabase.auth.getSession()).data.session?.user.id ?? null,
-        action: row.is_active ? "deactivate_manager" : "activate_manager",
-        entity: "profile",
-        entity_id: row.id,
-        payload_json: { full_name: row.full_name },
-      });
-      notifySuccess({ title: "Statut modifié", message: row.is_active ? `« ${row.full_name} » désactivé.` : `« ${row.full_name} » réactivé.` });
+      notifySuccess({ title: "Statut modifié", message: `« ${row.full_name} » ${actif ? "réactivé" : "suspendu"}.` });
       await charger();
     }
     setTraitement(null);
+  }
+
+  function ouvrirModification(row: Manager) {
+    setFormId(row.id);
+    setFormFullName(row.full_name);
+    setFormPhone(row.phone ?? "");
+    setFormLoginId(row.login_id ?? "");
+    setFormEmail("");
+    setFormOuvert(true);
+  }
+
+  async function enregistrer() {
+    if (!supabase || !formId) return;
+    setTraitement(formId);
+    setErreur(null);
+    const { error } = await supabase.rpc("admin_update_manager", {
+      p_profile_id: formId,
+      p_full_name: formFullName.trim(),
+      p_login_id: formLoginId.trim() || null,
+      p_phone: formPhone.trim() || null,
+      p_is_active: rows.find((r) => r.id === formId)?.is_active ?? true,
+      p_email: formEmail.trim() || null,
+    });
+    setTraitement(null);
+    if (error) {
+      setErreur(traduireErreurRpc(error.message));
+      return;
+    }
+    notifySuccess({ title: "Manager modifié", message: "Les informations ont été enregistrées et journalisées." });
+    setFormOuvert(false);
+    await charger();
+  }
+
+  async function supprimerDefinitivement() {
+    if (!supabase || !suppression) return;
+    if (!confirmationSuppressionValide(confirmationNom, suppression.full_name)) {
+      setErreur("Le nom saisi ne correspond pas au manager à supprimer.");
+      return;
+    }
+    setTraitement(suppression.id);
+    setErreur(null);
+    const { error } = await supabase.rpc("admin_delete_member_account", { p_profile_id: suppression.id });
+    setTraitement(null);
+    if (error) {
+      setErreur(traduireErreurRpc(error.message));
+      return;
+    }
+    notifySuccess({
+      title: "Compte supprimé",
+      message: `« ${suppression.full_name} » supprimé définitivement. L'historique d'audit est conservé.`,
+    });
+    setSuppression(null);
+    setConfirmationNom("");
+    await charger();
+  }
+
+  function dispatchAction(row: Manager, action: CompteAction) {
+    switch (action) {
+      case "modifier":
+        ouvrirModification(row);
+        break;
+      case "suspendre":
+        void changerEtat(row, false);
+        break;
+      case "reactiver":
+        void changerEtat(row, true);
+        break;
+      case "supprimer":
+        if (!peutSupprimerCompte({ ...row, role: "manager" }, acteurId)) {
+          setErreur("Vous ne pouvez pas supprimer votre propre compte.");
+          return;
+        }
+        setSuppression(row);
+        setConfirmationNom("");
+        break;
+    }
   }
 
   function exporter() {
@@ -182,7 +295,7 @@ export default function ManagersPage() {
                   <th className="px-5 py-3">Code</th>
                   <th className="px-5 py-3">Établissement</th>
                   <th className="px-5 py-3">État</th>
-                  <th className="px-5 py-3 text-right">Action</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#8FB59B]/10">
@@ -196,14 +309,77 @@ export default function ManagersPage() {
                     <td className="px-5 py-4 text-[#A7B7A8]">{r.establishment_name ?? "—"}</td>
                     <td className={`px-5 py-4 font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>{r.is_active ? "Actif" : "Inactif"}</td>
                     <td className="px-5 py-4 text-right">
-                      <button type="button" disabled={traitement === r.id} onClick={() => void basculer(r)} className={`rounded-lg border px-3 py-1.5 text-xs ${r.is_active ? "border-[#C5716B]/40 text-[#C5716B] hover:bg-[#C5716B]/10" : "border-[#5D9E7F]/40 text-[#5D9E7F] hover:bg-[#5D9E7F]/10"} disabled:opacity-40`}>
-                        {traitement === r.id ? "…" : r.is_active ? "Désactiver" : "Réactiver"}
-                      </button>
+                      <AbonneActionsMenu
+                        actions={actionsPourCompte({ ...r, role: "manager" })}
+                        onAction={(a) => dispatchAction(r, a as CompteAction)}
+                        disabled={traitement === r.id}
+                        label={r.full_name}
+                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Édition d'un manager */}
+      {formOuvert && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-form-titre">
+          <div className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[#252D2D]">
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="manager-form-titre" className="text-lg font-bold text-[#E8ECE8]">Modifier le manager</h2>
+              <button type="button" onClick={() => setFormOuvert(false)} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); void enregistrer(); }} className="space-y-4">
+              <div>
+                <label className="block text-xs text-[#A7B7A8] mb-1">Nom complet</label>
+                <input type="text" value={formFullName} onChange={(e) => setFormFullName(e.target.value)} className="champ w-full" required />
+              </div>
+              <div>
+                <label className="block text-xs text-[#A7B7A8] mb-1">Identifiant de connexion</label>
+                <input type="text" value={formLoginId} onChange={(e) => setFormLoginId(e.target.value)} className="champ w-full" />
+              </div>
+              <div>
+                <label className="block text-xs text-[#A7B7A8] mb-1">Téléphone</label>
+                <input type="tel" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="champ w-full" />
+              </div>
+              <div>
+                <label className="block text-xs text-[#A7B7A8] mb-1">Nouvel e-mail (facultatif)</label>
+                <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder={rows.find((r) => r.id === formId)?.email ?? "Laisser vide pour conserver"} className="champ w-full" />
+                <p className="mt-1 text-[11px] text-[#A7B7A8]">Vide = e-mail de connexion inchangé. Le changement est journalisé côté serveur.</p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setFormOuvert(false)} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+                <button type="submit" disabled={traitement === formId} className="rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
+                  {traitement === formId ? "…" : "Enregistrer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Suppression définitive */}
+      {suppression && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-delete-titre">
+          <div className="carte my-auto w-full max-w-md bg-[#252D2D]">
+            <h2 id="manager-delete-titre" className="text-lg font-bold text-[#C5716B]">Supprimer définitivement</h2>
+            <p className="mt-2 text-sm text-[#A7B7A8]">
+              Le compte d’accès de <strong className="text-[#E8ECE8]">{suppression.full_name}</strong> sera supprimé (profil + identifiants).
+              L’historique d’audit est conservé. Cette action est irréversible et distincte d’une suspension.
+            </p>
+            <label className="mt-4 block text-xs text-[#A7B7A8]">
+              Recopiez le nom exact pour confirmer
+              <input type="text" value={confirmationNom} onChange={(e) => setConfirmationNom(e.target.value)} className="champ mt-1 w-full" autoComplete="off" />
+            </label>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+              <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
+                {traitement === suppression.id ? "Suppression…" : "Supprimer définitivement"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,0 +1,26 @@
+    tablename    |          policyname          |  cmd   | permissive  
+-----------------+------------------------------+--------+-------------
+ payments        | payments_delete_guard        | DELETE | RESTRICTIVE
+ payments        | payments_refund_guard        | INSERT | RESTRICTIVE
+ sales           | sales_delete_guard           | DELETE | RESTRICTIVE
+ sales           | sales_refund_guard           | UPDATE | RESTRICTIVE
+ stock_movements | stock_movements_delete_guard | DELETE | RESTRICTIVE
+ stock_movements | stock_movements_refund_guard | INSERT | RESTRICTIVE
+(6 rows)
+
+     proname     | prosecdef | pg_get_function_identity_arguments 
+-----------------+-----------+------------------------------------
+ refund_pos_sale | t         | p_sale_id uuid, p_motif text
+(1 row)
+
+  stock_type   
+---------------
+ numeric(12,2)
+(1 row)
+
+                  id                  |    sku    | stock 
+--------------------------------------+-----------+-------
+ 498bc18d-004d-4f50-a371-93b10fb2c9f1 | LIE-81    |  1.00
+ 9032457c-229b-4d54-b3a8-ca237236759e | TEST-79-1 |  8.00
+(2 rows)
+

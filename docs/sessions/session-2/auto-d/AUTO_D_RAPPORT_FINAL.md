@@ -364,3 +364,85 @@ Contrôle des artefacts JS servis par https://auto-dyali.github.io/tableau-de-bo
 | AUTO_D-05 | Fusion `main` et déploiement | ✅ **RÉSOLU** le 11/12/2026 (`e76d403`, run `48689965883`) |
 | AUTO_D-07 | Contrôle de rôle serveur du remboursement (B-02) et type de `products.stock` (B-03) | ⛔ Arbitrages requis avant toute écriture en production |
 | AUTO_D-06 | Tests tactiles physiques | ⛔ Non exécutés (matériel tactile indisponible) |
+
+---
+
+## 14. ADDENDUM — DOUBLE MENU LATÉRAL SUPER ADMIN « SOUSCRIPTION DE FORFAIT » (11 décembre 2026)
+
+**Signalement utilisateur** : dans l'espace **Super Admin**, sur `/super-admin/souscription/`
+(« Souscription de forfait » / Subscription Studio), **deux barres latérales
+identiques** sont affichées, toutes deux avec `Rôle : saas_admin` et l'entrée
+active « Souscription de forfait » (capture d'écran fournie). Le fil d'Ariane et
+la barre supérieure n'apparaissent qu'une fois.
+
+> Ce bug est **distinct** de celui du §12 : le §12 concernait l'espace **client**
+> `/tableau-de-bord/souscription` (barre « Espace client » en plus du shell).
+> Ici, le shell Super Admin est **imbriqué deux fois**.
+
+### 14.1 Cause racine (prouvée dans les sources)
+
+| Fichier | Rôle avant correctif |
+|---|---|
+| `src/app/super-admin/souscription/page.tsx` | rendait `<ModulePage>` → **shell n°1** (`SuperAdminShell` + bandeau d'identité) **+** son propre `<ModuleHeader>` |
+| `src/components/subscription-studio.tsx` | rendait **aussi** `<ModulePage titre="Subscription Studio">` → **shell n°2** (2ᵉ `<aside id="menu-super-admin">`, 2ᵉ bandeau) **+** son propre `<ModuleHeader>` |
+
+`ModulePage` = `SuperAdminGuard` + `SuperAdminShell` (une barre latérale).
+Deux `ModulePage` imbriqués ⇒ **deux `<aside>`**, deux bandeaux et deux en-têtes
+pour une seule page. Le composant `SubscriptionStudio` n'était utilisé que par
+cette page : c'est lui qui devait perdre son wrapper.
+
+### 14.2 Correctif appliqué
+
+| Fichier | Changement |
+|---|---|
+| `src/app/super-admin/souscription/page.tsx` | **conserve l'unique** `<ModulePage titre="Souscription de forfait">` ; l'en-tête dupliqué de la page est retiré (le studio porte son en-tête métier) |
+| `src/components/subscription-studio.tsx` | n'importe plus `ModulePage` ; retourne un **fragment** (`<>…</>`) ; conserve son `<ModuleHeader>` et ses actions (« Gérer les forfaits » + « Nouveau forfait ») ; `Link` importé localement |
+| `scripts/test-shell-pages.mjs` | **+6 contrôles de non-régression** (voir §14.3) |
+
+Résultat structurel : **un seul `<aside id="menu-super-admin">`**, un seul bandeau
+d'identité, un seul en-tête métier par écran.
+
+### 14.3 Tests de non-régression ajoutés (`scripts/test-shell-pages.mjs`)
+
+1. chaque page module `/super-admin/*` rend `ModulePage` (le hub `/super-admin/`,
+   qui pilote directement `SuperAdminShell`, est exclu par conception ; la page
+   `onboarding` a deux retours **exclusifs** formulaire/résultat, d'où le seuil
+   « au moins un ») ;
+2. **aucun composant** de `src/components/*` n'importe `ModulePage` → impossible
+   de ré-imbriquer un second shell depuis un composant enfant ;
+3. **seul** `super-admin-module-page.tsx` importe `SuperAdminShell` → aucun shell
+   imbriqué ;
+4. `SubscriptionStudio` ne rend ni `ModulePage` ni `SuperAdminShell` et conserve
+   son `<ModuleHeader>` ;
+5. `/super-admin/souscription/` rend **exactement un** `ModulePage` et
+   `<SubscriptionStudio />` ;
+6. `SuperAdminShell` ne contient qu'**un seul `<aside>`** et **un seul**
+   `id="menu-super-admin"`.
+
+### 14.4 Preuves d'exécution (11/12/2026)
+
+| Contrôle | Commande | Résultat |
+|---|---|---|
+| Test de non-régression | `node --test scripts/test-shell-pages.mjs` | ✅ **13/13** (7 historiques + 6 nouveaux) |
+| Suite complète | `npm test` | ✅ **232/232** (226 + 6) |
+| TypeScript | `npx tsc --noEmit` | ✅ 0 erreur |
+| ESLint (fichiers touchés) | `npx eslint …` | ✅ 0 erreur, 4 warnings préexistants (`useRef`, `ComboRecherche`, props non utilisées) |
+| Build statique | `npm run build` | ✅ succès (`/super-admin/souscription` prérendue) |
+| Contrôle négatif | sources de `main` avant correctif | ✅ le test « composant enfant » et le comptage `ModulePage` détectent l'ancien montage |
+| Commit | `git commit` | ✅ **`6fd2936`** — *fix(super-admin): supprimer le double menu latéral de la souscription* (3 fichiers) |
+| Push | `git push origin main` | ✅ `f74af4b..6fd2936` |
+| Déploiement | GitHub Actions run **`48897172596`** | ✅ **success** le 11/12/2026 à 23:23:19 |
+| Bundle **en ligne** | chunk `03klm_uzrng_-.js` de `/super-admin/souscription/` | ✅ la page rend **un seul** `ModulePage` (`titre:"Souscription de forfait"`) autour du studio ; le studio retourne un **`Fragment`** (`ModuleHeader` + étapes) ; **aucune** référence `menu-super-admin` dans ce chunk (shell dans un chunk séparé) |
+
+### 14.5 Réserves
+
+- **Pas de vérification visuelle navigateur** : `/super-admin/souscription/` exige une
+  session `saas_admin` réelle ; aucun compte de test n'est disponible. La preuve est
+  **structurelle** : sources, tests, build, **et bundle réellement servi** (un seul
+  `ModulePage`).
+- **Déployé le 11/12/2026** : commit `6fd2936` sur `main`, workflow
+  `48897172596` ✅. En cas de cache navigateur, forcer un rechargement
+  (Cmd/Ctrl+Shift+R).
+- **RM-GV5 intact** : aucun fichier du chantier RM-GV5 n'est touché par ce
+  correctif (aucun des 169 fichiers modifiés du dépôt principal).
+

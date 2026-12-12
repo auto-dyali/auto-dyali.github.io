@@ -1,0 +1,324 @@
+{
+  "date": "2026-12-12T18:49:42.974Z",
+  "base": "local (PostgreSQL 18, migrations du dépôt)",
+  "ok": 63,
+  "ko": 0,
+  "echecs": [],
+  "preuves": [
+    {
+      "libelle": "admin_get_abonne_details : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "1 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "admin_update_establishment : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "18 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "admin_set_permissions : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "3 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "admin_update_manager : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "6 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "admin_set_subscription : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "5 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "admin_set_establishment_status : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "2 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "admin_renew_subscription : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "2 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "establishment_storage_status : arguments de l'UI = signature de la base",
+      "ok": true,
+      "detail": "1 param(s), nom et ordre conformes"
+    },
+    {
+      "libelle": "Fixtures créées (établissement + Super Admin + Manager + abonnement)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "admin_get_abonne_details ne renvoie pas d'erreur",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Aucune erreur de résolution de fonction (cache schéma)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "La fiche contient l'établissement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Consultation : slug correct",
+      "ok": true,
+      "detail": "auto-d-sa-mxkrr9be-garage"
+    },
+    {
+      "libelle": "Consultation : manager rattaché",
+      "ok": true,
+      "detail": "Manager Test"
+    },
+    {
+      "libelle": "Consultation : abonnement présent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Consultation : permissions est une liste",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "libelle": "Consultation : modules de la formule listés",
+      "ok": true,
+      "detail": "31 module(s)"
+    },
+    {
+      "libelle": "Consultation : historique d'audit présent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "admin_update_establishment accepte les 18 paramètres",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Écriture confirmée par le serveur",
+      "ok": true,
+      "detail": "{\"id\":\"3bd5512d-a33c-4152-a752-a37fe8eb141f\",\"ok\":true}"
+    },
+    {
+      "libelle": "Relecture sans erreur",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Relecture : name",
+      "ok": true,
+      "detail": "attendu « Garage SA Test Modifie », obtenu « Garage SA Test Modifie »"
+    },
+    {
+      "libelle": "Relecture : legal_name",
+      "ok": true,
+      "detail": "attendu « Garage SA Test SARL Modifie », obtenu « Garage SA Test SARL Modifie »"
+    },
+    {
+      "libelle": "Relecture : slug",
+      "ok": true,
+      "detail": "attendu « auto-d-sa-mxkrr9be-garage », obtenu « auto-d-sa-mxkrr9be-garage »"
+    },
+    {
+      "libelle": "Relecture : activity_type",
+      "ok": true,
+      "detail": "attendu « Garage automobile - Bodies », obtenu « Garage automobile - Bodies »"
+    },
+    {
+      "libelle": "Relecture : address",
+      "ok": true,
+      "detail": "attendu « 25 avenue de la modification », obtenu « 25 avenue de la modification »"
+    },
+    {
+      "libelle": "Relecture : city",
+      "ok": true,
+      "detail": "attendu « Rabat », obtenu « Rabat »"
+    },
+    {
+      "libelle": "Relecture : region",
+      "ok": true,
+      "detail": "attendu « Rabat-Sale-Kenitra », obtenu « Rabat-Sale-Kenitra »"
+    },
+    {
+      "libelle": "Relecture : phone",
+      "ok": true,
+      "detail": "attendu « +212 522 00 00 00 », obtenu « +212 522 00 00 00 »"
+    },
+    {
+      "libelle": "Relecture : email",
+      "ok": true,
+      "detail": "attendu « contact.modifie@test.local », obtenu « contact.modifie@test.local »"
+    },
+    {
+      "libelle": "Relecture : notes",
+      "ok": true,
+      "detail": "attendu « Notes modifiees », obtenu « Notes modifiees »"
+    },
+    {
+      "libelle": "Relecture : professional_id",
+      "ok": true,
+      "detail": "attendu « auto-d-sa-mxkrr9be-rc-001 », obtenu « auto-d-sa-mxkrr9be-rc-001 »"
+    },
+    {
+      "libelle": "Relecture : country",
+      "ok": true,
+      "detail": "attendu « MA », obtenu « MA »"
+    },
+    {
+      "libelle": "Relecture : legal_info",
+      "ok": true,
+      "detail": "attendu « Legal info modifiee », obtenu « Legal info modifiee »"
+    },
+    {
+      "libelle": "Relecture : fiscal_info",
+      "ok": true,
+      "detail": "attendu « Fiscal info modifiee », obtenu « Fiscal info modifiee »"
+    },
+    {
+      "libelle": "Relecture : admin_info",
+      "ok": true,
+      "detail": "attendu « Admin info modifiee », obtenu « Admin info modifiee »"
+    },
+    {
+      "libelle": "Relecture : dossier_state",
+      "ok": true,
+      "detail": "attendu « en_cours », obtenu « en_cours »"
+    },
+    {
+      "libelle": "Relecture : complementary_contacts",
+      "ok": true,
+      "detail": "attendu « Contact complementaire modifie », obtenu « Contact complementaire modifie »"
+    },
+    {
+      "libelle": "Relecture : l'identifiant de l'établissement est inchangé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Relecture : updated_at renseigné",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Journalisation : une trace « update_establishment » est écrite",
+      "ok": true,
+      "detail": "update_establishment|MA"
+    },
+    {
+      "libelle": "Journalisation : la trace contient l'état des champs clés",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Des modules sont actifs sur la formule standard",
+      "ok": true,
+      "detail": "11"
+    },
+    {
+      "libelle": "admin_set_permissions accepte le tableau JSONB",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Droits enregistrés",
+      "ok": true,
+      "detail": "{\"ok\":true,\"count\":2}"
+    },
+    {
+      "libelle": "Relecture : les permissions sont persistées",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Relecture : les droits CRUD sont conformes à la saisie",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Un module hors formule est refusé",
+      "ok": true,
+      "detail": "P0001: Le module « module_inexistant_test » n'est pas compris dans la formule standard."
+    },
+    {
+      "libelle": "Le refus n'a pas altéré les droits précédents",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Un Manager ne peut pas lire la fiche",
+      "ok": true,
+      "detail": "P0001: Accès refusé."
+    },
+    {
+      "libelle": "Le refus est explicite (« Accès refusé »)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Un Manager ne peut pas modifier l'établissement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Seules les permissions Manager sont gérables",
+      "ok": true,
+      "detail": "P0001: Seules les permissions du Manager sont gérables ici."
+    },
+    {
+      "libelle": "Nom commercial vide refusé",
+      "ok": true,
+      "detail": "P0001: Le nom commercial est obligatoire."
+    },
+    {
+      "libelle": "E-mail invalide refusé",
+      "ok": true,
+      "detail": "P0001: Adresse e-mail invalide."
+    },
+    {
+      "libelle": "Slug en conflit refusé",
+      "ok": true,
+      "detail": "P0001: Ce slug est déjà utilisé par un autre établissement."
+    },
+    {
+      "libelle": "Le refus de conflit n'a pas modifié l'établissement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Une fiche inexistante ne provoque pas d'erreur serveur",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Une fiche inexistante renvoie un établissement nul",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "establishment_storage_status répond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Quota repris du forfait standard (1 Go en local)",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "libelle": "Aucune suppression automatique",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Fixtures supprimées de la base locale",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

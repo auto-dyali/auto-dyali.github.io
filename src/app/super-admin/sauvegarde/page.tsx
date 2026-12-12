@@ -13,6 +13,7 @@ import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Erreur } from "@/components/super-admin-page";
 import { downloadCsv } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import { formaterQuotaMo } from "@/lib/stockage";
 
 export default function SauvegardePage() {
   const [enCours, setEnCours] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export default function SauvegardePage() {
         ]);
         if (p.error) throw new Error(p.error.message);
         if (f.error) throw new Error(f.error.message);
-        downloadCsv(`auto-dyali-plans-${new Date().toISOString().slice(0, 10)}.csv`, ["Forfait", "Libellé", "Prix mensuel", "Essai", "Utilisateurs max", "Sites max", "Stockage Mo"], (p.data ?? []).map((r) => [r.code, r.label, r.price_monthly ?? "", r.trial_days, r.max_users, r.max_sites, r.storage_mb]));
+        downloadCsv(`auto-dyali-plans-${new Date().toISOString().slice(0, 10)}.csv`, ["Forfait", "Libellé", "Prix mensuel", "Essai", "Utilisateurs max", "Sites max", "Stockage (Go)"], (p.data ?? []).map((r) => [r.code, r.label, r.price_monthly ?? "", r.trial_days, r.max_users, r.max_sites, formaterQuotaMo(r.storage_mb)]));
       }
       toastSuccess({ title: "Export terminé", message: "Export CSV terminé." });
     } catch (e) {

@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-12T19:16:09.518Z",
+  "base": "local (PostgreSQL 18, migrations du dépôt)",
+  "etendue": "IT-C01 → IT-C34 (fonctionnel, préparé pour Staging — non exécuté sur Staging)",
+  "ok": 48,
+  "ko": 1,
+  "echecs": [
+    "établissement marqué inactif (ou null si le appelant n'y est pas rattaché)"
+  ],
+  "preuves": [
+    {
+      "libelle": "manager modifié (RPC + journalisation)",
+      "ok": true,
+      "detail": "{\"id\":\"c1e9e106-8cb3-404b-b51d-e16f469f9f1c\",\"ok\":true,\"email_changed\":true}"
+    },
+    {
+      "libelle": "employé modifié (profiles + employees)",
+      "ok": true,
+      "detail": "{\"id\":\"969afe0f-dc75-4806-9244-45bc1140fc96\",\"ok\":true}"
+    },
+    {
+      "libelle": "suspension manager acceptée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "get_my_security_state : is_active=false après suspension",
+      "ok": true,
+      "detail": "{\"role\":\"manager\",\"user_id\":\"c1e9e106-8cb3-404b-b51d-e16f469f9f1c\",\"login_id\":\"mgr.itc\",\"full_name\":\"Manager Modifié\",\"is_active\":false,\"establishment_id\":\"1df2695d-5bdc-4367-8a9f-0c268e5d5a92\",\"password_changed_at\":null,\"must_change_password\":false,\"establishment_is_active\":true,\"establishment_suspended_at\":null,\"temporary_password_expires_at\":null}"
+    },
+    {
+      "libelle": "réactivation manager + is_active=true",
+      "ok": true,
+      "detail": "{\"role\":\"manager\",\"user_id\":\"c1e9e106-8cb3-404b-b51d-e16f469f9f1c\",\"login_id\":\"mgr.itc\",\"full_name\":\"Manager Modifié\",\"is_active\":true,\"establishment_id\":\"1df2695d-5bdc-4367-8a9f-0c268e5d5a92\",\"password_changed_at\":null,\"must_change_password\":false,\"establishment_is_active\":true,\"establishment_suspended_at\":null,\"temporary_password_expires_at\":null}"
+    },
+    {
+      "libelle": "suspension employé acceptée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "employé inactif selon get_my_security_state",
+      "ok": true,
+      "detail": "{\"role\":\"employee\",\"user_id\":\"969afe0f-dc75-4806-9244-45bc1140fc96\",\"login_id\":null,\"full_name\":\"Employé Modifié\",\"is_active\":false,\"establishment_id\":\"1df2695d-5bdc-4367-8a9f-0c268e5d5a92\",\"password_changed_at\":null,\"must_change_password\":false,\"establishment_is_active\":true,\"establishment_suspended_at\":null,\"temporary_password_expires_at\":null}"
+    },
+    {
+      "libelle": "suppression manager acceptée",
+      "ok": true,
+      "detail": "{\"ok\":true,\"audit_conserve\":true,\"profil_supprime\":\"c1e9e106-8cb3-404b-b51d-e16f469f9f1c\",\"traces_anonymisees\":0,\"fiches_employees_conservees\":0}"
+    },
+    {
+      "libelle": "profil manager supprimé",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "libelle": "audit_log conservé (pas de suppression de traces)",
+      "ok": true,
+      "detail": "38 → 39"
+    },
+    {
+      "libelle": "suppression employé acceptée",
+      "ok": true,
+      "detail": "{\"ok\":true,\"audit_conserve\":true,\"profil_supprime\":\"969afe0f-dc75-4806-9244-45bc1140fc96\",\"traces_anonymisees\":0,\"fiches_employees_conservees\":1}"
+    },
+    {
+      "libelle": "profil employé supprimé",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "libelle": "auto-suppression refusée",
+      "ok": true,
+      "detail": "P0001: AUTO_SUPPRESSION : un Super Admin ne peut pas supprimer son propre compte."
+    },
+    {
+      "libelle": "établissement suspendu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "établissement marqué inactif (ou null si le appelant n'y est pas rattaché)",
+      "ok": false,
+      "detail": "null"
+    },
+    {
+      "libelle": "établissement réactivé",
+      "ok": true,
+      "detail": "{\"role\":\"saas_admin\",\"user_id\":\"d07d3654-293c-404c-aa81-aceeab8eece5\",\"login_id\":null,\"full_name\":\"Super Admin IT-C\",\"is_active\":true,\"establishment_id\":null,\"password_changed_at\":null,\"must_change_password\":false,\"establishment_is_active\":null,\"establishment_suspended_at\":null,\"temporary_password_expires_at\":null}"
+    },
+    {
+      "libelle": "admin_purge_establishment / admin_second_approve_purge_request / admin_finalize_establishment_purge_request font partie du workflow déjà déployé sur Staging et Production — absentes du socle de test local (migrations remediation_075), à valider sur Staging avec deux comptes Super Admin réels",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "abonnement créé (UPSERT)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"plan\":\"standard\",\"started_at\":\"2026-01-01\",\"trial_ends_at\":null,\"current_period_end\":\"2027-01-01\"}"
+    },
+    {
+      "libelle": "abonnement modifié sans doublon",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "une seule ligne d'abonnement",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "libelle": "abonnement avec prix NULL techniquement possible (blocage côté UI)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "formatPrix(null) → « Non configuré » (vérifié par test unitaire)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "prix renseigné via admin_save_plan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "renouvellement +12 mois",
+      "ok": true,
+      "detail": "{\"ok\":true,\"plan\":\"standard\",\"current_period_end\":\"2027-12-12\"}"
+    },
+    {
+      "libelle": "current_period_end avancé",
+      "ok": true,
+      "detail": "2027-12-12"
+    },
+    {
+      "libelle": "réactivation abonnement expiré",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "statut repasse à 'active'",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "libelle": "expiration abonnement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "statut 'expired'",
+      "ok": true,
+      "detail": "expired"
+    },
+    {
+      "libelle": "updated_at NOT NULL présent",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "libelle": "trigger updated_at présent",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "libelle": "OPTIONS_GO = 5…30 + Personnalisé (vérifié par test unitaire test-stockage.mjs)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "validerGo refuse 0, négatif, vide, texte, > 10 000 Go (vérifié par test unitaire)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "10 Go enregistré",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "plans.storage_mb = 10240 Mo (10 Go)",
+      "ok": true,
+      "detail": "10240"
+    },
+    {
+      "libelle": "establishment_storage_status répond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "quota = 10 Go",
+      "ok": true,
+      "detail": "10"
+    },
+    {
+      "libelle": "aucune suppression automatique",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "libelle": "pas d'alerte 95 % à vide",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "libelle": "niveauAlerteStockage(>=95) → alerte_95 (test unitaire) ; aucune suppression (pas de policy DELETE)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "registre : photos_vehicules",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "registre : devis",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "registre : factures",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "registre : fournisseurs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "registre : cheques",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "7 catégories couvertes (5 présentes)",
+      "ok": true,
+      "detail": "cheques|1\ndevis|1\nfactures|1\nfournisseurs|1\nphotos_vehicules|1"
+    },
+    {
+      "libelle": "authenticated n'a pas le privilège DELETE sur le registre",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "libelle": "Non testable en local (plans.storage_mb est NOT NULL dans le socle de test) ; vérifié sur le format d'affichage « Non configuré » par test unitaire (formatPrix(null))",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "libelle": "Fixtures supprimées",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

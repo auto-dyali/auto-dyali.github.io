@@ -15,6 +15,13 @@ import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Erreur } from "@/components/super-admin-page";
 import { downloadCsv } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import {
+  choixStockageDepuisMo,
+  formaterQuotaMo,
+  goVersMo,
+  OPTIONS_GO,
+  validerGo,
+} from "@/lib/stockage";
 
 type Plan = {
   code: string;
@@ -45,6 +52,9 @@ export default function PlansPage() {
   const [traitement, setTraitement] = useState<string | null>(null);
   const { error: notifyError } = useNotification();
   const [brouillon, setBrouillon] = useState<Record<string, Plan>>({});
+  const [personnalise, setPersonnalise] = useState<Record<string, boolean>>({});
+  const [saisieGo, setSaisieGo] = useState<Record<string, string>>({});
+  const [erreurStockage, setErreurStockage] = useState<Record<string, string>>({});
 
   useEffect(() => {
     void (async () => {
@@ -59,6 +69,9 @@ export default function PlansPage() {
         const data = (p.data ?? []) as Plan[];
         setPlans(data);
         setBrouillon(Object.fromEntries(data.map((plan) => [plan.code, { ...plan }])));
+        const choix = Object.fromEntries(data.map((plan) => [plan.code, choixStockageDepuisMo(plan.storage_mb)]));
+        setPersonnalise(Object.fromEntries(data.map((plan) => [plan.code, choix[plan.code].mode === "personnalise"])));
+        setSaisieGo(Object.fromEntries(data.map((plan) => [plan.code, choix[plan.code].go])));
       }
       if (f.error) setErreur(f.error.message);
       else setFeatures((f.data ?? []) as FeatureRow[]);
@@ -93,6 +106,15 @@ export default function PlansPage() {
     if (!supabase) return;
     const b = brouillon[code];
     if (!b) return;
+    // Aucun prix ni quota n'est inventé : les valeurs saisies sont enregistrées
+    // telles quelles (prix NULL = non configuré) et le quota doit être valide.
+    if (!Number.isFinite(b.storage_mb) || b.storage_mb < 1) {
+      notifyError({
+        title: "Quota invalide",
+        message: "Choisissez une capacité entre 5 et 30 Go ou saisissez une valeur personnalisée strictement positive.",
+      });
+      return;
+    }
     setTraitement(`plan:${code}`);
     setErreur(null);
     setNotice(null);
@@ -115,6 +137,31 @@ export default function PlansPage() {
 
   function champ<K extends keyof Plan>(code: string, key: K, value: Plan[K]) {
     setBrouillon((current) => ({ ...current, [code]: { ...current[code], [key]: value } }));
+  }
+
+  function choisirStockage(code: string, valeur: string) {
+    if (valeur === "personnalise") {
+      setPersonnalise((current) => ({ ...current, [code]: true }));
+      return;
+    }
+    const go = Number(valeur);
+    setPersonnalise((current) => ({ ...current, [code]: false }));
+    setSaisieGo((current) => ({ ...current, [code]: String(go) }));
+    setErreurStockage((current) => ({ ...current, [code]: "" }));
+    champ(code, "storage_mb", goVersMo(go));
+  }
+
+  function saisirStockage(code: string, valeur: string) {
+    setSaisieGo((current) => ({ ...current, [code]: valeur }));
+    const validation = validerGo(valeur);
+    if (validation.ok) {
+      setErreurStockage((current) => ({ ...current, [code]: "" }));
+      champ(code, "storage_mb", goVersMo(validation.valeur));
+    } else {
+      setErreurStockage((current) => ({ ...current, [code]: validation.message }));
+      // Bloque l'enregistrement tant que la valeur n'est pas valide.
+      champ(code, "storage_mb", 0);
+    }
   }
 
   function exporter() {
@@ -165,7 +212,41 @@ export default function PlansPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <label>Sites max<input type="number" min={1} value={b.max_sites} onChange={(e) => champ(plan.code, "max_sites", Number(e.target.value))} className="champ mt-1 min-h-10" /></label>
-                      <label>Stockage (Mo)<input type="number" min={10} value={b.storage_mb} onChange={(e) => champ(plan.code, "storage_mb", Number(e.target.value))} className="champ mt-1 min-h-10" /></label>
+                      <div>
+                        <label htmlFor={`stockage-${plan.code}`}>Stockage (Go)</label>
+                        <select
+                          id={`stockage-${plan.code}`}
+                          value={personnalise[plan.code] ? "personnalise" : String(b.storage_mb / 1024)}
+                          onChange={(e) => choisirStockage(plan.code, e.target.value)}
+                          className="champ mt-1 min-h-10"
+                        >
+                          {!personnalise[plan.code] && !OPTIONS_GO.includes(b.storage_mb / 1024) && (
+                            <option value={String(b.storage_mb / 1024)}>{formaterQuotaMo(b.storage_mb)} (actuel)</option>
+                          )}
+                          {OPTIONS_GO.map((go) => (
+                            <option key={go} value={go}>{go} Go</option>
+                          ))}
+                          <option value="personnalise">Personnalisé…</option>
+                        </select>
+                        {personnalise[plan.code] && (
+                          <input
+                            type="number"
+                            min={0.1}
+                            step="0.1"
+                            inputMode="decimal"
+                            aria-label={`Capacité personnalisée en Go pour ${plan.label}`}
+                            value={saisieGo[plan.code] ?? ""}
+                            onChange={(e) => saisirStockage(plan.code, e.target.value)}
+                            placeholder="Capacité en Go"
+                            className="champ mt-2 min-h-10"
+                          />
+                        )}
+                        {erreurStockage[plan.code] ? (
+                          <p className="mt-1 text-[11px] text-[#D98B83]" role="alert">{erreurStockage[plan.code]}</p>
+                        ) : (
+                          <p className="mt-1 text-[11px] text-[#A7B7A8]">Quota attribué : {formaterQuotaMo(b.storage_mb)}.</p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </form>

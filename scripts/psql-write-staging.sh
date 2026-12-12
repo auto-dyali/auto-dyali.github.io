@@ -50,6 +50,11 @@ fi
 declare -a AUTORISES=(
   "20261211090000_refund_pos_sale_role_guard|supabase/migrations/20261211090000_refund_pos_sale_role_guard.sql"
   "20261211091500_products_stock_numeric|supabase/apply/0033_PLAN_B03_PRODUCTS_STOCK_NUMERIC.sql"
+  # AUTO_D — chantier comptes / prix / stockage (préparées, GO séparé)
+  "0045_super_admin_accounts_actions|supabase/migrations/0045_super_admin_accounts_actions_prepared_NOT_APPLIED.sql"
+  "0046_subscriptions_lifecycle|supabase/migrations/0046_subscriptions_patch_and_lifecycle_prepared_NOT_APPLIED.sql"
+  "0047_storage_quota_and_usage|supabase/migrations/0047_storage_quota_and_usage_prepared_NOT_APPLIED.sql"
+  "0040_admin_set_subscription_upsert|supabase/migrations/0040_fix_admin_set_subscription_upsert.sql"
 )
 FICHIER=""
 for entree in "${AUTORISES[@]}"; do

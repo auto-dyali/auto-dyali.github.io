@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Erreur } from "@/components/super-admin-page";
 import { formatMontant } from "@/lib/csv-export";
+import { formaterQuotaMo } from "@/lib/stockage";
 
 type Plan = { code: string; label: string; price_monthly: number | null; trial_days: number; max_users: number; max_sites: number; storage_mb: number };
 type Count = { feature_key: string; plan_code: string; enabled: boolean };
@@ -83,7 +84,7 @@ export default function ParametresPage() {
                       <td className="px-5 py-3 text-[#A7B7A8]">{p.trial_days} j</td>
                       <td className="px-5 py-3 text-[#A7B7A8]">{p.max_users}</td>
                       <td className="px-5 py-3 text-[#A7B7A8]">{p.max_sites}</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{p.storage_mb} Mo</td>
+                      <td className="px-5 py-3 text-[#A7B7A8]">{formaterQuotaMo(p.storage_mb)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-12T18:49:47.706Z",
+  "mode": "lecture seule (clé publishable, aucune session)",
+  "ok": 18,
+  "ko": 0,
+  "echecs": [],
+  "preuves": [
+    {
+      "environnement": "Staging",
+      "rpc": "admin_get_abonne_details",
+      "attendu": "consultation de la fiche abonné",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 617,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_update_establishment",
+      "attendu": "enregistrement établissement (18 paramètres)",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 432,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_set_permissions",
+      "attendu": "droits du Manager (3 paramètres)",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 122,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_update_manager",
+      "attendu": "édition du Manager",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 249,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_set_subscription",
+      "attendu": "abonnement (5 paramètres)",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 122,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_set_establishment_status",
+      "attendu": "suspension / réactivation",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 101,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_renew_subscription",
+      "attendu": "renouvellement d'abonnement",
+      "etat": "resolue",
+      "detail": "401 — 42501 « Accès refusé » (résolue et exécutée, autorisation bloquée)",
+      "http": 401,
+      "ms": 106,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "establishment_storage_status",
+      "attendu": "quota de stockage affiché dans la fiche",
+      "etat": "resolue",
+      "detail": "400 — P0001 ETABLISSEMENT_INTROUVABLE : 00000000-0000-0000-0000-000000000000 (résolue : erreur métier, pas PGRST202)",
+      "http": 400,
+      "ms": 310,
+      "code": "P0001"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_get_abonne_details",
+      "attendu": "consultation de la fiche abonné",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 694,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_update_establishment",
+      "attendu": "enregistrement établissement (18 paramètres)",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 137,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_set_permissions",
+      "attendu": "droits du Manager (3 paramètres)",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 128,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_update_manager",
+      "attendu": "édition du Manager",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 177,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_set_subscription",
+      "attendu": "abonnement (5 paramètres)",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 158,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_set_establishment_status",
+      "attendu": "suspension / réactivation",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 146,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_renew_subscription",
+      "attendu": "renouvellement d'abonnement",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 125,
+      "code": "42501"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "establishment_storage_status",
+      "attendu": "quota de stockage affiché dans la fiche",
+      "etat": "resolue",
+      "detail": "HTTP 401 — 42501 « permission denied for function » (résolue dans le cache ; EXECUTE réservé à 'authenticated')",
+      "http": 401,
+      "ms": 408,
+      "code": "42501"
+    },
+    {
+      "environnement": "Staging",
+      "rpc": "admin_fonction_inexistante_test_2026",
+      "attendu": "contrôle négatif",
+      "etat": "absente",
+      "detail": "PGRST202 — Could not find the function public.admin_fonction_inexistante_test_2026(p_id) in the schema cache",
+      "http": 404,
+      "ms": 141,
+      "code": "PGRST202"
+    },
+    {
+      "environnement": "Production",
+      "rpc": "admin_fonction_inexistante_test_2026",
+      "attendu": "contrôle négatif",
+      "etat": "absente",
+      "detail": "PGRST202 — Could not find the function public.admin_fonction_inexistante_test_2026(p_id) in the schema cache",
+      "http": 404,
+      "ms": 134,
+      "code": "PGRST202"
+    }
+  ]
+}

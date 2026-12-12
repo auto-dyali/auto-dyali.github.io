@@ -101,7 +101,29 @@ export default function ConnexionPage() {
     // Rotation obligatoire du mot de passe temporaire.
     const { data: etatSecurite } = await supabase.rpc("get_my_security_state");
     setEnCours(false);
-    if (etatSecurite && (etatSecurite as { must_change_password?: boolean }).must_change_password === true) {
+
+    // Suspension réelle : un profil désactivé ne doit pas obtenir de session
+    // utilisable, même si Supabase Auth a accepté le mot de passe. Les champs
+    // `is_active` / `establishment_*` sont fournis par la migration 0045.
+    const securite = etatSecurite as
+      | { must_change_password?: boolean; is_active?: boolean; establishment_is_active?: boolean | null; establishment_suspended_at?: string | null }
+      | null;
+    if (securite?.is_active === false) {
+      await supabase.auth.signOut();
+      setErreur("Compte suspendu : l'accès a été désactivé par l'administrateur. Contactez le support AUTO DYALI.");
+      return;
+    }
+    if (securite && securite.establishment_is_active === false) {
+      await supabase.auth.signOut();
+      setErreur("Établissement suspendu : l'accès aux données est désactivé. Contactez votre administrateur.");
+      return;
+    }
+    if (securite?.establishment_suspended_at) {
+      await supabase.auth.signOut();
+      setErreur("Établissement suspendu : l'accès aux données est désactivé. Contactez votre administrateur.");
+      return;
+    }
+    if (securite?.must_change_password === true) {
       router.replace("/changer-mot-de-passe/");
       return;
     }

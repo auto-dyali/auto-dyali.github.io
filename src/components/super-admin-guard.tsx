@@ -69,6 +69,15 @@ export function SuperAdminGuard({ children, titre = "zone" }: { children: ReactN
         poser("refuse");
         return;
       }
+
+      // Suspension : le rôle saas_admin ne suffit plus si le profil est inactif.
+      const { data: securite } = await supabase.rpc("get_my_security_state");
+      const etatCompte = securite as { is_active?: boolean } | null;
+      if (etatCompte?.is_active === false) {
+        await supabase.auth.signOut();
+        if (vivant) router.replace("/connexion/");
+        return;
+      }
       poser("ok");
     };
 

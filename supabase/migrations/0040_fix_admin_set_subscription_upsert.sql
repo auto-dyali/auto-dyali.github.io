@@ -1,6 +1,6 @@
 -- =====================================================================
 -- AUTO DYALI — 0040 (GV5 §86) : admin_set_subscription en UPSERT
--- STATUT : PRÉPARÉE — NON APPLIQUÉE.
+-- STATUT : APPLIQUÉE le 12/12/2026 — Staging (yocufscgninxiihwiepa) puis Production (nxmsqqoflskfajqrqddw), GO explicite du propriétaire.
 --
 -- Objet :
 --   Remplacer le comportement UPDATE-pur de public.admin_set_subscription
@@ -146,7 +146,12 @@ begin
                     case when p_trial_days > 0 and now() < v_fin_essai then 'trial' else 'active' end end
     where establishment_id = p_establishment_id;
 
-    select id into v_sub_id from public.subscriptions where establishment_id = p_establishment_id order by updated_at desc limit 1;
+    -- `updated_at` n'existe pas sur public.subscriptions en Production
+    -- (présent en Staging seulement) : trier sur `created_at`, présent partout.
+    select id into v_sub_id from public.subscriptions
+     where establishment_id = p_establishment_id
+     order by created_at desc, id desc
+     limit 1;
 
     insert into public.audit_log (establishment_id, actor_id, action, entity, entity_id, payload_json)
     values (

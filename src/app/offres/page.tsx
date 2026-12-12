@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { supabase } from "@/lib/supabase-browser";
 import { FEATURE_LABEL } from "@/lib/features";
 import { formatMontantMAD } from "@/lib/pre-purchase";
+import { formaterQuotaMo } from "@/lib/stockage";
 
 type Plan = {
   code: string;
@@ -149,7 +150,7 @@ export default function OffresPage() {
                   <div className="flex justify-between gap-3"><span className="text-[#A7B7A8]">Essai</span><span className="text-[#E8ECE8]">{plan.trial_days != null ? `${plan.trial_days} jour(s)` : "Non configuré"}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-[#A7B7A8]">Utilisateurs max</span><span className="text-[#E8ECE8]">{plan.max_users ?? "Non configuré"}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-[#A7B7A8]">Établissements max</span><span className="text-[#E8ECE8]">{plan.max_sites ?? "Non configuré"}</span></div>
-                  <div className="flex justify-between gap-3"><span className="text-[#A7B7A8]">Stockage</span><span className="text-[#E8ECE8]">{plan.storage_mb != null ? `${plan.storage_mb} Mo` : "Non configuré"}</span></div>
+                  <div className="flex justify-between gap-3"><span className="text-[#A7B7A8]">Stockage</span><span className="text-[#E8ECE8]">{formaterQuotaMo(plan.storage_mb)}</span></div>
                 </div>
                 <div className="mt-5 border-t border-[#8FB59B]/10 pt-4">
                   <p className="text-[11px] uppercase tracking-[0.2em] text-[#A7B7A8]">Fonctionnalités incluses</p>

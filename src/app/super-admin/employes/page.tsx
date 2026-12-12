@@ -3,15 +3,36 @@
 /**
  * AUTO DYALI — Super Admin › Comptes & Managers › Employés
  * Profils `employee` réels, jointure avec le répertoire `employees` (code, intitulé de poste).
- * Activation/désactivation journalisée. Création et modification d'employé.
+ *
+ * AUTO_D (12/12/2026) — parcours complet des actions :
+ *   • Modifier / Suspendre / Réactiver passent par `admin_update_member_account`
+ *     (migration 0045) avec repli local tant que la RPC n'est pas appliquée ;
+ *   • Supprimer définitivement passe par `admin_delete_member_account`
+ *     après recopie exacte du nom ;
+ *   • la création renseigne TOUTES les colonnes NOT NULL de `employees`
+ *     (establishment_id, full_name, code, job_title, weekly_hours,
+ *     active_permanent) : auparavant l'insert échouait systématiquement.
+ *
+ * Limite connue et assumée : la création d'un profil employé ne génère pas
+ * d'identifiants Supabase Auth. Un compte employé réellement connectable
+ * exige un parcours d'invitation (Edge Function service_role), qui n'existe
+ * pas encore. L'interface l'indique explicitement.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
+import { AbonneActionsMenu } from "@/components/super-admin-actions-menu";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import {
+  actionsPourCompte,
+  confirmationSuppressionValide,
+  peutSupprimerCompte,
+  traduireErreurRpc,
+  type CompteAction,
+} from "@/lib/comptes-actions";
 
 type Employee = {
   id: string;
@@ -26,14 +47,20 @@ type Employee = {
   establishment_name: string | null;
 };
 
+type EtabOption = { id: string; name: string };
+
+const RPC_ABSENTE = /could not find the function|PGRST202|schema cache/i;
+
 export default function EmployeesPage() {
   const [rows, setRows] = useState<Employee[]>([]);
+  const [etabs, setEtabs] = useState<EtabOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
   const [filtreEtat, setFiltreEtat] = useState<"tous" | "actifs" | "inactifs">("tous");
   const [traitement, setTraitement] = useState<string | null>(null);
+  const [acteurId, setActeurId] = useState<string | null>(null);
   const [formOuvert, setFormOuvert] = useState(false);
   const [formMode, setFormMode] = useState<"creer" | "modifier">("creer");
   const [formId, setFormId] = useState<string | null>(null);
@@ -42,10 +69,17 @@ export default function EmployeesPage() {
   const [formCode, setFormCode] = useState("");
   const [formPhone, setFormPhone] = useState("");
   const [formEstablishmentId, setFormEstablishmentId] = useState<string | null>(null);
+  const [suppression, setSuppression] = useState<Employee | null>(null);
+  const [confirmationNom, setConfirmationNom] = useState("");
   const { success: notifySuccess, error: notifyError } = useNotification();
 
   useEffect(() => {
-    void charger();
+    void (async () => {
+      if (!supabase) return;
+      const { data } = await supabase.auth.getSession();
+      setActeurId(data.session?.user.id ?? null);
+      await charger();
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -53,21 +87,23 @@ export default function EmployeesPage() {
     if (!supabase) return;
     setLoading(true);
     setErreur(null);
-    const [profiles, etabs, employees] = await Promise.all([
+    const [profiles, etabsRes, employees] = await Promise.all([
       supabase
         .from("profiles")
         .select("id, full_name, phone, establishment_id, role, is_active, created_at")
         .eq("role", "employee")
         .order("created_at", { ascending: false }),
-      supabase.from("establishments").select("id, name"),
-      supabase.from("employees").select("profile_id, code, job_title"),
+      supabase.from("establishments").select("id, name").order("name"),
+      supabase.from("employees").select("profile_id, code, job_title, establishment_id"),
     ]);
     if (profiles.error) {
       notifyError({ title: "Erreur de chargement", message: profiles.error.message });
       setLoading(false);
       return;
     }
-    const etabMap = new Map((etabs.data ?? []).map((e) => [(e as { id: string }).id, (e as { name: string }).name]));
+    const etabList = (etabsRes.data ?? []) as EtabOption[];
+    setEtabs(etabList);
+    const etabMap = new Map(etabList.map((e) => [e.id, e.name]));
     const empByProfile = new Map<string, { code: string | null; job_title: string | null }>();
     for (const e of (employees.data ?? []) as Array<{ profile_id: string | null; code: string | null; job_title: string | null }>) {
       if (e.profile_id) empByProfile.set(e.profile_id, { code: e.code ?? null, job_title: e.job_title ?? null });
@@ -105,135 +141,206 @@ export default function EmployeesPage() {
     });
   }, [rows, recherche, filtreEtat]);
 
+  /**
+   * Met à jour le profil et la ligne `employees`. La RPC est prioritaire ;
+   * en son absence, repli local explicite (RLS Super Admin) le temps que la
+   * migration 0045 soit appliquée sur l'environnement.
+   */
+  async function enregistrerCompte(
+    profileId: string,
+    valeurs: {
+      full_name: string;
+      phone: string | null;
+      establishment_id: string | null;
+      is_active: boolean;
+      code: string | null;
+      job_title: string | null;
+    },
+  ): Promise<{ erreur: string | null; repli: boolean }> {
+    if (!supabase) return { erreur: "Supabase non configuré.", repli: false };
+    const { error } = await supabase.rpc("admin_update_member_account", {
+      p_profile_id: profileId,
+      p_full_name: valeurs.full_name,
+      p_phone: valeurs.phone,
+      p_establishment_id: valeurs.establishment_id,
+      p_is_active: valeurs.is_active,
+      p_code: valeurs.code,
+      p_job_title: valeurs.job_title,
+    });
+    if (!error) return { erreur: null, repli: false };
+    if (!RPC_ABSENTE.test(error.message)) return { erreur: traduireErreurRpc(error.message), repli: false };
+
+    // Repli local : uniquement parce que la RPC n'est pas encore déployée.
+    const { error: profilError } = await supabase
+      .from("profiles")
+      .update({
+        full_name: valeurs.full_name,
+        phone: valeurs.phone,
+        establishment_id: valeurs.establishment_id,
+        is_active: valeurs.is_active,
+      })
+      .eq("id", profileId);
+    if (profilError) return { erreur: traduireErreurRpc(profilError.message), repli: true };
+
+    if (valeurs.establishment_id) {
+      const { data: existing } = await supabase
+        .from("employees")
+        .select("id")
+        .eq("profile_id", profileId)
+        .maybeSingle();
+      const ligne = {
+        establishment_id: valeurs.establishment_id,
+        full_name: valeurs.full_name,
+        code: valeurs.code?.trim() || `EMP-${profileId.slice(0, 6).toUpperCase()}`,
+        job_title: valeurs.job_title?.trim() || "Employé",
+      };
+      const { error: empError } = existing?.id
+        ? await supabase.from("employees").update(ligne).eq("id", existing.id)
+        : await supabase.from("employees").insert({ ...ligne, profile_id: profileId, weekly_hours: 40, active_permanent: true, hired_at: new Date().toISOString().slice(0, 10) });
+      if (empError) return { erreur: traduireErreurRpc(empError.message), repli: true };
+    }
+    return { erreur: null, repli: true };
+  }
+
   async function basculer(row: Employee) {
-    if (!supabase) return;
-    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
-    const { error } = await supabase.from("profiles").update({ is_active: !row.is_active }).eq("id", row.id);
-    if (error) {
-      setErreur(`${error.message} (vérifiez la policy profiles / les grants)`);
-    } else {
-      await supabase.from("audit_log").insert({
-        actor_id: (await supabase.auth.getSession()).data.session?.user.id ?? null,
-        action: row.is_active ? "deactivate_employee" : "activate_employee",
-        entity: "profile",
-        entity_id: row.id,
-        payload_json: { full_name: row.full_name, job_title: row.job_title },
-      });
-      notifySuccess({ title: "Statut modifié", message: row.is_active ? `« ${row.full_name} » désactivé.` : `« ${row.full_name} » réactivé.` });
+    const { erreur: err, repli } = await enregistrerCompte(row.id, {
+      full_name: row.full_name,
+      phone: row.phone,
+      establishment_id: row.establishment_id,
+      is_active: !row.is_active,
+      code: row.code,
+      job_title: row.job_title,
+    });
+    if (err) setErreur(err);
+    else {
+      notifySuccess({ title: "Statut modifié", message: `« ${row.full_name} » ${row.is_active ? "suspendu" : "réactivé"}.` });
+      if (repli) setNotice("RPC admin_update_member_account absente : repli local utilisé (migration 0045 à appliquer).");
       await charger();
     }
     setTraitement(null);
   }
 
-  async function creerOuModifierEmploye() {
-    if (traitement) return; // anti double-soumission
+  async function creerEmploye() {
     if (!supabase) return;
-    setTraitement(formId ?? "nouveau");
     setErreur(null);
+    const nom = formFullName.trim();
+    const code = formCode.trim();
+    const poste = formJobTitle.trim();
+    if (!formEstablishmentId) { setErreur("L'établissement est obligatoire."); return; }
+    if (!nom) { setErreur("Le nom complet est obligatoire."); return; }
+    if (!code) { setErreur("Le code employé est obligatoire (colonne NOT NULL)."); return; }
+    if (!poste) { setErreur("L'intitulé de poste est obligatoire (colonne NOT NULL)."); return; }
+    setTraitement("nouveau");
 
-    if (formMode === "creer") {
-      // Créer le profil + l'employé
-      const { data: profileData, error: profileError } = await supabase
-        .from("profiles")
-        .insert({
-          full_name: formFullName.trim(),
-          phone: formPhone.trim() || null,
-          establishment_id: formEstablishmentId,
-          role: "employee",
-          is_active: true,
-        })
-        .select("id")
-        .single();
+    const { data: profileData, error: profileError } = await supabase
+      .from("profiles")
+      .insert({ full_name: nom, phone: formPhone.trim() || null, establishment_id: formEstablishmentId, role: "employee", is_active: true })
+      .select("id")
+      .single();
 
-      if (profileError || !profileData) {
-        setErreur(profileError?.message || "Impossible de créer le profil.");
-        setTraitement(null);
-        return;
-      }
-
-      const { error: employeeError } = await supabase.from("employees").insert({
-        profile_id: profileData.id,
-        code: formCode.trim() || null,
-        job_title: formJobTitle.trim() || null,
-      });
-
-      if (employeeError) {
-        setErreur(employeeError.message);
-        setTraitement(null);
-        return;
-      }
-
-      await supabase.from("audit_log").insert({
-        actor_id: (await supabase.auth.getSession()).data.session?.user.id ?? null,
-        action: "create_employee",
-        entity: "profile",
-        entity_id: profileData.id,
-        payload_json: { full_name: formFullName.trim(), job_title: formJobTitle.trim() },
-      });
-      notifySuccess({ title: "Employé créé", message: `« ${formFullName.trim()} » ajouté.` });
-    } else {
-      // Modifier l'employé existant
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          full_name: formFullName.trim(),
-          phone: formPhone.trim() || null,
-          establishment_id: formEstablishmentId,
-        })
-        .eq("id", formId);
-
-      if (profileError) {
-        setErreur(profileError.message);
-        setTraitement(null);
-        return;
-      }
-
-      // Mettre à jour ou créer la ligne employée
-      const { data: existingEmp } = await supabase
-        .from("employees")
-        .select("profile_id")
-        .eq("profile_id", formId)
-        .single();
-
-      if (existingEmp) {
-        const { error: empError } = await supabase
-          .from("employees")
-          .update({ code: formCode.trim() || null, job_title: formJobTitle.trim() || null })
-          .eq("profile_id", formId);
-        if (empError) {
-          setErreur(empError.message);
-          setTraitement(null);
-          return;
-        }
-      } else {
-        const { error: empError } = await supabase.from("employees").insert({
-          profile_id: formId,
-          code: formCode.trim() || null,
-          job_title: formJobTitle.trim() || null,
-        });
-        if (empError) {
-          setErreur(empError.message);
-          setTraitement(null);
-          return;
-        }
-      }
-
-      await supabase.from("audit_log").insert({
-        actor_id: (await supabase.auth.getSession()).data.session?.user.id ?? null,
-        action: "update_employee",
-        entity: "profile",
-        entity_id: formId,
-        payload_json: { full_name: formFullName.trim(), job_title: formJobTitle.trim() },
-      });
-      notifySuccess({ title: "Employé modifié", message: `« ${formFullName.trim()} » mis à jour.` });
+    if (profileError || !profileData) {
+      setErreur(traduireErreurRpc(profileError?.message) || "Impossible de créer le profil.");
+      setTraitement(null);
+      return;
     }
 
+    const { error: employeeError } = await supabase.from("employees").insert({
+      profile_id: profileData.id,
+      establishment_id: formEstablishmentId,
+      full_name: nom,
+      code,
+      job_title: poste,
+      weekly_hours: 40,
+      active_permanent: true,
+      hired_at: new Date().toISOString().slice(0, 10),
+    });
+
+    if (employeeError) {
+      // Ne pas laisser un profil orphelin derrière un échec de répertoire.
+      await supabase.from("profiles").delete().eq("id", profileData.id);
+      setErreur(traduireErreurRpc(employeeError.message));
+      setTraitement(null);
+      return;
+    }
+
+    await supabase.from("audit_log").insert({
+      actor_id: acteurId,
+      action: "create_employee",
+      entity: "profile",
+      entity_id: profileData.id,
+      payload_json: { full_name: nom, job_title: poste, code, establishment_id: formEstablishmentId },
+    });
+    notifySuccess({
+      title: "Employé créé",
+      message: `« ${nom} » ajouté au répertoire. Aucun mot de passe n'a été créé : la connexion employé nécessite une invitation.`,
+    });
     setFormOuvert(false);
     resetForm();
     await charger();
+    setTraitement(null);
+  }
+
+  async function enregistrerModification() {
+    if (!formId) return;
+    setTraitement(formId);
+    setErreur(null);
+    const { erreur: err, repli } = await enregistrerCompte(formId, {
+      full_name: formFullName.trim(),
+      phone: formPhone.trim() || null,
+      establishment_id: formEstablishmentId,
+      is_active: rows.find((r) => r.id === formId)?.is_active ?? true,
+      code: formCode.trim() || null,
+      job_title: formJobTitle.trim() || null,
+    });
+    setTraitement(null);
+    if (err) { setErreur(err); return; }
+    if (repli) setNotice("RPC admin_update_member_account absente : repli local utilisé (migration 0045 à appliquer).");
+    notifySuccess({ title: "Employé modifié", message: `« ${formFullName.trim()} » mis à jour.` });
+    setFormOuvert(false);
+    resetForm();
+    await charger();
+  }
+
+  async function supprimerDefinitivement() {
+    if (!supabase || !suppression) return;
+    if (!confirmationSuppressionValide(confirmationNom, suppression.full_name)) {
+      setErreur("Le nom saisi ne correspond pas à l'employé à supprimer.");
+      return;
+    }
+    setTraitement(suppression.id);
+    setErreur(null);
+    const { error } = await supabase.rpc("admin_delete_member_account", { p_profile_id: suppression.id });
+    setTraitement(null);
+    if (error) { setErreur(traduireErreurRpc(error.message)); return; }
+    notifySuccess({ title: "Compte supprimé", message: `« ${suppression.full_name} » supprimé définitivement. La fiche employé, l'historique de présence et l'audit sont conservés.` });
+    setSuppression(null);
+    setConfirmationNom("");
+    await charger();
+  }
+
+  function dispatchAction(row: Employee, action: CompteAction) {
+    switch (action) {
+      case "modifier":
+        ouvrirModification(row);
+        break;
+      case "suspendre":
+        void basculer(row);
+        break;
+      case "reactiver":
+        void basculer(row);
+        break;
+      case "supprimer":
+        if (!peutSupprimerCompte({ ...row, role: "employee" }, acteurId)) {
+          setErreur("Vous ne pouvez pas supprimer votre propre compte.");
+          return;
+        }
+        setSuppression(row);
+        setConfirmationNom("");
+        break;
+    }
   }
 
   function resetForm() {
@@ -247,8 +354,6 @@ export default function EmployeesPage() {
   }
 
   function ouvrirCreation() {
-    setFormMode("creer");
-    setFormId(null);
     resetForm();
     setFormOuvert(true);
   }
@@ -280,11 +385,7 @@ export default function EmployeesPage() {
         description="Profils employés (rôle employee), avec poste et code depuis le répertoire employees — aucune donnée de session exposée."
         action={
           <>
-            <button
-              type="button"
-              onClick={ouvrirCreation}
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440] mr-2"
-            >
+            <button type="button" onClick={ouvrirCreation} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440] mr-2">
               Nouvel employé
             </button>
             <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
@@ -331,7 +432,7 @@ export default function EmployeesPage() {
                   <th className="px-5 py-3">Téléphone</th>
                   <th className="px-5 py-3">Établissement</th>
                   <th className="px-5 py-3">État</th>
-                  <th className="px-5 py-3 text-right">Action</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#8FB59B]/10">
@@ -347,14 +448,12 @@ export default function EmployeesPage() {
                     <td className="px-5 py-4 text-[#A7B7A8]">{r.establishment_name ?? "—"}</td>
                     <td className={`px-5 py-4 font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>{r.is_active ? "Actif" : "Inactif"}</td>
                     <td className="px-5 py-4 text-right">
-                      <div className="flex gap-1">
-                        <button type="button" disabled={traitement === r.id} onClick={() => ouvrirModification(r)} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1 text-xs text-[#8FB59B] hover:bg-[#8FB59B]/10 disabled:opacity-40">
-                          Modifier
-                        </button>
-                        <button type="button" disabled={traitement === r.id} onClick={() => void basculer(r)} className={`rounded-lg border px-3 py-1.5 text-xs ${r.is_active ? "border-[#C5716B]/40 text-[#C5716B] hover:bg-[#C5716B]/10" : "border-[#5D9E7F]/40 text-[#5D9E7F] hover:bg-[#5D9E7F]/10"} disabled:opacity-40`}>
-                          {traitement === r.id ? "…" : r.is_active ? "Désactiver" : "Réactiver"}
-                        </button>
-                      </div>
+                      <AbonneActionsMenu
+                        actions={actionsPourCompte({ ...r, role: "employee" })}
+                        onAction={(a) => dispatchAction(r, a as CompteAction)}
+                        disabled={traitement === r.id}
+                        label={r.full_name}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -372,80 +471,66 @@ export default function EmployeesPage() {
               <h2 id="employe-form-titre" className="text-lg font-bold text-[#E8ECE8]">{formMode === "creer" ? "Nouvel employé" : "Modifier l'employé"}</h2>
               <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); void creerOuModifierEmploye(); }} className="space-y-4">
+            {formMode === "creer" && (
+              <p className="mb-3 rounded-lg bg-[#D6A34D]/10 px-3 py-2 text-[11px] text-[#D6A34D]">
+                Le profil et la fiche répertoire sont créés. Aucun mot de passe n’est généré :
+                la connexion employé nécessite une invitation (parcours non disponible).
+              </p>
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); void (formMode === "creer" ? creerEmploye() : enregistrerModification()); }} className="space-y-4">
               <div>
                 <label className="block text-xs text-[#A7B7A8] mb-1">Nom complet</label>
-                <input
-                  type="text"
-                  value={formFullName}
-                  onChange={(e) => setFormFullName(e.target.value)}
-                  placeholder="Jean Dupont"
-                  className="champ w-full"
-                  required
-                />
+                <input type="text" value={formFullName} onChange={(e) => setFormFullName(e.target.value)} placeholder="Jean Dupont" className="champ w-full" required />
               </div>
               <div>
                 <label className="block text-xs text-[#A7B7A8] mb-1">Poste / intitulé</label>
-                <input
-                  type="text"
-                  value={formJobTitle}
-                  onChange={(e) => setFormJobTitle(e.target.value)}
-                  placeholder="Mécanicien, Responsable stock…"
-                  className="champ w-full"
-                />
+                <input type="text" value={formJobTitle} onChange={(e) => setFormJobTitle(e.target.value)} placeholder="Mécanicien, Responsable stock…" className="champ w-full" required />
               </div>
               <div>
                 <label className="block text-xs text-[#A7B7A8] mb-1">Code employé</label>
-                <input
-                  type="text"
-                  value={formCode}
-                  onChange={(e) => setFormCode(e.target.value)}
-                  placeholder="EMP-001"
-                  className="champ w-full"
-                />
+                <input type="text" value={formCode} onChange={(e) => setFormCode(e.target.value)} placeholder="EMP-001" className="champ w-full" required />
               </div>
               <div>
                 <label className="block text-xs text-[#A7B7A8] mb-1">Téléphone</label>
-                <input
-                  type="text"
-                  value={formPhone}
-                  onChange={(e) => setFormPhone(e.target.value)}
-                  placeholder="+212 6 00 00 00 00"
-                  className="champ w-full"
-                />
+                <input type="text" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} placeholder="+212 6 00 00 00 00" className="champ w-full" />
               </div>
               <div>
                 <label className="block text-xs text-[#A7B7A8] mb-1">Établissement</label>
-                <select
-                  value={formEstablishmentId ?? ""}
-                  onChange={(e) => setFormEstablishmentId(e.target.value || null)}
-                  className="champ w-full"
-                >
-                  <option value="">Aucun établissement</option>
-                  {rows.map((r) => r.establishment_name).filter(Boolean).sort().map((name) => (
-                    <option key={name} value={rows.find((rr) => rr.establishment_name === name)?.establishment_id ?? ""}>
-                      {name}
-                    </option>
-                  ))}
+                <select value={formEstablishmentId ?? ""} onChange={(e) => setFormEstablishmentId(e.target.value || null)} className="champ w-full" required>
+                  <option value="">Sélectionner…</option>
+                  {etabs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
               </div>
               <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setFormOuvert(false); resetForm(); }}
-                  className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={traitement === (formId ?? "nouveau")}
-                  className="rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60"
-                >
+                <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+                <button type="submit" disabled={traitement === (formId ?? "nouveau")} className="rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
                   {traitement === (formId ?? "nouveau") ? "…" : formMode === "creer" ? "Créer" : "Enregistrer"}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Suppression définitive */}
+      {suppression && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="employe-delete-titre">
+          <div className="carte my-auto w-full max-w-md bg-[#252D2D]">
+            <h2 id="employe-delete-titre" className="text-lg font-bold text-[#C5716B]">Supprimer définitivement</h2>
+            <p className="mt-2 text-sm text-[#A7B7A8]">
+              Le compte d’accès de <strong className="text-[#E8ECE8]">{suppression.full_name}</strong> sera supprimé (profil + identifiants).
+              La fiche employé et l’historique de présence sont conservés, ainsi que l’audit. Cette action est irréversible et distincte d’une suspension.
+            </p>
+            <label className="mt-4 block text-xs text-[#A7B7A8]">
+              Recopiez le nom exact pour confirmer
+              <input type="text" value={confirmationNom} onChange={(e) => setConfirmationNom(e.target.value)} className="champ mt-1 w-full" autoComplete="off" />
+            </label>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+              <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
+                {traitement === suppression.id ? "Suppression…" : "Supprimer définitivement"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -181,7 +181,18 @@ export function ShellApp({
         // été changé, aucune donnée de l'établissement n'est accessible.
         const { data: securite, error: securiteError } = await supabase!.rpc("get_my_security_state");
         if (!vivant) return;
-        if (!securiteError && (securite as { must_change_password?: boolean } | null)?.must_change_password === true) {
+        const etat = securite as { must_change_password?: boolean; is_active?: boolean; establishment_is_active?: boolean | null; establishment_suspended_at?: string | null } | null;
+        if (!securiteError && etat?.is_active === false) {
+          await supabase!.auth.signOut();
+          router.replace("/connexion/");
+          return;
+        }
+        if (!securiteError && (etat?.establishment_is_active === false || etat?.establishment_suspended_at)) {
+          await supabase!.auth.signOut();
+          router.replace("/connexion/");
+          return;
+        }
+        if (!securiteError && etat?.must_change_password === true) {
           router.replace("/changer-mot-de-passe/");
           return;
         }

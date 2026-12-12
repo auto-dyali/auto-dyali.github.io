@@ -12,6 +12,7 @@ import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import { formaterQuotaMo } from "@/lib/stockage";
 
 type Etab = {
   id: string;
@@ -120,7 +121,7 @@ export default function GaragesPage() {
                   <li>Prix mensuel : {p.price_monthly != null ? `${p.price_monthly} MAD` : "non configuré"}</li>
                   <li>Utilisateurs max : {p.max_users}</li>
                   <li>Sites max : {p.max_sites}</li>
-                  <li>Stockage : {p.storage_mb} Mo</li>
+                  <li>Stockage : {formaterQuotaMo(p.storage_mb)}</li>
                 </ul>
               </article>
             ))}

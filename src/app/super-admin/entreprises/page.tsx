@@ -16,6 +16,7 @@ import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
 import { AbonneActionsMenu, type AbonneAction } from "@/components/super-admin-actions-menu";
 import { AbonneWorkspace, type AbonneRow, type Espace } from "@/components/abonne-workspace";
+import { traduireErreurRpc } from "@/lib/comptes-actions";
 
 type Sub = { status: string | null; plan_code: string | null; trial_ends_at: string | null; current_period_end: string | null };
 type ManagerRow = {
@@ -77,6 +78,14 @@ export default function EntreprisesPage() {
   const [selection, setSelection] = useState<Row | null>(null);
   const [espace, setEspace] = useState<Espace>("etablissement");
   const [openEditMode, setOpenEditMode] = useState<Espace | null>(null);
+  const [purgeDemande, setPurgeDemande] = useState<{
+    id: string;
+    nom: string;
+    premierApprobateur: string | null;
+    statut?: string;
+    approbations?: number;
+    erreur?: string | null;
+  } | null>(null);
   const { success: toastSuccess, error: toastError } = useNotification();
 
   useEffect(() => {
@@ -127,7 +136,6 @@ export default function EntreprisesPage() {
 
   async function basculer(row: Row) {
     if (!supabase) return;
-    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
@@ -135,7 +143,7 @@ export default function EntreprisesPage() {
       p_establishment_id: row.id,
       p_active: !row.is_active,
     });
-    if (error) toastError({ title: "Erreur suspension", message: error.message });
+    if (error) toastError({ title: "Erreur suspension", message: traduireErreurRpc(error.message) });
     else toastSuccess({ title: "Établissement mis à jour", message: row.is_active ? `« ${row.name} » suspendue (données conservées).` : `« ${row.name} » réactivée.` });
     await charger();
     setTraitement(null);
@@ -143,12 +151,11 @@ export default function EntreprisesPage() {
 
   async function changerPlan(row: Row, plan: string) {
     if (!supabase) return;
-    if (traitement) return; // anti double-soumission
     setTraitement(row.id);
     setNotice(null);
     setErreur(null);
     const { error } = await supabase.rpc("admin_change_plan", { p_establishment_id: row.id, p_plan: plan });
-    if (error) toastError({ title: "Erreur changement de forfait", message: error.message });
+    if (error) toastError({ title: "Erreur changement de forfait", message: traduireErreurRpc(error.message) });
     else toastSuccess({ title: "Forfait mis à jour", message: `Forfait de « ${row.name} » mis à jour et journalisé.` });
     await charger();
     setTraitement(null);
@@ -156,12 +163,11 @@ export default function EntreprisesPage() {
 
   async function archiver(row: Row, archive: boolean) {
     if (!supabase) return;
-    if (traitement) return; // anti double-soumission
     if (!window.confirm(archive ? `Archiver « ${row.name} » ? Les données sont conservées et l'action est journalisée.` : `Restaurer « ${row.name} » ?`)) return;
     setTraitement(row.id);
     setErreur(null);
     const { error } = await supabase.rpc("admin_archive_establishment", { p_id: row.id, p_archive: archive });
-    if (error) toastError({ title: archive ? "Erreur archivage" : "Erreur restauration", message: error.message });
+    if (error) toastError({ title: archive ? "Erreur archivage" : "Erreur restauration", message: traduireErreurRpc(error.message) });
     else toastSuccess({ title: archive ? "Abonné archivé" : "Abonné restauré", message: `« ${row.name} » ${archive ? "archivé" : "restauré"} (données conservées, journalisé).` });
     await charger();
     setTraitement(null);
@@ -169,7 +175,6 @@ export default function EntreprisesPage() {
 
   async function renouveler(row: Row) {
     if (!supabase) return;
-    if (traitement) return; // anti double-soumission
     if (!window.confirm(`Renouveler l'abonnement de « ${row.name} » pour 12 mois ?`)) return;
     setTraitement(row.id);
     setErreur(null);
@@ -212,25 +217,173 @@ export default function EntreprisesPage() {
 
   async function supprimerDefinitivement(row: Row) {
     if (!supabase) return;
-    if (traitement) return; // anti double-soumission
-    const ok = window.confirm(
+
+    // 0) L'utilisateur recopie le nom exact : garde-fou côté interface,
+    //    contrôlé aussi côté serveur (NOM_DE_CONFIRMATION).
+    const saisie = window.prompt(
       `SUPPRESSION DÉFINITIVE de « ${row.name} ».\n\n` +
-      "Cette opération est irréversible. Les données métier et l'historique d'audit sont conservés. " +
-      "Confirmez-vous après avoir vérifié les dépendances ?",
+      "Cette opération est distincte d'une suspension : les accès sont supprimés, l'audit est conservé.\n" +
+      `Recopiez le nom exact « ${row.name} » pour lancer le contrôle préalable :`,
+      "",
     );
-    if (!ok) return;
+    if (saisie === null) return;
+    if (saisie.trim() !== row.name.trim()) {
+      toastError({ title: "Suppression refusée", message: "Le nom saisi ne correspond pas exactement à l'établissement." });
+      return;
+    }
+
     setTraitement(row.id);
-    const { data, error } = await supabase.rpc("admin_purge_establishment", { p_id: row.id });
+    // 1) Dry-run obligatoire : inventaire réel des dépendances.
+    const { data: audit, error: auditError } = await supabase.rpc("admin_purge_establishment", {
+      p_establishment_id: row.id,
+      p_confirm_name: saisie.trim(),
+      p_dry_run: true,
+    });
+    if (auditError) {
+      setTraitement(null);
+      toastError({ title: "Contrôle impossible", message: traduireErreurRpc(auditError.message) });
+      return;
+    }
+
+    const inventaire = audit as {
+      lignes?: Record<string, number>;
+      documents_comptables_presents?: string[];
+      comptes_auth_a_supprimer?: string[];
+    } | null;
+    const comptables = inventaire?.documents_comptables_presents ?? [];
+    const lignes = Object.entries(inventaire?.lignes ?? {}).filter(([, n]) => Number(n) > 0);
+    if (comptables.length > 0) {
+      setTraitement(null);
+      toastError({
+        title: "Suppression refusée",
+        message: `Documents comptables présents (${comptables.join(", ")}). Conservation obligatoire : utilisez l'archivage.`,
+      });
+      return;
+    }
+    const resume = lignes.length > 0
+      ? lignes.map(([table, n]) => `${table}=${n}`).join(", ")
+      : "aucune ligne métier résiduelle";
+    if (!window.confirm(
+      `Contrôle préalable terminé.\n\nDépendances : ${resume}.\n` +
+      `Comptes d'accès à supprimer : ${(inventaire?.comptes_auth_a_supprimer ?? []).length}.\n\n` +
+      "Créer la demande de suppression ? Une seconde validation Super Admin puis une finalisation seront nécessaires.",
+    )) {
+      setTraitement(null);
+      return;
+    }
+
+    // 2) Création de la demande + première approbation (workflow réel).
+    const { data, error } = await supabase.rpc("admin_purge_establishment", {
+      p_establishment_id: row.id,
+      p_confirm_name: saisie.trim(),
+      p_dry_run: false,
+    });
     setTraitement(null);
     if (error) {
-      toastError({ title: "Suppression refusée", message: error.message });
-    } else {
+      toastError({ title: "Demande refusée", message: traduireErreurRpc(error.message) });
+      return;
+    }
+
+    const resultat = data as { request_id?: string; need_second_approval?: boolean; first_approver?: string | null } | null;
+    if (resultat?.request_id) {
+      setPurgeDemande({ id: resultat.request_id, nom: row.name, premierApprobateur: resultat.first_approver ?? null, statut: resultat.need_second_approval === false ? "approved" : "pending_second_approval", approbations: 1 });
       toastSuccess({
-        title: "Compte supprimé",
-        message: `« ${row.name} » supprimé définitivement ; audit conservé (${String((data as { comptes_supprimes?: number })?.comptes_supprimes ?? 0)} compte(s) d'accès retiré(s)).`,
+        title: "Demande de suppression créée",
+        message: resultat.need_second_approval === false
+          ? "Première approbation enregistrée. Finalisez la suppression depuis le panneau de suivi."
+          : "Première approbation enregistrée. Une seconde validation Super Admin est requise avant finalisation.",
       });
       await charger();
+    } else {
+      toastError({ title: "Réponse inattendue", message: "Aucune demande de suppression n'a été retournée par le serveur." });
     }
+  }
+
+  function suivrePurge() {
+    const id = window.prompt(
+      "Référence de la demande de suppression (UUID communiqué par le premier approbateur) :",
+      purgeDemande?.id ?? "",
+    );
+    if (id === null) return;
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id.trim())) {
+      toastError({ title: "Référence invalide", message: "La référence doit être un UUID valide." });
+      return;
+    }
+    void reprendrePurge(id.trim());
+  }
+
+  /** Reprise d'une demande interrompue : lit l'état réel côté serveur. */
+  async function reprendrePurge(id: string) {
+    if (!supabase) return;
+    setTraitement("purge-suivi");
+    const { data, error } = await supabase.rpc("admin_get_establishment_purge_request", { p_request_id: id });
+    setTraitement(null);
+    if (error) {
+      toastError({ title: "Demande introuvable", message: traduireErreurRpc(error.message) });
+      return;
+    }
+    const d = data as {
+      id?: string;
+      establishment_id?: string;
+      status?: string;
+      approvals?: unknown[];
+      attempts?: number;
+      last_error?: string | null;
+    } | null;
+    if (!d?.id) {
+      toastError({ title: "Réponse inattendue", message: "Aucune demande retournée par le serveur." });
+      return;
+    }
+    const nom = rows.find((r) => r.id === d.establishment_id)?.name ?? `établissement ${String(d.establishment_id ?? "").slice(0, 8)}`;
+    setPurgeDemande({
+      id: d.id,
+      nom,
+      premierApprobateur: null,
+      statut: d.status,
+      approbations: Array.isArray(d.approvals) ? d.approvals.length : 0,
+      erreur: d.last_error ?? null,
+    });
+    toastSuccess({ title: "Demande reprise", message: `Statut serveur : ${d.status ?? "inconnu"} — ${Array.isArray(d.approvals) ? d.approvals.length : 0} approbation(s).` });
+  }
+
+  async function rafraichirPurge(id: string) {
+    if (!supabase) return;
+    const { data } = await supabase.rpc("admin_get_establishment_purge_request", { p_request_id: id });
+    const d = data as { status?: string; approvals?: unknown[]; last_error?: string | null } | null;
+    if (!d) return;
+    setPurgeDemande((current) => current && current.id === id ? {
+      ...current,
+      statut: d.status,
+      approbations: Array.isArray(d.approvals) ? d.approvals.length : current.approbations,
+      erreur: d.last_error ?? null,
+    } : current);
+  }
+
+  async function approuverPurge() {
+    if (!supabase || !purgeDemande) return;
+    setTraitement("purge-approbation");
+    const { error } = await supabase.rpc("admin_second_approve_purge_request", { p_request_id: purgeDemande.id });
+    setTraitement(null);
+    if (error) toastError({ title: "Approbation refusée", message: traduireErreurRpc(error.message) });
+    else {
+      toastSuccess({ title: "Seconde validation enregistrée", message: "La suppression peut maintenant être finalisée." });
+      await rafraichirPurge(purgeDemande.id);
+    }
+  }
+
+  async function finaliserPurge() {
+    if (!supabase || !purgeDemande) return;
+    if (!window.confirm(`Finaliser la suppression définitive de « ${purgeDemande.nom} » ? Cette action est irréversible.`)) return;
+    setTraitement("purge-finalisation");
+    const { error } = await supabase.rpc("admin_finalize_establishment_purge", { p_request_id: purgeDemande.id });
+    setTraitement(null);
+    if (error) {
+      toastError({ title: "Finalisation refusée", message: traduireErreurRpc(error.message) });
+      return;
+    }
+    toastSuccess({ title: "Compte supprimé", message: `« ${purgeDemande.nom} » supprimé définitivement ; audit conservé.` });
+    setPurgeDemande(null);
+    await charger();
   }
 
   function exporter() {
@@ -265,6 +418,7 @@ export default function EntreprisesPage() {
         description="Liste réelle des établissements, abonnement courant, suspension/réactivation et changement de forfait — actions journalisées côté serveur."
         action={
           <>
+            <button type="button" onClick={suivrePurge} className="rounded-lg border border-[#D6A34D]/40 px-4 py-2 text-sm text-[#E8ECE8] hover:bg-[#344440]">Suivre une suppression</button>
             <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>
             <Link href="/super-admin/onboarding/" className="btn-or px-4 py-2 text-sm">+ Nouvel abonné</Link>
           </>
@@ -302,6 +456,50 @@ export default function EntreprisesPage() {
 
       {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
+
+      {purgeDemande && (
+        <section className="carte-premium mt-4 p-4" aria-label="Demande de suppression en cours">
+          <h2 className="text-sm font-bold text-[#E8ECE8]">Demande de suppression — {purgeDemande.nom}</h2>
+          <p className="mt-1 text-xs text-[#A7B7A8]">
+            Référence <span className="font-mono">{purgeDemande.id}</span>. Le workflow contrôlé exige
+            une seconde validation Super Admin, puis une finalisation explicite.
+          </p>
+          <p className="mt-2 text-xs text-[#DFE7E2]">
+            Statut serveur : <span className="font-mono">{purgeDemande.statut ?? "non chargé"}</span>
+            {typeof purgeDemande.approbations === "number" ? ` · ${purgeDemande.approbations} approbation(s)` : ""}
+          </p>
+          {purgeDemande.erreur && (
+            <p role="alert" className="mt-2 rounded-lg bg-[#C5716B]/10 px-3 py-2 text-xs text-[#E7A39D]">
+              Dernière erreur serveur : {purgeDemande.erreur}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={traitement === "purge-approbation"}
+              onClick={() => void approuverPurge()}
+              className="rounded-lg border border-[#D6A34D]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-50"
+            >
+              {traitement === "purge-approbation" ? "Validation…" : "Seconde validation"}
+            </button>
+            <button
+              type="button"
+              disabled={traitement === "purge-finalisation"}
+              onClick={() => void finaliserPurge()}
+              className="rounded-lg border border-[#C5716B]/40 px-3 py-1.5 text-xs text-[#C5716B] hover:bg-[#C5716B]/10 disabled:opacity-50"
+            >
+              {traitement === "purge-finalisation" ? "Finalisation…" : "Finaliser la suppression"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPurgeDemande(null)}
+              className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#A7B7A8] hover:bg-[#344440]"
+            >
+              Fermer le suivi
+            </button>
+          </div>
+        </section>
+      )}
 
       {loading ? (
         <div className="mt-6"><Chargement /></div>

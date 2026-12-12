@@ -15,6 +15,7 @@ import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
+import { formatPrix, traduireErreurRpc } from "@/lib/comptes-actions";
 
 type Sub = {
   id: string;
@@ -38,10 +39,12 @@ const STATUT: Record<string, string> = {
   cancelled: "Résilié",
 };
 
+type PlanTarif = { code: string; label: string; price_monthly: number | null; price_yearly: number | null };
 const CHAMPS_RENDELLE = ["trial", "past_due", "active"] as const;
 
 export default function AbonnementsPage() {
   const [rows, setRows] = useState<Sub[]>([]);
+  const [plans, setPlans] = useState<PlanTarif[]>([]);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
@@ -51,12 +54,16 @@ export default function AbonnementsPage() {
 
   async function charger() {
     if (!supabase) return;
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .select("id, establishment_id, plan_code, status, started_at, trial_ends_at, current_period_end, cancelled_at, created_at, establishments(name, slug)")
-      .order("created_at", { ascending: false });
-    if (error) setErreur(error.message);
-    else setRows((data ?? []) as unknown as Sub[]);
+    const [subs, plansRes] = await Promise.all([
+      supabase
+        .from("subscriptions")
+        .select("id, establishment_id, plan_code, status, started_at, trial_ends_at, current_period_end, cancelled_at, created_at, establishments(name, slug)")
+        .order("created_at", { ascending: false }),
+      supabase.from("plans").select("code, label, price_monthly, price_yearly"),
+    ]);
+    if (subs.error) setErreur(subs.error.message);
+    else setRows((subs.data ?? []) as unknown as Sub[]);
+    if (!plansRes.error) setPlans((plansRes.data ?? []) as PlanTarif[]);
   };
 
   useEffect(() => {
@@ -65,6 +72,12 @@ export default function AbonnementsPage() {
       setLoading(false);
     })();
   }, []);
+
+  const cases = useMemo(() => {
+    const m = new Map<string, PlanTarif>();
+    for (const p of plans) m.set(p.code, p);
+    return m;
+  }, [plans]);
 
   const compteurs = useMemo(() => {
     const c: Record<string, number> = { trial: 0, active: 0, past_due: 0, suspended: 0, expired: 0, cancelled: 0 };
@@ -103,7 +116,7 @@ export default function AbonnementsPage() {
       p_months: 12,
     });
     setTraitement(null);
-    if (error) toastError({ title: "Erreur renouvellement", message: error.message });
+    if (error) toastError({ title: "Erreur renouvellement", message: traduireErreurRpc(error.message) });
     else {
       toastSuccess({ title: "Renouvellement", message: `Renouvellement de l'abonnement de ${r.establishments?.name ?? r.establishment_id} programmé (12 mois).` });
       await charger();
@@ -116,7 +129,7 @@ export default function AbonnementsPage() {
     setTraitement(`reactivate-${r.establishment_id}`);
     const { error } = await supabase.rpc("admin_reactivate_subscription", { p_establishment_id: r.establishment_id });
     setTraitement(null);
-    if (error) toastError({ title: "Erreur réactivation", message: error.message });
+    if (error) toastError({ title: "Erreur réactivation", message: traduireErreurRpc(error.message) });
     else {
       toastSuccess({ title: "Réactivation", message: `Abonnement de ${r.establishments?.name ?? r.establishment_id} réactivé.` });
       await charger();
@@ -129,7 +142,7 @@ export default function AbonnementsPage() {
     setTraitement(`expire-${r.establishment_id}`);
     const { error } = await supabase.rpc("admin_expire_subscription", { p_establishment_id: r.establishment_id });
     setTraitement(null);
-    if (error) toastError({ title: "Erreur expiration", message: error.message });
+    if (error) toastError({ title: "Erreur expiration", message: traduireErreurRpc(error.message) });
     else {
       toastSuccess({ title: "Expiration", message: `Abonnement de ${r.establishments?.name ?? r.establishment_id} expiré (l'établissement et ses données sont conservés).` });
       await charger();
@@ -139,10 +152,12 @@ export default function AbonnementsPage() {
   function exporter() {
     downloadCsv(
       `auto-dyali-abonnements-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Entreprise", "Forfait", "Statut", "Début", "Fin essai", "Échéance", "Résilié le"],
+      ["Entreprise", "Forfait", "Prix mensuel", "Prix annuel", "Statut", "Début", "Fin essai", "Échéance", "Résilié le"],
       visibles.map((r) => [
         r.establishments?.name ?? r.establishment_id,
         r.plan_code.toUpperCase(),
+        formatPrix(cases.get(r.plan_code)?.price_monthly),
+        formatPrix(cases.get(r.plan_code)?.price_yearly),
         STATUT[r.status] ?? r.status,
         dateFrCourte(r.started_at),
         dateFrCourte(r.trial_ends_at),
@@ -204,13 +219,15 @@ export default function AbonnementsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                <tr><th className="px-5 py-3">Entreprise</th><th className="px-5 py-3">Forfait</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Échéance</th><th className="px-5 py-3">Inscrit le</th><th className="px-5 py-3">Actions</th></tr>
+                <tr><th className="px-5 py-3">Entreprise</th><th className="px-5 py-3">Forfait</th><th className="px-5 py-3">Prix mensuel</th><th className="px-5 py-3">Prix annuel</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Échéance</th><th className="px-5 py-3">Inscrit le</th><th className="px-5 py-3">Actions</th></tr>
               </thead>
               <tbody className="divide-y divide-[#8FB59B]/10">
                 {visibles.map((r) => (
                   <tr key={r.id}>
                     <td className="px-5 py-4"><p className="font-semibold">{r.establishments?.name ?? "—"}</p><p className="text-[11px] text-[#A7B7A8]">{r.establishments?.slug}</p></td>
                     <td className="px-5 py-4 uppercase">{r.plan_code}</td>
+                    <td className="px-5 py-4 font-mono text-xs">{formatPrix(cases.get(r.plan_code)?.price_monthly)}</td>
+                    <td className="px-5 py-4 font-mono text-xs">{formatPrix(cases.get(r.plan_code)?.price_yearly)}</td>
                     <td className="px-5 py-4">{STATUT[r.status] ?? r.status}</td>
                     <td className="px-5 py-4 text-[#A7B7A8]">{dateFrCourte(r.current_period_end ?? r.trial_ends_at)}</td>
                     <td className="px-5 py-4 text-[#A7B7A8]">{dateFrCourte(r.created_at)}</td>
