@@ -204,9 +204,9 @@ export default function EntreprisesPage() {
     const base: AbonneAction[] = ["consulter", "modifier", "identifiants", "renouveler"];
     if (r.is_active) base.push("suspendre"); else base.push("reactiver");
     if (r.archived_at) base.push("restaurer"); else base.push("archiver");
-    // La suppression définitive n'est proposée qu'après archivage : la RPC
-    // refuse toute donnée métier résiduelle et conserve l'audit.
-    if (r.archived_at) base.push("supprimer");
+    // La suppression définitive est toujours proposée (avec confirmation par le nom de l'établissement).
+    // La RPC refuse toute donnée métier résiduelle et conserve l'audit.
+    base.push("supprimer");
     return base;
   }
 
@@ -214,13 +214,25 @@ export default function EntreprisesPage() {
     if (!supabase) return;
     if (traitement) return; // anti double-soumission
     const ok = window.confirm(
-      `SUPPRESSION DÉFINITIVE de « ${row.name} ».\n\n` +
-      "Cette opération est irréversible. Les données métier et l'historique d'audit sont conservés. " +
-      "Confirmez-vous après avoir vérifié les dépendances ?",
+      `SUPPRESSION DÉFINITIVE de « ${row.name} » (${row.slug}).\n\n` +
+      "Cette opération est irréversible. L'établissement et toutes ses données seront supprimés. " +
+      "L'historique d'audit est conservé. Pour confirmer, tapez le nom de l'établissement :",
     );
     if (!ok) return;
+    // Demande de confirmation explicite par le nom de l'établissement
+    const confirmName = window.prompt(`Tapez « ${row.name} » pour confirmer la suppression définitive :`, "");
+    if (confirmName !== row.name) {
+      toastError({ title: "Suppression annulée", message: "Le nom saisi ne correspond pas. Opération annulée." });
+      return;
+    }
     setTraitement(row.id);
-    const { data, error } = await supabase.rpc("admin_purge_establishment", { p_id: row.id });
+    setErreur(null);
+    const { data, error } = await supabase.rpc("admin_purge_establishment", {
+      p_establishment_id: row.id,
+      p_confirm_name: row.name,
+      p_dry_run: false,
+      p_tables_comptables: false,
+    });
     setTraitement(null);
     if (error) {
       toastError({ title: "Suppression refusée", message: error.message });
