@@ -227,6 +227,31 @@ export default function EntreprisesPage() {
     }
     setTraitement(row.id);
     setErreur(null);
+
+    // 1. Dry-run pour vérifier ce qui sera supprimé
+    const { data: dryRunData, error: dryRunError } = await supabase.rpc("admin_purge_establishment", {
+      p_establishment_id: row.id,
+      p_confirm_name: row.name,
+      p_dry_run: true,
+      p_tables_comptables: false,
+    });
+    if (dryRunError) {
+      setTraitement(null);
+      toastError({ title: "Suppression refusée (dry-run)", message: dryRunError.message });
+      return;
+    }
+
+    // 2. Deuxième approbation (séparation des tâches)
+    const { error: approveError } = await supabase.rpc("admin_second_approve_purge_request", {
+      p_establishment_id: row.id,
+    });
+    if (approveError) {
+      setTraitement(null);
+      toastError({ title: "Suppression refusée (approbation)", message: approveError.message });
+      return;
+    }
+
+    // 3. Purge définitive
     const { data, error } = await supabase.rpc("admin_purge_establishment", {
       p_establishment_id: row.id,
       p_confirm_name: row.name,
@@ -237,10 +262,45 @@ export default function EntreprisesPage() {
     if (error) {
       toastError({ title: "Suppression refusée", message: error.message });
     } else {
+      // 4. Finalisation de la purge
+      await supabase.rpc("admin_finalize_establishment_purge", {
+        p_establishment_id: row.id,
+      });
       toastSuccess({
         title: "Compte supprimé",
         message: `« ${row.name} » supprimé définitivement ; audit conservé (${String((data as { comptes_supprimes?: number })?.comptes_supprimes ?? 0)} compte(s) d'accès retiré(s)).`,
       });
+      await charger();
+    }
+  }
+
+  async function reprendrePurge(row: Row) {
+    if (!supabase) return;
+    if (traitement) return;
+    setTraitement(row.id);
+    setErreur(null);
+    const { data: reqData, error: reqError } = await supabase.rpc("admin_get_establishment_purge_request", {
+      p_establishment_id: row.id,
+    });
+    if (reqError) {
+      setTraitement(null);
+      toastError({ title: "Reprise refusée", message: reqError.message });
+      return;
+    }
+    const purgeRequest = reqData as { purge_id?: string; status?: string } | null;
+    if (!purgeRequest || purgeRequest.status !== "interrupted") {
+      setTraitement(null);
+      toastError({ title: "Reprise impossible", message: "Aucune purge interrompue à reprendre pour cet établissement." });
+      return;
+    }
+    const { error: finalizeError } = await supabase.rpc("admin_finalize_establishment_purge", {
+      p_establishment_id: row.id,
+    });
+    setTraitement(null);
+    if (finalizeError) {
+      toastError({ title: "Reprise échouée", message: finalizeError.message });
+    } else {
+      toastSuccess({ title: "Purge reprise", message: `« ${row.name} » purge finale réexécutée.` });
       await charger();
     }
   }

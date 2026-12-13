@@ -20,12 +20,12 @@
  * Aucun accès à la page Super Admin.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ShellApp } from "@/components/shell-app";
 import { supabase } from "@/lib/supabase-browser";
-import { useProfil } from "@/lib/features";
 import { useNotification } from "@/lib/use-notification";
-import { Chargement, Vide, Erreur } from "@/components/super-admin-page";
+import { Vide, Erreur } from "@/components/super-admin-page";
 
 type StorageFile = {
   id: string;
@@ -68,7 +68,6 @@ const DOCUMENT_TYPES = [
 ];
 
 export default function StockagePage() {
-  const { role, is, reload: reloadProfil } = useProfil();
   const [files, setFiles] = useState<StorageFile[]>([]);
   const [etablissement, setEtablissement] = useState<EstablishmentStorage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -136,10 +135,6 @@ export default function StockagePage() {
       setLoading(false);
     }
   }
-
-  useEffect(() => {
-    void charger();
-  }, []);
 
   // ---------- Upload via Edge Function ----------
   async function uploadFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -250,16 +245,6 @@ export default function StockagePage() {
     critique: "bg-[#C5716B]/15 text-[#C5716B]",
   };
 
-  // Refus d'accès si le rôle n'est pas autorisé
-  if (!is(["manager", "employee"])) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center">
-        <p className="text-sm text-[#C5716B]">Accès refusé : cette page est réservée aux gestionnaires d’établissement.</p>
-        <Link href="/tableau-de-bord/" className="btn-or px-5 py-2 text-sm">Revenir au tableau de bord</Link>
-      </main>
-    );
-  }
-
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#252D2D]">
@@ -283,8 +268,9 @@ export default function StockagePage() {
   const limiteDepassee = limiteBytes > 0 && usedBytes > limiteBytes;
 
   return (
-    <main className="min-h-screen bg-[#252D2D] p-4 sm:p-6">
-      <div className="max-w-4xl mx-auto">
+    <ShellApp actif="Stockage fichiers" feature="dashboard" salutation="Stockage &quot;quotas&quot;" sousTitre="Fichiers de votre établissement">
+      <main className="min-h-screen bg-[#252D2D] p-4 sm:p-6">
+        <div className="max-w-4xl mx-auto">
         {/* En-tête */}
         <div className="mb-6 flex items-center justify-between">
           <div>
@@ -432,6 +418,7 @@ export default function StockagePage() {
         {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
         {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
       </div>
-    </main>
+      </main>
+    </ShellApp>
   );
 }
