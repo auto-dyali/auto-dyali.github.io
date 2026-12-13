@@ -68,6 +68,7 @@ const DOCUMENT_TYPES = [
 ];
 
 export default function StockagePage() {
+  const profil = useProfil();
   const [files, setFiles] = useState<StorageFile[]>([]);
   const [etablissement, setEtablissement] = useState<EstablishmentStorage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -291,7 +292,7 @@ export default function StockagePage() {
             <p className="text-xl font-bold text-[#F2F7F3]">{formatSize(disponible)}</p>
           </article>
           <article className={`carte-premium p-4 rounded-xl border ${nivCouleur[etablissement.niveau]}`}>
-            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Taux d'utilisation</h3>
+            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Taux d&apos;utilisation</h3>
             <p className="text-xl font-bold text-[#F2F7F3]">{etablissement.pourcentage ?? 0}%</p>
             <p className="text-[10px]">
               {etablissement.niveau === "critique" ? "⚠️ Critique (≥95%)" : etablissement.niveau === "attention" ? "⚠️ Attention (≥80%)" : "✅ OK"}
