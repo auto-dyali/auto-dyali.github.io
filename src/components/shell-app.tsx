@@ -36,6 +36,7 @@ const modules: { label: string; icone: NomIcone; href: string; feature: FeatureK
   { label: "Print Pro", icone: "imprimante", href: "/tableau-de-bord/print-pro", feature: "pos" },
   { label: "Catalogue", icone: "carton", href: "/tableau-de-bord/catalogue", feature: "catalogue" },
   { label: "Stock", icone: "carton", href: "/tableau-de-bord/stock", feature: "stock" },
+  { label: "Stockage fichiers", icone: "carton", href: "/tableau-de-bord/stockage", feature: "dashboard" },
   { label: "Pneumatiques", icone: "resistance", href: "/tableau-de-bord/pneumatiques", feature: "tires" },
   { label: "Achats", icone: "carton", href: "/tableau-de-bord/achats", feature: "purchasing" },
   { label: "Fournisseurs", icone: "client", href: "/tableau-de-bord/fournisseurs", feature: "suppliers" },
