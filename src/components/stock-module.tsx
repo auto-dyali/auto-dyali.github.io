@@ -6,6 +6,7 @@ import { formatMad } from "@/lib/catalogue-test";
 import { ScanChamp } from "@/components/scan-champ";
 import { calculerAjustementStock, stockNormalise } from "@/lib/stock";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { creerProduitCatalogue } from "@/modules/new-pos/services/products.service";
 
 type Product = {
   id: string;
@@ -87,49 +88,23 @@ export function StockModule() {
     if (!supabase) return;
     setSaving(true);
     setError(null);
-    const { data: profileRows, error: profileError } = await supabase.rpc("get_my_profile");
-    const establishmentId = profileRows?.[0]?.establishment_id;
-    if (profileError || !establishmentId) {
-      setError("Impossible de retrouver l’établissement du Manager.");
-      setSaving(false);
-      return;
-    }
     const quantiteInitiale = stockNormalise(form.quantity);
     const prixAchat = Number(form.purchase || form.price);
-    const { data: product, error: insertError } = await supabase.from("products").insert({
-      establishment_id: establishmentId,
-      sku: form.sku.trim(),
-      name: form.name.trim(),
-      brand: form.brand.trim() || null,
+    const creation = await creerProduitCatalogue({
       category: form.category,
-      sale_price: Number(form.price),
-      purchase_price: prixAchat,
-      min_stock: Number(form.minStock || 2),
-      // Sans cette valeur, le produit affiché « en stock » (lots) restait à 0
-      // pour la caisse et toute vente échouait en « Stock insuffisant ».
+      sku: form.sku,
+      name: form.name,
+      brand: form.brand,
+      salePrice: form.price,
+      purchasePrice: prixAchat,
       stock: quantiteInitiale,
-    }).select("id, establishment_id").single();
-    if (insertError || !product) {
-      setError(insertError?.message ?? "Le produit n’a pas pu être créé.");
+      minStock: form.minStock,
+    });
+    if (creation.erreur) {
+      setError(creation.erreur);
       setSaving(false);
+      if (creation.produitId) await loadStock();
       return;
-    }
-    const created = { id: product.id, establishment_id: product.establishment_id };
-    if (quantiteInitiale > 0) {
-      const moveError = await journaliserMouvement(created, "in", quantiteInitiale, "STOCK INITIAL");
-      // Le lot conserve le coût d'achat ; il ne représente pas le disponible.
-      const { error: lotError } = await supabase.from("product_lots").insert({
-        establishment_id: establishmentId,
-        product_id: product.id,
-        quantity: quantiteInitiale,
-        unit_cost: prixAchat,
-      });
-      if (moveError || lotError) {
-        setError(moveError?.message ?? lotError?.message ?? "Produit créé, mais le journal de stock n’a pas pu être enregistré.");
-        setSaving(false);
-        await loadStock();
-        return;
-      }
     }
     setForm(FORM_PRODUIT_VIDE);
     setOpen(false);

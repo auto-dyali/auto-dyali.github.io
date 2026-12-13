@@ -16,7 +16,7 @@ import { calculerTicket } from "../core/pricing-engine.ts";
 import type { Client, LignePanier, Prestation, Produit, Reglement, Totalities, Vehicule } from "../types";
 import {
   panierVide, ajouterProduit, ajouterPrestation, ajouterPrestationLibre,
-  incrementerQuantite, majQuantite, majRemiseLigne, majLigneTva, majPrixUnitaire,
+  ajouterMainOeuvre, incrementerQuantite, majQuantite, majRemiseLigne, majLigneTva, majPrixUnitaire,
   supprimerLigne, majRemiseGlobale, majClient, majVehicule,
   type EtatPanier,
 } from "../core/cart-engine.ts";
@@ -24,13 +24,17 @@ import {
  validerReglements,
 } from "../core/payment-engine.ts";
 import { construirePayloadVente, tailleFile } from "../core/sales-engine.ts";
+import { chargerPanier, chargerReglements, persisterPanier } from "../core/panier-persist.ts";
 import { chargerCatalogue, rechercherProduits, type ResultatCatalogue } from "../services/products.service.ts";
 import { listerClients, creerClient, listerVehicules, creerVehicule } from "../services/customers.service.ts";
 import { validerVente, synchroniserFile } from "../services/sales.service.ts";
+import { creerFacture } from "../services/invoices.service.ts";
 
 /** Photographie complète d'un ticket pour l'affichage/impression. */
 export type TicketTermine = {
   reference: string;
+  /** Identifiant serveur de la vente (absent hors ligne). */
+  venteId?: string;
   statut: string;
   date: string;
   lignes: LignePanier[];
@@ -60,44 +64,26 @@ export function usePos() {
   useEffect(() => { const t = window.setTimeout(() => void recataloguer(), 0); return () => window.clearTimeout(t); }, [recataloguer]);
 
   // ---- panier (persisté : partagé Mini-POS ↔ POS complet, survit à la navigation) ----
-  const CLE_PANIER = "auto-dyali-pos-panier";
-  const chargerPanier = (): EtatPanier => {
-    try {
-      const brut = typeof localStorage !== "undefined" ? localStorage.getItem(CLE_PANIER) : null;
-      if (!brut) return panierVide();
-      const parsed = JSON.parse(brut) as Partial<EtatPanier>;
-      if (!Array.isArray(parsed.lignes)) return panierVide();
-      return {
-        lignes: parsed.lignes as LignePanier[],
-        remiseGlobale: parsed.remiseGlobale ?? { pourcent: 0, montantCent: 0 },
-        client: (parsed.client as Client | null) ?? null,
-        vehicule: (parsed.vehicule as Vehicule | null) ?? null,
-      };
-    } catch {
-      return panierVide();
-    }
-  };
-  const chargerReglements = (): Reglement[] => {
-    try {
-      const brut = typeof localStorage !== "undefined" ? localStorage.getItem(`${CLE_PANIER}-reglements`) : null;
-      if (!brut) return [];
-      const parsed = JSON.parse(brut);
-      return Array.isArray(parsed) ? (parsed as Reglement[]) : [];
-    } catch {
-      return [];
-    }
-  };
-  const [panier, setPanier] = useState<EtatPanier>(chargerPanier);
-  const [reglements, setReglements] = useState<Reglement[]>(chargerReglements);
+  // Initialisation SSR-sûre : le panier démarre vide. Il est restauré une
+  // seule fois après le montage (voir l'effet ci-dessous) pour éviter un
+  // mismatch d'hydratation (le HTML serveur et le premier rendu client
+  // doivent être identiques), puis persisté à chaque changement.
+  const [panier, setPanier] = useState<EtatPanier>(panierVide());
+  const [reglements, setReglements] = useState<Reglement[]>([]);
 
-  // Persistance : le panier survit à la navigation Mini-POS ↔ POS et à la fermeture.
+  // Restauration unique au montage (client uniquement), puis persistance.
+  // La première exécution restaure le panier stocké ; les suivantes écrivent
+  // l'état courant. Cela évite que la persistance écrase le stockage avant
+  // la restauration (donc aucune perte ni duplication).
+  const restaurationFaite = useRef(false);
   useEffect(() => {
-    try {
-      localStorage.setItem(CLE_PANIER, JSON.stringify(panier));
-      localStorage.setItem(`${CLE_PANIER}-reglements`, JSON.stringify(reglements));
-    } catch {
-      // Stockage indisponible : le panier reste valide en mémoire.
+    if (!restaurationFaite.current) {
+      restaurationFaite.current = true;
+      setPanier(chargerPanier());
+      setReglements(chargerReglements());
+      return;
     }
+    persisterPanier(panier, reglements);
   }, [panier, reglements]);
 
   // ---- droits (permissions serveur, complément de RLS) --------------------
@@ -180,14 +166,22 @@ export function usePos() {
   const [erreurBandeau, setErreurBandeau] = useState<string | null>(null);
   const [ticketTermine, setTicketTermine] = useState<TicketTermine | null>(null);
   const [infoValidation, setInfoValidation] = useState<string | null>(null);
+  /** Nature du document affiché après validation (ticket de caisse / facture). */
+  const [documentFinal, setDocumentFinal] = useState<"ticket" | "facture">("ticket");
+  const [factureNumero, setFactureNumero] = useState<string | null>(null);
+  const [factureErreur, setFactureErreur] = useState<string | null>(null);
   const enCours = useRef(false);
 
   const validerVenteCourante = useCallback(async (
     payeCent: number,
     regs: Reglement[],
+    document: "ticket" | "facture" = "ticket",
   ): Promise<TicketTermine | null> => {
     setErreurBandeau(null);
     setInfoValidation(null);
+    setFactureErreur(null);
+    setFactureNumero(null);
+    setDocumentFinal("ticket");
     if (enCours.current) return null; // anti double-clic strict
     if (panier.lignes.length === 0) { setErreurBandeau("Le panier est vide."); return null; }
     enCours.current = true;
@@ -239,6 +233,7 @@ export function usePos() {
       }
       const photo: TicketTermine = {
         reference: construit.reference,
+        venteId: res.venteId,
         statut: res.statut ?? "paid",
         date: new Date().toLocaleString("fr-FR"),
         lignes: panier.lignes,
@@ -247,6 +242,28 @@ export function usePos() {
         client: panier.client,
         vehicule: panier.vehicule,
       };
+
+      // Facture : uniquement après une vente réellement enregistrée côté
+      // serveur (numéro unique rattaché à la vente). Hors ligne, la vente
+      // reste valable mais la facture sera générée après synchronisation.
+      if (document === "facture") {
+        if (!res.venteId) {
+          setFactureErreur(
+            "Vente enregistrée hors ligne : la facture sera générée depuis Facturation après synchronisation.",
+          );
+        } else {
+          const facture = await creerFacture(res.venteId, totauxTicket.ttcCent);
+          if (facture.numero) {
+            setFactureNumero(facture.numero);
+            setDocumentFinal("facture");
+          } else {
+            setFactureErreur(
+              facture.erreur ?? "La facture n'a pas pu être générée. Le ticket de vente reste disponible.",
+            );
+          }
+        }
+      }
+
       setTicketTermine(photo);
       // Reset contrôlé : panier neuf pour la vente suivante.
       setPanier(panierVide());
@@ -267,6 +284,8 @@ export function usePos() {
     ajouterPrestation: (p: Prestation, q = 1) => setPanier((e) => ajouterPrestation(e, p, q)),
     ajouterPrestationLibre: (n: string, prixMad: number, tva = 0) =>
       setPanier((e) => ajouterPrestationLibre(e, n, versCentimes(prixMad), tva)),
+    ajouterMainOeuvre: (montantMad: number) =>
+      setPanier((e) => ajouterMainOeuvre(e, versCentimes(montantMad))),
     majQuantite: (id: string, q: number) => setPanier((e) => majQuantite(e, id, q)),
     incrementerQuantite: (id: string, d = 1) => setPanier((e) => incrementerQuantite(e, id, d)),
     majRemiseLigne: (id: string, o: { pourcent?: number; montantCent?: number }) => setPanier((e) => majRemiseLigne(e, id, o)),
@@ -299,5 +318,6 @@ export function usePos() {
     fileRetard, syncInfo,
     // validation
     validerVenteCourante, erreurBandeau, infoValidation, ticketTermine, fermerTicket,
+    documentFinal, factureNumero, factureErreur,
   };
 }

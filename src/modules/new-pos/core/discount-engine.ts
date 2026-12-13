@@ -26,8 +26,11 @@ export function remiseGlobaleEffectiveCent(
   lignes: LignePanier[],
   remise: RemiseGlobale,
 ): number {
-  const brut = lignes.reduce((s, l) => s + Math.round(l.quantite * l.prixUnitaireCent), 0);
-  const remLignes = lignes.reduce((s, l) => s + remiseLigneCent(l), 0);
+  // La main-d'œuvre n'est JAMAIS remisée : la remise existante porte
+  // strictement sur les produits/prestations remisables du panier.
+  const remisables = lignes.filter((l) => !l.mainOeuvre);
+  const brut = remisables.reduce((s, l) => s + Math.round(l.quantite * l.prixUnitaireCent), 0);
+  const remLignes = remisables.reduce((s, l) => s + remiseLigneCent(l), 0);
   const dispo = Math.max(0, brut - remLignes);
   const pct = Math.round((brut * Math.max(0, Math.min(100, remise.pourcent))) / 100);
   return Math.min(dispo, pct + Math.max(0, Math.round(remise.montantCent)));
@@ -36,11 +39,16 @@ export function remiseGlobaleEffectiveCent(
 /**
  * Répartition de la remise globale par ligne (proportionnel à la base nette
  * ligne). La dernière ligne absorbe le reste d'arrondi : somme = total exact.
+ * Les lignes de main-d'œuvre reçoivent toujours 0 (hors remise).
  */
 export function repartitionRemiseGlobale(lignes: LignePanier[], remise: RemiseGlobale): number[] {
-  const total = remiseGlobaleEffectiveCent(lignes, remise);
-  if (total === 0 || lignes.length === 0) return lignes.map(() => 0);
-  const basesNettes = lignes.map((l) => baseLigneNetteCent(l));
+  const indices = lignes
+    .map((l, i) => (l.mainOeuvre ? -1 : i))
+    .filter((i) => i >= 0);
+  const remisables = indices.map((i) => lignes[i]);
+  const total = remiseGlobaleEffectiveCent(remisables, remise);
+  if (total === 0 || remisables.length === 0) return lignes.map(() => 0);
+  const basesNettes = remisables.map((l) => baseLigneNetteCent(l));
   const parts = repartir(total, basesNettes);
   // Garde-fou : jamais une part > base nette de la ligne.
   const plafonnees: number[] = [];
@@ -58,5 +66,7 @@ export function repartitionRemiseGlobale(lignes: LignePanier[], remise: RemiseGl
       trop -= ajout;
     }
   }
-  return plafonnees;
+  const parLigne = new Map<number, number>();
+  indices.forEach((indexLigne, k) => parLigne.set(indexLigne, plafonnees[k]));
+  return lignes.map((l, i) => (l.mainOeuvre ? 0 : parLigne.get(i) ?? 0));
 }

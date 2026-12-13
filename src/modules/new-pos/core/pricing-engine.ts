@@ -35,6 +35,10 @@ export function calculerTicket(
   const baseHtNetCent = lignesNettes.reduce((s, l) => s + l.baseCent, 0);
   const tvaParTaux = groupesTva(lignesNettes);
   const tvaTotalCent = tvaParTaux.reduce((s, g) => s + g.tvaCent, 0);
+  const mainOeuvreCent = lignes.reduce(
+    (s, l) => s + (l.mainOeuvre ? Math.round(l.quantite * l.prixUnitaireCent) : 0),
+    0,
+  );
   const ttcCent = baseHtNetCent + tvaTotalCent;
 
   const paye = Math.max(0, Math.round(payeCent));
@@ -50,6 +54,7 @@ export function calculerTicket(
     tauxTva: tvaParTaux.map((g) => g.taux),
     tvaParTaux,
     tvaTotalCent,
+    mainOeuvreCent,
     ttcCent,
     payeCent: paye,
     resteDuCent,

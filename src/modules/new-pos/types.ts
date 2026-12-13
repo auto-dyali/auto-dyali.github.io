@@ -79,6 +79,12 @@ export type LignePanier = {
   unite?: string;
   /** true si la ligne provient d'un stock réel (décrit au panier). */
   stocke?: boolean;
+  /**
+   * Ligne de main-d'œuvre de réparation : jamais remisée par la remise
+   * globale du ticket, jamais assimilée à une remise. Elle s'ajoute au
+   * total après la remise existante.
+   */
+  mainOeuvre?: boolean;
 };
 
 export type RemiseGlobale = {
@@ -108,6 +114,8 @@ export type Totalities = {
   tauxTva: number[]; // taux présents
   tvaParTaux: { taux: number; baseCent: number; tvaCent: number }[];
   tvaTotalCent: number;
+  /** Main-d'œuvre de réparation (hors remise), en centimes. */
+  mainOeuvreCent: number;
   ttcCent: number;
   payeCent: number;
   resteDuCent: number;

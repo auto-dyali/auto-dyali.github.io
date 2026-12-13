@@ -437,7 +437,11 @@ export function ShellApp({
             </svg>
           </button>
 
-          {estMaquette ? (
+          {actif === "Point de vente" ? (
+            // Le POS possède sa propre barre supérieure (logo, cascade, caisse,
+            // utilisateur, connexion) : pas de second champ de recherche client.
+            <div className="min-w-0 flex-1" />
+          ) : estMaquette ? (
             <form onSubmit={recherche} className="hidden min-w-0 flex-1 md:flex md:justify-center">
               <label className="maquette-search flex min-h-11 w-full max-w-xl items-center gap-3 rounded-full px-4">
                 <span aria-hidden className="text-[#D9F4E7]">⌕</span>

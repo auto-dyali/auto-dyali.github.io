@@ -95,6 +95,60 @@ export function ajouterPrestationLibre(etat: EtatPanier, libelle: string, prixUn
   return { ...etat, lignes: [...etat.lignes, ligne] };
 }
 
+/**
+ * Main-d'œuvre de réparation — ligne distincte du panier.
+ *
+ * Une seule ligne de main-d'œuvre : un nouveau montant met à jour la ligne
+ * existante (jamais de doublon), sans jamais toucher à la remise globale.
+ * TVA = 0 : le montant saisi en MAD est celui qui s'ajoute au Total TTC,
+ * conformément à la règle « sous-total produits − remise + main-d'œuvre ».
+ */
+export const LIBELLE_MAIN_OEUVRE = "Main-d'œuvre de réparation";
+
+export function ajouterMainOeuvre(etat: EtatPanier, montantCent: number): EtatPanier {
+  const montant = Math.max(0, Math.round(montantCent));
+  if (montant <= 0) return etat;
+  const index = etat.lignes.findIndex((l) => l.mainOeuvre);
+  if (index >= 0) {
+    return {
+      ...etat,
+      lignes: etat.lignes.map((l, i) =>
+        i === index
+          ? {
+              ...l,
+              libelle: LIBELLE_MAIN_OEUVRE,
+              quantite: 1,
+              prixUnitaireCent: montant,
+              remisePourcent: 0,
+              remiseCent: 0,
+              tauxTva: 0,
+              mainOeuvre: true,
+            }
+          : l,
+      ),
+    };
+  }
+  return {
+    ...etat,
+    lignes: [
+      ...etat.lignes,
+      {
+        id: idLigne(),
+        productId: null,
+        serviceId: null,
+        libelle: LIBELLE_MAIN_OEUVRE,
+        quantite: 1,
+        prixUnitaireCent: montant,
+        remisePourcent: 0,
+        remiseCent: 0,
+        tauxTva: 0,
+        stocke: false,
+        mainOeuvre: true,
+      },
+    ],
+  };
+}
+
 function arrondi2(n: number): number {
   return Math.round(n * 100) / 100;
 }

@@ -21,19 +21,25 @@ export type ReglementTicketImpression = {
 
 export type TicketImpression = {
   reference: string;
+  /** Nature du document imprimé (ticket de caisse ou facture). */
+  document?: "ticket" | "facture";
   /** Date déjà formatée en français. */
   date: string;
   statut: string;
   client: string | null;
   vehicule: string | null;
   lignes: LigneTicketImpression[];
-  /** Somme brute des lignes HT, avant remises (MAD). */
+  /** Lignes de main-d'œuvre, imprimées dans une section distincte. */
+  lignesMainOeuvre?: LigneTicketImpression[];
+  /** Somme brute des lignes HT, avant remises (MAD) — produits uniquement. */
   brutHt: number;
   /** Remise totale (lignes + remise globale), en MAD. */
   remise: number;
-  /** Base HT nette après remises (MAD). */
+  /** Base HT nette après remises (MAD) — produits uniquement. */
   baseHtNette: number;
   tvaParTaux: { taux: number; montant: number }[];
+  /** Main-d'œuvre de réparation (MAD, jamais remisée). */
+  mainOeuvre?: number;
   totalTtc: number;
   reglements: ReglementTicketImpression[];
   monnaie: number;
@@ -121,6 +127,18 @@ export function construireTicketHtml(
     })
     .join("");
 
+  const lignesMainOeuvre = (ticket.lignesMainOeuvre ?? [])
+    .map((l) => {
+      const montant = Number(l.quantite) * Number(l.prixUnitaire);
+      return `
+        <tr>
+          <td>${echapperTicket(l.libelle)}</td>
+          <td class="num">${echapperTicket(l.quantite)} × ${echapperTicket(montantMad(l.prixUnitaire))}</td>
+          <td class="num">${echapperTicket(montantMad(montant))}</td>
+        </tr>`;
+    })
+    .join("");
+
   const tva = ticket.tvaParTaux
     .map(
       (g) =>
@@ -142,12 +160,19 @@ export function construireTicketHtml(
     ? `<div class="row"><span>Monnaie rendue</span><span>${echapperTicket(montantMad(ticket.monnaie))}</span></div>`
     : "";
 
+  const estFacture = ticket.document === "facture";
+  const titreDocument = estFacture
+    ? (estPaye(ticket.statut) ? "FACTURE" : "FACTURE — À RÉGLER")
+    : (estPaye(ticket.statut) ? "TICKET DE VENTE" : "TICKET — À RÉGLER");
+  const titreFichier = estFacture ? "Facture" : "Ticket";
+  const mainOeuvre = Number(ticket.mainOeuvre ?? 0);
+
   return `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Ticket ${echapperTicket(ticket.reference)}</title>
+<title>${titreFichier} ${echapperTicket(ticket.reference)}</title>
 <style>${STYLE_TICKET}</style>
 </head>
 <body>
@@ -156,7 +181,7 @@ export function construireTicketHtml(
   ${etab?.telephone ? `<div class="centre petit">Tél : ${echapperTicket(etab.telephone)}</div>` : ""}
   ${etab?.email ? `<div class="centre petit">${echapperTicket(etab.email)}</div>` : ""}
   <div class="sep"></div>
-  <div class="centre gras grand">${estPaye(ticket.statut) ? "TICKET DE VENTE" : "TICKET — À RÉGLER"}</div>
+  <div class="centre gras grand">${titreDocument}</div>
   <div class="centre petit">N° ${echapperTicket(ticket.reference)}</div>
   <div class="petit">Date : ${echapperTicket(ticket.date)}</div>
   <div class="petit">Client : ${echapperTicket(ticket.client || "Comptoir")}</div>
@@ -166,11 +191,19 @@ export function construireTicketHtml(
     <thead><tr><th>Article</th><th class="num">Qté × PU</th><th class="num">Montant</th></tr></thead>
     <tbody>${lignes}</tbody>
   </table>
+  ${lignesMainOeuvre ? `
   <div class="sep"></div>
-  <div class="row petit"><span>Sous-total HT</span><span>${echapperTicket(montantMad(ticket.brutHt))}</span></div>
+  <div class="gras">Main-d'œuvre de réparation</div>
+  <table>
+    <thead><tr><th>Désignation</th><th class="num">Qté × PU</th><th class="num">Montant</th></tr></thead>
+    <tbody>${lignesMainOeuvre}</tbody>
+  </table>` : ""}
+  <div class="sep"></div>
+  <div class="row petit"><span>Sous-total HT produits</span><span>${echapperTicket(montantMad(ticket.brutHt))}</span></div>
   ${ticket.remise > 0.004 ? `<div class="row petit"><span>Remise</span><span>- ${echapperTicket(montantMad(ticket.remise))}</span></div>` : ""}
-  <div class="row petit"><span>Base HT nette</span><span>${echapperTicket(montantMad(ticket.baseHtNette))}</span></div>
+  <div class="row petit"><span>Base HT nette produits</span><span>${echapperTicket(montantMad(ticket.baseHtNette))}</span></div>
   ${tva}
+  ${mainOeuvre > 0.004 ? `<div class="row petit"><span>Main-d'œuvre</span><span>${echapperTicket(montantMad(mainOeuvre))}</span></div>` : ""}
   <div class="row gras grand"><span>TOTAL TTC</span><span>${echapperTicket(montantMad(ticket.totalTtc))}</span></div>
   <div class="sep"></div>
   ${reglements || `<div class="petit">Aucun règlement encaissé.</div>`}
@@ -178,7 +211,7 @@ export function construireTicketHtml(
   ${reste}
   <div class="sep"></div>
   <div class="centre petit">Merci de votre confiance — ${echapperTicket(etablissement)}</div>
-  <div class="centre petit">Ticket informatisé — conservez ce document.</div>
+  <div class="centre petit">${estFacture ? "Facture informatisée — à conserver." : "Ticket informatisé — conservez ce document."}</div>
   ${opts.autoPrint === false ? "" : "<script>window.onload = function () { window.focus(); window.print(); };</script>"}
 </body>
 </html>`;

@@ -26,7 +26,19 @@ const STATUTS: Record<string, string> = {
   cancelled: "Annulé",
 };
 
-export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFermer: () => void }) {
+export function TicketVente({
+  ticket,
+  onFermer,
+  document: natureDocument = "ticket",
+  factureNumero = null,
+  documentErreur = null,
+}: {
+  ticket: TicketTermine;
+  onFermer: () => void;
+  document?: "ticket" | "facture";
+  factureNumero?: string | null;
+  documentErreur?: string | null;
+}) {
   const [etab, setEtab] = useState<EtablissementImpression | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -62,21 +74,37 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
           .join(" — ")
       : null;
 
+    const lignesProduits = ticket.lignes.filter((l) => !l.mainOeuvre);
+    const lignesMainOeuvre = ticket.lignes.filter((l) => l.mainOeuvre);
+    const mainOeuvreCent = lignesMainOeuvre.reduce(
+      (s, l) => s + Math.round(l.quantite * l.prixUnitaireCent),
+      0,
+    );
+
     return {
-      reference: ticket.reference,
+      reference: factureNumero ?? ticket.reference,
+      document: natureDocument,
       date: ticket.date,
       statut: ticket.statut,
       client: ticket.client?.nomComplet ?? null,
       vehicule,
-      lignes: ticket.lignes.map((l) => ({
+      lignes: lignesProduits.map((l) => ({
         libelle: l.libelle,
         quantite: l.quantite,
         prixUnitaire: l.prixUnitaireCent / 100,
       })),
-      brutHt: ticket.totaux.brutCent / 100,
+      lignesMainOeuvre: lignesMainOeuvre.map((l) => ({
+        libelle: l.libelle,
+        quantite: l.quantite,
+        prixUnitaire: l.prixUnitaireCent / 100,
+      })),
+      brutHt: (ticket.totaux.brutCent - mainOeuvreCent) / 100,
       remise: ticket.totaux.remiseTotalCent / 100,
-      baseHtNette: ticket.totaux.baseHtNetCent / 100,
-      tvaParTaux: ticket.totaux.tvaParTaux.map((g) => ({ taux: g.taux, montant: g.tvaCent / 100 })),
+      baseHtNette: (ticket.totaux.baseHtNetCent - mainOeuvreCent) / 100,
+      tvaParTaux: ticket.totaux.tvaParTaux
+        .filter((g) => g.tvaCent > 0)
+        .map((g) => ({ taux: g.taux, montant: g.tvaCent / 100 })),
+      mainOeuvre: mainOeuvreCent / 100,
       totalTtc: ticket.totaux.ttcCent / 100,
       reglements: ticket.reglements.map((r) => ({
         mode: libelleMethode(r.mode, "fr"),
@@ -85,7 +113,7 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
       monnaie: ticket.totaux.monnaieRendueCent / 100,
       reste: ticket.totaux.resteDuCent / 100,
     };
-  }, [ticket]);
+  }, [ticket, natureDocument, factureNumero]);
 
   const etablissement: EtablissementImpression = etab ?? { nom: "AUTO DYALI" };
 
@@ -106,17 +134,22 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
     }
   }
 
+  const estFacture = natureDocument === "facture";
+  const libelleDocument = estFacture ? "Facture" : "Ticket";
   const statut = STATUTS[ticket.statut] ?? ticket.statut;
   const paye = ticket.totaux.payeCent;
+  const titreDocument = estFacture
+    ? (ticket.statut === "paid" || paye >= ticket.totaux.ttcCent ? "FACTURE" : "FACTURE — À RÉGLER")
+    : (ticket.statut === "paid" || paye >= ticket.totaux.ttcCent ? "TICKET DE VENTE" : "TICKET — À RÉGLER");
 
   return (
     <div
       className="ticket-overlay fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-black/75 p-3 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`Ticket de vente ${ticket.reference}`}
+      aria-label={`${libelleDocument} de vente ${donnees.reference}`}
     >
-      <div className="ticket-modal w-full max-w-[420px] overflow-hidden rounded-2xl border border-[#D6A34D]/35 bg-[#07130d] shadow-[0_30px_120px_rgba(0,0,0,0.65)]">
+      <div className="ticket-modal w-full max-w-[430px] overflow-hidden rounded-2xl border border-[#D6A34D]/35 bg-[#07130d] shadow-[0_30px_120px_rgba(0,0,0,0.65)]">
         {/* --- Aperçu papier ------------------------------------------------- */}
         <div className="ticket-paper max-h-[72vh] overflow-y-auto bg-white px-4 py-5 text-[#111] sm:px-6">
           <header className="ticket-paper__head">
@@ -129,10 +162,8 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
           </header>
 
           <div className="ticket-paper__title">
-            <span className="ticket-paper__doctype">
-              {ticket.statut === "paid" || paye >= ticket.totaux.ttcCent ? "TICKET DE VENTE" : "TICKET — À RÉGLER"}
-            </span>
-            <span className="ticket-paper__ref">N° {ticket.reference}</span>
+            <span className="ticket-paper__doctype">{titreDocument}</span>
+            <span className="ticket-paper__ref">N° {donnees.reference}</span>
             <span>{ticket.date}</span>
             <span>Client : {ticket.client?.nomComplet ?? "Comptoir"}</span>
             {donnees.vehicule && <span>Véhicule : {donnees.vehicule}</span>}
@@ -159,18 +190,47 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
             </tbody>
           </table>
 
+          {donnees.lignesMainOeuvre && donnees.lignesMainOeuvre.length > 0 && (
+            <>
+              <p className="ticket-paper__section">Main-d&apos;œuvre de réparation</p>
+              <table className="ticket-paper__table">
+                <thead>
+                  <tr>
+                    <th>Désignation</th>
+                    <th className="num">Qté × PU</th>
+                    <th className="num">Montant</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {donnees.lignesMainOeuvre.map((l, i) => (
+                    <tr key={`mo-${l.libelle}-${i}`}>
+                      <td>{l.libelle}</td>
+                      <td className="num">
+                        {l.quantite} × {montantMad(l.prixUnitaire)}
+                      </td>
+                      <td className="num">{montantMad(l.quantite * l.prixUnitaire)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+
           <div className="ticket-paper__totaux">
-            <div><span>Sous-total HT</span><span>{montantMad(donnees.brutHt)}</span></div>
+            <div><span>Sous-total HT produits</span><span>{montantMad(donnees.brutHt)}</span></div>
             {donnees.remise > 0.004 && (
               <div><span>Remise</span><span>− {montantMad(donnees.remise)}</span></div>
             )}
-            <div><span>Base HT nette</span><span>{montantMad(donnees.baseHtNette)}</span></div>
+            <div><span>Base HT nette produits</span><span>{montantMad(donnees.baseHtNette)}</span></div>
             {donnees.tvaParTaux.map((g) => (
               <div key={g.taux}>
                 <span>TVA {g.taux === 0 ? "exonérée" : `${g.taux}%`}</span>
                 <span>{montantMad(g.montant)}</span>
               </div>
             ))}
+            {(donnees.mainOeuvre ?? 0) > 0.004 && (
+              <div className="gras"><span>Main-d&apos;œuvre</span><span>{montantMad(donnees.mainOeuvre ?? 0)}</span></div>
+            )}
             <div className="ticket-paper__total"><span>TOTAL TTC</span><span>{montantMad(donnees.totalTtc)}</span></div>
           </div>
 
@@ -196,6 +256,11 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
 
         {/* --- Actions -------------------------------------------------------- */}
         <div className="ticket-no-print space-y-2 border-t border-[#D6A34D]/25 bg-[#07130d] p-3">
+          {documentErreur && (
+            <p role="status" className="rounded-lg border border-[#D6A34D]/40 bg-[#D6A34D]/10 px-2.5 py-1.5 text-[11px] text-[#F2D58A]">
+              {documentErreur}
+            </p>
+          )}
           {erreur && (
             <p role="alert" className="rounded-lg border border-[#F0A8A4]/30 bg-[#F0A8A4]/10 px-2.5 py-1.5 text-[11px] text-[#F0A8A4]">
               {erreur} L’aperçu est isolé : validez l’impression du navigateur.
@@ -208,7 +273,7 @@ export function TicketVente({ ticket, onFermer }: { ticket: TicketTermine; onFer
               autoFocus
               className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black"
             >
-              ⎙ Imprimer le ticket
+              ⎙ Imprimer {estFacture ? "la facture" : "le ticket"}
             </button>
             <button
               type="button"

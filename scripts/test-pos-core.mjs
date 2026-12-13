@@ -12,9 +12,14 @@ import { remiseLigneCent, baseLigneNetteCent, remiseGlobaleEffectiveCent, repart
 import { tvaLigneCent, groupesTva, tauxValide } from "../src/modules/new-pos/core/tax-engine.ts";
 import { calculerTicket } from "../src/modules/new-pos/core/pricing-engine.ts";
 import {
-  ajouterProduit, ajouterPrestation, ajouterPrestationLibre, majQuantite, majRemiseLigne,
-  supprimerLigne, majRemiseGlobale, majClient, panierVide, incrementerQuantite, majPrixUnitaire,
+  ajouterProduit, ajouterPrestation, ajouterPrestationLibre, ajouterMainOeuvre,
+  majQuantite, majRemiseLigne, supprimerLigne, majRemiseGlobale, majClient, panierVide,
+  incrementerQuantite, majPrixUnitaire, LIBELLE_MAIN_OEUVRE,
 } from "../src/modules/new-pos/core/cart-engine.ts";
+import {
+  typeDeProduit, typesPos, compterParType, marquesDisponibles, modelesDisponibles,
+  filtrerProduits,
+} from "../src/modules/new-pos/core/catalogue-cascade.ts";
 import {
   statutDeVente, monnaieARendreCent, totalEncaisseCertainCent, validerReglements,
   reglementsVersBdd, MODE_BDD,
@@ -534,6 +539,124 @@ test("retour : l'entrée d'audit porte le motif et les preuves", () => {
   egal(audit.articles, 2, "2 articles");
   egal(audit.remboursement, 120, "remboursement en MAD (120 MAD encaissés)");
   egal(audit.source, "new_pos", "source");
+});
+
+// ---------------------------------------------------------------- MAIN-D'ŒUVRE
+console.log("MAIN-D'ŒUVRE (ligne distincte, jamais remisée)");
+const produitCascade = (id, nom, categorie, marque = null, reference = null) => ({
+  id, nom, marque, reference, referenceOem: null, codeBarres: null, categorie,
+  familles: [categorie], prixUnitaireCent: 1000, tauxTva: 20, stock: 5, source: "bdd",
+});
+
+test("main-d'œuvre : une seule ligne, TVA 0, libellé distinct", () => {
+  let p = panierVide();
+  p = ajouterMainOeuvre(p, 25000);
+  p = ajouterMainOeuvre(p, 30000); // remplace, jamais de doublon
+  egal(p.lignes.length, 1, "une seule ligne");
+  egal(p.lignes[0].mainOeuvre, true, "marquée mainOeuvre");
+  egal(p.lignes[0].libelle, LIBELLE_MAIN_OEUVRE, "libellé dédié");
+  egal(p.lignes[0].tauxTva, 0, "TVA 0");
+  egal(p.lignes[0].prixUnitaireCent, 30000, "montant mis à jour");
+});
+
+test("main-d'œuvre : la remise globale ne la touche jamais", () => {
+  let p = panierVide();
+  p = ajouterProduit(p, { ...produitCascade("p1", "Huile", "lubrifiant"), prixUnitaireCent: 20000, tauxTva: 0 });
+  p = ajouterMainOeuvre(p, 5000);
+  const t = calculerTicket(p.lignes, { pourcent: 50, montantCent: 0 });
+  egal(t.remiseGlobaleCent, 10000, "remise 50% uniquement sur les 200 MAD produits");
+  egal(t.mainOeuvreCent, 5000, "main-d'œuvre intacte");
+  egal(t.ttcCent, 20000 - 10000 + 5000, "TTC = produits − remise + main-d'œuvre");
+  egal(t.remiseTotalCent, 10000, "la main-d'œuvre n'est pas une remise");
+});
+
+test("main-d'œuvre : répartition de remise = 0 sur la ligne, somme exacte", () => {
+  let p = panierVide();
+  p = ajouterProduit(p, { ...produitCascade("p1", "Huile", "lubrifiant"), prixUnitaireCent: 10000, tauxTva: 20 });
+  p = ajouterMainOeuvre(p, 5000);
+  const parts = repartitionRemiseGlobale(p.lignes, { pourcent: 10, montantCent: 0 });
+  egal(parts.reduce((s, v) => s + v, 0), 1000, "somme = 10% des produits");
+  egal(parts[p.lignes.findIndex((l) => l.mainOeuvre)], 0, "part main-d'œuvre = 0");
+});
+
+// ---------------------------------------------------------------- CASCADE
+console.log("CASCADE TYPE → MARQUE → MODÈLE");
+const produitsCascade = [
+  produitCascade("p1", "Quartz 5W-40 5L", "lubrifiant", "Total", "QZ5W40"),
+  produitCascade("p2", "Elf Evolution 5W-30 5L", "lubrifiant", "Elf", "ELF5W30"),
+  produitCascade("p3", "Filtre à huile", "filtre", "Total", "FIL001"),
+  produitCascade("p4", "Pneu 205/55 R16", "pneumatique", "Michelin", "PN205"),
+  produitCascade("p5", "Balai essuie-glace", "accessoire"),
+];
+
+test("cascade : familles fixes + familles réelles supplémentaires", () => {
+  const types = typesPos(produitsCascade, []);
+  vrai(types.some((t) => t.cle === "lubrifiants"), "Lubrifiants présent");
+  vrai(types.some((t) => t.cle === "pneus"), "Pneus présent");
+  vrai(types.some((t) => t.cle === "cat:filtre"), "Filtres (famille réelle) présent");
+  vrai(!types.some((t) => t.cle === "cat:lubrifiant"), "pas de doublon cat:lubrifiant");
+  egal(types.filter((t) => t.cle === "lubrifiants").length, 1, "un seul type Lubrifiants");
+});
+
+test("cascade : comptage par type réel", () => {
+  const compte = compterParType(produitsCascade);
+  egal(compte.lubrifiants, 2, "2 lubrifiants");
+  egal(compte["cat:filtre"], 1, "1 filtre");
+  egal(compte.pneus, 1, "1 pneu");
+});
+
+test("cascade : marque dépend du type, puis modèle dépend de la marque", () => {
+  egal(marquesDisponibles(produitsCascade, "lubrifiants").join(","), "Elf,Total", "marques triées");
+  egal(modelesDisponibles(produitsCascade, "lubrifiants", "Total").join(","), "Quartz 5W-40 5L", "modèle Total");
+  egal(modelesDisponibles(produitsCascade, "lubrifiants", "Elf").join(","), "Elf Evolution 5W-30 5L", "modèle Elf");
+  vrai(marquesDisponibles(produitsCascade, "cat:filtre").includes("Total"), "marque du filtre");
+});
+
+test("cascade : filtrage final Type → Marque → Modèle → recherche", () => {
+  const parType = filtrerProduits(produitsCascade, { type: "lubrifiants", marque: "", modele: "", recherche: "" });
+  egal(parType.length, 2, "2 lubrifiants");
+  const parMarque = filtrerProduits(produitsCascade, { type: "lubrifiants", marque: "Total", modele: "", recherche: "" });
+  egal(parMarque.length, 1, "1 Total lubrifiant");
+  const parModele = filtrerProduits(produitsCascade, { type: "lubrifiants", marque: "Total", modele: "Quartz 5W-40 5L", recherche: "" });
+  egal(parModele.length, 1, "modèle exact");
+  const parRecherche = filtrerProduits(produitsCascade, { type: "tout", marque: "", modele: "", recherche: "5w-30" });
+  egal(parRecherche.length, 1, "recherche 5w-30");
+  egal(parRecherche[0].id, "p2", "bon produit");
+});
+
+test("cascade : aucun produit inventé (marque absente = Sans marque)", () => {
+  egal(marquesDisponibles(produitsCascade, "accessoires").join(","), "Sans marque", "sans marque réel");
+  egal(typeDeProduit(produitsCascade[4]), "accessoires", "accessoire rattaché");
+});
+
+
+// ---------------------------------------------------------------- CATALOGUE RÉEL (champs NULL)
+console.log("CATALOGUE RÉEL — champs NULL (brand / refs / barcode / image)");
+const produitsNuls = [
+  produitCascade("r1", "Filtre à huile", "filtre", null, null),
+  produitCascade("r2", "Pneu 205/55 R16", "pneumatique", null, null),
+  produitCascade("r3", "Balai essuie-glace", "accessoire", null, null),
+].map((p) => ({ ...p, referenceOem: null, codeBarres: null, image: null }));
+
+test("catalogue réel : un produit sans marque ni refs ni photo reste visible", () => {
+  const visibles = filtrerProduits(produitsNuls, { type: "tout", marque: "", modele: "", recherche: "" });
+  egal(visibles.length, 3, "aucun produit masqué par une valeur NULL");
+  vrai(visibles.every((p) => p.image === null), "photos absentes conservées telles quelles");
+});
+
+test("catalogue réel : la désignation (nom) alimente le modèle même sans marque", () => {
+  const marques = marquesDisponibles(produitsNuls, "cat:filtre");
+  egal(marques.join(","), "Sans marque", "marque absente = sans marque, jamais inventée");
+  const modeles = modelesDisponibles(produitsNuls, "cat:filtre", "Sans marque");
+  egal(modeles.join(","), "Filtre à huile", "désignation réelle disponible");
+});
+
+test("catalogue réel : la recherche ne plante pas sur des champs NULL", () => {
+  const trouves = filtrerProduits(produitsNuls, { type: "tout", marque: "", modele: "", recherche: "filtre" });
+  egal(trouves.length, 1, "recherche sur le nom");
+  egal(trouves[0].id, "r1", "bon produit");
+  const parRef = filtrerProduits(produitsNuls, { type: "tout", marque: "", modele: "", recherche: "205" });
+  egal(parRef.length, 1, "recherche sur la désignation");
 });
 
 console.log(`\nRÉSULTAT : ${ok} réussi(s), ${ko} échec(s)`);

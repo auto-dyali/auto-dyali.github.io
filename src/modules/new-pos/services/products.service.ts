@@ -192,3 +192,130 @@ export function rechercherProduits(produits: Produit[], q: string): Produit[] {
     return termes.every((t) => cible.includes(t));
   });
 }
+
+/** Valeurs de catégorie acceptées par la contrainte `products.category`. */
+export const CATEGORIES_BDD = [
+  "piece", "accessoire", "lubrifiant", "merchandise", "autrep", "pneumatique", "filtre",
+  "moteur", "freinage", "embrayage", "suspension", "electricite", "batterie",
+  "refroidissement", "climatisation", "jantes", "carrosserie", "eclairage",
+  "injection", "outillage", "main_oeuvre", "autres",
+] as const;
+
+export type NouveauProduit = {
+  /** Type POS choisi (label affiché) — sert uniquement au message. */
+  typeLabel?: string;
+  /** Catégorie réelle stockée dans `products.category`. */
+  category: string;
+  sku: string;
+  name: string;
+  brand?: string;
+  salePrice: number | string;
+  purchasePrice?: number | string;
+  stock?: number | string;
+  minStock?: number | string;
+  taxRate?: number | string;
+  unit?: string;
+};
+
+export type ResultatCreationProduit = {
+  produitId: string | null;
+  erreur: string | null;
+  /** Le produit existait déjà (même SKU) : aucun doublon créé. */
+  dejaExistant?: boolean;
+};
+
+function entierPositif(valeur: unknown): number {
+  const n = Number(valeur);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+}
+
+/**
+ * Crée un produit réel dans le catalogue partagé (produits + stock initial +
+ * lot d'achat). Aucune valeur inventée, aucun doublon : le SKU est unique par
+ * établissement et on vérifie explicitement avant l'insertion.
+ */
+export async function creerProduitCatalogue(nouveau: NouveauProduit): Promise<ResultatCreationProduit> {
+  if (!supabase) return { produitId: null, erreur: "Supabase non configuré." };
+  const sku = nouveau.sku.trim();
+  const name = nouveau.name.trim();
+  if (!sku) return { produitId: null, erreur: "La référence / SKU est obligatoire." };
+  if (!name) return { produitId: null, erreur: "La désignation du produit est obligatoire." };
+  if (!CATEGORIES_BDD.includes(nouveau.category as (typeof CATEGORIES_BDD)[number])) {
+    return { produitId: null, erreur: `Catégorie inconnue : ${nouveau.category}.` };
+  }
+  const prixVente = Number(nouveau.salePrice);
+  if (!Number.isFinite(prixVente) || prixVente < 0) {
+    return { produitId: null, erreur: "Prix de vente invalide." };
+  }
+
+  const { data: profil, error: erreurProfil } = await supabase.rpc("get_my_profile");
+  const establishmentId = profil?.[0]?.establishment_id as string | undefined;
+  if (erreurProfil || !establishmentId) {
+    return { produitId: null, erreur: "Impossible de retrouver l'établissement du Manager." };
+  }
+
+  const { data: existant } = await supabase
+    .from("products")
+    .select("id")
+    .eq("establishment_id", establishmentId)
+    .eq("sku", sku)
+    .maybeSingle();
+  if (existant?.id) {
+    return { produitId: null, erreur: `La référence ${sku} existe déjà dans le catalogue.`, dejaExistant: true };
+  }
+
+  const stock = entierPositif(nouveau.stock);
+  const prixAchat = Number(nouveau.purchasePrice);
+  const { data: produit, error } = await supabase
+    .from("products")
+    .insert({
+      establishment_id: establishmentId,
+      sku,
+      name,
+      brand: nouveau.brand?.trim() || null,
+      category: nouveau.category,
+      sale_price: prixVente,
+      purchase_price: Number.isFinite(prixAchat) && prixAchat >= 0 ? prixAchat : prixVente,
+      tax_rate: Number.isFinite(Number(nouveau.taxRate)) ? Number(nouveau.taxRate) : 20,
+      unit: nouveau.unit?.trim() || "unité",
+      min_stock: entierPositif(nouveau.minStock ?? 2),
+      stock,
+    })
+    .select("id")
+    .single();
+  if (error || !produit) {
+    return {
+      produitId: null,
+      erreur: error?.message ?? "Le produit n'a pas pu être créé.",
+      dejaExistant: /duplicate|unique/i.test(error?.message ?? ""),
+    };
+  }
+
+  const produitId = String(produit.id);
+  if (stock > 0) {
+    const { error: erreurMouvement } = await supabase.from("stock_movements").insert({
+      establishment_id: establishmentId,
+      product_id: produitId,
+      direction: "in",
+      quantity: stock,
+      reference: "STOCK INITIAL",
+    });
+    const { error: erreurLot } = await supabase.from("product_lots").insert({
+      establishment_id: establishmentId,
+      product_id: produitId,
+      quantity: stock,
+      unit_cost: Number.isFinite(prixAchat) && prixAchat >= 0 ? prixAchat : prixVente,
+    });
+    if (erreurMouvement || erreurLot) {
+      return {
+        produitId,
+        erreur:
+          erreurMouvement?.message ??
+          erreurLot?.message ??
+          "Produit créé, mais le journal de stock n'a pas pu être enregistré.",
+      };
+    }
+  }
+
+  return { produitId, erreur: null };
+}

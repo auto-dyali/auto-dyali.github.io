@@ -871,6 +871,15 @@ label {
 .pos-ecran .pos-lignes::-webkit-scrollbar {
   display: none;
 }
+/* Bandes horizontales (types, marques) : défilement tactile sans barre visible */
+.pos-hscroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+.pos-hscroll::-webkit-scrollbar {
+  display: none;
+}
 .pos-ecran .pos-cart-panel,
 .pos-ecran .pos-payment-panel {
   min-height: 0;
@@ -1819,6 +1828,14 @@ a.kpi-card:hover .kpi-card__visual {
   color: #222;
 }
 .ticket-paper__doctype { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.1em; }
+.ticket-paper__section {
+  margin: 0.55rem 0 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #333;
+}
 .ticket-paper__ref { font-weight: 700; }
 .ticket-paper__table {
   width: 100%;

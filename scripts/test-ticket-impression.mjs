@@ -110,6 +110,39 @@ test("script d'impression automatique seulement si demandé", () => {
   assert.doesNotMatch(sans, /window\.print\(\)/);
 });
 
+test("main-d'œuvre : section séparée du tableau produits, jamais remisée", () => {
+  const avecMO = {
+    ...ticket,
+    lignesMainOeuvre: [{ libelle: "Main-d'œuvre de réparation", quantite: 1, prixUnitaire: 150 }],
+    mainOeuvre: 150,
+    totalTtc: 750,
+    tvaParTaux: [{ taux: 20, montant: 100 }, { taux: 0, montant: 0 }],
+  };
+  const html = construireTicketHtml(avecMO, etab, { autoPrint: false });
+  assert.match(html, /Main-d'œuvre de réparation/);
+  assert.match(html, /Sous-total HT produits/);
+  assert.match(html, /Base HT nette produits/);
+  assert.match(html, /750,00 MAD/);
+  const tableauProduits = html.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+  assert.doesNotMatch(tableauProduits, /Main-d'œuvre/, "la MO n'est pas une ligne produit");
+  const apresRemise = html.indexOf("Base HT nette produits");
+  assert.ok(html.indexOf("Main-d'œuvre", apresRemise) > apresRemise, "MO imprimée après la remise");
+});
+
+test("facture : main-d'œuvre également séparée et mention facture", () => {
+  const html = construireTicketHtml({
+    ...ticket,
+    document: "facture",
+    lignesMainOeuvre: [{ libelle: "Main-d'œuvre de réparation", quantite: 1, prixUnitaire: 100 }],
+    mainOeuvre: 100,
+    totalTtc: 700,
+  }, etab, { autoPrint: false });
+  assert.match(html, /FACTURE/);
+  assert.match(html, /Main-d'œuvre de réparation/);
+  assert.match(html, /Facture informatisée/);
+  assert.match(html, /700,00 MAD/);
+});
+
 test("format d'impression thermique 80 mm déclaré", () => {
   const html = construireTicketHtml(ticket, etab, { autoPrint: false });
   assert.match(html, /@page \{ size: 80mm auto/);
