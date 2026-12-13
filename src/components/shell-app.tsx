@@ -3,7 +3,6 @@
 import { useState, useEffect, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Logo } from "@/components/logo";
 import { Icone, type NomIcone } from "@/components/icones";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase-browser";
@@ -148,6 +147,7 @@ export function ShellApp({
   const [messageDroit, setMessageDroit] = useState<string | null>(null);
   const [horsLigne, setHorsLigne] = useState(false);
   const [erreurSession, setErreurSession] = useState(false);
+  const [nomEtablissement, setNomEtablissement] = useState("");
   const router = useRouter();
 
   // Connectivité réelle : bandeau explicite quand le réseau est absent.
@@ -208,6 +208,35 @@ export function ShellApp({
     return () => { vivant = false; window.clearTimeout(timer); };
   }, [router]);
 
+  // Nom réel de l'établissement connecté (lecture RLS, aucune écriture).
+  useEffect(() => {
+    if (!estConnecte || !supabase) return;
+    let vivant = true;
+    void (async () => {
+      try {
+        const { data: profile } = await supabase.rpc("get_my_profile");
+        const row = (profile as Array<{ establishment_id?: string; establishment_name?: string; full_name?: string }> | null)?.[0];
+        if (!vivant || !row) return;
+        const direct = (row.establishment_name ?? "").trim();
+        if (direct) { setNomEtablissement(direct); return; }
+        const eid = row.establishment_id;
+        if (eid) {
+          const { data: etab } = await supabase
+            .from("establishments")
+            .select("name")
+            .eq("id", eid)
+            .maybeSingle();
+          if (!vivant) return;
+          const nom = ((etab as { name?: string } | null)?.name ?? "").trim();
+          if (nom) setNomEtablissement(nom);
+        }
+      } catch {
+        /* pas bloquant : on n'invente pas de nom */
+      }
+    })();
+    return () => { vivant = false; };
+  }, [estConnecte]);
+
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -255,17 +284,6 @@ export function ShellApp({
     router.replace("/connexion/");
   }
 
-  const actionDeconnexion = (
-    <button
-      type="button"
-      onClick={() => setConfirmerDeconnexion(true)}
-      className="mt-auto flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-[#C5716B] transition hover:bg-[#C5716B]/10"
-    >
-      <Icone nom="deconnexion" taille={18} />
-      Déconnexion
-    </button>
-  );
-
   const recherche = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
@@ -284,25 +302,26 @@ export function ShellApp({
     return droits.allows(f);
   }
 
-  const nav = (
-    <nav className="flex flex-col gap-1 mt-8">
+  const nav = (reduite: boolean) => (
+    <nav className="flex flex-col gap-1">
       {navModules.map((m) => (
         <Link
           key={m.label}
           href={m.href}
           onClick={() => setOuvert(false)}
           aria-current={labelActif === m.label ? "page" : undefined}
-          title={sidebarCollapsed ? m.label : undefined}
+          title={m.label}
           aria-label={m.label}
           className={cn(
-            "maquette-nav-link flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition",
+            "maquette-nav-link flex items-center gap-3 rounded-xl py-2.5 text-sm transition",
+            reduite ? "justify-center px-2" : "px-3.5",
             labelActif === m.label
               ? "bg-[#8FB59B] font-bold text-[#252D2D]"
               : "text-[#E8ECE8]/80 hover:bg-[#344440] hover:text-[#E8ECE8]"
           )}
         >
           <Icone nom={m.icone} taille={18} />
-          {!sidebarCollapsed && <span className="menu-label">{m.label}</span>}
+          {!reduite && <span className="menu-label min-w-0 truncate">{m.label}</span>}
         </Link>
       ))}
     </nav>
@@ -339,86 +358,147 @@ export function ShellApp({
 
   const initiales = (profil.fullName || "AD").split(" ").map((mot) => mot[0]).join("").slice(0, 2).toUpperCase();
   const libelleRole = profil.role === "saas_admin" ? "Super Admin" : profil.role === "manager" ? "Manager" : "Utilisateur";
+  const etatConnexion = horsLigne ? "hors_ligne" : estConnecte ? "en_ligne" : "inconnu";
+  const libelleConnexion = etatConnexion === "en_ligne" ? "EN LIGNE" : etatConnexion === "hors_ligne" ? "HORS LIGNE" : "ÉTAT INCONNU";
+  const couleurConnexion = etatConnexion === "en_ligne" ? "bg-[#3dffb4]" : etatConnexion === "hors_ligne" ? "bg-[#e05a5a]" : "bg-[#A7B7A8]";
+  const couleurTexteConnexion = etatConnexion === "en_ligne" ? "text-[#9af0c8]" : etatConnexion === "hors_ligne" ? "text-[#f0a8a4]" : "text-[#A7B7A8]";
 
   // Garde de forfait : module présent dans l'URL mais pas dans l'offre.
   const moduleDemande = feature && !droits.loading && !droits.allows(feature);
 
   const estPosFixe = actif === "Point de vente";
-  return (
-    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-[#252D2D] bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente", "Mini-POS"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundImage: `linear-gradient(rgba(37,45,45,.55),rgba(37,45,45,.72)), url('${basePath}/images/backgrounds/connexion.webp')` }}>
-      {/* Sidebar desktop */}
-      <aside
-        className={`carte hidden shrink-0 rounded-none border-y-0 border-l-0 lg:flex lg:flex-col p-5 sticky top-0 h-screen overflow-y-auto app-sidebar ${
-          sidebarCollapsed ? "is-collapsed" : ""
-        }`}
-      >
-        <Logo compact />
+
+  const blocCompte = (reduite: boolean) => (
+    <div className={cn("shrink-0 border-b border-[#46524d]", reduite ? "px-1 pb-3" : "px-1 pb-3")}>
+      <div className={cn("flex items-center gap-2", reduite ? "justify-center" : "justify-between")}> 
+        {!reduite && <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Compte</p>}
         <button
           type="button"
           onClick={toggleSidebar}
           aria-label={sidebarCollapsed ? "Développer le menu" : "Réduire le menu"}
           title={sidebarCollapsed ? "Développer le menu" : "Réduire le menu"}
-          className="btn-sidebar-toggle mb-3"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#46524d] bg-[#2f3a38] text-[#D0C6AE] transition hover:bg-[#3a4745]"
         >
-          <Icone nom={sidebarCollapsed ? "plus" : "cle"} taille={20} />
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {sidebarCollapsed ? <path d="M7 4l6 6-6 6M4 4v12" /> : <path d="M13 4l-6 6 6 6M16 4v12" />}
+          </svg>
         </button>
-        {nav}
-        {droits.plan && (
-          <div className="mt-4 rounded-xl bg-[#344440] p-3">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8] mb-1">Offre souscrite</p>
-            <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
-          </div>
-        )}
-        <div className="neon-panel mt-auto rounded-2xl p-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#344440] text-xs font-bold text-[#DFE7E2]">
-              {initiales}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-bold text-[#E8ECE8] truncate">{profil.fullName || "Admin Garage"}</span>
-              <span className="block text-[10px] text-[#A7B7A8] truncate">{libelleRole} · Garage AUTO DYALI</span>
-            </span>
-            <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#3dffb4] dashboard-alert-dot" aria-hidden />
-          </div>
+      </div>
+
+      <div className={cn("mt-3 rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5", reduite && "px-1.5")}> 
+        <div className={cn("flex items-center gap-2.5", reduite && "flex-col gap-2")}> 
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" title="Profil utilisateur" aria-label="Profil utilisateur">
+            {initiales}
+          </span>
+          {!reduite && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-[#E8ECE8]" title={profil.fullName || "Utilisateur"}>{profil.fullName || "Utilisateur"}</p>
+              <p className="truncate text-[10px] text-[#A7B7A8]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
+              <p className="truncate text-[10px] text-[#8da298]">{libelleRole}</p>
+            </div>
+          )}
         </div>
-        {actionDeconnexion}
+
+        <div className={cn("mt-2 flex items-center gap-2", reduite ? "justify-center" : "justify-between")}> 
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-[#46524d] bg-[#252D2D] px-2 py-1", reduite && "px-1.5")} title={libelleConnexion} aria-label={libelleConnexion}>
+            <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", couleurConnexion)} aria-hidden="true" />
+            {!reduite && <span className={cn("text-[10px] font-bold tracking-wide", couleurTexteConnexion)}>{libelleConnexion}</span>}
+          </span>
+          {reduite && <span className="sr-only">{libelleConnexion}</span>}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setConfirmerDeconnexion(true)}
+          title="Déconnexion"
+          aria-label="Déconnexion"
+          className={cn(
+            "mt-2 flex min-h-10 w-full items-center gap-2 rounded-xl border border-[#C5716B]/35 bg-[#C5716B]/10 px-3 py-2 text-sm font-semibold text-[#F0B7B2] transition hover:bg-[#C5716B]/18",
+            reduite && "justify-center px-0"
+          )}
+        >
+          <Icone nom="deconnexion" taille={18} />
+          {!reduite && <span>Déconnexion</span>}
+        </button>
+      </div>
+
+      {droits.plan && !reduite && (
+        <div className="mt-3 rounded-xl bg-[#344440] px-3 py-2">
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">Offre</p>
+          <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-[#252D2D] bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente", "Mini-POS"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundImage: `linear-gradient(rgba(37,45,45,.55),rgba(37,45,45,.72)), url('${basePath}/images/backgrounds/connexion.webp')` }}>
+      {/* Sidebar desktop */}
+      <aside
+        className={cn(
+          "carte app-sidebar hidden shrink-0 rounded-none border-y-0 border-l-0 lg:flex lg:flex-col sticky top-0 h-screen min-h-0 overflow-hidden",
+          sidebarCollapsed ? "is-collapsed p-2" : "p-3"
+        )}
+      >
+        {blocCompte(sidebarCollapsed)}
+        <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
+          {nav(sidebarCollapsed)}
+        </div>
       </aside>
 
       {/* Tiroir mobile / tablette */}
       {ouvert && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-label="Menu">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOuvert(false)} />
-          <aside className="carte absolute top-0 left-0 flex h-full w-64 flex-col rounded-none p-5 overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <Logo compact />
-              <button type="button"
-                onClick={() => setOuvert(false)}
-                aria-label="Fermer le menu"
-                className="rounded-lg bg-[#344440] px-2 py-1 text-[#E8ECE8]"
-              >
-                ✕
-              </button>
-            </div>
-            {nav}
-            {droits.plan && (
-              <div className="mt-4 rounded-xl bg-[#344440] p-3">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8] mb-1">Offre souscrite</p>
-                <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
+          <aside className="carte absolute top-0 left-0 flex h-full w-72 max-w-[88vw] flex-col overflow-hidden rounded-none p-3">
+            <div className="shrink-0 border-b border-[#46524d] pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Compte</p>
+                <button
+                  type="button"
+                  onClick={() => setOuvert(false)}
+                  aria-label="Fermer le menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#46524d] bg-[#2f3a38] text-[#E8ECE8]"
+                >
+                  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg>
+                </button>
               </div>
-            )}
-            <div className="neon-panel mt-auto rounded-2xl p-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#344440] text-xs font-bold text-[#DFE7E2]">
-                  {initiales}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold text-[#E8ECE8] truncate">{profil.fullName || "Admin Garage"}</span>
-                  <span className="block text-[10px] text-[#A7B7A8] truncate">{libelleRole} · Garage AUTO DYALI</span>
-                </span>
-                <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#3dffb4] dashboard-alert-dot" aria-hidden />
+              <div className="mt-3 rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" aria-label="Profil utilisateur">{initiales}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-[#E8ECE8]">{profil.fullName || "Utilisateur"}</p>
+                    <p className="truncate text-[10px] text-[#A7B7A8]">{nomEtablissement || "Établissement"}</p>
+                    <p className="truncate text-[10px] text-[#8da298]">{libelleRole}</p>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#46524d] bg-[#252D2D] px-2 py-1" title={libelleConnexion}>
+                    <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", couleurConnexion)} aria-hidden="true" />
+                    <span className={cn("text-[10px] font-bold tracking-wide", couleurTexteConnexion)}>{libelleConnexion}</span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setOuvert(false); setConfirmerDeconnexion(true); }}
+                  title="Déconnexion"
+                  aria-label="Déconnexion"
+                  className="mt-2 flex min-h-10 w-full items-center gap-2 rounded-xl border border-[#C5716B]/35 bg-[#C5716B]/10 px-3 py-2 text-sm font-semibold text-[#F0B7B2]"
+                >
+                  <Icone nom="deconnexion" taille={18} />
+                  <span>Déconnexion</span>
+                </button>
               </div>
+              {droits.plan && (
+                <div className="mt-3 rounded-xl bg-[#344440] px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">Offre</p>
+                  <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
+                </div>
+              )}
             </div>
-            {actionDeconnexion}
+            <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
+              {nav(false)}
+            </div>
           </aside>
         </div>
       )}
@@ -439,8 +519,6 @@ export function ShellApp({
           </button>
 
           {actif === "Point de vente" ? (
-            // Le POS possède sa propre barre supérieure (logo, cascade, caisse,
-            // utilisateur, connexion) : pas de second champ de recherche client.
             <div className="min-w-0 flex-1" />
           ) : estMaquette ? (
             <form onSubmit={recherche} className="hidden min-w-0 flex-1 md:flex md:justify-center">
@@ -474,17 +552,21 @@ export function ShellApp({
             </Link>
           </div>
 
-          <div className="hidden sm:block text-right text-[11px] leading-tight text-[#A7B7A8] capitalize">
-            <span>{aujourdHui}</span>
-            <span className="mt-0.5 block text-[#DFE7E2]">{heureActuelle}</span>
-          </div>
+          {!estPosFixe && (
+            <>
+              <div className="hidden sm:block text-right text-[11px] leading-tight text-[#A7B7A8] capitalize">
+                <span>{aujourdHui}</span>
+                <span className="mt-0.5 block text-[#DFE7E2]">{heureActuelle}</span>
+              </div>
 
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#344440] text-xs font-bold text-[#DFE7E2]">
-              {initiales}
-            </span>
-            <span className="hidden text-xs text-[#E8ECE8]">{profil.fullName || "Manager"} <span className="block text-[10px] text-[#A7B7A8]">{libelleRole}</span></span>
-          </div>
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#344440] text-xs font-bold text-[#DFE7E2]" title={profil.fullName || "Utilisateur"}>
+                  {initiales}
+                </span>
+                <span className="hidden text-xs text-[#E8ECE8] md:block">{profil.fullName || "Manager"} <span className="block text-[10px] text-[#A7B7A8]">{libelleRole}</span></span>
+              </div>
+            </>
+          )}
         </header>
 
         {horsLigne && (

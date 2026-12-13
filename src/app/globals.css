@@ -856,29 +856,60 @@ label {
 
 /* ---------------------------------------------------------------------
    POS TACTILE — écran fixe, une seule vision.
-   La page ne défile pas (md+) : le catalogue et les lignes du panier
-   défilent uniquement en interne, sans barre visible.
+   Le catalogue et les lignes du panier défilent en interne.
+   La barre des catégories reste VISIBLE (défilement souris/molette/clavier/tactile).
    --------------------------------------------------------------------- */
-.pos-ecran .pos-categories,
 .pos-ecran .pos-product-grid,
 .pos-ecran .pos-lignes {
   scrollbar-width: none;
   -ms-overflow-style: none;
   overscroll-behavior: contain;
 }
-.pos-ecran .pos-categories::-webkit-scrollbar,
 .pos-ecran .pos-product-grid::-webkit-scrollbar,
 .pos-ecran .pos-lignes::-webkit-scrollbar {
   display: none;
 }
-/* Bandes horizontales (types, marques) : défilement tactile sans barre visible */
+.pos-ecran .pos-categories {
+  scrollbar-width: thin;
+  scrollbar-color: #31ffb0 #162825;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pos-ecran .pos-categories::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+}
+.pos-ecran .pos-categories::-webkit-scrollbar-track {
+  background: #162825;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 181, 155, 0.18);
+}
+.pos-ecran .pos-categories::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #5fe6ad 0%, #31c98a 100%);
+  border-radius: 999px;
+  border: 2px solid #162825;
+  min-height: 36px;
+}
+.pos-ecran .pos-categories::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #8dffce 0%, #4be6a4 100%);
+}
+/* Bandes horizontales (catégories mobile) : scrollbar fine visible */
 .pos-hscroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #6b8f80 #1f2a28;
   overscroll-behavior-x: contain;
 }
 .pos-hscroll::-webkit-scrollbar {
-  display: none;
+  display: block;
+  height: 8px;
+}
+.pos-hscroll::-webkit-scrollbar-track {
+  background: #1f2a28;
+  border-radius: 999px;
+}
+.pos-hscroll::-webkit-scrollbar-thumb {
+  background: #6b8f80;
+  border-radius: 999px;
 }
 .pos-ecran .pos-cart-panel,
 .pos-ecran .pos-payment-panel {

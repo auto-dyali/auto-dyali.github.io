@@ -142,6 +142,7 @@ export async function chargerCatalogue(): Promise<ResultatCatalogue> {
       id: String(p.id),
       nom: String(p.name ?? ""),
       marque: (p.brand as string | null) ?? null,
+      modele: (p.manufacturer_ref as string | null) ?? null,
       reference: String(p.sku ?? "") || (p.manufacturer_ref as string | null),
       referenceOem: (p.oem_ref as string | null) ?? null,
       codeBarres: (p.barcode as string | null) ?? null,

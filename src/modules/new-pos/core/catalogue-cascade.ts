@@ -11,6 +11,7 @@
  */
 
 import type { Produit } from "../types";
+import { CATEGORIES_BDD, iconeCategorie, libelleCategorie } from "./categories.ts";
 
 export type TypePos = {
   /** Clé stable : famille fixe ou `cat:<catégorie réelle>`. */
@@ -193,9 +194,14 @@ export function compterParType(produits: Produit[]): Record<string, number> {
   return compte;
 }
 
+/** Valeur utilisée pour les produits sans marque (jamais une marque inventée). */
+export const SANS_MARQUE = "Sans marque";
+/** Valeur utilisée pour les produits sans référence fabricant / modèle. */
+export const SANS_MODELE = "Sans modèle";
+
 /** Marque normalisée d'un produit (jamais inventée). */
 export function marqueDe(p: { marque?: string | null }): string {
-  return (p.marque ?? "").trim() || "Sans marque";
+  return (p.marque ?? "").trim() || SANS_MARQUE;
 }
 
 /** Marques réelles disponibles pour un type (ordre alphabétique). */
@@ -233,6 +239,99 @@ export function filtrerProduits(produits: Produit[], filtres: FiltresCatalogue):
     if (filtres.modele && p.nom !== filtres.modele) return false;
     if (termes.length > 0) {
       const cible = `${p.nom} ${p.marque ?? ""} ${p.reference ?? ""} ${p.referenceOem ?? ""} ${p.codeBarres ?? ""} ${p.categorie}`.toLowerCase();
+      if (!termes.every((t) => cible.includes(t))) return false;
+    }
+    return true;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// SCHÉMA 1 — CATÉGORIE → MARQUE → MODÈLE / DÉSIGNATION (22 catégories réelles)
+// Ces fonctions lisent exclusivement le catalogue STOCK. Aucune marque, aucun
+// modèle et aucune relation ne sont inventés.
+// ---------------------------------------------------------------------------
+
+export type OptionModele = { value: string; label: string; hint?: string };
+export type FiltresCategorie = {
+  categorie: string;
+  marque: string;
+  modele: string;
+  recherche: string;
+};
+
+/** Les 22 catégories officielles, dans l'ordre de CATEGORIES_BDD. */
+export function categoriesPos(): TypePos[] {
+  return CATEGORIES_BDD.map((c) => ({
+    cle: c,
+    label: libelleCategorie(c),
+    icone: iconeCategorie(c),
+    categorie: c,
+    fixe: true,
+  }));
+}
+
+/** Marques réellement présentes pour une catégorie (dont "Sans marque"). */
+export function marquesParCategorie(produits: Produit[], categorie: string): string[] {
+  const liste = produits
+    .filter((p) => !categorie || p.categorie === categorie)
+    .map(marqueDe);
+  return [...new Set(liste)].sort((a, b) => {
+    if (a === SANS_MARQUE) return 1;
+    if (b === SANS_MARQUE) return -1;
+    return a.localeCompare(b, "fr");
+  });
+}
+
+/**
+ * Désignations réelles pour une catégorie et une marque.
+ * Le libellé est `name` ; l'indice est `manufacturer_ref` (modèle/variante STOCK).
+ * "Sans modèle" est proposé uniquement si des produits n'ont pas de variante.
+ */
+export function modelesParCategorie(
+  produits: Produit[],
+  categorie: string,
+  marque: string,
+): OptionModele[] {
+  const base = produits.filter(
+    (p) =>
+      (!categorie || p.categorie === categorie) &&
+      (!marque || marqueDe(p) === marque),
+  );
+  const options = new Map<string, OptionModele>();
+  for (const p of base) {
+    const designation = (p.nom ?? "").trim();
+    if (!designation) continue;
+    const variante = (p.modele ?? "").trim();
+    if (!options.has(designation)) {
+      options.set(designation, {
+        value: designation,
+        label: designation,
+        hint: variante && variante !== designation ? variante : undefined,
+      });
+    }
+  }
+  const liste = [...options.values()].sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  if (base.some((p) => !(p.modele ?? "").trim())) {
+    liste.push({ value: SANS_MODELE, label: SANS_MODELE, hint: "Aucune variante renseignée" });
+  }
+  return liste;
+}
+
+/** Filtrage final sans mutation du catalogue, compatible avec les champs NULL. */
+export function filtrerParCategorie(produits: Produit[], filtres: FiltresCategorie): Produit[] {
+  const termes = filtres.recherche.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return produits.filter((p) => {
+    if (filtres.categorie && p.categorie !== filtres.categorie) return false;
+    if (filtres.marque === SANS_MARQUE) {
+      if (marqueDe(p) !== SANS_MARQUE) return false;
+    } else if (filtres.marque && marqueDe(p) !== filtres.marque) return false;
+    if (filtres.modele === SANS_MODELE) {
+      if ((p.modele ?? "").trim()) return false;
+    } else if (filtres.modele && p.nom !== filtres.modele && p.modele !== filtres.modele) {
+      return false;
+    }
+    if (termes.length > 0) {
+      const cible = `${p.nom ?? ""} ${p.marque ?? ""} ${p.modele ?? ""} ${p.reference ?? ""} ${p.referenceOem ?? ""} ${p.codeBarres ?? ""} ${p.categorie ?? ""}`.toLowerCase();
       if (!termes.every((t) => cible.includes(t))) return false;
     }
     return true;

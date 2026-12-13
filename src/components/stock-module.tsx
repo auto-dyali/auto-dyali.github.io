@@ -95,6 +95,7 @@ function enProduit(p: Product): Produit {
     id: p.id,
     nom: p.name,
     marque: p.brand,
+    modele: p.manufacturer_ref,
     reference: p.sku,
     referenceOem: p.oem_ref,
     codeBarres: p.barcode,

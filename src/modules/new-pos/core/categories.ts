@@ -43,7 +43,7 @@ export const LIBELLES_CATEGORIES: Record<string, string> = {
   accessoire: "Accessoires",
   lubrifiant: "Lubrifiants",
   merchandise: "Merchandising",
-  autrep: "Divers",
+  autrep: "Divers (autrep)",
   pneumatique: "Pneumatiques",
   filtre: "Filtres",
   moteur: "Moteur",
@@ -60,7 +60,7 @@ export const LIBELLES_CATEGORIES: Record<string, string> = {
   injection: "Injection",
   outillage: "Outillage",
   main_oeuvre: "Services / main-d'œuvre",
-  autres: "Divers",
+  autres: "Autres produits",
 };
 
 export const ICONES_CATEGORIES: Record<string, string> = {

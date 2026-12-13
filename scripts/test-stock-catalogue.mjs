@@ -11,7 +11,15 @@ import {
   libelleCategorie,
   iconeCategorie,
 } from "../src/modules/new-pos/core/categories.ts";
-import { typesPos } from "../src/modules/new-pos/core/catalogue-cascade.ts";
+import {
+  typesPos,
+  categoriesPos,
+  marquesParCategorie,
+  modelesParCategorie,
+  filtrerParCategorie,
+  SANS_MARQUE,
+  SANS_MODELE,
+} from "../src/modules/new-pos/core/catalogue-cascade.ts";
 import {
   ajouterMainOeuvre,
   panierVide,
@@ -114,12 +122,40 @@ test("le POS conserve les 10 familles fixes et détecte les catégories réelles
   assert.ok(reels.some((t) => t.cle === "cat:filtre"), "catégorie réelle supplémentaire conservée");
 });
 
-test("le POS ne crée plus de produit, de type, de marque ni de modèle", () => {
-  for (const interdit of ["creerProduitCatalogue", "Ajouter un type", "ajoutOuvert", "CATEGORIES_BDD", "Ajouter un article"]) {
+test("le POS ne crée plus de produit ni de catalogue", () => {
+  for (const interdit of ["creerProduitCatalogue", "Ajouter un type", "ajoutOuvert", "Ajouter un article"]) {
     assert.ok(!pos.includes(interdit), `${interdit} supprimé du POS`);
   }
+  assert.match(pos, /CATEGORIES_BDD/, "les 22 catégories sont affichées depuis la source unique");
   assert.match(pos, /recataloguer/, "actualisation du catalogue STOCK conservée");
-  assert.match(pos, /marquesDisponibles|modelesDisponibles|filtrerProduits/, "cascade de lecture conservée");
+  assert.match(pos, /marquesParCategorie/);
+  assert.match(pos, /modelesParCategorie/);
+  assert.match(pos, /filtrerParCategorie/);
+  assert.ok((pos.match(/<ComboRecherche/g) || []).length >= 2, "au moins deux ComboBox à choix unique");
+});
+
+test("schéma 1 : 22 catégories, marques et désignations réelles, options vides", () => {
+  const cats = categoriesPos();
+  assert.deepEqual(cats.map((c) => c.cle), [...CATEGORIES_BDD]);
+  assert.equal(cats.length, 22);
+  const produits = [
+    { id: "1", nom: "Huile 5W30", marque: "Total", modele: "5W30", reference: "A1", categorie: "lubrifiant", familles: ["lubrifiant"], prixUnitaireCent: 1000, tauxTva: 20, stock: 3, source: "bdd" },
+    { id: "2", nom: "Huile 10W40", marque: null, modele: null, reference: "A2", categorie: "lubrifiant", familles: ["lubrifiant"], prixUnitaireCent: 900, tauxTva: 20, stock: 2, source: "bdd" },
+    { id: "3", nom: "Filtre huile", marque: "Mahle", modele: "OL01", reference: "B1", categorie: "filtre", familles: ["filtre"], prixUnitaireCent: 700, tauxTva: 20, stock: 1, source: "bdd" },
+  ];
+  const marques = marquesParCategorie(produits, "lubrifiant");
+  assert.deepEqual(marques, ["Total", SANS_MARQUE]);
+  const modeles = modelesParCategorie(produits, "lubrifiant", "");
+  assert.deepEqual(modeles.map((m) => m.value), ["Huile 10W40", "Huile 5W30", SANS_MODELE]);
+  const parMarque = filtrerParCategorie(produits, { categorie: "lubrifiant", marque: "Total", modele: "", recherche: "" });
+  assert.deepEqual(parMarque.map((p) => p.id), ["1"], "categorie + marque");
+  const sansMarque = filtrerParCategorie(produits, { categorie: "lubrifiant", marque: SANS_MARQUE, modele: "", recherche: "" });
+  assert.deepEqual(sansMarque.map((p) => p.id), ["2"], "produit sans marque accessible");
+  const sansModele = filtrerParCategorie(produits, { categorie: "lubrifiant", marque: "", modele: SANS_MODELE, recherche: "" });
+  assert.deepEqual(sansModele.map((p) => p.id), ["2"], "produit sans modèle accessible");
+  const tout = filtrerParCategorie(produits, { categorie: "", marque: "", modele: "", recherche: "" });
+  assert.equal(tout.length, 3, "aucun filtre = tous les produits");
+  assert.equal(produits.length, 3, "le filtrage ne mute pas le catalogue");
 });
 
 test("la catégorie technique main_oeuvre ne remplace pas la ligne POS", () => {

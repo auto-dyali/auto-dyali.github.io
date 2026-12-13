@@ -22,6 +22,8 @@ export type Produit = {
   id: string;
   nom: string;
   marque?: string | null;
+  /** Modèle / variante saisi dans STOCK (colonne manufacturer_ref). */
+  modele?: string | null;
   reference?: string | null;
   referenceOem?: string | null;
   codeBarres?: string | null;

@@ -13,26 +13,26 @@
  * La main-d'œuvre est une ligne distincte, jamais remisée.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanChamp } from "@/components/scan-champ";
 import { ComboRecherche } from "@/components/combo-recherche";
-import { Logo } from "@/components/logo";
 import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
 import { TicketVente } from "@/modules/new-pos/components/ticket";
 import { usePos } from "@/modules/new-pos/hooks/use-pos";
 import { afMAD, versCentimes } from "@/modules/new-pos/core/money.ts";
 import {
-  compterParType,
-  filtrerProduits,
-  marquesDisponibles,
-  modelesDisponibles,
-  typesPos,
-  type TypePos,
+  filtrerParCategorie,
+  marquesParCategorie,
+  modelesParCategorie,
+  SANS_MARQUE,
 } from "@/modules/new-pos/core/catalogue-cascade.ts";
-import { iconeCategorie } from "@/modules/new-pos/core/categories.ts";
-import { etablissementCourant } from "@/lib/print-pro-client";
+import {
+  CATEGORIES_BDD,
+  iconeCategorie,
+  libelleCategorie,
+} from "@/modules/new-pos/core/categories.ts";
 import { supabase } from "@/lib/supabase-browser";
 import type { ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
 
@@ -51,7 +51,7 @@ const MODES_PAIEMENT: { cle: ModePaiement; label: string; icone: string }[] = [
 export function PosMaquette() {
   const router = useRouter();
   const {
-    profil, estGestionnaire, permPosEdit,
+    estGestionnaire, permPosEdit,
     catalogue, chargementCat, recataloguer,
     panier, totaux, reglements, op, vider, setReglements,
     clients, choisirClient, vehicules, chargementVehicules,
@@ -62,7 +62,7 @@ export function PosMaquette() {
 
   // ---- filtres catalogue -------------------------------------------------
   const [recherche, setRecherche] = useState("");
-  const [type, setType] = useState("tout");
+  const [type, setType] = useState("");
   const [marque, setMarque] = useState("");
   const [modele, setModele] = useState("");
 
@@ -93,72 +93,34 @@ export function PosMaquette() {
   const [avertissementClient, setAvertissementClient] = useState<string | null>(null);
   const [rechClient, setRechClient] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
-  const [online, setOnline] = useState(true);
-  const [etabNom, setEtabNom] = useState("AUTO DYALI");
-
-  useEffect(() => {
-    const maj = () => setOnline(navigator.onLine);
-    maj();
-    window.addEventListener("online", maj);
-    window.addEventListener("offline", maj);
-    return () => {
-      window.removeEventListener("online", maj);
-      window.removeEventListener("offline", maj);
-    };
-  }, []);
-
-  useEffect(() => {
-    let vivant = true;
-    void etablissementCourant()
-      .then((e) => {
-        if (vivant && e?.nom) setEtabNom(e.nom);
-      })
-      .catch(() => {
-        // Nom par défaut si l'établissement n'est pas joignable.
-      });
-    return () => {
-      vivant = false;
-    };
-  }, []);
 
   // ---- types / catégories issues du catalogue réel -----------------------
-  const typesAffiches = useMemo<TypePos[]>(() => {
-    const reels = typesPos(catalogue.produits, catalogue.familles);
-    const avecServices: TypePos[] =
-      catalogue.prestations.length > 0
-        ? [{
-            cle: "prestations",
-            label: "Prestations",
-            icone: "🔧",
-            categorie: "main_oeuvre",
-            fixe: true,
-          }]
-        : [];
-    return [
-      { cle: "tout", label: "Tout le catalogue", icone: "⊞", categorie: "", fixe: true },
-      ...reels,
-      ...avecServices,
-    ];
-  }, [catalogue.produits, catalogue.familles, catalogue.prestations]);
-
-  const compteTypes = useMemo(() => compterParType(catalogue.produits), [catalogue.produits]);
+  const categoriesAffichees = useMemo(
+    () => CATEGORIES_BDD.map((c, i) => ({
+      cle: c,
+      label: libelleCategorie(c),
+      icone: iconeCategorie(c),
+      numero: i + 1,
+      nombre: catalogue.produits.filter((p) => p.categorie === c).length,
+    })),
+    [catalogue.produits],
+  );
 
   const marques = useMemo(
-    () => marquesDisponibles(catalogue.produits, type),
+    () => marquesParCategorie(catalogue.produits, type),
     [catalogue.produits, type],
   );
   const modeles = useMemo(
-    () => modelesDisponibles(catalogue.produits, type, marque),
+    () => modelesParCategorie(catalogue.produits, type, marque),
     [catalogue.produits, type, marque],
   );
-
   const produitsVisibles = useMemo(
-    () => filtrerProduits(catalogue.produits, { type, marque, modele, recherche }),
+    () => filtrerParCategorie(catalogue.produits, { categorie: type, marque, modele, recherche }),
     [catalogue.produits, type, marque, modele, recherche],
   );
 
   const servicesVisibles = useMemo(() => {
-    if (type !== "tout" && type !== "prestations") return [] as Prestation[];
+    if (type && type !== "main_oeuvre") return [] as Prestation[];
     const q = recherche.trim().toLowerCase();
     return catalogue.prestations.filter((s) => !q || s.nom.toLowerCase().includes(q));
   }, [catalogue.prestations, type, recherche]);
@@ -565,107 +527,35 @@ export function PosMaquette() {
       aria-label="Point de Vente"
       className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-2 overflow-x-hidden pb-20 md:h-full md:min-h-0 md:overflow-hidden md:pb-14 xl:pb-0"
     >
-      {/* ---- Barre supérieure ------------------------------------------- */}
+      {/* ---- Barre supérieure compacte (titre + indicateur de cascade) --- */}
       <header className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl border border-[#31ffb0]/20 bg-[#04120c]/80 px-2.5 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
-        <div className="flex min-w-0 items-center gap-2">
-          <Logo compact className="shrink-0" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold leading-tight text-[#F2F7F3] sm:text-base">
-              AUTO DYALI
-            </p>
-            <p className="truncate text-[9px] font-bold uppercase tracking-[0.14em] text-[#8dffce] sm:text-[10px]">
-              POS — Vente &amp; Réparation
-            </p>
-          </div>
+        <div className="min-w-0">
+          <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce] sm:text-xs">
+            POS — Vente &amp; Réparation
+          </p>
         </div>
 
-        {/* Cascade 1. Type → 2. Marque → 3. Modèle / Désignation */}
+        {/* Stepper de lecture — les sélecteurs réels sont dans la zone centrale */}
         <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 sm:gap-1.5 xl:order-none xl:mx-auto xl:w-auto">
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none" aria-label="Indicateur catégorie">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#31ffb0] text-[11px] font-black text-[#04120c]">1</span>
-            <select
-              value={type}
-              onChange={(e) => choisirType(e.target.value)}
-              aria-label="Étape 1 — Type de produit"
-              className="min-h-10 min-w-0 max-w-[9.5rem] flex-1 border-0 bg-transparent text-[11px] font-bold text-[#F2F7F3] outline-none"
-            >
-              {typesAffiches.map((t) => (
-                <option key={t.cle} value={t.cle}>{t.label}</option>
-              ))}
-            </select>
+            <span className="min-w-0 max-w-[9.5rem] flex-1 truncate text-[11px] font-bold text-[#F2F7F3]">
+              {type ? libelleCategorie(type) : "Toutes les catégories"}
+            </span>
           </div>
           <span aria-hidden className="text-[#8da298]">›</span>
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none" aria-label="Indicateur marque">
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${marque ? "bg-[#31ffb0] text-[#04120c]" : "bg-[#0f3a2b] text-[#8dffce]"}`}>2</span>
-            <select
-              value={marque}
-              onChange={(e) => choisirMarque(e.target.value)}
-              aria-label="Étape 2 — Marque"
-              className="min-h-10 min-w-0 max-w-[8.5rem] flex-1 border-0 bg-transparent text-[11px] font-bold text-[#F2F7F3] outline-none"
-            >
-              <option value="">Toutes les marques</option>
-              {marques.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
+            <span className="min-w-0 max-w-[8.5rem] flex-1 truncate text-[11px] font-bold text-[#F2F7F3]">{marque || "Toutes les marques"}</span>
           </div>
           <span aria-hidden className="text-[#8da298]">›</span>
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none">
+          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none" aria-label="Indicateur modèle">
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${modele ? "bg-[#31ffb0] text-[#04120c]" : "bg-[#0f3a2b] text-[#8dffce]"}`}>3</span>
-            <select
-              value={modele}
-              onChange={(e) => setModele(e.target.value)}
-              aria-label="Étape 3 — Modèle ou désignation"
-              disabled={modeles.length === 0}
-              className="min-h-10 min-w-0 max-w-[10.5rem] flex-1 border-0 bg-transparent text-[11px] font-bold text-[#F2F7F3] outline-none disabled:opacity-50"
-            >
-              <option value="">Tous les modèles</option>
-              {modeles.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
+            <span className="min-w-0 max-w-[10.5rem] flex-1 truncate text-[11px] font-bold text-[#F2F7F3]">{modele || "Toutes les désignations"}</span>
           </div>
         </div>
 
-        <div className="ml-auto flex min-w-0 items-center gap-1.5">
-          <div className="hidden min-w-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 py-1 sm:flex">
-            <span aria-hidden className="text-sm">🏪</span>
-            <span className="min-w-0">
-              <span className="block text-[8px] font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">Établissement</span>
-              <span className="block max-w-[8rem] truncate text-[11px] font-bold text-[#F2F7F3]">{etabNom}</span>
-            </span>
-          </div>
-          <div className="hidden min-w-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 py-1 md:flex">
-            <span aria-hidden className="text-sm">👤</span>
-            <span className="min-w-0">
-              <span className="block text-[8px] font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">Utilisateur</span>
-              <span className="block max-w-[9rem] truncate text-[11px] font-bold text-[#F2F7F3]">
-                {profil.fullName || "Utilisateur connecté"}
-              </span>
-            </span>
-          </div>
-          <span
-            role="status"
-            title={online ? "Connexion Internet active" : "Hors ligne — synchronisation différée"}
-            className={`flex min-h-10 items-center gap-1 rounded-lg border px-2 text-[10px] font-bold ${
-              online
-                ? "border-[#31ffb0]/40 bg-[#31ffb0]/10 text-[#8dffce]"
-                : "border-[#C66A68]/40 bg-[#C66A68]/10 text-[#F0A8A4]"
-            }`}
-          >
-            <span aria-hidden>{online ? "📶" : "⚠"}</span>
-            <span className="hidden sm:inline">{online ? "En ligne" : "Hors ligne"}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setConfirmation("deconnexion")}
-            aria-label="Se déconnecter"
-            title="Se déconnecter"
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[#C66A68]/45 bg-[#C66A68]/15 text-base text-[#F0A8A4]"
-          >
-            ⏻
-          </button>
-        </div>
+
       </header>
 
       {/* ---- Bandeaux d'état -------------------------------------------- */}
@@ -704,30 +594,39 @@ export function PosMaquette() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1fr)_23rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
           <div className="flex min-h-0 flex-1 gap-2">
-            {/* Rail compact de types — menu principal à gauche conservé par le shell */}
+            {/* ÉTAPE 1 — 22 catégories officielles, colonne verticale à défilement propre */}
             <aside
-              aria-label="Types de produits"
-              className="hidden w-32 shrink-0 flex-col gap-1.5 md:flex xl:w-36"
+              aria-label="Catégories de produits"
+              className="hidden w-40 shrink-0 flex-col gap-1.5 md:flex xl:w-44"
             >
-              <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-0.5 pos-categories">
-                {typesAffiches.map((t) => {
-                  const actif = type === t.cle;
-                  const nombre = t.cle === "tout" ? catalogue.produits.length : compteTypes[t.cle] ?? 0;
-                  return (
-                    <button
-                      key={t.cle}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => choisirType(t.cle)}
-                      data-actif={actif}
-                      className="pos-cat-pill flex min-h-11 items-center gap-1.5 px-2 text-left text-[10px] font-bold sm:text-[11px]"
-                    >
-                      <span aria-hidden className="text-base">{t.icone}</span>
-                      <span className="min-w-0 flex-1 truncate">{t.label}</span>
-                      {nombre > 0 && <span className="shrink-0 text-[9px] opacity-70">{nombre}</span>}
-                    </button>
-                  );
-                })}
+              <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5 pos-categories">
+                <button
+                  type="button"
+                  aria-pressed={!type}
+                  onClick={() => choisirType("")}
+                  data-actif={!type}
+                  className="pos-cat-pill flex min-h-11 items-center gap-1.5 px-2 text-left text-[10px] font-bold sm:text-[11px]"
+                >
+                  <span aria-hidden className="text-base">⊞</span>
+                  <span className="min-w-0 flex-1 truncate">Toutes les catégories</span>
+                  <span className="shrink-0 text-[9px] opacity-70">{catalogue.produits.length}</span>
+                </button>
+                {categoriesAffichees.map((c) => (
+                  <button
+                    key={c.cle}
+                    type="button"
+                    aria-pressed={type === c.cle}
+                    onClick={() => choisirType(c.cle)}
+                    data-actif={type === c.cle}
+                    title={`${c.numero}. ${libelleCategorie(c.cle)}`}
+                    className="pos-cat-pill flex min-h-11 items-center gap-1.5 px-2 text-left text-[10px] font-bold sm:text-[11px]"
+                  >
+                    <span className="w-4 shrink-0 text-right text-[9px] opacity-60">{c.numero}</span>
+                    <span aria-hidden className="text-base">{c.icone}</span>
+                    <span className="min-w-0 flex-1 truncate">{c.label}</span>
+                    {c.nombre > 0 && <span className="shrink-0 text-[9px] opacity-70">{c.nombre}</span>}
+                  </button>
+                ))}
               </div>
               <Link
                 href="/tableau-de-bord"
@@ -739,24 +638,29 @@ export function PosMaquette() {
             </aside>
 
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              {/* Types en bande défilante sur smartphone/tablette portrait */}
-              <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-0.5 md:hidden pos-hscroll">
-                {typesAffiches.map((t) => {
-                  const actif = type === t.cle;
-                  return (
-                    <button
-                      key={t.cle}
-                      type="button"
-                      aria-pressed={actif}
-                      onClick={() => choisirType(t.cle)}
-                      data-actif={actif}
-                      className="pos-cat-pill flex min-h-10 shrink-0 items-center gap-1.5 px-2 text-left text-[10px] font-bold"
-                    >
-                      <span aria-hidden className="text-base">{t.icone}</span>
-                      <span className="min-w-0 flex-1 truncate">{t.label}</span>
-                    </button>
-                  );
-                })}
+              {/* Catégories en bande défilante sous md (la colonne verticale reste sur md+) */}
+              <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-0.5 md:hidden pos-hscroll" aria-label="Catégories de produits">
+                <button
+                  type="button"
+                  aria-pressed={!type}
+                  onClick={() => choisirType("")}
+                  className="pos-cat-pill flex min-h-10 shrink-0 items-center gap-1.5 px-2 text-left text-[10px] font-bold"
+                >
+                  <span aria-hidden>⊞</span><span className="whitespace-nowrap">Toutes</span>
+                </button>
+                {categoriesAffichees.map((c) => (
+                  <button
+                    key={c.cle}
+                    type="button"
+                    aria-pressed={type === c.cle}
+                    onClick={() => choisirType(c.cle)}
+                    className="pos-cat-pill flex min-h-10 shrink-0 items-center gap-1.5 px-2 text-left text-[10px] font-bold"
+                  >
+                    <span className="text-[9px] opacity-60">{c.numero}</span>
+                    <span aria-hidden>{c.icone}</span>
+                    <span className="whitespace-nowrap">{c.label}</span>
+                  </button>
+                ))}
                 <Link
                   href="/tableau-de-bord"
                   className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 text-left text-[10px] font-bold text-[#CDE6DA]"
@@ -809,42 +713,39 @@ export function PosMaquette() {
                 </button>
               </div>
 
-              {/* Marques issues du catalogue réel — une seule rangée défilante */}
-              <div
-                className="flex shrink-0 items-center gap-1.5 overflow-x-auto pb-0.5 pos-hscroll"
-                role="group"
-                aria-label="Marques"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!marque}
-                  onClick={() => choisirMarque("")}
-                  className={`min-h-10 shrink-0 rounded-full border px-3 text-[11px] font-bold ${
-                    !marque
-                      ? "border-[#31ffb0]/60 bg-[#31ffb0] text-[#04120c]"
-                      : "border-[#31ffb0]/25 bg-black/35 text-[#CDE6DA]"
-                  }`}
-                >
-                  Toutes
-                </button>
-                {marques.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={marque === m}
-                    onClick={() => choisirMarque(m)}
-                    className={`flex min-h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-[11px] font-bold ${
-                      marque === m
-                        ? "border-[#31ffb0]/60 bg-[#31ffb0] text-[#04120c]"
-                        : "border-[#31ffb0]/25 bg-black/35 text-[#CDE6DA]"
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-                {marques.length === 0 && (
-                  <span className="text-[10px] text-[#8da298]">Aucune marque renseignée pour ce type.</span>
-                )}
+              {/* ÉTAPES 2 et 3 — deux ComboBox à choix unique, recherchables */}
+              <div className="grid shrink-0 gap-2 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce]">Marque</p>
+                  <ComboRecherche
+                    ariaLabel="Étape 2 — Marque"
+                    placeholder="Toutes les marques"
+                    value={marque}
+                    onChange={choisirMarque}
+                    options={[
+                      { value: "", label: "Toutes les marques" },
+                      ...marques.map((m) => ({
+                        value: m,
+                        label: m,
+                        hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
+                      })),
+                    ]}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce]">Modèle / désignation</p>
+                  <ComboRecherche
+                    ariaLabel="Étape 3 — Modèle ou désignation"
+                    placeholder="Toutes les désignations"
+                    value={modele}
+                    onChange={setModele}
+                    disabled={modeles.length === 0}
+                    options={[
+                      { value: "", label: "Toutes les désignations" },
+                      ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+                    ]}
+                  />
+                </div>
               </div>
 
               {/* Grille produits */}
@@ -899,7 +800,12 @@ export function PosMaquette() {
                           {p.codeBarres ? ` · ${p.codeBarres}` : ""}
                         </span>
                         <span className="mt-auto flex items-center justify-between gap-1 pt-1">
-                          <span className="pos-price min-w-0 truncate text-sm font-extrabold">{afMAD(p.prixUnitaireCent)}</span>
+                          <span className="min-w-0">
+                            <span className="pos-price block truncate text-sm font-extrabold">{afMAD(p.prixUnitaireCent)}</span>
+                            <span className={`block text-[9px] font-bold ${p.stock > 0 ? "text-[#8dffce]" : "text-[#F0A8A4]"}`}>
+                              Qté disponible : {p.stock}
+                            </span>
+                          </span>
                           <span
                             aria-hidden
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c] shadow-[0_0_12px_rgba(49,255,176,0.35)]"
@@ -939,10 +845,10 @@ export function PosMaquette() {
                   {produitsVisibles.length === 0 && servicesVisibles.length === 0 && (
                     <div className="col-span-full py-10 text-center text-sm text-[#A7B7A8]">
                       <p>Aucun article ne correspond à ces filtres.</p>
-                      {(type !== "tout" || marque || modele || recherche) && (
+                      {(type || marque || modele || recherche) && (
                         <button
                           type="button"
-                          onClick={() => { choisirType("tout"); setRecherche(""); }}
+                          onClick={() => { choisirType(""); setRecherche(""); }}
                           className="mt-2 rounded-lg border border-[#31ffb0]/30 px-3 py-1.5 text-xs font-bold text-[#8dffce]"
                         >
                           Réinitialiser les filtres
