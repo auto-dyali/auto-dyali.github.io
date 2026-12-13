@@ -182,7 +182,18 @@ export function ShellApp({
         // été changé, aucune donnée de l'établissement n'est accessible.
         const { data: securite, error: securiteError } = await supabase!.rpc("get_my_security_state");
         if (!vivant) return;
-        if (!securiteError && (securite as { must_change_password?: boolean } | null)?.must_change_password === true) {
+        const etat = securite as { must_change_password?: boolean; is_active?: boolean; establishment_is_active?: boolean | null; establishment_suspended_at?: string | null } | null;
+        if (!securiteError && etat?.is_active === false) {
+          await supabase!.auth.signOut();
+          router.replace("/connexion/");
+          return;
+        }
+        if (!securiteError && (etat?.establishment_is_active === false || etat?.establishment_suspended_at)) {
+          await supabase!.auth.signOut();
+          router.replace("/connexion/");
+          return;
+        }
+        if (!securiteError && etat?.must_change_password === true) {
           router.replace("/changer-mot-de-passe/");
           return;
         }
@@ -427,7 +438,11 @@ export function ShellApp({
             </svg>
           </button>
 
-          {estMaquette ? (
+          {actif === "Point de vente" ? (
+            // Le POS possède sa propre barre supérieure (logo, cascade, caisse,
+            // utilisateur, connexion) : pas de second champ de recherche client.
+            <div className="min-w-0 flex-1" />
+          ) : estMaquette ? (
             <form onSubmit={recherche} className="hidden min-w-0 flex-1 md:flex md:justify-center">
               <label className="maquette-search flex min-h-11 w-full max-w-xl items-center gap-3 rounded-full px-4">
                 <span aria-hidden className="text-[#D9F4E7]">⌕</span>
