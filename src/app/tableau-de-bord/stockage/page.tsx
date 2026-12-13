@@ -68,7 +68,6 @@ const DOCUMENT_TYPES = [
 ];
 
 export default function StockagePage() {
-  const profil = useProfil();
   const [files, setFiles] = useState<StorageFile[]>([]);
   const [etablissement, setEtablissement] = useState<EstablishmentStorage | null>(null);
   const [loading, setLoading] = useState(true);
