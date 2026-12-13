@@ -223,6 +223,9 @@ export type NouveauProduit = {
   manufacturerRef?: string;
   oemRef?: string;
   imageUrl?: string;
+  /** Persistés uniquement si les colonnes existent (migration préparée). */
+  location?: string;
+  description?: string;
   salePrice: number | string;
   purchasePrice?: number | string;
   stock?: number | string;
@@ -236,11 +239,22 @@ export type ResultatCreationProduit = {
   erreur: string | null;
   /** Le produit existait déjà (même SKU) : aucun doublon créé. */
   dejaExistant?: boolean;
+  /** Champs non persistés faute de colonnes dans le schéma courant. */
+  avertissement?: string | null;
 };
 
 function entierPositif(valeur: unknown): number {
   const n = Number(valeur);
   return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+}
+
+/** Détecte les colonnes optionnelles de présentation sans écrire ni migrer. */
+async function colonnesPresentation(): Promise<{ location: boolean; description: boolean }> {
+  const [loc, desc] = await Promise.all([
+    supabase!.from("products").select("location").limit(1),
+    supabase!.from("products").select("description").limit(1),
+  ]);
+  return { location: !loc.error, description: !desc.error };
 }
 
 /**
@@ -280,25 +294,35 @@ export async function creerProduitCatalogue(nouveau: NouveauProduit): Promise<Re
 
   const stock = entierPositif(nouveau.stock);
   const prixAchat = Number(nouveau.purchasePrice);
+  const presentation = await colonnesPresentation();
+  const nonPersistes: string[] = [];
+  const insertion: Record<string, unknown> = {
+    establishment_id: establishmentId,
+    sku,
+    name,
+    brand: nouveau.brand?.trim() || null,
+    barcode: nouveau.barcode?.trim() || null,
+    manufacturer_ref: (nouveau.model ?? nouveau.manufacturerRef)?.trim() || null,
+    oem_ref: nouveau.oemRef?.trim() || null,
+    image_url: nouveau.imageUrl?.trim() || null,
+    category: nouveau.category,
+    sale_price: prixVente,
+    purchase_price: Number.isFinite(prixAchat) && prixAchat >= 0 ? prixAchat : prixVente,
+    tax_rate: Number.isFinite(Number(nouveau.taxRate)) ? Number(nouveau.taxRate) : 20,
+    unit: nouveau.unit?.trim() || "unité",
+    min_stock: entierPositif(nouveau.minStock ?? 2),
+    stock,
+  };
+  if (presentation.location) insertion.location = nouveau.location?.trim() || null;
+  else if (nouveau.location?.trim()) nonPersistes.push("emplacement");
+  if (presentation.description) insertion.description = nouveau.description?.trim() || null;
+  else if (nouveau.description?.trim()) nonPersistes.push("description");
+  const avertissement = nonPersistes.length > 0
+    ? `${nonPersistes.join(" et ")} non enregistré(s) : colonne(s) absente(s) du schéma actuel (migration 20261213190000 préparée, non appliquée).`
+    : null;
   const { data: produit, error } = await supabase
     .from("products")
-    .insert({
-      establishment_id: establishmentId,
-      sku,
-      name,
-      brand: nouveau.brand?.trim() || null,
-      barcode: nouveau.barcode?.trim() || null,
-      manufacturer_ref: (nouveau.model ?? nouveau.manufacturerRef)?.trim() || null,
-      oem_ref: nouveau.oemRef?.trim() || null,
-      image_url: nouveau.imageUrl?.trim() || null,
-      category: nouveau.category,
-      sale_price: prixVente,
-      purchase_price: Number.isFinite(prixAchat) && prixAchat >= 0 ? prixAchat : prixVente,
-      tax_rate: Number.isFinite(Number(nouveau.taxRate)) ? Number(nouveau.taxRate) : 20,
-      unit: nouveau.unit?.trim() || "unité",
-      min_stock: entierPositif(nouveau.minStock ?? 2),
-      stock,
-    })
+    .insert(insertion)
     .select("id")
     .single();
   if (error || !produit) {
@@ -335,5 +359,5 @@ export async function creerProduitCatalogue(nouveau: NouveauProduit): Promise<Re
     }
   }
 
-  return { produitId, erreur: null };
+  return { produitId, erreur: null, avertissement };
 }

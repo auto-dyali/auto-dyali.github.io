@@ -78,6 +78,18 @@ test("le tableau STOCK affiche les colonnes demandées sans limite d'affichage",
   assert.doesNotMatch(stock, /req\.order\("name"\)\.limit/);
 });
 
+test("emplacement et description : persistance conditionnelle + migration préparée", () => {
+  assert.match(service, /insertion\.location = nouveau\.location/);
+  assert.match(service, /insertion\.description = nouveau\.description/);
+  assert.match(service, /avertissement/);
+  assert.match(stock, /location: form\.location/);
+  assert.match(stock, /description: form\.description/);
+  const migration = lire("../supabase/migrations/20261213190000_product_location_description_PREPARED_NOT_APPLIED.sql");
+  assert.match(migration, /add column if not exists location text/);
+  assert.match(migration, /add column if not exists description text/);
+  assert.match(migration, /NON APPLIQUÉE/);
+});
+
 test("le POS conserve les 10 familles fixes et détecte les catégories réelles", () => {
   const types = typesPos([]);
   assert.deepEqual(types.map((t) => t.label), [

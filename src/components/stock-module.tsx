@@ -130,6 +130,7 @@ export function StockModule() {
   const [modeleFiltre, setModeleFiltre] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [avertissement, setAvertissement] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [ajustement, setAjustement] = useState<Ajustement | null>(null);
@@ -206,6 +207,7 @@ export function StockModule() {
     if (!supabase) return;
     setSaving(true);
     setError(null);
+    setAvertissement(null);
     const creation = await creerProduitCatalogue({
       category: form.category,
       sku: form.sku,
@@ -215,6 +217,8 @@ export function StockModule() {
       barcode: form.barcode,
       oemRef: form.oemRef,
       imageUrl: form.imageUrl,
+      location: form.location,
+      description: form.description,
       salePrice: form.salePrice,
       purchasePrice: form.purchasePrice || form.salePrice,
       stock: stockNormalise(form.quantity),
@@ -228,6 +232,7 @@ export function StockModule() {
       if (creation.produitId) await loadStock();
       return;
     }
+    if (creation.avertissement) setAvertissement(creation.avertissement);
     setForm(FORM_VIDE);
     setOpen(false);
     await loadStock();
@@ -303,6 +308,7 @@ export function StockModule() {
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
+      {avertissement && <p role="status" className="mb-4 rounded-lg border border-[#D6A34D]/40 bg-[#D6A34D]/10 px-4 py-3 text-sm text-[#F2D58A]">{avertissement}</p>}
 
       <section className="carte overflow-hidden">
         {/* ---- Filtres dépendants TYPE → MARQUE → MODÈLE ------------------ */}
@@ -512,7 +518,7 @@ export function StockModule() {
                     <input min="0" step="1" type="number" inputMode="numeric" className={`${INPUT} mt-1`} placeholder="2" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} />
                   </label>
                   <label className="sm:col-span-2">
-                    {champ("Emplacement", "Non persisté : aucune colonne dédiée dans products")}
+                    {champ("Emplacement", "Enregistré si la colonne products.location existe")}
                     <input className={`${INPUT} mt-1`} placeholder="Rayon, étagère…" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
                   </label>
                 </div>
@@ -534,9 +540,9 @@ export function StockModule() {
                     </span>
                   </label>
                   <label>
-                    {champ("Description", "Non persisté : aucune colonne dédiée dans products")}
+                    {champ("Description", "Enregistré si la colonne products.description existe")}
                     <textarea rows={4} className={`${INPUT} mt-1 resize-y`} placeholder="Caractéristiques utiles…" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                    <small className="mt-1 block text-[10px] text-[#8da298]">Aucune migration n’est appliquée : seul un champ réellement stocké est enregistré.</small>
+                    <small className="mt-1 block text-[10px] text-[#8da298]">Si la colonne est absente, le champ est ignoré avec un avertissement — aucune migration n’est appliquée automatiquement.</small>
                   </label>
                 </div>
               </section>
