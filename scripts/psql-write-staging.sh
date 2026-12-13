@@ -50,6 +50,9 @@ fi
 declare -a AUTORISES=(
   "20261211090000_refund_pos_sale_role_guard|supabase/migrations/20261211090000_refund_pos_sale_role_guard.sql"
   "20261211091500_products_stock_numeric|supabase/apply/0033_PLAN_B03_PRODUCTS_STOCK_NUMERIC.sql"
+  # AUTO_D — alignement catalogue STAGING (préparé, GO ci-dessous)
+  "20261213193000_staging_align_0021_products|supabase/migrations/20261213193000_staging_align_0021_products.sql"
+  "20261213190000_product_location_description|supabase/migrations/20261213190000_product_location_description_PREPARED_NOT_APPLIED.sql"
   # AUTO_D — chantier comptes / prix / stockage (préparées, GO séparé)
   "0045_super_admin_accounts_actions|supabase/migrations/0045_super_admin_accounts_actions_prepared_NOT_APPLIED.sql"
   "0046_subscriptions_lifecycle|supabase/migrations/0046_subscriptions_patch_and_lifecycle_prepared_NOT_APPLIED.sql"

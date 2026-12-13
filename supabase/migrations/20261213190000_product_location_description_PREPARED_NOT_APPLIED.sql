@@ -17,6 +17,7 @@
 --   • le code POS/STOCK continue de fonctionner si la migration n'est pas
 --     appliquée : les deux champs sont alors ignorés avec un avertissement.
 --
+-- Ordre confirmé : appliquer APRÈS 20261213193000_staging_align_0021_products.
 -- Application : uniquement après GO explicite, puis relecture du schéma.
 
 alter table public.products add column if not exists location text;

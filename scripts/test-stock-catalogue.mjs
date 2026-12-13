@@ -90,6 +90,18 @@ test("emplacement et description : persistance conditionnelle + migration prépa
   assert.match(migration, /NON APPLIQUÉE/);
 });
 
+test("alignement Staging 0021 : oem_ref et contrainte 22 catégories", () => {
+  const alignement = lire("../supabase/migrations/20261213193000_staging_align_0021_products.sql");
+  assert.match(alignement, /add column if not exists oem_ref text/);
+  assert.match(alignement, /products_category_check/);
+  for (const c of ATTENDU) assert.ok(alignement.includes(`'${c}'`), `${c} present dans la contrainte corrigée`);
+  const ecriture = lire("../scripts/psql-write-staging.sh");
+  assert.match(ecriture, /20261213193000_staging_align_0021_products/);
+  assert.match(ecriture, /20261213190000_product_location_description/);
+  const roulement = lire("../supabase/rollbacks/auto-d/20261213193000_staging_align_0021_products.sql");
+  assert.match(roulement, /drop column if exists oem_ref/);
+});
+
 test("le POS conserve les 10 familles fixes et détecte les catégories réelles", () => {
   const types = typesPos([]);
   assert.deepEqual(types.map((t) => t.label), [
