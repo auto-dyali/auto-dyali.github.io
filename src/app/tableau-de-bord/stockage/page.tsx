@@ -20,13 +20,12 @@
  * Aucun accès à la page Super Admin.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShellApp } from "@/components/shell-app";
 import { supabase } from "@/lib/supabase-browser";
-import { useProfil } from "@/lib/features";
 import { useNotification } from "@/lib/use-notification";
-import { Chargement, Vide, Erreur } from "@/components/super-admin-page";
+import { Vide, Erreur } from "@/components/super-admin-page";
 
 type StorageFile = {
   id: string;
@@ -69,7 +68,6 @@ const DOCUMENT_TYPES = [
 ];
 
 export default function StockagePage() {
-  const { role, is, reload: reloadProfil } = useProfil();
   const [files, setFiles] = useState<StorageFile[]>([]);
   const [etablissement, setEtablissement] = useState<EstablishmentStorage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,7 +137,8 @@ export default function StockagePage() {
   }
 
   useEffect(() => {
-    void charger();
+    const timer = setTimeout(() => void charger(), 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // ---------- Upload via Edge Function ----------
@@ -176,7 +175,7 @@ export default function StockagePage() {
       notifySuccess({ title: "Upload réussi", message: `Fichier « ${file.name} » enregistré.` });
       await charger();
     } catch (err) {
-      notifyError({ title: "Erreur d'upload", message: err instanceof Error ? err.message : "Erreur inconnue" });
+      notifyError({ title: "Erreur d&apos;upload", message: err instanceof Error ? err.message : "Erreur inconnue" });
     } finally {
       setUploading((prev) => {
         const next = new Set(prev);
@@ -297,7 +296,7 @@ export default function StockagePage() {
             <p className="text-xl font-bold text-[#F2F7F3]">{formatSize(disponible)}</p>
           </article>
           <article className={`carte-premium p-4 rounded-xl border ${nivCouleur[etablissement.niveau]}`}>
-            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Taux d'utilisation</h3>
+            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Taux d&apos;utilisation</h3>
             <p className="text-xl font-bold text-[#F2F7F3]">{etablissement.pourcentage ?? 0}%</p>
             <p className="text-[10px]">
               {etablissement.niveau === "critique" ? "⚠️ Critique (≥95%)" : etablissement.niveau === "attention" ? "⚠️ Attention (≥80%)" : "✅ OK"}
@@ -309,7 +308,7 @@ export default function StockagePage() {
         {limiteDepassee && (
           <div className="mb-6 p-4 rounded-lg bg-[#C5716B]/15 border border-[#C5716B]/40">
             <p className="text-sm text-[#C5716B] font-semibold">
-              ⚠️ Quota de stockage dépassé. Vous ne pouvez plus uploader de fichiers jusqu’à réduction de l’utilisation.
+              ⚠️ Quota de stockage dépassé. Vous ne pouvez plus uploader de fichiers jusqu&apos;à r&eacute;duction de l&apos;utilisation.
             </p>
           </div>
         )}
@@ -368,7 +367,7 @@ export default function StockagePage() {
             <h2 className="font-bold text-[#F2F7F3]">Fichiers de votre établissement</h2>
           </div>
           {files.length === 0 ? (
-            <div className="mt-6"><Vide titre="Aucun fichier" detail="Aucun fichier n'a encore été uploadé pour votre établissement." /></div>
+            <div className="mt-6"><Vide titre="Aucun fichier" detail="Aucun fichier n&apos;a encore &eacute;t&eacute; upload&eacute; pour votre &eacute;tablissement." /></div>
           ) : (
             <div className="carte overflow-hidden rounded-xl border border-[#8FB59B]/10">
               <table className="w-full text-left text-sm">
