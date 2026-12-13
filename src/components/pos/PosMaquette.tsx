@@ -13,7 +13,7 @@
  * La main-d'œuvre est une ligne distincte, jamais remisée.
  */
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanChamp } from "@/components/scan-champ";
@@ -31,100 +31,12 @@ import {
   typesPos,
   type TypePos,
 } from "@/modules/new-pos/core/catalogue-cascade.ts";
-import {
-  CATEGORIES_BDD,
-  creerProduitCatalogue,
-} from "@/modules/new-pos/services/products.service.ts";
+import { iconeCategorie } from "@/modules/new-pos/core/categories.ts";
 import { etablissementCourant } from "@/lib/print-pro-client";
 import { supabase } from "@/lib/supabase-browser";
 import type { ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
 
 type Confirmation = "vider" | "deconnexion" | null;
-type AjoutMode = "type" | "produit";
-
-const LIBELLES_CATEGORIES: Record<string, string> = {
-  piece: "Pièces",
-  accessoire: "Accessoires",
-  lubrifiant: "Lubrifiants",
-  merchandise: "Merchandising",
-  autrep: "Divers",
-  pneumatique: "Pneumatiques",
-  filtre: "Filtres",
-  moteur: "Moteur",
-  freinage: "Freinage",
-  embrayage: "Embrayage",
-  suspension: "Suspension",
-  electricite: "Électricité",
-  batterie: "Batteries",
-  refroidissement: "Refroidissement",
-  climatisation: "Climatisation",
-  jantes: "Jantes",
-  carrosserie: "Carrosserie",
-  eclairage: "Éclairage",
-  injection: "Injection",
-  outillage: "Outillage",
-  main_oeuvre: "Services / main-d'œuvre",
-  autres: "Divers",
-};
-
-const ICONES_CATEGORIES: Record<string, string> = {
-  piece: "🔧",
-  accessoire: "🪑",
-  lubrifiant: "🛢️",
-  merchandise: "🏷️",
-  autrep: "📦",
-  pneumatique: "🛞",
-  filtre: "▦",
-  moteur: "🔧",
-  freinage: "⭕",
-  embrayage: "⚙️",
-  suspension: "🔩",
-  electricite: "⚡",
-  batterie: "🔋",
-  refroidissement: "🌡️",
-  climatisation: "❄️",
-  jantes: "🛞",
-  carrosserie: "🚗",
-  eclairage: "💡",
-  injection: "💉",
-  outillage: "🧰",
-  main_oeuvre: "🔧",
-  autres: "📦",
-};
-
-function iconeCategorie(categorie: string): string {
-  return ICONES_CATEGORIES[categorie] ?? "🔧";
-}
-
-function libelleCategorie(categorie: string): string {
-  return LIBELLES_CATEGORIES[categorie] ?? categorie;
-}
-
-type ProduitForm = {
-  category: string;
-  sku: string;
-  name: string;
-  brand: string;
-  salePrice: string;
-  purchasePrice: string;
-  stock: string;
-  minStock: string;
-  taxRate: string;
-  unit: string;
-};
-
-const PRODUIT_FORM_VIDE: ProduitForm = {
-  category: "piece",
-  sku: "",
-  name: "",
-  brand: "",
-  salePrice: "",
-  purchasePrice: "",
-  stock: "0",
-  minStock: "2",
-  taxRate: "20",
-  unit: "unité",
-};
 
 const MODES_PAIEMENT: { cle: ModePaiement; label: string; icone: string }[] = [
   { cle: "especes", label: "Espèces", icone: "💵" },
@@ -181,16 +93,8 @@ export function PosMaquette() {
   const [avertissementClient, setAvertissementClient] = useState<string | null>(null);
   const [rechClient, setRechClient] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const [etabNom, setEtabNom] = useState("AUTO DYALI");
-
-  // ---- ajout catalogue ---------------------------------------------------
-  const [ajoutOuvert, setAjoutOuvert] = useState(false);
-  const [ajoutMode, setAjoutMode] = useState<AjoutMode>("produit");
-  const [produitForm, setProduitForm] = useState<ProduitForm>(PRODUIT_FORM_VIDE);
-  const [produitErreur, setProduitErreur] = useState<string | null>(null);
-  const [creationEnCours, setCreationEnCours] = useState(false);
 
   useEffect(() => {
     const maj = () => setOnline(navigator.onLine);
@@ -270,9 +174,6 @@ export function PosMaquette() {
     setModele("");
   }
 
-  const typeCourant = typesAffiches.find((t) => t.cle === type);
-  const categorieCourante = typeCourant?.categorie || "piece";
-
   // ---- paiement ----------------------------------------------------------
   const dejaCouvert = reglements.reduce((s, r) => s + r.montantCent, 0);
   const resteACouvrir = Math.max(0, totaux.ttcCent - dejaCouvert);
@@ -326,7 +227,6 @@ export function PosMaquette() {
     panier.lignes.length > 0 &&
     (resteACouvrir === 0 ||
       (reglements.length === 0 && panier.client && (estGestionnaire || permPosEdit)));
-  const peutGererCatalogue = estGestionnaire || permPosEdit;
 
   async function valider(document: "ticket" | "facture" = "ticket") {
     if (!peutValider) return;
@@ -348,51 +248,6 @@ export function PosMaquette() {
     }
     if (confirmation === "deconnexion") void seDeconnecter();
     setConfirmation(null);
-  }
-
-  // ---- ajout catalogue ---------------------------------------------------
-  function ouvrirAjout(mode: AjoutMode) {
-    setAjoutMode(mode);
-    setProduitErreur(null);
-    const categorieDefaut =
-      type === "prestations" ? "main_oeuvre" : (categorieCourante || "piece");
-    setProduitForm({
-      ...PRODUIT_FORM_VIDE,
-      category: mode === "type" ? categorieDefaut : "piece",
-      brand: marque && marque !== "Sans marque" ? marque : "",
-    });
-    setAjoutOuvert(true);
-  }
-
-  async function enregistrerProduit(e: FormEvent) {
-    e.preventDefault();
-    if (creationEnCours) return;
-    setCreationEnCours(true);
-    setProduitErreur(null);
-    const resultat = await creerProduitCatalogue({
-      category: produitForm.category,
-      sku: produitForm.sku,
-      name: produitForm.name,
-      brand: produitForm.brand,
-      salePrice: produitForm.salePrice,
-      purchasePrice: produitForm.purchasePrice,
-      stock: produitForm.stock,
-      minStock: produitForm.minStock,
-      taxRate: produitForm.taxRate,
-      unit: produitForm.unit,
-    });
-    setCreationEnCours(false);
-    if (resultat.erreur) {
-      setProduitErreur(resultat.erreur);
-      if (resultat.produitId) await recataloguer();
-      return;
-    }
-    await recataloguer();
-    setAjoutOuvert(false);
-    setNotice(
-      `« ${produitForm.name.trim()} » ajouté au catalogue${resultat.produitId ? "" : " (à vérifier)"}.`,
-    );
-    setProduitForm(PRODUIT_FORM_VIDE);
   }
 
   // ---- lignes panier -----------------------------------------------------
@@ -833,12 +688,6 @@ export function PosMaquette() {
       {infoValidation && (
         <div role="status" className="rounded-xl border border-[#31ffb0]/50 bg-[#31ffb0]/10 px-3 py-2 text-xs text-[#8dffce]">{infoValidation}</div>
       )}
-      {notice && (
-        <div role="status" className="flex items-start justify-between gap-2 rounded-xl border border-[#31ffb0]/40 bg-[#31ffb0]/10 px-3 py-2 text-xs text-[#8dffce]">
-          <span>{notice}</span>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Fermer la notification" className="shrink-0">✕</button>
-        </div>
-      )}
       {syncInfo && <div className="rounded-xl border border-[#31ffb0]/30 bg-black/30 px-3 py-2 text-xs text-[#A7B7A8]">{syncInfo}</div>}
       {fileRetard > 0 && (
         <div className="rounded-xl border border-[#D6A34D]/50 bg-[#D6A34D]/10 px-3 py-2 text-xs text-[#F2D58A]">
@@ -880,16 +729,6 @@ export function PosMaquette() {
                   );
                 })}
               </div>
-              <button
-                type="button"
-                disabled={!peutGererCatalogue}
-                onClick={() => ouvrirAjout("type")}
-                title={peutGererCatalogue ? "Ajouter un type au catalogue partagé" : "Permissions insuffisantes"}
-                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2 text-left text-[10px] font-bold text-[#8dffce] disabled:opacity-40 sm:text-[11px]"
-              >
-                <span aria-hidden className="text-base">＋</span>
-                <span className="min-w-0 flex-1 leading-tight">Ajouter un type</span>
-              </button>
               <Link
                 href="/tableau-de-bord"
                 className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 text-left text-[10px] font-bold text-[#CDE6DA] hover:bg-[#31ffb0]/10 sm:text-[11px]"
@@ -918,14 +757,6 @@ export function PosMaquette() {
                     </button>
                   );
                 })}
-                <button
-                  type="button"
-                  disabled={!peutGererCatalogue}
-                  onClick={() => ouvrirAjout("type")}
-                  className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2 text-left text-[10px] font-bold text-[#8dffce] disabled:opacity-40"
-                >
-                  <span aria-hidden>＋</span> Ajouter un type
-                </button>
                 <Link
                   href="/tableau-de-bord"
                   className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 text-left text-[10px] font-bold text-[#CDE6DA]"
@@ -970,12 +801,11 @@ export function PosMaquette() {
                 </span>
                 <button
                   type="button"
-                  disabled={!peutGererCatalogue}
-                  onClick={() => ouvrirAjout("produit")}
-                  title={peutGererCatalogue ? "Ajouter un article au catalogue" : "Permissions insuffisantes"}
-                  className="min-h-11 shrink-0 rounded-full border border-[#F2D58A]/45 bg-[#F2D58A]/10 px-3 text-[11px] font-bold text-[#F2D58A] disabled:opacity-40"
+                  onClick={() => void recataloguer()}
+                  title="Relire le catalogue du STOCK (aucune création depuis la caisse)"
+                  className="min-h-11 shrink-0 rounded-full border border-[#F2D58A]/45 bg-[#F2D58A]/10 px-3 text-[11px] font-bold text-[#F2D58A]"
                 >
-                  ＋ Ajouter
+                  ↻ Actualiser
                 </button>
               </div>
 
@@ -1358,157 +1188,6 @@ export function PosMaquette() {
               <button type="button" disabled={!peutValider} onClick={() => void valider("ticket")} className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black">✓ Finaliser la Vente</button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ---- Modale ajout catalogue ------------------------------------ */}
-      {ajoutOuvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/75 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={ajoutMode === "type" ? "Ajouter un type" : "Ajouter un article"}>
-          <form onSubmit={enregistrerProduit} className="my-auto flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#31ffb0]/30 bg-[#07180f] p-4 shadow-2xl">
-            <div className="mb-2 flex shrink-0 items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-extrabold text-[#F2F7F3]">
-                  {ajoutMode === "type" ? "Ajouter un type / une famille" : "Ajouter un article au catalogue"}
-                </h2>
-                <p className="mt-0.5 text-[11px] leading-4 text-[#A7B7A8]">
-                  Le catalogue est partagé avec le stock et le POS. Aucun doublon : la référence est unique.
-                  {ajoutMode === "type" && " Une famille nouvelle apparaît automatiquement dans le menu des types."}
-                </p>
-              </div>
-              <button type="button" onClick={() => setAjoutOuvert(false)} aria-label="Fermer" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/25 bg-black/30 text-lg text-[#F2F7F3]">✕</button>
-            </div>
-
-            {produitErreur && (
-              <p role="alert" className="mb-2 shrink-0 rounded-lg border border-[#F0A8A4]/40 bg-[#F0A8A4]/10 px-3 py-2 text-xs text-[#F0A8A4]">{produitErreur}</p>
-            )}
-
-            <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Type / catégorie réelle
-                  <select
-                    value={produitForm.category}
-                    onChange={(e) => setProduitForm({ ...produitForm, category: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-sm font-bold text-[#F2F7F3] outline-none"
-                  >
-                    {CATEGORIES_BDD.map((c) => (
-                      <option key={c} value={c}>{libelleCategorie(c)}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Désignation *
-                  <input
-                    required
-                    value={produitForm.name}
-                    onChange={(e) => setProduitForm({ ...produitForm, name: e.target.value })}
-                    placeholder="Ex. Filtre à huile moteur"
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Marque
-                  <input
-                    value={produitForm.brand}
-                    onChange={(e) => setProduitForm({ ...produitForm, brand: e.target.value })}
-                    placeholder="Ex. Total"
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Référence / SKU *
-                  <input
-                    required
-                    value={produitForm.sku}
-                    onChange={(e) => setProduitForm({ ...produitForm, sku: e.target.value })}
-                    placeholder="Ex. FIL-HUI-001"
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Prix de vente HT (MAD) *
-                  <input
-                    required
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    inputMode="decimal"
-                    value={produitForm.salePrice}
-                    onChange={(e) => setProduitForm({ ...produitForm, salePrice: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-right text-sm text-[#F2F7F3] outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Prix d&apos;achat HT (MAD)
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    inputMode="decimal"
-                    value={produitForm.purchasePrice}
-                    onChange={(e) => setProduitForm({ ...produitForm, purchasePrice: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-right text-sm text-[#F2F7F3] outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Stock initial
-                  <input
-                    type="number"
-                    min={0}
-                    step="1"
-                    inputMode="numeric"
-                    value={produitForm.stock}
-                    onChange={(e) => setProduitForm({ ...produitForm, stock: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-right text-sm text-[#F2F7F3] outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Seuil d&apos;alerte
-                  <input
-                    type="number"
-                    min={0}
-                    step="1"
-                    inputMode="numeric"
-                    value={produitForm.minStock}
-                    onChange={(e) => setProduitForm({ ...produitForm, minStock: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-right text-sm text-[#F2F7F3] outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  TVA (%)
-                  <select
-                    value={produitForm.taxRate}
-                    onChange={(e) => setProduitForm({ ...produitForm, taxRate: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-sm font-bold text-[#F2F7F3] outline-none"
-                  >
-                    <option value="20">20 %</option>
-                    <option value="10">10 %</option>
-                    <option value="7">7 %</option>
-                    <option value="0">0 % (exonéré)</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                  Unité
-                  <input
-                    value={produitForm.unit}
-                    onChange={(e) => setProduitForm({ ...produitForm, unit: e.target.value })}
-                    className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none"
-                  />
-                </label>
-              </div>
-              <p className="mt-2 text-[10px] leading-4 text-[#8da298]">
-                Le stock initial crée un mouvement d&apos;entrée et un lot d&apos;achat réels. Aucune donnée
-                n&apos;est inventée : les champs laissés vides restent vides.
-              </p>
-            </div>
-
-            <div className="mt-3 flex shrink-0 gap-2">
-              <button type="button" onClick={() => setAjoutOuvert(false)} className="neon-btn-ghost min-h-12 flex-1 text-xs">Annuler</button>
-              <button type="submit" disabled={creationEnCours} className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black disabled:opacity-50">
-                {creationEnCours ? "Enregistrement…" : "Ajouter au catalogue"}
-              </button>
-            </div>
-          </form>
         </div>
       )}
 

@@ -7,8 +7,12 @@
 
 import type { Prestation, Produit } from "../types";
 import { versCentimes } from "../core/money.ts";
+import { CATEGORIES_BDD, estCategorieBdd, libelleCategorie } from "../core/categories.ts";
 import { catalogueTest } from "../../../lib/catalogue-test.ts";
 import { supabase } from "../../../lib/supabase-browser.ts";
+
+/** La liste canonique reste exportée depuis products.service.ts pour compatibilité. */
+export { CATEGORIES_BDD };
 
 export type ResultatCatalogue = {
   produits: Produit[];
@@ -19,25 +23,24 @@ export type ResultatCatalogue = {
   familles: { cle: string; libelle: string }[];
 };
 
-const LIBELLE_FAMILLE: Record<string, string> = {
-  piece: "Pièces", accessoire: "Accessoires", accessoires: "Accessoires", lubrifiant: "Lubrifiants",
-  filtre: "Filtration", filters: "Filtration", pneumatique: "Pneumatiques", pneus: "Pneumatiques",
-  merchandise: "Merchandising", autrep: "Divers", moteur: "Moteur", freinage: "Freinage",
-  embrayage: "Embrayage", suspension: "Suspension", electricite: "Électricité",
-  batterie: "Batteries", refroidissement: "Refroidissement",
-  climatisation: "Climatisation", jantes: "Jantes", carrosserie: "Carrosserie",
-  eclairage: "Éclairage", injection: "Injection", outillage: "Outillage",
-  main_oeuvre: "Services", autres: "Divers", vidange: "Vidange",
-  // Familles obligatoires du catalogue automobile universel (Phase 2).
-  entretien: "Vidange et entretien", pompes: "Pompes et alimentation",
-  diagnostic: "Diagnostic électronique", mecanique: "Mécanique générale",
-  distribution: "Distribution", peinture: "Peinture",
-  piece_occasion: "Pièces occasion", prestations: "Prestations et forfaits",
-  equilibrage: "Jantes et équilibrage", transmission: "Embrayage et transmission",
+/** Libellés legacy (hors contrainte 0021) : jamais utilisés pour créer une catégorie. */
+const LIBELLES_LEGACY: Record<string, string> = {
+  vidange: "Vidange",
+  entretien: "Vidange et entretien",
+  pompes: "Pompes et alimentation",
+  diagnostic: "Diagnostic électronique",
+  mecanique: "Mécanique générale",
+  distribution: "Distribution",
+  peinture: "Peinture",
+  piece_occasion: "Pièces occasion",
+  prestations: "Prestations et forfaits",
+  equilibrage: "Jantes et équilibrage",
+  transmission: "Embrayage et transmission",
 };
 
 function libelleFamille(cle: string): string {
-  return LIBELLE_FAMILLE[cle] ?? cle.charAt(0).toUpperCase() + cle.slice(1);
+  const connu = LIBELLES_LEGACY[cle] ?? libelleCategorie(cle);
+  return connu && connu !== cle ? connu : cle.charAt(0).toUpperCase() + cle.slice(1);
 }
 
 /** Sous-catégorie extensible d'un produit (logique pure, sans changement de schéma). */
@@ -86,39 +89,52 @@ export function doublonsProduits(produits: { reference?: string | null; codeBarr
   return doublons;
 }
 
+/** Établissement courant (filtrage explicite en plus du RLS ; jamais d'écriture). */
+export async function establishmentIdCourant(): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase.rpc("get_my_profile");
+    return ((data as Array<{ establishment_id?: string }> | null)?.[0]?.establishment_id) ?? null;
+  } catch {
+    return null; // RLS reste le garde-fou ; le catalogue reste lisible.
+  }
+}
+
 export async function chargerCatalogue(): Promise<ResultatCatalogue> {
   if (!supabase) {
     return catalogueTestResultat("Supabase non configuré — catalogue de démonstration uniquement.");
   }
+  const etablissementId = await establishmentIdCourant();
   // 1) Produits — colonnes 0021 d'abord, repli colonnes de base.
   type ProduitRow = {
     id: string; sku: string; barcode: string | null; name: string; category: string;
     brand?: string | null; manufacturer_ref?: string | null; oem_ref?: string | null;
     image_url?: string | null; sale_price: number; stock: number; tax_rate: number; unit?: string;
   };
-  let req: { data: ProduitRow[] | null; error: { message: string } | null } = await supabase
+  let query = supabase
     .from("products")
     .select("id, sku, barcode, name, category, brand, manufacturer_ref, oem_ref, image_url, sale_price, stock, tax_rate, unit")
-    .eq("is_active", true)
-    .order("name")
-    .limit(500);
+    .eq("is_active", true);
+  if (etablissementId) query = query.eq("establishment_id", etablissementId);
+  let req: { data: ProduitRow[] | null; error: { message: string } | null } = await query.order("name");
   if (req.error && /does not exist|column/i.test(req.error.message)) {
-    req = (await supabase
+    let repli = supabase
       .from("products")
       .select("id, sku, barcode, name, category, sale_price, stock, tax_rate")
-      .eq("is_active", true)
-      .order("name")
-      .limit(500)) as { data: ProduitRow[] | null; error: { message: string } | null };
+      .eq("is_active", true);
+    if (etablissementId) repli = repli.eq("establishment_id", etablissementId);
+    req = (await repli.order("name")) as { data: ProduitRow[] | null; error: { message: string } | null };
   }
   if (req.error) {
     return catalogueTestResultat(`Chargement produits impossible : ${req.error.message}`);
   }
   // 2) Prestations (seconde source de vente : jamais touchée au stock).
-  const reqServices = await supabase
+  let queryServices = supabase
     .from("services")
     .select("id, name, price")
-    .eq("is_active", true)
-    .order("name");
+    .eq("is_active", true);
+  if (etablissementId) queryServices = queryServices.eq("establishment_id", etablissementId);
+  const reqServices = await queryServices.order("name");
 
   const produits: Produit[] = (req.data ?? []).map((p: Record<string, unknown>) => {
     const categorie = String(p.category ?? "autres").toLowerCase();
@@ -193,14 +209,6 @@ export function rechercherProduits(produits: Produit[], q: string): Produit[] {
   });
 }
 
-/** Valeurs de catégorie acceptées par la contrainte `products.category`. */
-export const CATEGORIES_BDD = [
-  "piece", "accessoire", "lubrifiant", "merchandise", "autrep", "pneumatique", "filtre",
-  "moteur", "freinage", "embrayage", "suspension", "electricite", "batterie",
-  "refroidissement", "climatisation", "jantes", "carrosserie", "eclairage",
-  "injection", "outillage", "main_oeuvre", "autres",
-] as const;
-
 export type NouveauProduit = {
   /** Type POS choisi (label affiché) — sert uniquement au message. */
   typeLabel?: string;
@@ -209,6 +217,12 @@ export type NouveauProduit = {
   sku: string;
   name: string;
   brand?: string;
+  /** Modèle / variante : stocké dans manufacturer_ref (colonne réelle). */
+  model?: string;
+  barcode?: string;
+  manufacturerRef?: string;
+  oemRef?: string;
+  imageUrl?: string;
   salePrice: number | string;
   purchasePrice?: number | string;
   stock?: number | string;
@@ -240,7 +254,7 @@ export async function creerProduitCatalogue(nouveau: NouveauProduit): Promise<Re
   const name = nouveau.name.trim();
   if (!sku) return { produitId: null, erreur: "La référence / SKU est obligatoire." };
   if (!name) return { produitId: null, erreur: "La désignation du produit est obligatoire." };
-  if (!CATEGORIES_BDD.includes(nouveau.category as (typeof CATEGORIES_BDD)[number])) {
+  if (!estCategorieBdd(nouveau.category)) {
     return { produitId: null, erreur: `Catégorie inconnue : ${nouveau.category}.` };
   }
   const prixVente = Number(nouveau.salePrice);
@@ -273,6 +287,10 @@ export async function creerProduitCatalogue(nouveau: NouveauProduit): Promise<Re
       sku,
       name,
       brand: nouveau.brand?.trim() || null,
+      barcode: nouveau.barcode?.trim() || null,
+      manufacturer_ref: (nouveau.model ?? nouveau.manufacturerRef)?.trim() || null,
+      oem_ref: nouveau.oemRef?.trim() || null,
+      image_url: nouveau.imageUrl?.trim() || null,
       category: nouveau.category,
       sale_price: prixVente,
       purchase_price: Number.isFinite(prixAchat) && prixAchat >= 0 ? prixAchat : prixVente,

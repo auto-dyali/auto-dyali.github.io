@@ -194,7 +194,7 @@ export function compterParType(produits: Produit[]): Record<string, number> {
 }
 
 /** Marque normalisée d'un produit (jamais inventée). */
-export function marqueDe(p: Produit): string {
+export function marqueDe(p: { marque?: string | null }): string {
   return (p.marque ?? "").trim() || "Sans marque";
 }
 
