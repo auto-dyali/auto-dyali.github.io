@@ -1,0 +1,314 @@
+-- =====================================================================
+-- AUTO DYALI — MIGRATION 0053 : Correction des quotas SILVER
+-- Fichier : supabase/migrations/0053_corriger_quotas_silver.sql
+--
+-- Correction du quota Employé pour le forfait SILVER :
+--   AVANT (erroné) : 3 Managers + 7 Employés = 10
+--   APRÈS (correct) : 3 Managers + 4 Employés = 7
+--
+-- Cette migration met à jour la table quota_config pour les établissements
+-- SILVER existants et corrige la fonction reserve_member_quota_v2 avec les
+-- bonnes valeurs SILVER.
+--
+-- ⚠ CE SCRIPT CONTIENT DES ÉCRITURES sur la base de données.
+--   À appliquer sur Production avec un GO explicite.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. Correction des quotas SILVER sur les établissements existants
+-- ---------------------------------------------------------------------
+UPDATE public.quota_config
+SET
+  quota_employee = 4,
+  updated_at = now()
+WHERE plan_code = 'silver'
+  AND quota_employee <> 4;
+
+-- ---------------------------------------------------------------------
+-- 2. Correction de la fonction reserve_member_quota_v2
+-- -- Les valeurs SILVER sont corrigées : 3 Managers + 4 Employés
+-- -- (au lieu de 3 Managers + 7 Employés dans la version 0052)
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.reserve_member_quota_v2(
+  p_full_name      text,
+  p_login_id       text,
+  p_role           user_role,
+  p_fonction       text default null,
+  p_phone          text default null,
+  p_establishment_id uuid default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_actor_id         uuid := auth.uid();
+  v_actor_role       user_role;
+  v_actor_estab_id   uuid;
+  v_target_estab_id  uuid := coalesce(p_establishment_id, null);
+  v_plan_code        text;
+  v_quota_mgr        integer;
+  v_quota_emp        integer;
+  v_mgr_used         integer;
+  v_emp_used         integer;
+  v_mgr_res          integer;
+  v_emp_res          integer;
+  v_mgr_avail        integer;
+  v_emp_avail        integer;
+  v_role_authorized  boolean := false;
+  v_fonction_effective text;
+  v_reservation_id   uuid;
+begin
+  -- 1. Vérifier que l'acteur est connecté
+  if v_actor_id is null then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Non authentifié : veuillez vous reconnecter.'
+    );
+  end if;
+
+  -- 2. Rôle et établissement de l'acteur
+  select p.role, p.establishment_id
+  into v_actor_role, v_actor_estab_id
+  from public.profiles p
+  where p.id = v_actor_id;
+
+  if v_actor_role is null then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Profil introuvable pour l\'utilisateur connecté.'
+    );
+  end if;
+
+  if v_actor_role not in ('saas_admin', 'manager') then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Accès refusé : seuls un Super Admin ou un Manager peuvent créer un compte.'
+    );
+  end if;
+
+  -- 3. Déterminer l'établissement cible
+  if v_actor_role = 'saas_admin' then
+    if v_target_estab_id is null then
+      return jsonb_build_object(
+        'ok', false,
+        'error', 'L\'établissement cible est obligatoire pour un Super Admin.'
+      );
+    end if;
+    if not exists (
+      select 1 from public.establishments e where e.id = v_target_estab_id and e.is_active = true
+    ) then
+      return jsonb_build_object(
+        'ok', false,
+        'error', 'Établissement cible introuvable ou inactif.'
+      );
+    end if;
+  else
+    v_target_estab_id := v_actor_estab_id;
+    if v_target_estab_id is null then
+      return jsonb_build_object(
+        'ok', false,
+        'error', 'Votre compte n\'est rattaché à aucun établissement.'
+      );
+    end if;
+  end if;
+
+  -- 4. Récupérer le forfait de l'établissement cible
+  select e.plan
+  into v_plan_code
+  from public.establishments e
+  where e.id = v_target_estab_id;
+
+  if v_plan_code is null then
+    select s.plan_code
+    into v_plan_code
+    from public.subscriptions s
+    where s.establishment_id = v_target_estab_id
+      and s.status = 'active'
+    order by s.started_at desc
+    limit 1;
+  end if;
+
+  if v_plan_code is null then
+    v_plan_code := 'standard';
+  end if;
+
+  -- 5. Déterminer les quotas selon le forfait
+  case v_plan_code
+    when 'standard' then
+      v_quota_mgr := 1;
+      v_quota_emp := 2;
+    when 'silver' then
+      v_quota_mgr := 3;
+      v_quota_emp := 4;
+    when 'gold' then
+      v_quota_mgr := 5;
+      v_quota_emp := 25;
+    else
+      v_quota_mgr := 1;
+      v_quota_emp := 2;
+  end case;
+
+  -- 6. Déterminer la fonction effective
+  v_fonction_effective := coalesce(nullif(trim(p_fonction), ''),
+    case p_role
+      when 'manager' then 'manager'
+      when 'employee' then 'employe'
+      else 'employe'
+    end);
+
+  -- 7. Vérifier que le rôle est autorisé pour le forfait
+  case v_plan_code
+    when 'standard' then
+      v_role_authorized := v_fonction_effective in ('manager', 'employe', 'caissier');
+    when 'silver' then
+      v_role_authorized := v_fonction_effective in ('manager', 'employe', 'caissier', 'gestionnaire_stock');
+    when 'gold' then
+      v_role_authorized := v_fonction_effective in ('manager', 'employe', 'caissier', 'gestionnaire_stock', 'comptable', 'finance');
+    else
+      v_role_authorized := v_fonction_effective in ('manager', 'employe', 'caissier');
+  end case;
+
+  if not v_role_authorized then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'La fonction "' || v_fonction_effective || '" n\'est pas autorisée pour le forfait ' || upper(v_plan_code) || '.'
+    );
+  end if;
+
+  -- 8. Vérifier l'unicité de l'identifiant de connexion
+  if p_login_id is null or trim(p_login_id) = '' then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'L\'identifiant de connexion est obligatoire.'
+    );
+  end if;
+
+  if exists (
+    select 1 from public.profiles p
+    where lower(p.login_id) = lower(trim(p_login_id))
+  ) then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Identifiant de connexion déjà utilisé : "' || trim(p_login_id) || '".'
+    );
+  end if;
+
+  if exists (
+    select 1 from public.quota_reservations qr
+    where qr.establishment_id = v_target_estab_id
+      and qr.status = 'pending'
+      and qr.expires_at > now()
+      and lower(qr.login_id) = lower(trim(p_login_id))
+  ) then
+    return jsonb_build_object(
+      'ok', false,
+      'error', 'Identifiant de connexion déjà réservé : "' || trim(p_login_id) || '".'
+    );
+  end if;
+
+  -- 9. Verrouillage transactionnel par établissement
+  perform pg_advisory_xact_lock(hashtext(v_target_estab_id::text));
+
+  -- 10. Compter les comptes actifs et les réservations pending SOUS LE VERROU
+  select count(*)
+  into v_mgr_used
+  from public.profiles p
+  where p.establishment_id = v_target_estab_id
+    and p.is_active = true
+    and p.role = 'manager';
+
+  select count(*)
+  into v_emp_used
+  from public.profiles p
+  where p.establishment_id = v_target_estab_id
+    and p.is_active = true
+    and p.role = 'employee';
+
+  select count(*)
+  into v_mgr_res
+  from public.quota_reservations qr
+  where qr.establishment_id = v_target_estab_id
+    and qr.status = 'pending'
+    and qr.expires_at > now()
+    and qr.role = 'manager';
+
+  select count(*)
+  into v_emp_res
+  from public.quota_reservations qr
+  where qr.establishment_id = v_target_estab_id
+    and qr.status = 'pending'
+    and qr.expires_at > now()
+    and qr.role = 'employee';
+
+  -- 11. Vérifier le quota selon le rôle demandé
+  if p_role = 'manager' then
+    v_available := v_quota_mgr - v_mgr_used - v_mgr_res;
+    if v_available <= 0 then
+      return jsonb_build_object(
+        'ok', false,
+        'error', 'Quota Manager atteint (' || v_quota_mgr || ' places pour le forfait ' || upper(v_plan_code) || '). Aucune place supplémentaire n\'est disponible.',
+        'quota_global', v_quota_mgr,
+        'places_utilisees', v_mgr_used + v_mgr_res,
+        'places_restantes', 0
+      );
+    end if;
+  else
+    -- employe ou tout autre rôle employé
+    v_available := v_quota_emp - v_emp_used - v_emp_res;
+    if v_available <= 0 then
+      return jsonb_build_object(
+        'ok', false,
+        'error', 'Quota employé atteint (' || v_quota_emp || ' places pour le forfait ' || upper(v_plan_code) || '). Aucune place supplémentaire n\'est disponible.',
+        'quota_global', v_quota_emp,
+        'places_utilisees', v_emp_used + v_emp_res,
+        'places_restantes', 0
+      );
+    end if;
+  end if;
+
+  -- 12. Insérer la réservation
+  insert into public.quota_reservations (
+    establishment_id, login_id, role, fonction, status, expires_at
+  ) values (
+    v_target_estab_id,
+    lower(trim(p_login_id)),
+    p_role,
+    v_fonction_effective,
+    'pending',
+    now() + interval '10 minutes'
+  )
+  returning id into v_reservation_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'message', 'Réservation de quota créée.',
+    'reservation_id', v_reservation_id,
+    'establishment_id', v_target_estab_id,
+    'quota_manager', v_quota_mgr,
+    'quota_employee', v_quota_emp,
+    'places_utilisees_manager', v_mgr_used + v_mgr_res + case when p_role = 'manager' then 1 else 0 end,
+    'places_utilisees_employe', v_emp_used + v_emp_res + case when p_role = 'employee' then 1 else 0 end,
+    'places_restantes_manager', v_quota_mgr - (v_mgr_used + v_mgr_res + case when p_role = 'manager' then 1 else 0 end),
+    'places_restantes_employee', v_quota_emp - (v_emp_used + v_emp_res + case when p_role = 'employee' then 1 else 0 end),
+    'role_base', p_role,
+    'fonction', v_fonction_effective,
+    'login_id', lower(trim(p_login_id))
+  );
+end;
+$$;
+
+-- ---------------------------------------------------------------------
+-- 4. Privilèges d'exécution
+-- ---------------------------------------------------------------------
+revoke all on function public.reserve_member_quota_v2(text, text, user_role, text, text, uuid) from public;
+revoke all on function public.reserve_member_quota_v2(text, text, user_role, text, text, uuid) from anon;
+grant execute on function public.reserve_member_quota_v2(text, text, user_role, text, text, uuid) to authenticated;
+grant execute on function public.reserve_member_quota_v2(text, text, user_role, text, text, uuid) to service_role;
+
+-- ---------------------------------------------------------------------
+-- 5. Commentaires
+-- ---------------------------------------------------------------------
+comment on function public.reserve_member_quota_v2(text, text, user_role, text, text, uuid) is
+  'Réserve atomiquement une place de quota par rôle (manager ou employé) dans une seule transaction PostgreSQL. SILVER : 3 managers + 4 employés.';

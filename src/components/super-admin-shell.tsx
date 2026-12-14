@@ -345,9 +345,9 @@ export function SuperAdminShell({
   const pathname = usePathname() ?? "";
 
   return (
-    <div className="flex h-screen flex-col bg-[#252D2D] text-[#DFE7E2]">
+    <div className="flex h-screen flex-col bg-[var(--theme-bg,#252d2d)] text-[var(--theme-text,#e8ece8)]">
       {/* Topbar */}
-      <header className="flex items-center justify-between px-5 py-4 bg-[#1A211E] border-b border-[#8FB59B]/20 shrink-0">
+      <header className="flex items-center justify-between px-5 py-4 bg-[var(--theme-header-bg,#1a211e)] border-b border-[var(--theme-border,#46524d)]/20 shrink-0">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -355,14 +355,14 @@ export function SuperAdminShell({
             aria-expanded={open}
             aria-controls="menu-super-admin"
             aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
-            className="flex cursor-pointer items-center gap-4 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8FB59B]"
+            className="flex cursor-pointer items-center gap-4 rounded-lg px-1 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--theme-accent,#8fb59b)]"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#344440]">
-              <span className="text-[10px] font-extrabold text-[#E8ECE8]">A</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--theme-card-bg,#2c3735)]">
+              <span className="text-[10px] font-extrabold text-[var(--theme-text,#e8ece8)]">A</span>
             </div>
             <div className="hidden text-left md:block">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#D0C6AE]">AUTO DYALI</p>
-              <p className="text-[10px] text-[#8FB59B]">Super Admin — SaaS Control Center</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--theme-title,#d0c6ae)]">AUTO DYALI</p>
+              <p className="text-[10px] text-[var(--theme-sidebar-text,#a7b7a8)]">Super Admin — SaaS Control Center</p>
             </div>
           </button>
         </div>
@@ -390,7 +390,7 @@ export function SuperAdminShell({
               </svg>
             </div>
           )}
-          <span className="hidden sm:block border-l border-[#8FB59B]/30 h-5 px-3" />
+          <span className="hidden sm:block border-l border-[var(--theme-border,#46524d)]/30 h-5 px-3" />
           <button
             type="button"
             onClick={() => void onLogout()}
@@ -407,13 +407,13 @@ export function SuperAdminShell({
         {/* Sidebar */}
         <aside
           id="menu-super-admin"
-          className={`absolute inset-y-0 left-0 z-30 w-64 bg-[#2C3735] border-r border-[#8FB59B]/15 shrink-0 transition-transform duration-300 md:relative md:inset-auto md:z-auto md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
+          className={`absolute inset-y-0 left-0 z-30 w-64 bg-[var(--theme-sidebar-bg,#2c3735)] border-r border-[var(--theme-border,#46524d)]/15 shrink-0 transition-transform duration-300 md:relative md:inset-auto md:z-auto md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
           aria-label="Navigation Super Admin"
         >
           <div className="flex h-full flex-col">
-            <div className="p-4 border-b border-[#8FB59B]/10">
+            <div className="p-4 border-b border-[var(--theme-border,#46524d)]/10">
               <Logo compact className="mx-auto h-8 w-auto" />
-              <p className="mt-2 text-[10px] text-[#8FB59B] text-center">
+              <p className="mt-2 text-[10px] text-[var(--theme-sidebar-text,#a7b7a8)] text-center">
                 Rôle : saas_admin
               </p>
             </div>
@@ -429,16 +429,16 @@ export function SuperAdminShell({
                     onClick={() => setOpen(false)}
                     className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
                       active
-                        ? "bg-[#8FB59B]/20 text-[#E8ECE8]"
-                        : "text-[#A7B7A8] hover:bg-[#344440]/50"
+                        ? "bg-[var(--theme-accent,#8fb59b)]/20 text-[var(--theme-text,#e8ece8)]"
+                        : "text-[var(--theme-sidebar-text,#a7b7a8)] hover:bg-[var(--theme-card-bg,#2c3735)]/50"
                     }`}
                   >
-                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[#344440]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--theme-card-bg,#2c3735)]">
                       <IconeNav nom={item.icon as IconName} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold truncate">{item.label}</p>
-                      <p className="text-[10px] text-[#6B7B73] truncate">{item.description}</p>
+                      <p className="text-[10px] text-[var(--theme-sidebar-text,#a7b7a8)] truncate">{item.description}</p>
                     </div>
                     {item.badge && (
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#D6A34D]/20 text-[#D6A34D]">
@@ -450,40 +450,40 @@ export function SuperAdminShell({
               })}
 
               {/* GV5 §66 — Acces directs identifiables (hors 11 sections canoniques) */}
-              <div className="pt-3 mt-3 border-t border-[#8FB59B]/15">
-                <p className="px-3 pb-2 text-[10px] uppercase tracking-[0.2em] text-[#6B7B73]">Acces directs</p>
+              <div className="pt-3 mt-3 border-t border-[var(--theme-border,#46524d)]/15">
+                <p className="px-3 pb-2 text-[10px] uppercase tracking-[0.2em] text-[var(--theme-sidebar-text,#a7b7a8)]">Acces directs</p>
                 <Link
                   href="/super-admin/whatsapp/"
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${isActive(pathname, "/super-admin/whatsapp/") ? "bg-[#5D9E7F]/20 text-[#E8ECE8]" : "text-[#A7B7A8] hover:bg-[#344440]/50"}`}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${isActive(pathname, "/super-admin/whatsapp/") ? "bg-[var(--theme-accent,#8fb59b)]/20 text-[var(--theme-text,#e8ece8)]" : "text-[var(--theme-sidebar-text,#a7b7a8)] hover:bg-[var(--theme-card-bg,#2c3735)]/50"}`}
                   aria-label="WhatsApp Business"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded bg-[#5D9E7F]/15 text-[#7FBF9E]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--theme-accent,#8fb59b)]/15 text-[var(--theme-notification,#5d9e7f)]">
                     <IconeNav nom="whatsapp" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate">WhatsApp Business</p>
-                    <p className="text-[10px] text-[#6B7B73] truncate">Configuration, envois, historique</p>
+                    <p className="text-[10px] text-[var(--theme-sidebar-text,#a7b7a8)] truncate">Configuration, envois, historique</p>
                   </div>
                 </Link>
                 <Link
                   href="/super-admin/chatbot/"
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${isActive(pathname, "/super-admin/chatbot/") ? "bg-[#9FB7E0]/20 text-[#E8ECE8]" : "text-[#A7B7A8] hover:bg-[#344440]/50"}`}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${isActive(pathname, "/super-admin/chatbot/") ? "bg-[var(--theme-accent,#8fb59b)]/20 text-[var(--theme-text,#e8ece8)]" : "text-[var(--theme-sidebar-text,#a7b7a8)] hover:bg-[var(--theme-card-bg,#2c3735)]/50"}`}
                   aria-label="Chatbot IA"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded bg-[#9FB7E0]/15 text-[#9FB7E0]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--theme-accent,#8fb59b)]/15 text-[var(--theme-accent,#8fb59b)]">
                     <IconeNav nom="bot" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate">Chatbot IA</p>
-                    <p className="text-[10px] text-[#6B7B73] truncate">Etat du service, suivi</p>
+                    <p className="text-[10px] text-[var(--theme-sidebar-text,#a7b7a8)] truncate">Etat du service, suivi</p>
                   </div>
                 </Link>
               </div>
             </nav>
 
-            <div className="p-4 border-t border-[#8FB59B]/10">
+            <div className="p-4 border-t border-[var(--theme-border,#46524d)]/10">
               <button
                 type="button"
                 onClick={() => void onLogout()}
@@ -506,7 +506,7 @@ export function SuperAdminShell({
         )}
 
         {/* Contenu principal */}
-        <main className="flex-1 overflow-y-auto bg-[#252D2D]">
+        <main className="flex-1 overflow-y-auto bg-[var(--theme-bg,#252d2d)]">
           <div className="mx-auto max-w-7xl p-5 lg:p-10">{children}</div>
         </main>
       </div>

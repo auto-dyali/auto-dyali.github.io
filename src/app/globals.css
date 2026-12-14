@@ -60,6 +60,34 @@
 }
 
 /* =====================================================================
+   THEME CUSTOMISATION — variables CSS par défaut (--theme-*)
+   Remplies dynamiquement par la page de personnalisation des thèmes.
+   Servent de repli si aucun thème n'est encore chargé depuis Supabase.
+   ===================================================================== */
+:root {
+  --theme-bg: #252d2d;
+  --theme-bg-image: none;
+  --theme-sidebar-bg: #2c3735;
+  --theme-sidebar-text: #a7b7a8;
+  --theme-sidebar-icon: #8fb59b;
+  --theme-sidebar-selected: #5d9e7f;
+  --theme-header-bg: #1a211e;
+  --theme-header-text: #e8ece8;
+  --theme-card-bg: #2c3735;
+  --theme-card-border: #46524d;
+  --theme-button-primary: #49675b;
+  --theme-button-secondary: #344440;
+  --theme-text: #e8ece8;
+  --theme-title: #d0c6ae;
+  --theme-border: #46524d;
+  --theme-separator: #344440;
+  --theme-shadow: rgba(0, 0, 0, 0.22);
+  --theme-notification: #5d9e7f;
+  --theme-status: #d6a34d;
+  --theme-accent: #8fb59b;
+}
+
+/* =====================================================================
    BOUTON PREMIUM — système réutilisable (3D, enfoncement tactile, 48px)
    Variantes : primary (émeraude), secondary (graphite clair), accent
    (champagne), danger (rouge doux). Utiliser dans toute l'application.
