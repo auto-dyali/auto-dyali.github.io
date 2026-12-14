@@ -33,7 +33,7 @@ export type SalePayload = {
   paid_total: number;
   status: string;
   items: ItemsPayload[];
-  payments: { method: string; amount: number }[];
+  payments: { method: string; amount: number; cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" } }[];
 };
 
 export function nouvelleReference(suffixe = ""): string {
@@ -72,15 +72,15 @@ export function ligneVersItem(l: LignePanier): ItemsPayload {
 export function repartirPaiements(
   reglements: Reglement[],
   totalCent: number,
-): { method: string; amount: number }[] {
+): { method: string; amount: number; cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" } }[] {
   let reste = Math.max(0, Math.round(totalCent));
-  const paiements: { method: string; amount: number }[] = [];
+  const paiements: { method: string; amount: number; cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" } }[] = [];
   const ajouter = (r: Reglement) => {
     const montant = Math.round(r.montantCent);
     if (!Number.isFinite(montant) || montant <= 0) return;
     const applique = Math.min(montant, reste);
     if (applique <= 0) return;
-    paiements.push({ method: mapModeBdd(r), amount: applique / 100 });
+    paiements.push({ method: mapModeBdd(r), amount: applique / 100, ...(r.cheque ? { cheque: r.cheque } : {}) });
     reste -= applique;
   };
   for (const r of reglements) if (r.mode !== "especes") ajouter(r);

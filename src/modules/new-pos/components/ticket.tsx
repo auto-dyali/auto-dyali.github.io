@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import type { TicketTermine } from "../hooks/use-pos";
 import { etablissementCourant, ouvrirImpressionNavigateur } from "@/lib/print-pro-client";
 import { libelleMethode } from "@/lib/print-pro";
@@ -235,9 +236,18 @@ export function TicketVente({
           </div>
 
           <div className="ticket-paper__paiements">
-            {donnees.reglements.length > 0 ? (
-              donnees.reglements.map((r, i) => (
-                <div key={`${r.mode}-${i}`}><span>{r.mode}</span><span>{montantMad(r.montant)}</span></div>
+            {ticket.reglements.length > 0 ? (
+              ticket.reglements.map((r, i) => (
+                <div key={`${r.mode}-${i}`}>
+                  <span>{libelleMethode(r.mode, "fr")}</span>
+                  <span>{montantMad(r.montantCent / 100)}</span>
+                  {r.mode === "cheque" && r.cheque ? (
+                    <>
+                      <span> N° {r.cheque.numero} · {r.cheque.banque}</span>
+                      <Link href={`/tableau-de-bord/cheques?open=${encodeURIComponent(r.cheque.numero)}`}>Fiche chèque</Link>
+                    </>
+                  ) : null}
+                </div>
               ))
             ) : (
               <p>Aucun règlement encaissé.</p>

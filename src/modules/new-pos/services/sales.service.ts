@@ -16,6 +16,7 @@ import {
   fileCharge, retirerOffline, payloadValide, nouvelleReference, empilerOffline,
 } from "../core/sales-engine.ts";
 import { depuisCentimes } from "../core/money.ts";
+import { creerChequesPourVente, type ChequeCree } from "./cheques-liaison.ts";
 import {
   planifierRetour, entreeAuditRetour,
   type LigneRetour,
@@ -29,6 +30,10 @@ export type ResultatVente = {
   erreur?: string;
   /** Le ticket est parti hors ligne : consigné localement, PAS encore en base. */
   enAttenteSync?: boolean;
+  /** Chèques centraux créés pour cette vente (règlement au chèque du POS). */
+  cheques?: ChequeCree[];
+  /** Échecs éventuels de création des chèques centraux (la vente reste enregistrée). */
+  echecs?: string[];
 };
 
 /** Validation d'une vente dans le moteur transactionnel serveur. */
@@ -57,7 +62,8 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
       p_payments: p.payments as unknown as never,
     });
     if (!reqV2.error && reqV2.data) {
-      return { ok: true, venteId: String(reqV2.data), reference: p.reference, statut: p.status };
+      const crees = await creerChequesPourVente(String(reqV2.data), p.payments as unknown as import("./cheques-liaison.ts").PaiementPayload[]);
+      return { ok: true, venteId: String(reqV2.data), reference: p.reference, statut: p.status, cheques: crees.cheques, ...(crees.echecs.length > 0 ? { echecs: crees.echecs } : {}) };
     }
     if (reqV2.error?.message?.includes("duplicate")) {
       return { ok: true, reference: p.reference, statut: "deja_enregistree" };
@@ -85,7 +91,8 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
         p_payments: p.payments as unknown as never,
       });
       if (!error && data) {
-        return { ok: true, venteId: String(data), reference: p.reference, statut: p.status };
+        const crees = await creerChequesPourVente(String(data), p.payments as unknown as import("./cheques-liaison.ts").PaiementPayload[]);
+        return { ok: true, venteId: String(data), reference: p.reference, statut: p.status, cheques: crees.cheques, ...(crees.echecs.length > 0 ? { echecs: crees.echecs } : {}) };
       }
       if (error?.message?.includes("duplicate")) {
         return { ok: true, reference: p.reference, statut: "deja_enregistree" };

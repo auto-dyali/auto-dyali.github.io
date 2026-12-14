@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
+import Link from "next/link";
 
 /**
  * Module chèques — §13 du cahier des charges.
@@ -9,6 +10,14 @@ import { supabase } from "@/lib/supabase-browser";
  * échéances, statuts et alertes J-7 / J-3 / J-1 via RPC `cheques_echeances_proches()`.
  * Le CMC7/MICR nécessite un lecteur magnétique dédié : non simulé ici.
  */
+
+type VenteRef = {
+  id: string;
+  reference: string;
+  status: string;
+  total: number | null;
+  payments: { method: string; amount: number }[];
+};
 
 type Cheque = {
   id: string;
@@ -22,6 +31,10 @@ type Cheque = {
   status: string;
   image_url: string | null;
   notes: string | null;
+  /** Vente POS liée (null = chèque manuelle). */
+  sale?: VenteRef | null;
+  /** Client lié (null = sans client). */
+  client?: { full_name: string } | null;
 };
 
 const STATUTS: Record<string, { label: string; classe: string }> = {
@@ -51,11 +64,17 @@ export function ChequesModule() {
   const [filtre, setFiltre] = useState("tous");
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ bank: "", number: "", beneficiary: "", amount: "", issue_date: "", received_date: "", due_date: "", image_url: "", notes: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  /** Id du chèque ouvert via ?open=<id|numero> (lien depuis la vente POS). */
+  const [focus] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("open");
+  });
 
   async function charger() {
     if (!supabase) { setErreur("Supabase n’est pas configuré."); setLoading(false); return; }
     const [resCheques, resAlertes] = await Promise.all([
-      supabase.from("cheques").select("*").order("due_date", { ascending: true }).limit(200),
+      supabase.from("cheques").select("*, clients(id, full_name), sales(id, reference, status, total, payments(method, amount))").order("due_date", { ascending: true }).limit(200),
       supabase.rpc("cheques_echeances_proches"),
     ]);
     if (resCheques.error) setErreur(resCheques.error.message);
@@ -79,28 +98,45 @@ export function ChequesModule() {
       const { data: profile } = await supabase.rpc("get_my_profile");
       const establishmentId = profile?.[0]?.establishment_id;
       if (!establishmentId) throw new Error("Établissement introuvable.");
-      const { error } = await supabase.from("cheques").insert({
-        establishment_id: establishmentId,
-        bank: form.bank.trim(),
-        number: form.number.trim(),
-        beneficiary: form.beneficiary.trim(),
-        amount: Number(form.amount),
-        issue_date: form.issue_date || null,
-        received_date: form.received_date || null,
-        due_date: form.due_date || null,
-        image_url: form.image_url.trim() || null,
-        notes: form.notes.trim() || null,
-        status: "en_attente",
-      });
-      if (error) throw new Error(error.message);
+      if (editId) {
+        // Mode édition : mise à jour des informations autorisées.
+        const { error } = await supabase.from("cheques").update({
+          bank: form.bank.trim(),
+          number: form.number.trim(),
+          beneficiary: form.beneficiary.trim(),
+          amount: Number(form.amount),
+        }).eq("id", editId);
+        if (error) throw new Error(error.message);
+      } else {
+        const { error } = await supabase.from("cheques").insert({
+          establishment_id: establishmentId,
+          bank: form.bank.trim(),
+          number: form.number.trim(),
+          beneficiary: form.beneficiary.trim(),
+          amount: Number(form.amount),
+          issue_date: form.issue_date || null,
+          received_date: form.received_date || null,
+          due_date: form.due_date || null,
+          image_url: form.image_url.trim() || null,
+          notes: form.notes.trim() || null,
+          status: "en_attente",
+        });
+        if (error) throw new Error(error.message);
+      }
       setForm({ bank: "", number: "", beneficiary: "", amount: "", issue_date: "", received_date: "", due_date: "", image_url: "", notes: "" });
-      setMessage("Chèque enregistré (statut : en attente).");
+      setEditId(null);
+      setMessage(editId ? "Chèque mis à jour." : "Chèque enregistré (statut : en attente).");
       await charger();
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
     } finally {
       setSaving(false);
     }
+  }
+
+  function modifierCheque(c: Cheque) {
+    setEditId(c.id);
+    setForm({ bank: c.bank, number: c.number, beneficiary: c.beneficiary, amount: String(c.amount), issue_date: c.issue_date ?? "", received_date: c.received_date ?? "", due_date: c.due_date ?? "", image_url: c.image_url ?? "", notes: c.notes ?? "" });
   }
 
   async function changerStatut(cheque: Cheque, statut: string) {
@@ -201,7 +237,7 @@ export function ChequesModule() {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[0.65rem] text-[#8DA298]">* Champs obligatoires — le chèque reste « en attente » jusqu’à validation.</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setForm((f) => ({ ...f, bank: "", number: "", beneficiary: "", amount: "", image_url: "", notes: "" }))} disabled={saving} className="btn-sec min-h-11 px-4 py-2 text-sm">Annuler</button>
+            <button type="button" onClick={() => { setForm((f) => ({ ...f, bank: "", number: "", beneficiary: "", amount: "", image_url: "", notes: "" })); setEditId(null); }} disabled={saving} className="btn-sec min-h-11 px-4 py-2 text-sm">Annuler</button>
             <button type="submit" disabled={saving} className="btn-or min-h-11 px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le chèque"}</button>
           </div>
         </div>
@@ -226,21 +262,37 @@ export function ChequesModule() {
             </thead>
             <tbody className="divide-y divide-[#8FB59B]/10">
               {visibles.map((c) => (
-                <tr key={c.id}>
-                  <td className="px-4 py-4 font-semibold text-[#DFE7E2]">{c.bank}<p className="text-xs font-normal text-[#A7B7A8]">{c.number}</p></td>
+                <tr key={c.id} className={focus && (c.id === focus || c.number === focus) ? "bg-[#31ffb0]/10" : undefined}>
+                  <td className="px-4 py-4 font-semibold text-[#DFE7E2]">
+                    {c.bank}<p className="text-xs font-normal text-[#A7B8A8]">{c.number}</p>
+                    <p className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.sale ? "bg-[#31ffb0]/15 text-[#31ffb0]" : "bg-[#8DA298]/15 text-[#8DA298]"}`}>{c.sale ? "Source : POS" : "Source : Manuel"}</p>
+                    {c.sale && (
+                      <>
+                        <p className="mt-1 text-xs font-normal text-[#A7B8A8]">Vente POS : {c.sale.reference} ({STATUTS[c.sale.status]?.label ?? c.sale.status})</p>
+                        {c.client?.full_name && <p className="text-xs font-normal text-[#A7B8A8]">Client : {c.client.full_name}</p>}
+                        {c.client?.full_name && <p className="text-xs font-normal"><Link href="/tableau-de-bord/clients">Fiche client</Link></p>}
+                        {(c.sale.payments ?? []).filter((p) => p.method === "cheque").map((p, i) => (
+                          <p key={i} className="text-xs font-normal text-[#A7B8A8]">Paiement d&apos;origine : Chèque — {money(p.amount)}</p>
+                        ))}
+                      </>
+                    )}
+                  </td>
                   <td className="px-4 py-4">{c.beneficiary}</td>
                   <td className="px-4 py-4 font-bold text-[#DFE7E2]">{money(c.amount)}</td>
                   <td className="px-4 py-4 text-[#A7B7A8]">{date(c.due_date)}</td>
                   <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUTS[c.status]?.classe ?? ""}`}>{STATUTS[c.status]?.label ?? c.status}</span></td>
                   <td className="px-4 py-4">
-                    {c.status === "en_attente" ? (
-                      <div className="flex gap-2">
-                        <button type="button" disabled={saving} onClick={() => void changerStatut(c, "encaisse")} className="rounded-lg border border-[#8FB59B]/30 px-2.5 py-1.5 text-xs text-[#DFE7E2]">Encaisser</button>
-                        <button type="button" disabled={saving} onClick={() => void changerStatut(c, "rejete")} className="rounded-lg border border-[#C5716B]/30 px-2.5 py-1.5 text-xs text-[#C5716B]">Rejeter</button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-[#A7B7A8]">—</span>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={saving} onClick={() => modifierCheque(c)} className="rounded-lg border border-[#8FB59B]/30 px-2.5 py-1.5 text-xs text-[#DFE7E2]">Modifier</button>
+                      {c.status === "en_attente" ? (
+                        <>
+                          <button type="button" disabled={saving} onClick={() => void changerStatut(c, "encaisse")} className="rounded-lg border border-[#8FB59B]/30 px-2.5 py-1.5 text-xs text-[#DFE7E2]">Encaisser</button>
+                          <button type="button" disabled={saving} onClick={() => void changerStatut(c, "rejete")} className="rounded-lg border border-[#C5716B]/30 px-2.5 py-1.5 text-xs text-[#C5716B]">Rejeter</button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-[#A7B8A8]">—</span>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
