@@ -86,17 +86,20 @@ export function ScannerCamera({ onCode, fermer }: { onCode: (code: string) => vo
       <div className="carte w-full max-w-md p-5">
         <div className="flex items-center justify-between">
           <h2 className="titre-or text-lg font-extrabold">Scanner caméra</h2>
-          <button type="button" onClick={fermer} className="text-2xl text-[#A7B7A8]" aria-label="Fermer le scanner">×</button>
+          <button type="button" onClick={fermer} className="min-h-11 min-w-11 rounded-lg border border-[#46524d] text-xl text-[#A7B7A8]" aria-label="Fermer le scanner">×</button>
         </div>
         {erreur ? (
           <p role="alert" className="mt-4 rounded-lg bg-[#C5716B]/15 px-3 py-2 text-sm text-[#C5716B]">{erreur}</p>
         ) : (
-          /* Hauteur EXPLICITE obligatoire : sans elle, vidéo à 0 px = rien ne se lit. */
-          <div id="zone-scan-camera" ref={zoneRef} className="mt-4 h-72 w-full overflow-hidden rounded-xl bg-black" />
+          <>
+            <div id="zone-scan-camera" ref={zoneRef} className="mt-4 h-72 w-full overflow-hidden rounded-xl bg-black sm:h-80" />
+            <p role="status" className="mt-2 text-center text-xs font-semibold text-[#8dffce]">Recherche du code…</p>
+          </>
         )}
         <p className="mt-3 text-center text-xs text-[#A7B7A8]">
-          Codes-barres (EAN-13, UPC, Code 128…) et QR — cadrage du code, lecture automatique puis fermeture.
+          EAN-13/8, UPC, Code 128/39/93, ITF, QR — placez le code dans le cadre. La caméra arrière est privilégiée.
         </p>
+        <button type="button" onClick={fermer} className="mt-3 min-h-11 w-full rounded-lg border border-[#8FB59B]/30 px-4 text-sm font-semibold text-[#DFE7E2]">Fermer le scanner</button>
       </div>
     </div>
   );

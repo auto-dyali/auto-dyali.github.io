@@ -525,7 +525,7 @@ export function PosMaquette() {
   return (
     <section
       aria-label="Point de Vente"
-      className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-2 overflow-x-hidden pb-20 md:h-full md:min-h-0 md:overflow-hidden md:pb-14 xl:pb-0"
+      className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-2 overflow-x-hidden pb-36 md:h-full md:min-h-0 md:overflow-hidden md:pb-36 xl:pb-0"
     >
       {/* ---- Barre supérieure compacte (titre + indicateur de cascade) --- */}
       <header className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl border border-[#31ffb0]/20 bg-[#04120c]/80 px-2.5 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
@@ -533,26 +533,6 @@ export function PosMaquette() {
           <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce] sm:text-xs">
             POS — Vente &amp; Réparation
           </p>
-        </div>
-
-        {/* Stepper de lecture — les sélecteurs réels sont dans la zone centrale */}
-        <div className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 sm:gap-1.5 xl:order-none xl:mx-auto xl:w-auto">
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none" aria-label="Indicateur catégorie">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#31ffb0] text-[11px] font-black text-[#04120c]">1</span>
-            <span className="min-w-0 max-w-[9.5rem] flex-1 truncate text-[11px] font-bold text-[#F2F7F3]">
-              {type ? libelleCategorie(type) : "Toutes les catégories"}
-            </span>
-          </div>
-          <span aria-hidden className="text-[#8da298]">›</span>
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none" aria-label="Indicateur marque">
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${marque ? "bg-[#31ffb0] text-[#04120c]" : "bg-[#0f3a2b] text-[#8dffce]"}`}>2</span>
-            <span className="min-w-0 max-w-[8.5rem] flex-1 truncate text-[11px] font-bold text-[#F2F7F3]">{marque || "Toutes les marques"}</span>
-          </div>
-          <span aria-hidden className="text-[#8da298]">›</span>
-          <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full border border-[#31ffb0]/25 bg-black/35 px-1.5 py-1 sm:flex-none" aria-label="Indicateur modèle">
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${modele ? "bg-[#31ffb0] text-[#04120c]" : "bg-[#0f3a2b] text-[#8dffce]"}`}>3</span>
-            <span className="min-w-0 max-w-[10.5rem] flex-1 truncate text-[11px] font-bold text-[#F2F7F3]">{modele || "Toutes les désignations"}</span>
-          </div>
         </div>
 
 
@@ -1134,13 +1114,54 @@ export function PosMaquette() {
         />
       )}
 
-      {/* Lien menu sur smartphone (le rail est masqué) */}
-      <Link
-        href="/tableau-de-bord"
-        className="fixed bottom-4 left-4 z-40 flex min-h-12 items-center rounded-full border border-[#31ffb0]/35 bg-[#04120c]/95 px-4 text-xs font-bold text-[#CDE6DA] shadow-2xl md:hidden"
-      >
-        ← Menu
-      </Link>
+      {/* ---- Barre de paiement fixe (smartphone / tablette) ------------- */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#31ffb0]/20 bg-[#04120c]/96 px-2 pt-2 backdrop-blur md:px-3 xl:hidden" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}>
+        <div className="mx-auto flex max-w-5xl flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <Link href="/tableau-de-bord" aria-label="Retour au menu principal" className="flex min-h-11 shrink-0 items-center rounded-lg border border-[#31ffb0]/25 bg-black/30 px-2.5 text-[10px] font-bold text-[#CDE6DA] md:hidden">
+              ← Menu
+            </Link>
+            <div className="min-w-0">
+              <p className="font-bold text-[#A7B7A8]">{panier.lignes.length} article{panier.lignes.length > 1 ? "s" : ""}</p>
+              <p className="text-[10px] text-[#8da298]">{monnaie > 0 ? `Monnaie : ${afMAD(monnaie)}` : `Reste : ${afMAD(resteACouvrir)}`}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">Total TTC</p>
+              <p className="pos-price text-lg font-extrabold">{afMAD(totaux.ttcCent)}</p>
+            </div>
+            <button type="button" onClick={() => setPanierOuvert(true)} className="flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-[#31ffb0]/35 bg-[#31ffb0]/10 px-3 text-xs font-bold text-[#D9F4E7]">
+              <span aria-hidden>🧾</span><span className="hidden sm:inline">Panier</span>
+            </button>
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+            {MODES_PAIEMENT.map((m) => (
+              <button
+                key={m.cle}
+                type="button"
+                onClick={() => { setModeChoisi(m.cle); if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2)); setPaiementOuvert(true); }}
+                className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-[#31ffb0]/25 bg-black/35 px-2.5 text-[10px] font-bold text-[#F2F7F3]"
+              >
+                <span aria-hidden>{m.icone}</span>{m.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setPaiementOuvert(true)}
+              className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-[#F2D58A]/35 bg-[#F2D58A]/10 px-2.5 text-[10px] font-bold text-[#F2D58A]"
+            >
+              <span aria-hidden>＋</span>Règlement
+            </button>
+            <button
+              type="button"
+              disabled={!peutValider}
+              onClick={() => void valider("ticket")}
+              className="ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-[#10b981] px-3 text-[10px] font-black text-[#04120c] disabled:opacity-40"
+            >
+              ✓ Valider
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

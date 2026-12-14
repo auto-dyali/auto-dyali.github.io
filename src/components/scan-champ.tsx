@@ -4,29 +4,39 @@ import { useEffect, useRef, useState } from "react";
 import { ScannerCamera } from "@/components/scanner-camera";
 
 /**
- * Champ de scan EAN-13 réutilisable (POS, Stock, Catalogue).
+ * Champ de scan professionnel (POS, Stock, Catalogue).
  *
- * Trois sources de code, toutes affichées dans la case de saisie :
- * 1. Douchette USB/Bluetooth (HID) : elle émet un burst de touches partout
- *    dans la page — un écouteur global les capte, LES AFFICHE dans la case
- *    puis traite le code (même si le focus n'était pas sur le champ).
- * 2. Caméra (PC / smartphone) : le code lu est écrit dans la case, puis traité.
- * 3. Saisie manuelle + bouton Scanner / Entrée.
- * Repli caméra : bouton Scanner sur case vide, ou bouton 📷 explicite.
+ * Sources : douchette USB/Bluetooth HID, caméra, saisie manuelle.
+ * Formats : EAN-13/8, UPC-A/E, Code 128/39/93, ITF, QR (contenu conservé).
  */
 
-/** Bip sonore partagé (data URI WAV court, aucun fichier externe). */
-export function bip() {
+/** Bip court fiable (Web Audio API, aucun fichier externe). */
+export function bip(type: "ok" | "erreur" = "ok") {
   try {
-    const audio = new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
-    audio.volume = 0.5;
-    void audio.play();
-  } catch { /* silencieux */ }
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = "square";
+    osc.frequency.value = type === "ok" ? 1800 : 320;
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(type === "ok" ? 0.18 : 0.12, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (type === "ok" ? 0.12 : 0.22));
+    osc.start(now);
+    osc.stop(now + (type === "ok" ? 0.13 : 0.24));
+    osc.onended = () => { void ctx.close().catch(() => undefined); };
+  } catch {
+    /* repli silencieux : indication visuelle gérée par l'appelant */
+  }
 }
 
 export function ScanChamp({
   onCode,
-  placeholder = "EAN-13…",
+  placeholder = "Scanner ou saisir un code…",
   compact = false,
 }: {
   onCode: (code: string) => void;
@@ -34,71 +44,119 @@ export function ScanChamp({
   compact?: boolean;
 }) {
   const champRef = useRef<HTMLInputElement>(null);
+  const dernierCodeRef = useRef<{ code: string; t: number } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [camOuverte, setCamOuverte] = useState(false);
 
-  /** Écrit le code dans la case de saisie (visible pour l'utilisateur). */
   function afficherCode(code: string) {
     if (champRef.current) champRef.current.value = code;
   }
 
-  /** Traite le code : l'affiche, bip, renvoie au parent. */
-  function traiter(valeur: string) {
-    const propre = valeur.replace(/[^\dA-Za-z]/g, "");
+  function normaliser(valeur: string) {
+    const brut = valeur.trim();
+    if (!brut) return "";
+    // conserver le contenu réel (QR/URL/alphanum) ; ne retirer que les contrôles
+    return brut.replace(/[\r\n\t]/g, "").trim();
+  }
+
+  /** Traite le code : anti-doublon, bip, renvoie au parent. */
+  function traiter(valeur: string, source: "manuel" | "douchette" | "camera" = "manuel") {
+    const propre = normaliser(valeur);
     if (!propre) {
       setErreur(null);
       setInfo("Aucun code détecté — ouverture de la caméra…");
       setCamOuverte(true);
       return;
     }
+    const maintenant = Date.now();
+    const dernier = dernierCodeRef.current;
+    if (dernier && dernier.code === propre && maintenant - dernier.t < 1500) {
+      setInfo("Double lecture ignorée.");
+      return;
+    }
+    dernierCodeRef.current = { code: propre, t: maintenant };
     setErreur(null);
-    setInfo(null);
-    afficherCode(propre); // le code reste visible dans la case
+    setInfo(source === "camera" ? "Code lu par caméra." : source === "douchette" ? "Code lu par douchette." : "Code pris en compte.");
+    afficherCode(propre);
     onCode(propre);
-    bip();
+    bip("ok");
     champRef.current?.focus();
     champRef.current?.select();
   }
 
   function codeCamera(code: string) {
     setCamOuverte(false);
-    setErreur(null);
-    setInfo(null);
-    afficherCode(code); // le code lu à la caméra apparaît dans la case
-    onCode(code);
-    bip();
-    champRef.current?.focus();
+    traiter(code, "camera");
   }
 
   /* ---------------------------------------------------------------
-   * Écouteur GLOBAL douchette (HID) : capture le burst de touches
-   * même quand le focus est ailleurs, l'affiche dans la case, traite.
+   * Écouteur GLOBAL douchette HID : burst rapide de touches + Enter/Tab.
+   * Ne capture pas quand le focus est dans un champ de saisie (saisie humaine).
    * --------------------------------------------------------------- */
   useEffect(() => {
     let tampon = "";
+    let dernierTemps = 0;
     let minuteur: number | undefined;
 
-    function onClavier(e: KeyboardEvent) {
-      const cible = e.target as HTMLElement | null;
-      const dansSaisie = !!cible && (cible.tagName === "INPUT" || cible.tagName === "SELECT" || cible.tagName === "TEXTAREA");
+    function vider() {
+      tampon = "";
+      window.clearTimeout(minuteur);
+    }
 
-      // Entrée après un code complet → traitement.
-      if (e.key === "Enter" && tampon.length >= 8) {
-        e.preventDefault();
-        afficherCode(tampon);
-        traiter(tampon);
-        tampon = "";
+    function onClavier(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const cible = e.target as HTMLElement | null;
+      const tag = cible?.tagName;
+      const role = cible?.getAttribute?.("role");
+      const editable = !!cible && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (cible as HTMLElement).isContentEditable || role === "textbox" || role === "combobox");
+      // Dans notre propre champ, on laisse le onKeyDown local gérer Enter.
+      const dansNotreChamp = cible === champRef.current;
+
+      if (e.key === "Enter" || e.key === "Tab") {
+        if (tampon.length >= 4) {
+          e.preventDefault();
+          const code = tampon;
+          vider();
+          afficherCode(code);
+          traiter(code, "douchette");
+          return;
+        }
+        // pas de scan en cours : laisser le champ/local gérer normalement
+        if (dansNotreChamp) return;
+        vider();
         return;
       }
-      // Quand le focus EST sur notre champ, la boucle onKeyDown du champ gère.
-      if (dansSaisie) return;
-      if (/^[0-9]$/.test(e.key)) {
+
+      // Si l'utilisateur tape dans un autre champ, ne pas interférer.
+      if (editable && !dansNotreChamp) {
+        vider();
+        return;
+      }
+      // Dans notre champ, les caractères sont saisis normalement ; le buffer HID
+      // n'est utilisé que hors champ. On ne capture donc que hors saisie.
+      if (dansNotreChamp) return;
+
+      if (e.key.length === 1) {
+        const maintenant = Date.now();
+        // burst rapide = douchette ; si trop lent, on repart d'un nouveau buffer
+        if (tampon && maintenant - dernierTemps > 80) {
+          tampon = "";
+        }
+        dernierTemps = maintenant;
         tampon += e.key;
-        afficherCode(tampon); // on montre le code en cours de frappe
+        afficherCode(tampon);
         window.clearTimeout(minuteur);
-        minuteur = window.setTimeout(() => { tampon = ""; }, 120);
-        if (tampon.length === 13) { traiter(tampon); tampon = ""; }
+        minuteur = window.setTimeout(() => {
+          // certains lecteurs n'envoient pas Enter : si buffer assez long et très rapide, on accepte
+          if (tampon.length >= 8) {
+            const code = tampon;
+            vider();
+            traiter(code, "douchette");
+          } else {
+            vider();
+          }
+        }, 120);
       }
     }
 
@@ -116,28 +174,31 @@ export function ScanChamp({
         <input
           ref={champRef}
           type="text"
-          maxLength={13}
+          inputMode="text"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
           placeholder={placeholder}
           className={`champ min-h-11 flex-1 text-sm${compact ? " !w-auto min-w-0" : ""}`}
-          aria-label="Code-barres"
+          aria-label="Code-barres ou QR"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              traiter((e.target as HTMLInputElement).value);
+              traiter((e.target as HTMLInputElement).value, "manuel");
             }
           }}
         />
         <button
           type="button"
-          onClick={() => traiter(champRef.current?.value ?? "")}
-          title="Scanner le code saisi, ou ouvrir la caméra si aucun code n'est saisi"
+          onClick={() => traiter(champRef.current?.value ?? "", "manuel")}
+          title="Valider le code saisi, ou ouvrir la caméra si vide"
           className={`min-h-11 shrink-0 rounded-lg bg-[#8FB59B] font-bold text-[#252D2D] ${compact ? "px-2 text-xs" : "px-4 text-sm"}`}
         >
           Scanner
         </button>
         <button
           type="button"
-          onClick={() => setCamOuverte(true)}
+          onClick={() => { setErreur(null); setInfo("Ouverture de la caméra…"); setCamOuverte(true); }}
           title="Lire un code-barres ou un QR avec la caméra"
           aria-label="Scanner avec la caméra"
           className={`min-h-11 shrink-0 rounded-lg border border-[#8FB59B]/40 text-[#DFE7E2] ${compact ? "px-2 text-xs" : "px-3 text-sm"}`}

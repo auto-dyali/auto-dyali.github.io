@@ -368,10 +368,17 @@ export function ShellApp({
 
   const estPosFixe = actif === "Point de vente";
 
-  const blocCompte = (reduite: boolean) => (
-    <div className={cn("shrink-0 border-b border-[#46524d]", reduite ? "px-1 pb-3" : "px-1 pb-3")}>
-      <div className={cn("flex items-center gap-2", reduite ? "justify-center" : "justify-between")}> 
-        {!reduite && <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Compte</p>}
+  const blocHaut = (reduite: boolean) => (
+    <div className={cn("shrink-0 border-b border-[#46524d] pb-3", reduite ? "px-1" : "px-1")}>
+      <div className={cn("flex items-center gap-2", reduite ? "justify-center" : "justify-between")}>
+        {!reduite && (
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Établissement</p>
+            <p className="mt-1 truncate text-xs font-bold text-[#E8ECE8]" title={nomEtablissement || "Établissement"}>
+              {nomEtablissement || "Établissement"}
+            </p>
+          </div>
+        )}
         <button
           type="button"
           onClick={toggleSidebar}
@@ -384,22 +391,30 @@ export function ShellApp({
           </svg>
         </button>
       </div>
+      {reduite && (
+        <p className="mt-2 truncate text-center text-[9px] font-bold text-[#A7B7A8]" title={nomEtablissement || "Établissement"}>
+          {nomEtablissement ? (nomEtablissement.length > 10 ? nomEtablissement.slice(0, 10) + "…" : nomEtablissement) : "—"}
+        </p>
+      )}
+    </div>
+  );
 
-      <div className={cn("mt-3 rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5", reduite && "px-1.5")}> 
-        <div className={cn("flex items-center gap-2.5", reduite && "flex-col gap-2")}> 
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" title="Profil utilisateur" aria-label="Profil utilisateur">
+  const blocBas = (reduite: boolean) => (
+    <div className={cn("shrink-0 border-t border-[#46524d] pt-3", reduite ? "px-1" : "px-1")}>
+      <div className={cn("rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5", reduite && "px-1.5")}>
+        <div className={cn("flex items-center gap-2.5", reduite && "flex-col gap-2")}>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" title={profil.fullName || "Utilisateur"} aria-label="Profil utilisateur">
             {initiales}
           </span>
           {!reduite && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold text-[#E8ECE8]" title={profil.fullName || "Utilisateur"}>{profil.fullName || "Utilisateur"}</p>
-              <p className="truncate text-[10px] text-[#A7B7A8]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
               <p className="truncate text-[10px] text-[#8da298]">{libelleRole}</p>
             </div>
           )}
         </div>
 
-        <div className={cn("mt-2 flex items-center gap-2", reduite ? "justify-center" : "justify-between")}> 
+        <div className={cn("mt-2 flex items-center gap-2", reduite ? "justify-center" : "justify-between")}>
           <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-[#46524d] bg-[#252D2D] px-2 py-1", reduite && "px-1.5")} title={libelleConnexion} aria-label={libelleConnexion}>
             <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", couleurConnexion)} aria-hidden="true" />
             {!reduite && <span className={cn("text-[10px] font-bold tracking-wide", couleurTexteConnexion)}>{libelleConnexion}</span>}
@@ -440,10 +455,11 @@ export function ShellApp({
           sidebarCollapsed ? "is-collapsed p-2" : "p-3"
         )}
       >
-        {blocCompte(sidebarCollapsed)}
+        {blocHaut(sidebarCollapsed)}
         <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
           {nav(sidebarCollapsed)}
         </div>
+        {blocBas(sidebarCollapsed)}
       </aside>
 
       {/* Tiroir mobile / tablette */}
@@ -453,7 +469,10 @@ export function ShellApp({
           <aside className="carte absolute top-0 left-0 flex h-full w-72 max-w-[88vw] flex-col overflow-hidden rounded-none p-3">
             <div className="shrink-0 border-b border-[#46524d] pb-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Compte</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Établissement</p>
+                  <p className="mt-1 truncate text-xs font-bold text-[#E8ECE8]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setOuvert(false)}
@@ -463,12 +482,18 @@ export function ShellApp({
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg>
                 </button>
               </div>
-              <div className="mt-3 rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5">
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
+              {nav(false)}
+            </div>
+
+            <div className="shrink-0 border-t border-[#46524d] pt-3">
+              <div className="rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" aria-label="Profil utilisateur">{initiales}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-[#E8ECE8]">{profil.fullName || "Utilisateur"}</p>
-                    <p className="truncate text-[10px] text-[#A7B7A8]">{nomEtablissement || "Établissement"}</p>
                     <p className="truncate text-[10px] text-[#8da298]">{libelleRole}</p>
                   </div>
                 </div>
@@ -489,15 +514,6 @@ export function ShellApp({
                   <span>Déconnexion</span>
                 </button>
               </div>
-              {droits.plan && (
-                <div className="mt-3 rounded-xl bg-[#344440] px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">Offre</p>
-                  <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
-                </div>
-              )}
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
-              {nav(false)}
             </div>
           </aside>
         </div>
