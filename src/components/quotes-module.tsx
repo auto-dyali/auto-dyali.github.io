@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { catalogueTest, formatMad, type ProduitTest } from "@/lib/catalogue-test";
 import { messageRuptures, rupturesStock } from "@/lib/stock-guard";
-import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { peutAbandonner } from "@/lib/form-annulation";
 
 /**
  * Module Devis AUTO DYALI — §6 du cahier des charges.
@@ -510,111 +510,135 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
         )}
       </div>
 
-      {/* Modale nouveau devis */}
+      {/* Espace de travail — nouveau devis */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-5">
-          <form onSubmit={(e) => void creerDevis(e)} className="carte my-4 w-full max-w-3xl p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Offre STANDARD</p>
-                <h2 className="titre-or mt-1 text-xl font-extrabold">Nouveau devis</h2>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-devis-titre">
+          <form onSubmit={(e) => void creerDevis(e)} className="carte form-pro my-auto w-full max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">Offre STANDARD · devis client</p>
+                <h2 id="nouveau-devis-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau devis</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Composez les lignes, vérifiez le récapitulatif puis créez le devis.
+                </p>
               </div>
-              <button type="button" onClick={() => setOuvert(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
-            </div>
+              <button type="button" onClick={() => setOuvert(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              <label className="text-xs text-[#A7B7A8] sm:col-span-2">Client
-                <select value={clientId} onChange={(e) => setClientId(e.target.value)} className="champ mt-1 min-h-11">
-                  <option value="">Client comptoir (anonyme)</option>
-                  {clients.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Valable jusqu’au
-                <input type="date" value={validite} onChange={(e) => setValidite(e.target.value)} className="champ mt-1 min-h-11" />
-              </label>
-            </div>
+            <fieldset className="form-section">
+              <legend>Client &amp; validité</legend>
+              <div className="form-grid form-grid--3">
+                <label className="form-field sm:col-span-2">
+                  <span>Client</span>
+                  <select value={clientId} onChange={(e) => setClientId(e.target.value)} className="champ">
+                    <option value="">Client comptoir (anonyme)</option>
+                    {clients.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Valable jusqu’au</span>
+                  <input type="date" value={validite} onChange={(e) => setValidite(e.target.value)} className="champ" />
+                </label>
+              </div>
+            </fieldset>
 
-            {/* Ajout de lignes */}
-            <div className="mt-4 rounded-xl border border-[#8FB59B]/15 bg-[#344440]/40 p-4">
-              <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ajouter une ligne</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <input
-                  type="search"
-                  value={rechercheProduit}
-                  onChange={(e) => setRechercheProduit(e.target.value)}
-                  placeholder="Rechercher une pièce…"
-                  className="champ min-h-10 min-w-48 flex-1"
-                  aria-label="Rechercher une pièce pour le devis"
-                />
-                <button type="button" onClick={ajouterPrestation} className="rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">
-                  + Prestation
+            <fieldset className="form-section">
+              <legend>Lignes du devis</legend>
+              <div className="rounded-xl border border-[#8FB59B]/15 bg-[#344440]/40 p-4">
+                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ajouter une ligne</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <input
+                    type="search"
+                    value={rechercheProduit}
+                    onChange={(e) => setRechercheProduit(e.target.value)}
+                    placeholder="Rechercher une pièce…"
+                    className="champ min-h-10 min-w-48 flex-1"
+                    aria-label="Rechercher une pièce pour le devis"
+                  />
+                  <button type="button" onClick={ajouterPrestation} className="min-h-10 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">
+                    + Prestation
+                  </button>
+                </div>
+                {produitsFiltres.length > 0 && (
+                  <ul className="mt-2 max-h-56 divide-y divide-[#8FB59B]/10 overflow-y-auto rounded-lg bg-[#2C3735]">
+                    {produitsFiltres.map((p) => (
+                      <li key={p.sku}>
+                        <button type="button" onClick={() => ajouterProduit(p)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-[#344440]">
+                          <span className="truncate text-[#E8ECE8]">{p.nom}</span>
+                          <span className="shrink-0 font-bold text-[#DFE7E2]">{formatMad(p.prix)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="mt-4 space-y-2">
+                {lignes.map((l) => (
+                  <div key={l.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-[#8FB59B]/10 p-2">
+                    <label className="min-w-40 flex-1 text-[10px] uppercase text-[#A7B7A8]">
+                      Désignation
+                      <input value={l.label} onChange={(e) => majLigne(l.id, "label", e.target.value)} className="champ mt-1 min-h-9 py-1 text-sm normal-case tracking-normal" />
+                    </label>
+                    <label className="w-20 text-[10px] uppercase text-[#A7B7A8]">
+                      Qté
+                      <input type="number" min="1" value={l.quantity} onChange={(e) => majLigne(l.id, "quantity", Math.max(1, Number(e.target.value) || 1))} className="champ mt-1 min-h-9 py-1 text-sm" />
+                    </label>
+                    <label className="w-28 text-[10px] uppercase text-[#A7B7A8]">
+                      PU (MAD)
+                      <input type="number" min="0" step="0.01" value={l.unit_price} onChange={(e) => majLigne(l.id, "unit_price", Math.max(0, Number(e.target.value) || 0))} className="champ mt-1 min-h-9 py-1 text-sm" />
+                    </label>
+                    <span className="w-24 pb-2 text-right text-sm font-bold text-[#DFE7E2]">{formatMad(l.quantity * l.unit_price)}</span>
+                    <button type="button" onClick={() => supprimerLigne(l.id)} className="min-h-9 min-w-9 rounded bg-[#C5716B]/15 text-xs text-[#C5716B]" aria-label={`Supprimer la ligne ${l.label}`}>✕</button>
+                  </div>
+                ))}
+                {!lignes.length && <p className="py-3 text-center text-sm text-[#A7B7A8]">Aucune ligne — recherchez une pièce ou ajoutez une prestation.</p>}
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Remise, TVA &amp; récapitulatif</legend>
+              <div className="form-grid form-grid--3">
+                <label className="form-field">
+                  <span>Remise (MAD)</span>
+                  <input type="number" min="0" step="1" value={remise} onChange={(e) => setRemise(Math.max(0, Number(e.target.value) || 0))} className="champ" inputMode="decimal" />
+                </label>
+                <label className="form-field">
+                  <span>TVA</span>
+                  <select value={tauxTVA} onChange={(e) => setTauxTVA(Number(e.target.value))} className="champ">
+                    {[0, 7, 10, 14, 20].map((t) => <option key={t} value={t}>{t} %</option>)}
+                  </select>
+                </label>
+                <div className="form-field justify-end">
+                  <span>Récapitulatif</span>
+                  <div className="rounded-lg border border-[#8FB59B]/15 bg-[#344440]/40 px-3 py-2 text-sm">
+                    <div className="flex justify-between gap-4"><span className="text-[#A7B7A8]">HT</span><span className="font-semibold text-[#DFE7E2]">{formatMad(totalHT)}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[#A7B7A8]">TVA</span><span className="font-semibold text-[#DFE7E2]">{formatMad(montantTVA)}</span></div>
+                    <div className="mt-1 flex justify-between gap-4 border-t border-[#8FB59B]/15 pt-1 font-extrabold text-[#DFE7E2]"><span>TTC</span><span>{formatMad(totalTTC)}</span></div>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Notes <span className="form-section__hint">(optionnel)</span></legend>
+              <label className="form-field">
+                <span>Conditions, garanties…</span>
+                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="champ py-2 text-sm" placeholder="Conditions de règlement, garanties, délais…" />
+              </label>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">
+                {lignes.length} ligne{lignes.length > 1 ? "s" : ""} · Total TTC <strong className="text-[#E8ECE8]">{formatMad(totalTTC)}</strong> — ajoutez au moins une ligne.
+              </p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { if (peutAbandonner(lignes.length > 0)) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button type="submit" disabled={saving || !lignes.length} className="btn-or px-5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
+                  {saving ? "Création…" : "Créer le devis"}
                 </button>
               </div>
-              {produitsFiltres.length > 0 && (
-                <ul className="mt-2 divide-y divide-[#8FB59B]/10 rounded-lg bg-[#2C3735]">
-                  {produitsFiltres.map((p) => (
-                    <li key={p.sku}>
-                      <button type="button" onClick={() => ajouterProduit(p)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-[#344440]">
-                        <span className="truncate text-[#E8ECE8]">{p.nom}</span>
-                        <span className="shrink-0 font-bold text-[#DFE7E2]">{formatMad(p.prix)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            {/* Lignes */}
-            <div className="mt-4 space-y-2">
-              {lignes.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-[#8FB59B]/10 p-2">
-                  <label className="min-w-40 flex-1 text-[10px] uppercase text-[#A7B7A8]">
-                    Désignation
-                    <input value={l.label} onChange={(e) => majLigne(l.id, "label", e.target.value)} className="champ mt-1 min-h-9 py-1 text-sm normal-case tracking-normal" />
-                  </label>
-                  <label className="w-20 text-[10px] uppercase text-[#A7B7A8]">
-                    Qté
-                    <input type="number" min="1" value={l.quantity} onChange={(e) => majLigne(l.id, "quantity", Math.max(1, Number(e.target.value) || 1))} className="champ mt-1 min-h-9 py-1 text-sm" />
-                  </label>
-                  <label className="w-28 text-[10px] uppercase text-[#A7B7A8]">
-                    PU (MAD)
-                    <input type="number" min="0" step="0.01" value={l.unit_price} onChange={(e) => majLigne(l.id, "unit_price", Math.max(0, Number(e.target.value) || 0))} className="champ mt-1 min-h-9 py-1 text-sm" />
-                  </label>
-                  <span className="w-24 pb-2 text-right text-sm font-bold text-[#DFE7E2]">{formatMad(l.quantity * l.unit_price)}</span>
-                  <button type="button" onClick={() => supprimerLigne(l.id)} className="min-h-8 min-w-8 rounded bg-[#C5716B]/15 text-xs text-[#C5716B]" aria-label={`Supprimer la ligne ${l.label}`}>✕</button>
-                </div>
-              ))}
-              {!lignes.length && <p className="py-3 text-center text-sm text-[#A7B7A8]">Aucune ligne — recherchez une pièce ou ajoutez une prestation.</p>}
-            </div>
-
-            {/* Totaux */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <label className="text-xs text-[#A7B7A8]">Remise (MAD)
-                <input type="number" min="0" step="1" value={remise} onChange={(e) => setRemise(Math.max(0, Number(e.target.value) || 0))} className="champ mt-1 min-h-11" />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">TVA
-                <select value={tauxTVA} onChange={(e) => setTauxTVA(Number(e.target.value))} className="champ mt-1 min-h-11">
-                  {[0, 7, 10, 14, 20].map((t) => <option key={t} value={t}>{t} %</option>)}
-                </select>
-              </label>
-              <div className="flex flex-col justify-end pb-1 text-sm">
-                <div className="flex justify-between"><span className="text-[#A7B7A8]">HT</span><span>{formatMad(totalHT)}</span></div>
-                <div className="flex justify-between"><span className="text-[#A7B7A8]">TVA</span><span>{formatMad(montantTVA)}</span></div>
-                <div className="flex justify-between font-extrabold text-[#DFE7E2]"><span>TTC</span><span>{formatMad(totalTTC)}</span></div>
-              </div>
-            </div>
-
-            <label className="mt-3 block text-xs text-[#A7B7A8]">
-              Notes (optionnel)
-              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="champ mt-1 w-full py-2 text-sm" placeholder="Conditions, garanties…" />
-            </label>
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(lignes.length > 0)) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button type="submit" disabled={saving || !lignes.length} className="btn-or px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40">
-                {saving ? "Création…" : "Créer le devis"}
-              </button>
-            </div>
+            </footer>
           </form>
         </div>
       )}

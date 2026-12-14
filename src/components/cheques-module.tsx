@@ -147,21 +147,63 @@ export function ChequesModule() {
 
       {/* Formulaire d'ajout */}
       <form onSubmit={ajouter} className="carte mb-5 p-5">
-        <h2 className="font-bold">Nouveau chèque</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <input required className="champ" placeholder="Banque" aria-label="Banque" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })} />
-          <input required className="champ" placeholder="Numéro du chèque" aria-label="Numéro du chèque" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} />
-          <input required className="champ" placeholder="Bénéficiaire" aria-label="Bénéficiaire" value={form.beneficiary} onChange={(e) => setForm({ ...form, beneficiary: e.target.value })} />
-          <input required type="number" min="0.01" step="0.01" className="champ" placeholder="Montant MAD" aria-label="Montant en MAD" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-          <label className="text-xs text-[#A7B7A8]">Date d’émission<input type="date" className="champ mt-1" value={form.issue_date} onChange={(e) => setForm({ ...form, issue_date: e.target.value })} /></label>
-          <label className="text-xs text-[#A7B7A8]">Date de réception<input type="date" className="champ mt-1" value={form.received_date} onChange={(e) => setForm({ ...form, received_date: e.target.value })} /></label>
-          <label className="text-xs text-[#A7B7A8]">Date d’échéance<input type="date" className="champ mt-1" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></label>
-          <input className="champ" placeholder="URL image du chèque (capture)" aria-label="URL de l’image du chèque" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} />
-          <input className="champ sm:col-span-2 lg:col-span-4" placeholder="Notes / champs OCR à corriger manuellement" aria-label="Notes et corrections OCR" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-        </div>
-        <div className="mt-4 flex justify-end">
-          <button type="button" onClick={() => setForm((f) => ({ ...f, bank: "", number: "", beneficiary: "", amount: "", image_url: "", notes: "" }))} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
-          <button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le chèque"}</button>
+        <h2 className="font-bold text-[#E8ECE8]">Nouveau chèque</h2>
+        <p className="mt-1 text-xs text-[#A7B7A8]">Capture manuelle ou correction OCR — validation humaine avant comptabilisation.</p>
+
+        <fieldset className="form-section mt-4">
+          <legend>Identification du chèque</legend>
+          <div className="form-grid">
+            <label className="form-field">
+              <span>Banque *</span>
+              <input required className="champ" placeholder="Banque" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })} autoComplete="organization" />
+            </label>
+            <label className="form-field">
+              <span>Numéro du chèque *</span>
+              <input required className="champ" placeholder="Numéro du chèque" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} inputMode="numeric" />
+            </label>
+            <label className="form-field">
+              <span>Bénéficiaire *</span>
+              <input required className="champ" placeholder="Bénéficiaire" value={form.beneficiary} onChange={(e) => setForm({ ...form, beneficiary: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>Montant (MAD) *</span>
+              <input required type="number" min="0.01" step="0.01" inputMode="decimal" className="champ" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className="form-section">
+          <legend>Dates &amp; justificatif</legend>
+          <div className="form-grid form-grid--3">
+            <label className="form-field">
+              <span>Date d’émission</span>
+              <input type="date" className="champ" value={form.issue_date} onChange={(e) => setForm({ ...form, issue_date: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>Date de réception</span>
+              <input type="date" className="champ" value={form.received_date} onChange={(e) => setForm({ ...form, received_date: e.target.value })} />
+            </label>
+            <label className="form-field">
+              <span>Date d’échéance</span>
+              <input type="date" className="champ" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} />
+            </label>
+            <label className="form-field sm:col-span-2">
+              <span>URL de l’image du chèque</span>
+              <input className="champ" placeholder="Capture du chèque (optionnel)" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} />
+            </label>
+            <label className="form-field sm:col-span-3">
+              <span>Notes / corrections OCR</span>
+              <input className="champ" placeholder="Champs à corriger manuellement…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            </label>
+          </div>
+        </fieldset>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[0.65rem] text-[#8DA298]">* Champs obligatoires — le chèque reste « en attente » jusqu’à validation.</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setForm((f) => ({ ...f, bank: "", number: "", beneficiary: "", amount: "", image_url: "", notes: "" }))} disabled={saving} className="btn-sec min-h-11 px-4 py-2 text-sm">Annuler</button>
+            <button type="submit" disabled={saving} className="btn-or min-h-11 px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le chèque"}</button>
+          </div>
         </div>
       </form>
 

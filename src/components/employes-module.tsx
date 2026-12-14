@@ -238,40 +238,67 @@ export function EmployesModule() {
         )}
       </section>
 
-      {/* Modale création */}
+      {/* Tiroir création — fiche employé */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-5" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
-          <form onSubmit={(e) => void creerEmploye(e)} className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
-            <h2 id="nouvel-emp-titre" className="titre-or text-xl font-extrabold">Nouvel employé</h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="form-field">
-                <span>Code employé *</span>
-                <input required className="champ" placeholder="EMP-005" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-              </label>
-              <label className="form-field">
-                <span>Nom complet *</span>
-                <input required className="champ" placeholder="Youssef El Amrani" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" />
-              </label>
-              <label className="form-field">
-                <span>Poste</span>
-                <select className="champ" value={form.jobTitle} onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}>
-                  <option>Mécanicien</option>
-                  <option>Électricien</option>
-                  <option>Carrossier</option>
-                  <option>Conseiller service</option>
-                  <option>Caissier</option>
-                  <option>Manager</option>
-                </select>
-              </label>
-              <label className="form-field">
-                <span>Heures par semaine</span>
-                <input type="number" min="1" max="60" step="0.5" className="champ" value={form.weeklyHours} onChange={(e) => setForm({ ...form, weeklyHours: e.target.value })} />
-              </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_EMPLOYE_VIDE))) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button>
-            </div>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
+          <form onSubmit={(e) => void creerEmploye(e)} className="carte form-pro my-auto w-full max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">RH · équipe atelier</p>
+                <h2 id="nouvel-emp-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouvel employé</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Le collaborateur rejoint immédiatement l’équipe, les affectations d’atelier et le planning.
+                </p>
+              </div>
+              <button type="button" onClick={() => setOuvert(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
+
+            <fieldset className="form-section">
+              <legend>Identité</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Code employé *</span>
+                  <input required className="champ" placeholder="EMP-005" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} autoComplete="off" />
+                  <small>Identifiant interne unique, utilisé dans les plannings et les rapports.</small>
+                </label>
+                <label className="form-field">
+                  <span>Nom complet *</span>
+                  <input required className="champ" placeholder="Youssef El Amrani" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} autoComplete="name" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Poste &amp; temps de travail</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Poste</span>
+                  <select className="champ" value={form.jobTitle} onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}>
+                    <option>Mécanicien</option>
+                    <option>Électricien</option>
+                    <option>Carrossier</option>
+                    <option>Conseiller service</option>
+                    <option>Caissier</option>
+                    <option>Manager</option>
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Heures par semaine</span>
+                  <input type="number" min="1" max="60" step="0.5" className="champ" value={form.weeklyHours} onChange={(e) => setForm({ ...form, weeklyHours: e.target.value })} inputMode="decimal" />
+                  <small>Charge contractuelle indicative — 40 h par défaut.</small>
+                </label>
+              </div>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Champs obligatoires — l’employé est créé actif et rattaché à l’établissement.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_EMPLOYE_VIDE))) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">
+                  {saving ? "Enregistrement…" : "Enregistrer l’employé"}
+                </button>
+              </div>
+            </footer>
           </form>
         </div>
       )}

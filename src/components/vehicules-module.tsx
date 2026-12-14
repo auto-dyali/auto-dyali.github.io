@@ -189,80 +189,104 @@ export function VehiculesModule() {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
-          <form onSubmit={addVehicle} className="carte my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="nouveau-vehicule-titre" className="titre-or text-xl font-extrabold">Nouveau véhicule</h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">Fiche technique liée à un client existant. La plaque et la marque sont obligatoires.</p>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
+          <form onSubmit={addVehicle} className="carte form-pro my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">Parc · fiche véhicule</p>
+                <h2 id="nouveau-vehicule-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau véhicule</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Fiche technique liée à un client existant — utilisable au POS, en atelier et dans les devis.
+                </p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
-            </div>
+              <button type="button" onClick={() => setOpen(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="form-field sm:col-span-2">
-                <span>Client *</span>
-                <ComboRecherche
-                  required
-                  value={form.clientId}
-                  ariaLabel="Sélectionner le client"
-                  placeholder="Sélectionner le client…"
-                  options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
-                  onChange={(clientId) => setForm({ ...form, clientId })}
-                />
-              </label>
+            <fieldset className="form-section">
+              <legend>Client &amp; identification</legend>
+              <div className="form-grid">
+                <label className="form-field sm:col-span-2">
+                  <span>Client *</span>
+                  <ComboRecherche
+                    required
+                    value={form.clientId}
+                    ariaLabel="Sélectionner le client"
+                    placeholder="Sélectionner le client…"
+                    options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
+                    onChange={(clientId) => setForm({ ...form, clientId })}
+                  />
+                </label>
 
-              <label className="form-field">
-                <span>Immatriculation *</span>
-                <input required className="champ" placeholder="12345-A-1" value={form.plate} onChange={(event) => setForm({ ...form, plate: event.target.value.toUpperCase() })} autoComplete="off" />
-              </label>
-              <label className="form-field">
-                <span>VIN / châssis</span>
-                <input className="champ" maxLength={17} placeholder="17 caractères" value={form.vin} onChange={(event) => setForm({ ...form, vin: event.target.value.toUpperCase() })} autoComplete="off" />
-              </label>
-
-              <div className="form-field sm:col-span-2">
-                <span>Marque, modèle, génération, année, motorisation (catalogue) *</span>
-                <SelectionVehicule
-                  valeur={selection}
-                  surChange={(v) => {
-                    setSelection(v);
-                    setForm((f) => ({
-                      ...f,
-                      brand: v.marqueNom.trim(),
-                      model: v.modeleNom.trim(),
-                      ...(v.annee ? { year: v.annee } : {}),
-                      ...(v.energie && CARBURANT_PAR_ENERGIE[v.energie] ? { fuel: CARBURANT_PAR_ENERGIE[v.energie] } : {}),
-                    }));
-                  }}
-                />
+                <label className="form-field">
+                  <span>Immatriculation *</span>
+                  <input required className="champ" placeholder="12345-A-1" value={form.plate} onChange={(event) => setForm({ ...form, plate: event.target.value.toUpperCase() })} autoComplete="off" />
+                </label>
+                <label className="form-field">
+                  <span>VIN / châssis</span>
+                  <input className="champ" maxLength={17} placeholder="17 caractères" value={form.vin} onChange={(event) => setForm({ ...form, vin: event.target.value.toUpperCase() })} autoComplete="off" />
+                  <small>Numéro de châssis (17 caractères) — facultatif mais recommandé.</small>
+                </label>
               </div>
-              <label className="form-field">
-                <span>Kilométrage</span>
-                <input type="number" min="0" className="champ" placeholder="85000" value={form.mileage} onChange={(event) => setForm({ ...form, mileage: event.target.value })} />
-              </label>
+            </fieldset>
 
-              <label className="form-field">
-                <span>Carburant</span>
-                <select className="champ" value={form.fuel} onChange={(event) => setForm({ ...form, fuel: event.target.value })}>
-                  <option value="">Non précisé</option>
-                  {CARBURANTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
-              </label>
-              <label className="form-field">
-                <span>État</span>
-                <select className="champ" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
-                  <option value="active">Actif</option>
-                  <option value="in_atelier">En atelier</option>
-                  <option value="delivered">Livré</option>
-                </select>
-              </label>
-            </div>
+            <fieldset className="form-section">
+              <legend>Catalogue &amp; caractéristiques</legend>
+              <div className="form-grid">
+                <div className="form-field sm:col-span-2">
+                  <span>Marque, modèle, génération, année, motorisation (catalogue) *</span>
+                  <SelectionVehicule
+                    valeur={selection}
+                    surChange={(v) => {
+                      setSelection(v);
+                      setForm((f) => ({
+                        ...f,
+                        brand: v.marqueNom.trim(),
+                        model: v.modeleNom.trim(),
+                        ...(v.annee ? { year: v.annee } : {}),
+                        ...(v.energie && CARBURANT_PAR_ENERGIE[v.energie] ? { fuel: CARBURANT_PAR_ENERGIE[v.energie] } : {}),
+                      }));
+                    }}
+                  />
+                </div>
 
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_VIDE))) setOpen(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le véhicule"}</button>
-            </div>
+                <label className="form-field">
+                  <span>Carburant</span>
+                  <select className="champ" value={form.fuel} onChange={(event) => setForm({ ...form, fuel: event.target.value })}>
+                    <option value="">Non précisé</option>
+                    {CARBURANTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>État</span>
+                  <select className="champ" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
+                    <option value="active">Actif</option>
+                    <option value="in_atelier">En atelier</option>
+                    <option value="delivered">Livré</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Kilométrage</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Kilométrage actuel</span>
+                  <input type="number" min="0" className="champ" placeholder="85000" value={form.mileage} onChange={(event) => setForm({ ...form, mileage: event.target.value })} inputMode="numeric" />
+                  <small>Relevé à la dernière entrée au garage.</small>
+                </label>
+              </div>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Champs obligatoires — la plaque et le catalogue constructeur sont vérifiés.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_VIDE))) setOpen(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">
+                  {saving ? "Enregistrement…" : "Enregistrer le véhicule"}
+                </button>
+              </div>
+            </footer>
           </form>
         </div>
       )}

@@ -186,8 +186,9 @@ export function NotificationsModule() {
           <h2 className="titre-or mt-1 text-xl font-extrabold">Contacter un client</h2>
 
           <form onSubmit={(e) => void envoyer(e)} className="mt-4 space-y-3">
-            <label className="block text-xs text-[#A7B7A8]">Destinataire *
-              <select required className="champ mt-1 min-h-11" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+            <label className="form-field">
+              <span>Destinataire *</span>
+              <select required className="champ" value={clientId} onChange={(e) => setClientId(e.target.value)}>
                 <option value="">Choisir un client…</option>
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -197,9 +198,9 @@ export function NotificationsModule() {
               </select>
             </label>
 
-            <div>
-              <p className="text-xs text-[#A7B7A8]">Canal</p>
-              <div className="mt-1.5 grid gap-1.5">
+            <fieldset>
+              <legend className="mb-1.5 text-[0.72rem] font-bold text-[#c9dbd0]">Canal</legend>
+              <div className="grid gap-1.5">
                 {CANAUX.map((c) => (
                   <label
                     key={c.cle}
@@ -222,13 +223,15 @@ export function NotificationsModule() {
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
-            <label className="block text-xs text-[#A7B7A8]">Objet *
-              <input required className="champ mt-1 min-h-11" placeholder="Rappel d’entretien, devis prêt…" value={titre} onChange={(e) => setTitre(e.target.value)} />
+            <label className="form-field">
+              <span>Objet *</span>
+              <input required className="champ" placeholder="Rappel d’entretien, devis prêt…" value={titre} onChange={(e) => setTitre(e.target.value)} />
             </label>
-            <label className="block text-xs text-[#A7B7A8]">Message *
-              <textarea required rows={4} className="champ mt-1 py-2 text-sm" placeholder="Votre message…" value={message} onChange={(e) => setMessage(e.target.value)} />
+            <label className="form-field">
+              <span>Message *</span>
+              <textarea required rows={4} className="champ py-2 text-sm" placeholder="Votre message…" value={message} onChange={(e) => setMessage(e.target.value)} />
             </label>
 
             {canal === "whatsapp" && !clientSelectionne?.phone && (
@@ -237,12 +240,13 @@ export function NotificationsModule() {
               </p>
             )}
 
-            <div className="flex gap-2">
-              <button type="button" onClick={() => { setTitre(""); setMessage(""); }} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-4 text-sm text-[#DFE7E2]">Effacer</button>
+            <div className="flex flex-wrap-reverse gap-2 border-t border-[#8FB59B]/10 pt-3">
+              <button type="button" onClick={() => { setTitre(""); setMessage(""); }} disabled={saving} className="btn-sec min-h-11 px-4 text-sm">Effacer</button>
               <button type="submit" disabled={saving} className="btn-or min-h-11 flex-1 text-sm disabled:opacity-40">
                 {saving ? "Envoi…" : canal === "whatsapp" ? "Ouvrir WhatsApp" : canal === "email" ? "Envoyer l’email" : "Envoyer"}
               </button>
             </div>
+            <p className="text-[0.65rem] text-[#8DA298]">* Champs obligatoires — chaque envoi est tracé dans l’historique ci-contre.</p>
           </form>
         </section>
 

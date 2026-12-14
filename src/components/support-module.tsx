@@ -333,6 +333,7 @@ export function SupportModule() {
                     onChange={(e) => setReponse(e.target.value)}
                     rows={3}
                     placeholder="Votre réponse…"
+                    aria-label="Votre réponse"
                     className="champ w-full py-2 text-sm"
                     required
                   />
@@ -349,30 +350,37 @@ export function SupportModule() {
         </aside>
       </div>
 
-      {/* Modale nouveau ticket */}
+      {/* Fenêtre compacte — nouveau ticket */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5">
-          <form onSubmit={(e) => void creerTicket(e)} className="carte max-h-[90vh] w-full max-w-lg overflow-y-auto p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Assistance</p>
-                <h2 className="titre-or mt-1 text-xl font-extrabold">Nouveau ticket</h2>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-ticket-titre">
+          <form onSubmit={(e) => void creerTicket(e)} className="carte form-pro my-auto w-full max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">Assistance · demande support</p>
+                <h2 id="nouveau-ticket-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau ticket</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Décrivez le problème : l’équipe support vous répond depuis cet espace.
+                </p>
               </div>
-              <button type="button" onClick={() => setOuvert(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
-            </div>
+              <button type="button" onClick={() => setOuvert(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
 
-            <div className="mt-5 grid gap-3">
-              <label className="text-xs text-[#A7B7A8]">Objet *
-                <input required className="champ mt-1 min-h-11" placeholder="Résumé du problème" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs text-[#A7B7A8]">Catégorie
-                  <select className="champ mt-1 min-h-11" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            <fieldset className="form-section">
+              <legend>Objet &amp; qualification</legend>
+              <div className="form-grid">
+                <label className="form-field sm:col-span-2">
+                  <span>Objet *</span>
+                  <input required className="champ" placeholder="Résumé du problème" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+                </label>
+                <label className="form-field">
+                  <span>Catégorie</span>
+                  <select className="champ" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                     {CATEGORIES.map((c) => <option key={c.cle} value={c.cle}>{c.label}</option>)}
                   </select>
                 </label>
-                <label className="text-xs text-[#A7B7A8]">Priorité
-                  <select className="champ mt-1 min-h-11" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
+                <label className="form-field">
+                  <span>Priorité</span>
+                  <select className="champ" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
                     <option value="low">Basse</option>
                     <option value="normal">Normale</option>
                     <option value="high">Haute</option>
@@ -380,15 +388,24 @@ export function SupportModule() {
                   </select>
                 </label>
               </div>
-              <label className="text-xs text-[#A7B7A8]">Description *
-                <textarea required rows={5} className="champ mt-1 py-2 text-sm" placeholder="Décrivez le problème ou la demande…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
-              </label>
-            </div>
+            </fieldset>
 
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_TICKET_VIDE))) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm disabled:opacity-40">{saving ? "Envoi…" : "Ouvrir le ticket"}</button>
-            </div>
+            <fieldset className="form-section">
+              <legend>Description</legend>
+              <label className="form-field">
+                <span>Description *</span>
+                <textarea required rows={5} className="champ py-2 text-sm" placeholder="Décrivez le problème ou la demande…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+                <small>Plus le contexte est précis (écran, action, message d’erreur), plus la réponse est rapide.</small>
+              </label>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Champs obligatoires — le ticket est ouvert immédiatement.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_TICKET_VIDE))) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm disabled:opacity-40">{saving ? "Envoi…" : "Ouvrir le ticket"}</button>
+              </div>
+            </footer>
           </form>
         </div>
       )}

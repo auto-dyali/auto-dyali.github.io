@@ -21,7 +21,22 @@ function ErrorBox({ error }: { error: string | null }) { return error ? <p role=
 function Loading({ loading }: { loading: boolean }) { return loading ? <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des données…</p> : null; }
 
 
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) { return <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-5" role="dialog" aria-modal="true" aria-label={title}><div className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-6"><div className="flex justify-between"><h2 className="titre-or text-xl font-extrabold">{title}</h2><button type="button" onClick={close} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button></div><div className="mt-5">{children}</div></div></div>; }
+function Modal({ title, close, children, large = false }: { title: string; close: () => void; children: ReactNode; large?: boolean }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`carte form-pro my-auto w-full ${large ? "max-w-2xl" : "max-w-md"} max-h-[calc(100dvh-2rem)] overflow-y-auto`}>
+        <header className="form-pro__head">
+          <div className="min-w-0">
+            <p className="form-pro__eyebrow">AUTO DYALI · action rapide</p>
+            <h2 className="titre-or mt-1 text-xl font-extrabold">{title}</h2>
+          </div>
+          <button type="button" onClick={close} className="form-pro__close" aria-label="Fermer">×</button>
+        </header>
+        <div className="p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
 function Submit({ saving, onAnnuler, libelle = "Enregistrer", confirmeAbandon }: { saving: boolean; onAnnuler?: () => void; libelle?: string; confirmeAbandon?: () => boolean }) {
   return (
     <div className="mt-3 flex justify-end gap-3">
@@ -261,7 +276,13 @@ export function CaisseModule() {
                   <span>Montant (MAD) *</span>
                   <input required type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
                 </label>
-                <div className="sm:col-span-2 flex justify-end gap-3"><button type="button" onClick={() => setExpense({ label: "", category: "autre", amount: "" })} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button><button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer la dépense"}</button></div>
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#8FB59B]/10 pt-3">
+                  <p className="text-[0.65rem] text-[#8DA298]">* Champs obligatoires — la dépense impacte le solde du jour.</p>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => setExpense({ label: "", category: "autre", amount: "" })} disabled={saving} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                    <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer la dépense"}</button>
+                  </div>
+                </div>
               </form>
             </section>
           </div>
@@ -539,7 +560,7 @@ export function PlanningModule() {
       </section>
 
       {open && (
-        <Modal title="Nouveau rendez-vous" close={() => setOpen(false)}>
+        <Modal title="Nouveau rendez-vous" close={() => setOpen(false)} large>
           <form onSubmit={ajouterRdv} className="grid gap-4 sm:grid-cols-2">
             <label className="form-field">
               <span>Client</span>
@@ -680,5 +701,61 @@ export function ParametresModule() {
     else { setMessage("Paramètres enregistrés."); setInitial(data); }
     setSaving(false);
   }
-  return <><Header eyebrow="Configuration Supabase" title="Paramètres" description="Identité et coordonnées de l’établissement AUTO DYALI." />{loading ? <section className="carte p-8"><Loading loading /></section> : data ? <form onSubmit={save} className="carte max-w-2xl p-6"><div className="grid gap-4 sm:grid-cols-2"><label className="grid gap-2 text-sm text-[#A7B7A8]">Nom de l’établissement<input className="champ" value={String(data.name ?? "")} onChange={(e) => setData({ ...data, name: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Ville<input className="champ" value={String(data.city ?? "")} onChange={(e) => setData({ ...data, city: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Téléphone<input className="champ" value={String(data.phone ?? "")} onChange={(e) => setData({ ...data, phone: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8]">Email<input className="champ" type="email" value={String(data.email ?? "")} onChange={(e) => setData({ ...data, email: e.target.value })} /></label><label className="grid gap-2 text-sm text-[#A7B7A8] sm:col-span-2">Adresse<input className="champ" value={String(data.address ?? "")} onChange={(e) => setData({ ...data, address: e.target.value })} /></label></div>{message && <p role="status" className="mt-4 text-sm text-[#7FBF9E]">{message}</p>}{erreurEnreg && <p role="alert" className="mt-4 text-sm text-[#F0A8A4]">{erreurEnreg}</p>}<div className="mt-6 flex justify-end gap-3"><button type="button" disabled={saving || !data || !initial || JSON.stringify(initial) === JSON.stringify(data)} onClick={() => { setData(initial); setMessage(null); setErreurEnreg(null); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Annuler</button><button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</button></div></form> : <p className="carte p-6 text-sm text-[#C5716B]">Établissement introuvable.</p>}</>;
+  return (
+    <>
+      <Header eyebrow="Configuration Supabase" title="Paramètres" description="Identité et coordonnées de l’établissement AUTO DYALI." />
+      {loading ? (
+        <section className="carte p-8"><Loading loading /></section>
+      ) : data ? (
+        <form onSubmit={save} className="carte max-w-3xl p-6">
+          <h2 className="font-bold text-[#E8ECE8]">Identité &amp; coordonnées</h2>
+          <p className="mt-1 text-xs text-[#A7B7A8]">Ces informations apparaissent sur les documents, tickets et communications de l’établissement.</p>
+
+          <fieldset className="form-section mt-4">
+            <legend>Identité de l’établissement</legend>
+            <div className="form-grid">
+              <label className="form-field">
+                <span>Nom de l’établissement</span>
+                <input className="champ" value={String(data.name ?? "")} onChange={(e) => setData({ ...data, name: e.target.value })} autoComplete="organization" />
+              </label>
+              <label className="form-field">
+                <span>Ville</span>
+                <input className="champ" value={String(data.city ?? "")} onChange={(e) => setData({ ...data, city: e.target.value })} autoComplete="address-level2" />
+              </label>
+              <label className="form-field sm:col-span-2">
+                <span>Adresse</span>
+                <input className="champ" value={String(data.address ?? "")} onChange={(e) => setData({ ...data, address: e.target.value })} autoComplete="street-address" />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="form-section">
+            <legend>Coordonnées</legend>
+            <div className="form-grid">
+              <label className="form-field">
+                <span>Téléphone</span>
+                <input className="champ" type="tel" inputMode="tel" value={String(data.phone ?? "")} onChange={(e) => setData({ ...data, phone: e.target.value })} autoComplete="tel" />
+              </label>
+              <label className="form-field">
+                <span>Email</span>
+                <input className="champ" type="email" value={String(data.email ?? "")} onChange={(e) => setData({ ...data, email: e.target.value })} autoComplete="email" />
+              </label>
+            </div>
+          </fieldset>
+
+          {message && <p role="status" className="mt-4 text-sm text-[#7FBF9E]">{message}</p>}
+          {erreurEnreg && <p role="alert" className="mt-4 text-sm text-[#F0A8A4]">{erreurEnreg}</p>}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[0.65rem] text-[#8DA298]">Les changements sont appliqués à l’établissement connecté.</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={saving || !data || !initial || JSON.stringify(initial) === JSON.stringify(data)} onClick={() => { setData(initial); setMessage(null); setErreurEnreg(null); }} className="btn-sec min-h-11 px-4 py-2 text-sm disabled:opacity-40">Annuler</button>
+              <button type="submit" disabled={saving} className="btn-or min-h-11 px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</button>
+            </div>
+          </div>
+        </form>
+      ) : (
+        <p className="carte p-6 text-sm text-[#C5716B]">Établissement introuvable.</p>
+      )}
+    </>
+  );
 }

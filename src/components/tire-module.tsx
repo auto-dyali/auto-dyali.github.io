@@ -346,81 +346,120 @@ export function TireModule() {
         </aside>
       </div>
 
-      {/* Modale création pneu */}
+      {/* Tiroir création — fiche pneu */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5">
-          <form onSubmit={(e) => void creerPneu(e)} className="carte max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Catalogue pneumatique</p>
-                <h2 className="titre-or mt-1 text-xl font-extrabold">Nouvelle fiche pneu</h2>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-pneu-titre">
+          <form onSubmit={(e) => void creerPneu(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">Catalogue pneumatique · fiche produit</p>
+                <h2 id="nouveau-pneu-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouvelle fiche pneu</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Dimensions, classification et prix — la fiche rejoint le stock réel du POS.
+                </p>
               </div>
-              <button type="button" onClick={() => setOuvert(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
-            </div>
+              <button type="button" onClick={() => setOuvert(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <label className="text-xs text-[#A7B7A8] sm:col-span-2">Fabricant *
-                <input required className="champ mt-1 min-h-11" placeholder="Michelin, Continental, Pirelli…" value={form.fabricant} onChange={(e) => setForm({ ...form, fabricant: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Modèle
-                <input className="champ mt-1 min-h-11" placeholder="Primacy 4" value={form.modele} onChange={(e) => setForm({ ...form, modele: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Référence fabricant
-                <input className="champ mt-1 min-h-11" placeholder="Ex. 1234567" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Largeur (mm) *
-                <input required type="number" min="100" max="450" className="champ mt-1 min-h-11" value={form.largeur} onChange={(e) => setForm({ ...form, largeur: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Hauteur (%) *
-                <input required type="number" min="25" max="95" className="champ mt-1 min-h-11" value={form.hauteur} onChange={(e) => setForm({ ...form, hauteur: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Diamètre (pouces) *
-                <input required type="number" min="10" max="26" className="champ mt-1 min-h-11" value={form.diametre} onChange={(e) => setForm({ ...form, diametre: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Indice de charge
-                <input type="number" min="0" className="champ mt-1 min-h-11" value={form.indiceCharge} onChange={(e) => setForm({ ...form, indiceCharge: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Indice de vitesse
-                <select className="champ mt-1 min-h-11" value={form.indiceVitesse} onChange={(e) => setForm({ ...form, indiceVitesse: e.target.value })}>
-                  {["N", "P", "Q", "R", "S", "T", "U", "H", "V", "W", "Y"].map((v) => <option key={v} value={v}>{v}</option>)}
-                </select>
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Saison
-                <select className="champ mt-1 min-h-11" value={form.saison} onChange={(e) => setForm({ ...form, saison: e.target.value })}>
-                  <option value="4saisons">4 saisons</option>
-                  <option value="ete">Été</option>
-                  <option value="hiver">Hiver</option>
-                </select>
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Type
-                <select className="champ mt-1 min-h-11" value={form.typePneu} onChange={(e) => setForm({ ...form, typePneu: e.target.value })}>
-                  <option value="tourisme">Tourisme</option>
-                  <option value="utilitaire">Utilitaire</option>
-                  <option value="poids_lourd">Poids lourd</option>
-                  <option value="moto">Moto</option>
-                  <option value="agricole">Agricole</option>
-                  <option value="engin">Engin de chantier</option>
-                </select>
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Prix d’achat (MAD)
-                <input type="number" min="0" step="0.01" className="champ mt-1 min-h-11" value={form.prixAchat} onChange={(e) => setForm({ ...form, prixAchat: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Prix de vente (MAD) *
-                <input required type="number" min="0" step="0.01" className="champ mt-1 min-h-11" value={form.prixVente} onChange={(e) => setForm({ ...form, prixVente: e.target.value })} />
-              </label>
-              <label className="text-xs text-[#A7B7A8]">Stock initial
-                <input type="number" min="0" className="champ mt-1 min-h-11" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
-              </label>
-            </div>
+            <fieldset className="form-section">
+              <legend>Identification</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Fabricant *</span>
+                  <input required className="champ" placeholder="Michelin, Continental, Pirelli…" value={form.fabricant} onChange={(e) => setForm({ ...form, fabricant: e.target.value })} />
+                </label>
+                <label className="form-field">
+                  <span>Modèle</span>
+                  <input className="champ" placeholder="Primacy 4" value={form.modele} onChange={(e) => setForm({ ...form, modele: e.target.value })} />
+                </label>
+                <label className="form-field">
+                  <span>Référence fabricant</span>
+                  <input className="champ" placeholder="Ex. 1234567" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} />
+                </label>
+              </div>
+            </fieldset>
 
-            <p className="mt-3 text-[11px] leading-4 text-[#A7B7A8]">
-              Exemple de dimension : 205 / 55 R16 — la fiche est rattachée au stock réel du POS.
-            </p>
+            <fieldset className="form-section">
+              <legend>Dimensions</legend>
+              <div className="form-grid form-grid--3">
+                <label className="form-field">
+                  <span>Largeur (mm) *</span>
+                  <input required type="number" min="100" max="450" className="champ" value={form.largeur} onChange={(e) => setForm({ ...form, largeur: e.target.value })} inputMode="numeric" />
+                </label>
+                <label className="form-field">
+                  <span>Hauteur (%) *</span>
+                  <input required type="number" min="25" max="95" className="champ" value={form.hauteur} onChange={(e) => setForm({ ...form, hauteur: e.target.value })} inputMode="numeric" />
+                </label>
+                <label className="form-field">
+                  <span>Diamètre (pouces) *</span>
+                  <input required type="number" min="10" max="26" className="champ" value={form.diametre} onChange={(e) => setForm({ ...form, diametre: e.target.value })} inputMode="numeric" />
+                </label>
+              </div>
+              <p className="form-hint">Exemple de dimension : 205 / 55 R16.</p>
+            </fieldset>
 
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_PNEU_VIDE))) setOuvert(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm disabled:opacity-40">{saving ? "Création…" : "Créer la fiche pneu"}</button>
-            </div>
+            <fieldset className="form-section">
+              <legend>Classification</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Indice de charge</span>
+                  <input type="number" min="0" className="champ" value={form.indiceCharge} onChange={(e) => setForm({ ...form, indiceCharge: e.target.value })} inputMode="numeric" />
+                </label>
+                <label className="form-field">
+                  <span>Indice de vitesse</span>
+                  <select className="champ" value={form.indiceVitesse} onChange={(e) => setForm({ ...form, indiceVitesse: e.target.value })}>
+                    {["N", "P", "Q", "R", "S", "T", "U", "H", "V", "W", "Y"].map((v) => <option key={v} value={v}>{v}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Saison</span>
+                  <select className="champ" value={form.saison} onChange={(e) => setForm({ ...form, saison: e.target.value })}>
+                    <option value="4saisons">4 saisons</option>
+                    <option value="ete">Été</option>
+                    <option value="hiver">Hiver</option>
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Type</span>
+                  <select className="champ" value={form.typePneu} onChange={(e) => setForm({ ...form, typePneu: e.target.value })}>
+                    <option value="tourisme">Tourisme</option>
+                    <option value="utilitaire">Utilitaire</option>
+                    <option value="poids_lourd">Poids lourd</option>
+                    <option value="moto">Moto</option>
+                    <option value="agricole">Agricole</option>
+                    <option value="engin">Engin de chantier</option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Prix &amp; stock initial</legend>
+              <div className="form-grid form-grid--3">
+                <label className="form-field">
+                  <span>Prix d’achat (MAD)</span>
+                  <input type="number" min="0" step="0.01" className="champ" value={form.prixAchat} onChange={(e) => setForm({ ...form, prixAchat: e.target.value })} inputMode="decimal" />
+                </label>
+                <label className="form-field">
+                  <span>Prix de vente (MAD) *</span>
+                  <input required type="number" min="0" step="0.01" className="champ" value={form.prixVente} onChange={(e) => setForm({ ...form, prixVente: e.target.value })} inputMode="decimal" />
+                </label>
+                <label className="form-field">
+                  <span>Stock initial</span>
+                  <input type="number" min="0" className="champ" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} inputMode="numeric" />
+                </label>
+              </div>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Champs obligatoires — la fiche est rattachée au stock réel du POS.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_PNEU_VIDE))) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm disabled:opacity-40">
+                  {saving ? "Création…" : "Créer la fiche pneu"}
+                </button>
+              </div>
+            </footer>
           </form>
         </div>
       )}

@@ -324,57 +324,118 @@ export function PrintProModule() {
         )}
       </section>
 
-      {/* Formulaire d'édition */}
+      {/* Fenêtre compacte — configuration d'impression */}
       {formOuvert && (
-        <section className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">{edition.id ? "Modifier l&apos;imprimante" : "Nouvelle imprimante"}</p>
-          <form onSubmit={enregistrerImprimante} className="mt-3 grid gap-2 sm:grid-cols-2">
-            <input type="text" placeholder="Libellé (ex. Caisse 1 — 80 mm)" aria-label="Libellé de l’imprimante" value={edition.label} onChange={(e) => setEdition({ ...edition, label: e.target.value })} className="champ min-h-11" />
-            <select value={edition.connexion} onChange={(e) => setEdition({ ...edition, connexion: e.target.value as ConnexionImprimante })} className="champ min-h-11">
-              {(Object.keys(CONNEXION_LABEL) as ConnexionImprimante[]).map((c) => <option key={c} value={c}>{CONNEXION_LABEL[c]}</option>)}
-            </select>
-            <select value={edition.format} onChange={(e) => setEdition({ ...edition, format: e.target.value as FormatPapier })} className="champ min-h-11">
-              {(Object.keys(FORMAT_LABEL) as FormatPapier[]).map((f) => <option key={f} value={f}>{FORMAT_LABEL[f]}</option>)}
-            </select>
-            <select value={edition.langue_defaut} onChange={(e) => setEdition({ ...edition, langue_defaut: e.target.value as "fr" | "ar" })} className="champ min-h-11">
-              <option value="fr">Français</option>
-              <option value="ar">Arabe (RTL)</option>
-            </select>
-            <select value={edition.copies_par_defaut} onChange={(e) => setEdition({ ...edition, copies_par_defaut: Number(e.target.value) })} className="champ min-h-11">
-              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} copie(s)</option>)}
-            </select>
-            {(edition.connexion === "usb") && (
-              <>
-                <input type="text" placeholder="Vendor ID USB (hex, ex. 04b8)" aria-label="Vendor ID USB" value={edition.usb_vendor_id} onChange={(e) => setEdition({ ...edition, usb_vendor_id: e.target.value })} className="champ min-h-11" />
-                <input type="text" placeholder="Product ID USB (hex, ex. 0202)" aria-label="Product ID USB" value={edition.usb_product_id} onChange={(e) => setEdition({ ...edition, usb_product_id: e.target.value })} className="champ min-h-11" />
-              </>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="imprimante-titre">
+          <form onSubmit={enregistrerImprimante} className="carte form-pro my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">Paramètres · impression</p>
+                <h2 id="imprimante-titre" className="titre-or mt-1 text-2xl font-extrabold">
+                  {edition.id ? "Modifier l’imprimante" : "Nouvelle imprimante"}
+                </h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Configuration locale utilisée par les tickets, bons d’intervention, devis et factures.
+                </p>
+              </div>
+              <button type="button" onClick={() => setFormOuvert(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
+
+            <fieldset className="form-section">
+              <legend>Identification</legend>
+              <div className="form-grid">
+                <label className="form-field sm:col-span-2">
+                  <span>Libellé *</span>
+                  <input required type="text" placeholder="Ex. Caisse 1 — 80 mm" value={edition.label} onChange={(e) => setEdition({ ...edition, label: e.target.value })} className="champ" />
+                </label>
+                <label className="form-field">
+                  <span>Connexion</span>
+                  <select value={edition.connexion} onChange={(e) => setEdition({ ...edition, connexion: e.target.value as ConnexionImprimante })} className="champ">
+                    {(Object.keys(CONNEXION_LABEL) as ConnexionImprimante[]).map((c) => <option key={c} value={c}>{CONNEXION_LABEL[c]}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Format papier</span>
+                  <select value={edition.format} onChange={(e) => setEdition({ ...edition, format: e.target.value as FormatPapier })} className="champ">
+                    {(Object.keys(FORMAT_LABEL) as FormatPapier[]).map((f) => <option key={f} value={f}>{FORMAT_LABEL[f]}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Langue par défaut</span>
+                  <select value={edition.langue_defaut} onChange={(e) => setEdition({ ...edition, langue_defaut: e.target.value as "fr" | "ar" })} className="champ">
+                    <option value="fr">Français</option>
+                    <option value="ar">Arabe (RTL)</option>
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Nombre de copies</span>
+                  <select value={edition.copies_par_defaut} onChange={(e) => setEdition({ ...edition, copies_par_defaut: Number(e.target.value) })} className="champ">
+                    {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} copie(s)</option>)}
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+
+            {(edition.connexion === "usb" || edition.connexion === "reseau") && (
+              <fieldset className="form-section">
+                <legend>Paramètres de connexion</legend>
+                <div className="form-grid">
+                  {edition.connexion === "usb" && (
+                    <>
+                      <label className="form-field">
+                        <span>Vendor ID USB</span>
+                        <input type="text" placeholder="04b8" value={edition.usb_vendor_id} onChange={(e) => setEdition({ ...edition, usb_vendor_id: e.target.value })} className="champ" />
+                      </label>
+                      <label className="form-field">
+                        <span>Product ID USB</span>
+                        <input type="text" placeholder="0202" value={edition.usb_product_id} onChange={(e) => setEdition({ ...edition, usb_product_id: e.target.value })} className="champ" />
+                      </label>
+                    </>
+                  )}
+                  {edition.connexion === "reseau" && (
+                    <label className="form-field sm:col-span-2">
+                      <span>Adresse réseau</span>
+                      <input type="text" placeholder="IP du poste / imprimante (indicatif)" value={edition.adresse_reseau} onChange={(e) => setEdition({ ...edition, adresse_reseau: e.target.value })} className="champ" />
+                    </label>
+                  )}
+                </div>
+              </fieldset>
             )}
-            {(edition.connexion === "reseau") && (
-              <input type="text" placeholder="IP du poste / imprimante (indicatif)" aria-label="Adresse IP du poste ou de l’imprimante" value={edition.adresse_reseau} onChange={(e) => setEdition({ ...edition, adresse_reseau: e.target.value })} className="champ min-h-11 sm:col-span-2" />
-            )}
-            <fieldset className="sm:col-span-2">
-              <legend className="mb-1 text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Imprimante par défaut pour</legend>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+
+            <fieldset className="form-section">
+              <legend>Imprimante par défaut pour</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {([
                   ["est_defaut_ticket_vente", "Tickets"],
-                  ["est_defaut_bon_intervention", "Bons d'intervention"],
+                  ["est_defaut_bon_intervention", "Bons d’intervention"],
                   ["est_defaut_devis", "Devis"],
                   ["est_defaut_facture", "Factures"],
                 ] as const).map(([champ, libelle]) => (
                   <label key={champ} className="flex min-h-11 items-center gap-2 rounded-lg border border-[#8FB59B]/20 bg-[#344440]/30 px-3 text-sm text-[#E8ECE8]">
                     <input type="checkbox" checked={edition[champ]} onChange={(e) => setEdition({ ...edition, [champ]: e.target.checked })} className="h-5 w-5 accent-[#8FB59B]" />
-                    {libelle}
+                    <span>{libelle}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
-            <input type="text" placeholder="Notes (optionnel)" aria-label="Notes" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} className="champ min-h-11 sm:col-span-2" />
-            <div className="flex gap-2 sm:col-span-2">
-              <button type="submit" disabled={enregistre} className="btn-or min-h-11 flex-1 px-4 py-2 text-sm disabled:opacity-40">{enregistre ? "Enregistrement…" : "Enregistrer"}</button>
-              <button type="button" onClick={() => setFormOuvert(false)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
-            </div>
+
+            <fieldset className="form-section">
+              <legend>Notes <span className="form-section__hint">(optionnel)</span></legend>
+              <label className="form-field">
+                <span>Notes internes</span>
+                <input type="text" placeholder="Emplacement, particularités…" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} className="champ" />
+              </label>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Le libellé est obligatoire — aucune donnée d’impression n’est supprimée.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setFormOuvert(false)} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button type="submit" disabled={enregistre} className="btn-or px-5 py-2 text-sm disabled:opacity-40">{enregistre ? "Enregistrement…" : "Enregistrer"}</button>
+              </div>
+            </footer>
           </form>
-        </section>
+        </div>
       )}
 
       {/* Historique des impressions */}

@@ -222,11 +222,11 @@ export function AchatsComplementsModule() {
         <section className="carte p-5">
           <h2 className="font-bold text-[#E8ECE8]">Retour fournisseur (sortie de stock tracée)</h2>
           <form onSubmit={creerRetour} className="mt-4 grid gap-3">
-            <select required className="champ min-h-11" value={formRetour.supplier_id} onChange={(e) => setFormRetour({ ...formRetour, supplier_id: e.target.value })}>
+            <select required aria-label="Fournisseur du retour" className="champ min-h-11" value={formRetour.supplier_id} onChange={(e) => setFormRetour({ ...formRetour, supplier_id: e.target.value })}>
               <option value="">Fournisseur (optionnel)…</option>
               {fournisseurs.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
-            <select required className="champ min-h-11" value={formRetour.product_id} onChange={(e) => {
+            <select required aria-label="Produit à retourner" className="champ min-h-11" value={formRetour.product_id} onChange={(e) => {
               const p = produits.find((x) => x.id === e.target.value);
               setFormRetour({ ...formRetour, product_id: e.target.value, prix: p ? "" : formRetour.prix });
             }}>
@@ -238,8 +238,10 @@ export function AchatsComplementsModule() {
               <input min="0" step="0.01" type="number" className="champ min-h-11" placeholder="Prix unitaire" aria-label="Prix unitaire du retour" value={formRetour.prix} onChange={(e) => setFormRetour({ ...formRetour, prix: e.target.value })} />
             </div>
             <input className="champ min-h-11" placeholder="Motif (défaut : Retour fournisseur)" aria-label="Motif du retour" value={formRetour.reason} onChange={(e) => setFormRetour({ ...formRetour, reason: e.target.value })} />
-            <button type="button" onClick={() => setFormRetour({ supplier_id: "", reason: "", product_id: "", quantite: "", prix: "" })} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
-            <button type="submit" disabled={saving} className="btn-or min-h-11 text-sm">{saving ? "Enregistrement…" : "Créer le retour"}</button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#8FB59B]/10 pt-3">
+              <button type="button" onClick={() => setFormRetour({ supplier_id: "", reason: "", product_id: "", quantite: "", prix: "" })} disabled={saving} className="btn-sec min-h-11 px-4 py-2 text-sm">Annuler</button>
+              <button type="submit" disabled={saving} className="btn-or min-h-11 flex-1 px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Créer le retour"}</button>
+            </div>
           </form>
 
           <ul className="mt-4 max-h-64 divide-y divide-[#8FB59B]/10 overflow-y-auto">
@@ -263,18 +265,26 @@ export function AchatsComplementsModule() {
         <section className="carte p-5">
           <h2 className="font-bold text-[#E8ECE8]">Factures fournisseurs</h2>
           <form onSubmit={creerFacture} className="mt-4 grid gap-3">
-            <select required className="champ min-h-11" value={formFacture.supplier_id} onChange={(e) => setFormFacture({ ...formFacture, supplier_id: e.target.value })}>
+            <select required aria-label="Fournisseur de la facture" className="champ min-h-11" value={formFacture.supplier_id} onChange={(e) => setFormFacture({ ...formFacture, supplier_id: e.target.value })}>
               <option value="">Fournisseur…</option>
               {fournisseurs.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
             <div className="grid grid-cols-2 gap-3">
               <input required className="champ min-h-11" placeholder="N° de facture" aria-label="Numéro de facture" value={formFacture.number} onChange={(e) => setFormFacture({ ...formFacture, number: e.target.value })} />
               <input required min="0.01" step="0.01" type="number" className="champ min-h-11" placeholder="Montant total" aria-label="Montant total de la facture" value={formFacture.total} onChange={(e) => setFormFacture({ ...formFacture, total: e.target.value })} />
-              <label className="text-xs text-[#A7B7A8]">Date<input type="date" className="champ mt-1 min-h-11" value={formFacture.invoice_date} onChange={(e) => setFormFacture({ ...formFacture, invoice_date: e.target.value })} /></label>
-              <label className="text-xs text-[#8FB59B]">Échéance<input type="date" className="champ mt-1 min-h-11" value={formFacture.due_date} onChange={(e) => setFormFacture({ ...formFacture, due_date: e.target.value })} /></label>
+              <label className="form-field">
+                <span>Date</span>
+                <input type="date" className="champ min-h-11" value={formFacture.invoice_date} onChange={(e) => setFormFacture({ ...formFacture, invoice_date: e.target.value })} />
+              </label>
+              <label className="form-field">
+                <span>Échéance</span>
+                <input type="date" className="champ min-h-11" value={formFacture.due_date} onChange={(e) => setFormFacture({ ...formFacture, due_date: e.target.value })} />
+              </label>
             </div>
-            <button type="button" onClick={() => setFormFacture({ supplier_id: "", number: "", invoice_date: "", due_date: "", total: "" })} disabled={saving} className="rounded-lg border border-[#8FB59B]/40 min-h-11 px-4 py-2 text-sm text-[#DFE7E2]">Annuler</button>
-            <button type="submit" disabled={saving} className="btn-or min-h-11 text-sm">{saving ? "Enregistrement…" : "Enregistrer la facture"}</button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#8FB59B]/10 pt-3">
+              <button type="button" onClick={() => setFormFacture({ supplier_id: "", number: "", invoice_date: "", due_date: "", total: "" })} disabled={saving} className="btn-sec min-h-11 px-4 py-2 text-sm">Annuler</button>
+              <button type="submit" disabled={saving} className="btn-or min-h-11 flex-1 px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer la facture"}</button>
+            </div>
           </form>
 
           <ul className="mt-4 max-h-64 divide-y divide-[#8FB59B]/10 overflow-y-auto">

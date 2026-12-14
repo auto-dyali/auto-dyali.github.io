@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { formatMad } from "@/lib/catalogue-test";
 import { modeleBonInterventionHtml, libelleStatut, type DonneesBon, type Etablissement } from "@/lib/print-pro";
-import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { peutAbandonner } from "@/lib/form-annulation";
 import {
   chargerImprimantes,
   compterImpressions,
@@ -560,57 +560,75 @@ export function AtelierModule() {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-5" role="dialog" aria-modal="true" aria-label="Nouvel ordre de réparation">
-          <form onSubmit={(e) => void addOrder(e)} className="carte my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="titre-or text-xl font-extrabold">Nouvel ordre de réparation</h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">Le client est repris automatiquement de la fiche véhicule. Affectez un technicien et une échéance pour le planning.</p>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouvel-ordre-titre">
+          <form onSubmit={(e) => void addOrder(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+            <header className="form-pro__head">
+              <div className="min-w-0">
+                <p className="form-pro__eyebrow">Atelier · ordre de réparation</p>
+                <h2 id="nouvel-ordre-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouvel ordre de réparation</h2>
+                <p className="mt-1 text-sm text-[#A7B7A8]">
+                  Le client est repris de la fiche véhicule. Affectez un technicien et une échéance pour alimenter le planning.
+                </p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="form-field sm:col-span-2">
-                <span>Véhicule *</span>
-                <ComboRecherche
-                  required
-                  value={form.vehicleId}
-                  ariaLabel="Sélectionner le véhicule"
-                  placeholder="Sélectionner le véhicule…"
-                  options={vehicles.map((vehicle) => ({
-                    value: vehicle.id,
-                    label: `${vehicle.brand} ${vehicle.model}`,
-                    hint: vehicle.plate,
-                  }))}
-                  onChange={(vehicleId) => {
-                    const vehicle = vehicles.find((item) => item.id === vehicleId);
-                    setForm({ ...form, vehicleId, clientId: vehicle?.client_id ?? form.clientId });
-                  }}
-                />
-              </label>
+              <button type="button" onClick={() => setOpen(false)} className="form-pro__close" aria-label="Fermer">×</button>
+            </header>
+
+            <fieldset className="form-section">
+              <legend>Véhicule &amp; client</legend>
+              <div className="form-grid">
+                <label className="form-field sm:col-span-2">
+                  <span>Véhicule *</span>
+                  <ComboRecherche
+                    required
+                    value={form.vehicleId}
+                    ariaLabel="Sélectionner le véhicule"
+                    placeholder="Sélectionner le véhicule…"
+                    options={vehicles.map((vehicle) => ({
+                      value: vehicle.id,
+                      label: `${vehicle.brand} ${vehicle.model}`,
+                      hint: vehicle.plate,
+                    }))}
+                    onChange={(vehicleId) => {
+                      const vehicle = vehicles.find((item) => item.id === vehicleId);
+                      setForm({ ...form, vehicleId, clientId: vehicle?.client_id ?? form.clientId });
+                    }}
+                  />
+                </label>
+                <label className="form-field sm:col-span-2">
+                  <span>Client *</span>
+                  <ComboRecherche
+                    required
+                    value={form.clientId}
+                    ariaLabel="Sélectionner le client"
+                    placeholder="Sélectionner le client…"
+                    options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
+                    onChange={(clientId) => setForm({ ...form, clientId })}
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Affectation &amp; échéance</legend>
+              <div className="form-grid">
+                <label className="form-field">
+                  <span>Technicien affecté</span>
+                  <select className="champ" value={form.assignedTo} onChange={(event) => setForm({ ...form, assignedTo: event.target.value })}>
+                    <option value="">Non affecté</option>
+                    {employes.map((emp) => <option key={emp.id} value={emp.id}>{emp.full_name}</option>)}
+                  </select>
+                </label>
+                <label className="form-field">
+                  <span>Échéance de restitution</span>
+                  <input type="date" className="champ" value={form.dueAt} onChange={(event) => setForm({ ...form, dueAt: event.target.value })} />
+                  <small>Date promise au client — visible dans le planning atelier.</small>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset className="form-section">
+              <legend>Diagnostic &amp; demande client</legend>
               <label className="form-field">
-                <span>Client *</span>
-                <ComboRecherche
-                  required
-                  value={form.clientId}
-                  ariaLabel="Sélectionner le client"
-                  placeholder="Sélectionner le client…"
-                  options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
-                  onChange={(clientId) => setForm({ ...form, clientId })}
-                />
-              </label>
-              <label className="form-field">
-                <span>Technicien affecté</span>
-                <select className="champ" value={form.assignedTo} onChange={(event) => setForm({ ...form, assignedTo: event.target.value })}>
-                  <option value="">Non affecté</option>
-                  {employes.map((emp) => <option key={emp.id} value={emp.id}>{emp.full_name}</option>)}
-                </select>
-              </label>
-              <label className="form-field">
-                <span>Échéance de restitution</span>
-                <input type="date" className="champ" value={form.dueAt} onChange={(event) => setForm({ ...form, dueAt: event.target.value })} />
-              </label>
-              <label className="form-field sm:col-span-2">
                 <span>Diagnostic / demande du client *</span>
                 <textarea
                   required
@@ -621,11 +639,15 @@ export function AtelierModule() {
                 />
                 <small>Décrivez le symptôme constaté et la demande exacte : c’est la base de l’ordre de réparation.</small>
               </label>
-            </div>
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(form.vehicleId !== "" || form.clientId !== "" || form.diagnosis !== "" || form.assignedTo !== "" || form.dueAt !== "")) setOpen(false); }} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-              <button disabled={saving} type="submit" className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Créer l’ordre"}</button>
-            </div>
+            </fieldset>
+
+            <footer className="form-pro__foot">
+              <p className="form-pro__footnote">* Champs obligatoires — l’ordre est créé et rattaché au véhicule.</p>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => { if (peutAbandonner(form.vehicleId !== "" || form.clientId !== "" || form.diagnosis !== "" || form.assignedTo !== "" || form.dueAt !== "")) setOpen(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
+                <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Créer l’ordre"}</button>
+              </div>
+            </footer>
           </form>
         </div>
       )}
