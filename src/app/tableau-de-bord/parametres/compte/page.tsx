@@ -187,7 +187,7 @@ export default function ThemeCustomizationPage() {
     super_admin: false,
     auto_dyali_pro: false,
   });
-  const { success: notifySuccess, error: notifyError } = useNotification();
+  const { success: notifySuccess } = useNotification();
 
   const appliquerThemeAuDOM = (theme: ThemeValues) => {
     const root = document.documentElement;
@@ -234,7 +234,7 @@ export default function ThemeCustomizationPage() {
             setDrafts((prev) => ({ ...prev, [t]: { ...DEFAULT_THEMES[t], ...data } as ThemeValues }));
           }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setErreur(err instanceof Error ? err.message : "Erreur de chargement des thèmes.");
       } finally {
         setLoading(false);
@@ -268,7 +268,7 @@ export default function ThemeCustomizationPage() {
       setThemes((prev) => ({ ...prev, [activeTheme]: { ...drafts[activeTheme] } }));
       setNotice("Theme " + THEME_LABELS[activeTheme] + " enregistré.");
       notifySuccess({ title: "Thème enregistré", message: "Le thème " + THEME_LABELS[activeTheme] + " a été sauvegardé." });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErreur(err instanceof Error ? err.message : "Erreur lors de l'enregistrement.");
     } finally {
       setSaving((prev) => ({ ...prev, [activeTheme]: false }));
@@ -350,7 +350,7 @@ export default function ThemeCustomizationPage() {
             <h3 className="text-xs font-bold text-[#A7B7A8] uppercase tracking-wider">Couleurs principales</h3>
             <ColorGroup label="Arrière-plan général" value={drafts[activeTheme].background_color} onChange={(v) => handleChange("background_color", v)} />
             <div className="flex items-center gap-3 pt-2">
-              <span className="text-xs text-[#A7B7A8]">Image d'arrière-plan</span>
+              <span className="text-xs text-[#A7B7A8]">Image d&apos;arrière-plan</span>
               <input type="text" value={drafts[activeTheme].background_image_url ?? ""} onChange={(e) => handleChange("background_image_url", e.target.value)} placeholder="https://exemple.com/image.jpg" className="champ mt-1 min-h-10 text-xs" />
             </div>
             <ColorGroup label="Texte principal" value={drafts[activeTheme].text_color} onChange={(v) => handleChange("text_color", v)} />
@@ -435,7 +435,7 @@ function Preview({ theme, themeType }: { theme: ThemeValues; themeType: ThemeTyp
         <div className="mt-4 p-4" style={{ backgroundColor: theme.sidebar_bg_color, color: theme.sidebar_text_color }}>
           <div className="text-xs font-bold text-[#d0c6ae] mb-3 uppercase tracking-wider">Navigation</div>
           <div className="space-y-1">
-            {[ "Tableau de bord", "Clients", "Devis", "Factures", "Stock" ].map((item, i) => (
+            {[ "Tableau de bord", "Clients", "Devis", "Factures", "Stock" ].map((item) => (
               <div key={item} className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm cursor-pointer">
                 <span className="w-4 h-4 flex items-center justify-center text-[10px] text-[#8fb59b]">⬡</span>
                 {item}
