@@ -270,11 +270,26 @@ export default function ThemeCustomizationPage() {
 
   const handleReset = async () => {
     if (!window.confirm("Restaurer le thème par défaut pour " + THEME_LABELS[activeTheme] + " ?")) return;
-    setDrafts((prev) => ({
-      ...prev,
-      [activeTheme]: { ...DEFAULT_THEMES[activeTheme] },
-    }));
-    await appliquerThemeAuDOM(DEFAULT_THEMES[activeTheme]);
+    if (!supabase) {
+      setErreur("Configuration Supabase absente.");
+      return;
+    }
+    setErreur(null);
+    try {
+      const { error } = await supabase.rpc("reset_theme_settings", {
+        p_establishment_id: null,
+        p_theme_type: activeTheme,
+      });
+      if (error) throw error;
+      const def = { ...DEFAULT_THEMES[activeTheme] };
+      setThemes((prev) => ({ ...prev, [activeTheme]: def }));
+      setDrafts((prev) => ({ ...prev, [activeTheme]: def }));
+      appliquerThemeAuDOM(def);
+      setNotice("Thème " + THEME_LABELS[activeTheme] + " réinitialisé.");
+      notifySuccess({ title: "Thème réinitialisé", message: "Le thème " + THEME_LABELS[activeTheme] + " a été restauré par défaut." });
+    } catch (err: unknown) {
+      setErreur(err instanceof Error ? err.message : "Erreur lors de la réinitialisation.");
+    }
   };
 
   const handleAppliquer = () => {
