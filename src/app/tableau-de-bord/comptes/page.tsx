@@ -9,7 +9,25 @@ import { useProfil } from "@/lib/features";
 
 type RoleOption = { valeur: string; label: string; description: string; roleBase: "manager" | "employee" };
 
-const ROLES_PAR_FORFAIT: Record<string, RoleOption[]> = {
+const ROLES_PAR_FORFAIT_MANAGER: Record<string, RoleOption[]> = {
+  standard: [
+    { valeur: "employe", roleBase: "employee", label: "Employé", description: "Accès aux fonctions de base" },
+    { valeur: "caissier", roleBase: "employee", label: "Caissier", description: "Point de vente et encaissements" },
+  ],
+  silver: [
+    { valeur: "employe", roleBase: "employee", label: "Employé", description: "Accès aux fonctions de base" },
+    { valeur: "caissier", roleBase: "employee", label: "Caissier", description: "Point de vente et encaissements" },
+    { valeur: "gestionnaire_stock", roleBase: "employee", label: "Gestionnaire de stock", description: "Réceptions, sorties, inventaire" },
+  ],
+  gold: [
+    { valeur: "employe", roleBase: "employee", label: "Employé", description: "Accès aux fonctions de base" },
+    { valeur: "caissier", roleBase: "employee", label: "Caissier", description: "Point de vente et encaissements" },
+    { valeur: "gestionnaire_stock", roleBase: "employee", label: "Gestionnaire de stock", description: "Réceptions, sorties, inventaire" },
+    { valeur: "comptable", roleBase: "employee", label: "Comptable", description: "Factures, paiements, rapports financiers" },
+    { valeur: "finance", roleBase: "employee", label: "Finance", description: "Trésorerie, analyse financière avancée" },
+  ],
+};
+const ROLES_PAR_FORFAIT_SA: Record<string, RoleOption[]> = {
   standard: [
     { valeur: "manager", roleBase: "manager", label: "Manager", description: "Gestion complète de l'établissement" },
     { valeur: "employe", roleBase: "employee", label: "Employé", description: "Accès aux fonctions de base" },
@@ -66,6 +84,7 @@ type ModalMode = "create" | "edit" | null;
 
 export default function ComptesPage() {
   const { role: profilRole } = useProfil();
+  const [myUserId, setMyUserId] = useState<string | null>(null);
   const { success: notifySuccess, error: notifyError } = useNotification();
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -92,6 +111,8 @@ export default function ComptesPage() {
       const plan = actives.has("ai") || actives.has("multisite") ? "gold" : actives.has("workshop") ? "silver" : "standard";
       let quotaManager = plan === "gold" ? 5 : plan === "silver" ? 3 : 1;
       let quotaEmployee = plan === "gold" ? 25 : plan === "silver" ? 4 : 2;
+      const { data: sessionData } = await supabase.auth.getSession();
+      setMyUserId(sessionData.session?.user?.id ?? null);
       const { data: profileRows } = await supabase.rpc("get_my_profile");
       const etabId = (profileRows as { establishment_id?: string | null }[] | null)?.[0]?.establishment_id ?? null;
       setEstablishmentId(etabId);
@@ -113,7 +134,8 @@ export default function ComptesPage() {
       const rows: UserRow[] = list.map((p) => { const emp = employeesByProfile.get(p.id); return { id: p.id, full_name: p.full_name || "—", phone: p.phone, role: p.role, fonction: p.fonction, is_active: p.is_active !== false, login_id: p.login_id, employee_code: emp?.code ?? null }; });
       setUsers(rows);
       setQuota({ planCode: plan, quotaManager, quotaEmployee, usedManager: rows.filter((p) => p.role === "manager" && p.is_active).length, usedEmployee: rows.filter((p) => p.role === "employee" && p.is_active).length });
-      setRolesAutorises(ROLES_PAR_FORFAIT[plan] ?? ROLES_PAR_FORFAIT.standard);
+      const roleSet = profilRole === "saas_admin" ? ROLES_PAR_FORFAIT_SA : ROLES_PAR_FORFAIT_MANAGER;
+      setRolesAutorises(roleSet[plan] ?? roleSet.standard);
     } catch (err) { setErreur(err instanceof Error ? err.message : "Erreur de chargement."); }
     finally { setLoading(false); }
   };
@@ -170,7 +192,11 @@ export default function ComptesPage() {
     const nom = editState.fullName.trim(); if (!nom) { setErreur("Le nom complet est obligatoire."); return; }
     setSaving(true); setErreur(null);
     try {
-      const { error } = await supabase.rpc("admin_update_member_account", { p_profile_id: editing.id, p_full_name: nom, p_phone: editState.phone.trim() || null, p_establishment_id: establishmentId, p_is_active: editing.is_active, p_code: editState.code.trim() || null, p_job_title: (editState.fonction || editing.fonction || (editing.role === "manager" ? "Manager" : "Employé")).trim() });
+      const rpc = profilRole === "saas_admin" ? "admin_update_member_account" : "manager_update_member_account";
+      const payload = profilRole === "saas_admin"
+        ? { p_profile_id: editing.id, p_full_name: nom, p_phone: editState.phone.trim() || null, p_establishment_id: establishmentId, p_is_active: editing.is_active, p_code: editState.code.trim() || null, p_job_title: (editState.fonction || editing.fonction || (editing.role === "manager" ? "Manager" : "Employé")).trim() }
+        : { p_profile_id: editing.id, p_full_name: nom, p_phone: editState.phone.trim() || null, p_code: editState.code.trim() || null, p_job_title: (editState.fonction || editing.fonction || "Employé").trim(), p_is_active: editing.is_active };
+      const { error } = await supabase.rpc(rpc, payload);
       if (error) { setErreur(traduireErreur(error.message)); return; }
       notifySuccess({ title: "Utilisateur modifié", message: `« ${nom} » a été mis à jour.` });
       setModal(null); setEditing(null); await load();
@@ -183,7 +209,11 @@ export default function ComptesPage() {
     setSaving(true); setErreur(null); setNotice(null); setMenuOpenId(null);
     try {
       if (u.is_active) {
-        const { error } = await supabase.rpc("admin_update_member_account", { p_profile_id: u.id, p_full_name: u.full_name, p_phone: u.phone, p_establishment_id: establishmentId, p_is_active: false, p_code: u.employee_code, p_job_title: u.fonction || (u.role === "manager" ? "Manager" : "Employé") });
+        const rpc = profilRole === "saas_admin" ? "admin_update_member_account" : "manager_update_member_account";
+        const payload = profilRole === "saas_admin"
+          ? { p_profile_id: u.id, p_full_name: u.full_name, p_phone: u.phone, p_establishment_id: establishmentId, p_is_active: false, p_code: u.employee_code, p_job_title: u.fonction || (u.role === "manager" ? "Manager" : "Employé") }
+          : { p_profile_id: u.id, p_full_name: u.full_name, p_phone: u.phone, p_code: u.employee_code, p_job_title: u.fonction || "Employé", p_is_active: false };
+        const { error } = await supabase.rpc(rpc, payload);
         if (error) throw new Error(error.message);
         notifySuccess({ title: "Compte suspendu", message: `« ${u.full_name} » a été suspendu.` });
       } else {
@@ -202,7 +232,8 @@ export default function ComptesPage() {
     if (!supabase || !confirmDelete || saving) return;
     setSaving(true); setErreur(null); setNotice(null);
     try {
-      const { data, error } = await supabase.rpc("admin_delete_member_account", { p_profile_id: confirmDelete.id });
+      const rpc = profilRole === "saas_admin" ? "admin_delete_member_account" : "manager_delete_member_account";
+      const { data, error } = await supabase.rpc(rpc, { p_profile_id: confirmDelete.id });
       if (error) throw new Error(error.message);
       const res = data as { ok?: boolean; error?: string } | null;
       if (res && res.ok === false) throw new Error(res.error || "Suppression refusée.");
@@ -244,15 +275,23 @@ export default function ComptesPage() {
                 {!loading && users.length === 0 && <tr><td colSpan={7} className="px-4 py-8"><Vide titre="Aucun utilisateur" detail="Créez le premier compte collaborateur." /></td></tr>}
                 {!loading && users.map((u) => { const n = splitName(u.full_name); return (
                   <tr key={u.id} className="border-t border-[#8FB59B]/10 text-[#E8ECE8]">
-                    <td className="px-4 py-3 font-medium">{n.nom}</td><td className="px-4 py-3">{n.prenom}</td><td className="px-4 py-3 text-[#A7B7A8]">{u.phone || "—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{u.employee_code || "—"}</td><td className="px-4 py-3">{roleLabel(u.role, u.fonction)}</td>
+                    <td className="px-4 py-3 font-medium">{n.nom}</td><td className="px-4 py-3">{n.prenom}</td><td className="px-4 py-3 text-[#A7B7A8]">{u.phone || "—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{u.employee_code || "Non attribué"}</td><td className="px-4 py-3">{roleLabel(u.role, u.fonction)}</td>
                     <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${u.is_active ? "bg-[#5D9E7F]/15 text-[#7FBF9E]" : "bg-[#C5716B]/15 text-[#C5716B]"}`}>{u.is_active ? "Actif" : "Suspendu"}</span></td>
                     <td className="px-4 py-3 text-right relative">
-                      <button type="button" aria-label={`Actions pour ${u.full_name}`} onClick={(e) => { e.stopPropagation(); setMenuOpenId((id) => id === u.id ? null : u.id); }} className="rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[#DFE7E2] hover:bg-[#344440]">⋮</button>
-                      {menuOpenId === u.id && (<div className="absolute right-4 z-20 mt-2 w-44 rounded-xl border border-[#8FB59B]/20 bg-[#243230] shadow-xl text-left overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" onClick={() => openEdit(u)} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">Modifier</button>
-                        <button type="button" onClick={() => void toggleActif(u)} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">{u.is_active ? "Suspendre" : "Réactiver"}</button>
-                        <button type="button" onClick={() => { setMenuOpenId(null); setConfirmDelete(u); }} className="block w-full px-4 py-2.5 text-sm text-[#C5716B] hover:bg-[#3A2A2A]">Supprimer</button>
-                      </div>)}
+                      {u.id === myUserId ? (
+                        <a href="/changer-mot-de-passe/" className="text-xs text-[#8FB59B] hover:underline">Changer mon mot de passe</a>
+                      ) : (profilRole === "manager" && (u.role === "manager" || u.role === "saas_admin")) ? (
+                        <span className="text-[11px] text-[#A7B7A8]">Réservé Super Admin</span>
+                      ) : (
+                        <>
+                          <button type="button" aria-label={`Actions pour ${u.full_name}`} onClick={(e) => { e.stopPropagation(); setMenuOpenId((id) => id === u.id ? null : u.id); }} className="rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[#DFE7E2] hover:bg-[#344440]">⋮</button>
+                          {menuOpenId === u.id && (<div className="absolute right-4 z-20 mt-2 w-44 rounded-xl border border-[#8FB59B]/20 bg-[#243230] shadow-xl text-left overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                            <button type="button" onClick={() => openEdit(u)} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">Modifier</button>
+                            <button type="button" onClick={() => void toggleActif(u)} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">{u.is_active ? "Suspendre" : "Réactiver"}</button>
+                            <button type="button" onClick={() => { setMenuOpenId(null); setConfirmDelete(u); }} className="block w-full px-4 py-2.5 text-sm text-[#C5716B] hover:bg-[#3A2A2A]">Supprimer</button>
+                          </div>)}
+                        </>
+                      )}
                     </td>
                   </tr>); })}
               </tbody>

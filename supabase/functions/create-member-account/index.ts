@@ -172,6 +172,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const passwordError = validatePassword(password);
     if (passwordError) return fail(400, "weak_password", passwordError);
     if (!role) return fail(400, "missing", "Le rôle est obligatoire.");
+    // Option A: seuls les Super Admin peuvent créer des comptes manager.
+    if (actorRole === "manager" && role === "manager") {
+      return fail(403, "forbidden", "Un Manager ne peut pas créer de compte Manager. Réservé au Super Admin.");
+    }
 
     const loginId = normalizeLoginId(loginIdRaw);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginId)) {
