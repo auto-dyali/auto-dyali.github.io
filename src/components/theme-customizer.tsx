@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { useNotification } from "@/lib/use-notification";
 
@@ -242,11 +242,9 @@ export type ThemeCustomizerProps = {
   scope: "super_admin_global" | "establishment";
   establishmentId?: string | null; // required for establishment scope
   allowedThemeTypes: ThemeType[];
-  title?: string;
-  description?: string;
 };
 
-export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTypes, title, description }: ThemeCustomizerProps) {
+export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTypes }: ThemeCustomizerProps) {
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -257,7 +255,10 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
   const [uploading, setUploading] = useState<string | null>(null);
   const [livePreview, setLivePreview] = useState(true);
   const { success: notifySuccess } = useNotification();
-  const fileRefs = { background: useRef<HTMLInputElement>(null), logo: useRef<HTMLInputElement>(null), sidebar: useRef<HTMLInputElement>(null), card: useRef<HTMLInputElement>(null) };
+  const bgRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
+  const sidebarRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLInputElement>(null);
 
   const scopeEstablishmentId = scope === "establishment" ? establishmentId : null;
 
@@ -353,7 +354,9 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
     setUploading(kind); setErreur(null);
     try {
       const safe = sanitizeFileName(file.name);
-      const path = `${folder}/theme/${kind}/${Date.now()}-${safe}`;
+      // eslint-disable-next-line react-hooks/purity -- event handler, not render
+      const stamp = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+      const path = `${folder}/theme/${kind}/${stamp}-${safe}`;
       const { error: upErr } = await supabase.storage.from(STORAGE_BUCKET).upload(path, safeFile, { upsert: true, contentType: safeFile.type });
       if (upErr) throw upErr;
       const ref = `storage:${STORAGE_BUCKET}:${path}`;
@@ -478,18 +481,18 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
 
           <Section title="3. Images personnalisées" subtitle="Images importées (JPG/PNG/WebP/SVG), aperçu, remplacement/suppression. Stockage sécurisé (pas de Base64 en base).">
             <div className="grid gap-6 lg:grid-cols-2">
-              <ImageField label="Image d'arrière-plan général" value={current.background_image_url} uploading={uploading==='background'} onPick={()=>fileRefs.background.current?.click()} onRemove={()=>clearImage('background')} onUrl={(v)=>setField('background_image_url', v||null)} />
-              <ImageField label="Image d'arrière-plan des cartes" value={current.card_background_image_url} uploading={uploading==='card'} onPick={()=>fileRefs.card.current?.click()} onRemove={()=>clearImage('card')} onUrl={(v)=>setField('card_background_image_url', v||null)} />
+              <ImageField label="Image d'arrière-plan général" value={current.background_image_url} uploading={uploading==='background'} onPick={()=>bgRef.current?.click()} onRemove={()=>clearImage('background')} onUrl={(v)=>setField('background_image_url', v||null)} />
+              <ImageField label="Image d'arrière-plan des cartes" value={current.card_background_image_url} uploading={uploading==='card'} onPick={()=>cardRef.current?.click()} onRemove={()=>clearImage('card')} onUrl={(v)=>setField('card_background_image_url', v||null)} />
             </div>
-            <input ref={fileRefs.background} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('background')} />
-            <input ref={fileRefs.card} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('card')} />
-            <input ref={fileRefs.logo} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('logo')} />
-            <input ref={fileRefs.sidebar} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('sidebar')} />
+            <input ref={bgRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('background')} />
+            <input ref={cardRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('card')} />
+            <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('logo')} />
+            <input ref={sidebarRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onFile('sidebar')} />
           </Section>
 
           <Section title="4. Logo" subtitle="Logo du périmètre courant (Super Admin ou établissement). Indépendant par périmètre.">
             <div className="grid gap-6 lg:grid-cols-2">
-              <ImageField label="Logo" value={current.logo_url} uploading={uploading==='logo'} onPick={()=>fileRefs.logo.current?.click()} onRemove={()=>clearImage('logo')} onUrl={(v)=>setField('logo_url', v||null)} />
+              <ImageField label="Logo" value={current.logo_url} uploading={uploading==='logo'} onPick={()=>logoRef.current?.click()} onRemove={()=>clearImage('logo')} onUrl={(v)=>setField('logo_url', v||null)} />
               <div className="space-y-4">
                 <RangeField label="Taille du logo (%)" value={current.logo_size} min={40} max={220} step={5} onChange={(v)=>setField('logo_size',Math.round(v))} />
                 <div>
@@ -505,7 +508,7 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
 
           <Section title="5. Barre latérale" subtitle="Image de fond de la barre latérale, avec lisibilité conservée.">
             <div className="grid gap-6 lg:grid-cols-2">
-              <ImageField label="Image barre latérale" value={current.sidebar_image_url} uploading={uploading==='sidebar'} onPick={()=>fileRefs.sidebar.current?.click()} onRemove={()=>clearImage('sidebar')} onUrl={(v)=>setField('sidebar_image_url', v||null)} />
+              <ImageField label="Image barre latérale" value={current.sidebar_image_url} uploading={uploading==='sidebar'} onPick={()=>sidebarRef.current?.click()} onRemove={()=>clearImage('sidebar')} onUrl={(v)=>setField('sidebar_image_url', v||null)} />
               <div className="space-y-4">
                 <RangeField label="Opacité image latérale" value={current.sidebar_image_opacity} min={0} max={1} step={0.05} onChange={(v)=>setField('sidebar_image_opacity',v)} />
                 <div>
