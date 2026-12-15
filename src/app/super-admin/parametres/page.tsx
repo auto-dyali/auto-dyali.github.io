@@ -99,6 +99,7 @@ export default function ParametresPage() {
             <Link href="/super-admin/invitations/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Invitations</Link>
             <Link href="/super-admin/pre-achats/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Demandes pré-achat</Link>
             <Link href="/super-admin/audit/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Journal d’activité</Link>
+            <Link href="/super-admin/parametres/themes/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Personnalisation des thèmes</Link>
           </div>
         </>
       )}
