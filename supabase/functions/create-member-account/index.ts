@@ -74,19 +74,9 @@ function env(name: string): string | null {
   return value && value.trim() ? value.trim() : null;
 }
 
-// Rôles fonctionnels autorisés par forfait (cohérence avec migration 0051).
-const ROLES_PAR_FORFAIT: Record<string, string[]> = {
-  standard: ["manager", "employe", "caissier"],
-  silver:   ["manager", "employe", "caissier", "gestionnaire_stock"],
-  gold:     ["manager", "employe", "caissier", "gestionnaire_stock", "comptable", "finance"],
-};
-
-// Quota global par forfait.
-const QUOTA_PAR_FORFAIT: Record<string, number> = {
-  standard: 3,
-  silver:   7,
-  gold:     25,
-};
+// Note: la source de vérité pour les rôles autorisés et quotas est la DB
+// (reserve_member_quota_v2 / get_quota_config, migrations 0052/0053).
+// Aucune règle de quota/rôle ne doit être hardcodée ici.
 
 function validatePassword(password: unknown): string | null {
   if (typeof password !== "string" || password.length < 12) {
@@ -126,7 +116,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     // Client avec le JWT de l'appelant (pour les RPC qui utilisent auth.uid())
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      headers: { Authorization: `Bearer ${jwt}` },
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     // Client avec service_role (pour la création du compte Auth)
@@ -134,8 +124,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    // Vérifier l'appelant via le JWT
-    const { data: userData, error: userError } = await userClient.auth.getUser();
+    // Vérifier l'appelant via le JWT (passé explicitement + header global pour RPC)
+    const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
     if (userError || !userData?.user) {
       return fail(401, "unauthorized", "Jeton d'authentification invalide ou expiré.");
     }
@@ -208,15 +198,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     // ---------- PHASE 3 : Réservation de quota (UNE transaction PostgreSQL) ----------
-    // reserve_member_quota exécute dans une seule transaction :
-    //   • pg_advisory_xact_lock (verrou d'établissement) ;
-    //   • comptage des profils actifs et réservations pending ;
-    //   • contrôle du quota, du rôle, de l'unicité ;
-    //   • insertion de la réservation (status='pending') ;
-    //   • retour de reservation_id.
-    // Le verrou est conservé jusqu'à la fin de cette fonction SQL.
+    // reserve_member_quota_v2 (modèle V2 per-rôle, 0052/0053) exécute dans une
+    // seule transaction : verrou établissement, contrôle rôle/forfait,
+    // contrôle quota par rôle (manager/employé), unicité login, insertion
+    // réservation pending. Le verrou est conservé jusqu'à fin de la RPC.
     const { data: reservationResult, error: reservationError } = await userClient.rpc(
-      "reserve_member_quota",
+      "reserve_member_quota_v2",
       {
         p_full_name: fullName,
         p_login_id: loginId,
@@ -232,13 +219,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (!reservationResult || !reservationResult.ok) {
-      return fail(409, reservationResult?.error?.includes("quota") ? "quota" : "error", reservationResult?.error || "Réservation de quota échouée.");
+      const code = typeof reservationResult?.error === "string" && reservationResult.error.toLowerCase().includes("quota") ? "quota" : "error";
+      return fail(409, code, reservationResult?.error || "Réservation de quota échouée.");
     }
 
     const reservationId = reservationResult.reservation_id as string;
-    const quotaGlobal = reservationResult.quota_global as number;
-    const placesUtilisees = reservationResult.places_utilisees as number;
-    const placesRestantes = reservationResult.places_restantes as number;
+    const roleBase = reservationResult.role_base as string;
+    const fonctionEffective = reservationResult.fonction as string;
+    const quotaManager = reservationResult.quota_manager as number;
+    const quotaEmployee = reservationResult.quota_employee as number;
+    const placesRestantesManager = reservationResult.places_restantes_manager as number;
+    const placesRestantesEmployee = reservationResult.places_restantes_employee as number;
+    const placesUtiliseesManager = reservationResult.places_utilisees_manager as number;
+    const placesUtiliseesEmploye = reservationResult.places_utilisees_employe as number;
 
     // ---------- PHASE 4 : Création du compte Auth (service_role, hors verrou) ----------
     // La réservation de quota est déjà consommée et comptabilisée. Un autre
@@ -292,8 +285,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       payload_json: {
         full_name: fullName,
         login_id: loginId,
-        role: role === "manager" ? "manager" : "employee",
-        fonction: fonction ?? (role === "manager" ? "manager" : "employe"),
+        role: roleBase,
+        fonction: fonctionEffective,
         establishment_id: targetEstablishmentId,
         reservation_id: reservationId,
       },
@@ -304,12 +297,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       message: "Compte créé avec succès.",
       user_id: newUserId,
       establishment_id: targetEstablishmentId,
-      role: role === "manager" ? "manager" : "employee",
-      fonction: fonction ?? (role === "manager" ? "manager" : "employe"),
+      role: roleBase,
+      fonction: fonctionEffective,
       login_id: loginId,
-      quota_global: quotaGlobal,
-      places_utilisees: placesUtilisees + 1,
-      places_restantes: placesRestantes - 1,
+      quota_manager: quotaManager,
+      quota_employee: quotaEmployee,
+      places_utilisees_manager: placesUtiliseesManager,
+      places_utilisees_employe: placesUtiliseesEmploye,
+      places_restantes_manager: placesRestantesManager,
+      places_restantes_employee: placesRestantesEmployee,
     });
   } catch (error) {
     return fail(500, "error", `Erreur serveur : ${String((error as Error)?.message ?? error)}`);
