@@ -56,3 +56,7 @@ playwright-report/
 blob-report/
 _probe_tmp.mjs
 scripts/_probe_tmp.mjs
+
+# supabase CLI (état local, jamais versionné)
+supabase/.temp/
+.env.local

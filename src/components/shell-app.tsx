@@ -52,6 +52,7 @@ const modules: { label: string; icone: NomIcone; href: string; feature: FeatureK
   { label: "Import / Export", icone: "scanner", href: "/tableau-de-bord/import-export", feature: "excel" },
   { label: "Support", icone: "cloche", href: "/tableau-de-bord/support", feature: "support" },
   { label: "Notifications", icone: "cloche", href: "/tableau-de-bord/notifications", feature: "alerts" },
+  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
 ];
 
@@ -70,6 +71,7 @@ const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; 
   { label: "Planning & Rendez-vous", icone: "planning", href: "/tableau-de-bord/planning", feature: "appointments" },
   { label: "Rapports & Analyses", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
   { label: "Communication IA", icone: "plus", href: "/tableau-de-bord/assistant", feature: "ai" },
+  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
 ];
 
@@ -86,6 +88,7 @@ const modulesMaquettePos: { label: string; icone: NomIcone; href: string; featur
   { label: "Comptabilité", icone: "rapport", href: "/tableau-de-bord/facturation", feature: "invoices" },
   { label: "Rapports", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
   { label: "RH & Employés", icone: "profil", href: "/tableau-de-bord/employes", feature: "employees" },
+  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
 ];
 
@@ -275,7 +278,7 @@ export function ShellApp({
           href={m.href}
           onClick={() => setOuvert(false)}
           aria-current={labelActif === m.label ? "page" : undefined}
-          title={m.label}
+          title={sidebarCollapsed ? m.label : undefined}
           aria-label={m.label}
           className={cn(
             "maquette-nav-link flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition",
@@ -285,7 +288,7 @@ export function ShellApp({
           )}
         >
           <Icone nom={m.icone} taille={18} />
-          <span className="menu-label">{m.label}</span>
+          {!sidebarCollapsed && <span className="menu-label">{m.label}</span>}
         </Link>
       ))}
     </nav>
@@ -343,13 +346,14 @@ export function ShellApp({
           title={sidebarCollapsed ? "Développer le menu" : "Réduire le menu"}
           className="btn-sidebar-toggle mb-3"
         >
-          {sidebarCollapsed ? "›" : "<>"}
+          <Icone nom={sidebarCollapsed ? "plus" : "cle"} taille={20} />
         </button>
         {nav}
         {droits.plan && (
-          <p className="mt-4 rounded-xl bg-[#344440] px-3 py-2 text-center text-[10px] uppercase tracking-[0.2em] text-[#DFE7E2]">
-            Offre {PLAN_LABEL[droits.plan]}
-          </p>
+          <div className="mt-4 rounded-xl bg-[#344440] p-3">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8] mb-1">Offre souscrite</p>
+            <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
+          </div>
         )}
         <div className="neon-panel mt-auto rounded-2xl p-3">
           <div className="flex items-center gap-3">
@@ -357,8 +361,8 @@ export function ShellApp({
               {initiales}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-xs font-bold text-[#E8ECE8]">{profil.fullName || "Admin Garage"}</span>
-              <span className="block truncate text-[10px] text-[#A7B7A8]">{libelleRole} · Garage AUTO DYALI</span>
+              <span className="block text-xs font-bold text-[#E8ECE8] truncate">{profil.fullName || "Admin Garage"}</span>
+              <span className="block text-[10px] text-[#A7B7A8] truncate">{libelleRole} · Garage AUTO DYALI</span>
             </span>
             <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#3dffb4] dashboard-alert-dot" aria-hidden />
           </div>
@@ -383,10 +387,23 @@ export function ShellApp({
             </div>
             {nav}
             {droits.plan && (
-              <p className="mt-4 rounded-xl bg-[#344440] px-3 py-2 text-center text-[10px] uppercase tracking-[0.2em] text-[#DFE7E2]">
-                Offre {PLAN_LABEL[droits.plan]}
-              </p>
+              <div className="mt-4 rounded-xl bg-[#344440] p-3">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8] mb-1">Offre souscrite</p>
+                <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
+              </div>
             )}
+            <div className="neon-panel mt-auto rounded-2xl p-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#344440] text-xs font-bold text-[#DFE7E2]">
+                  {initiales}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold text-[#E8ECE8] truncate">{profil.fullName || "Admin Garage"}</span>
+                  <span className="block text-[10px] text-[#A7B7A8] truncate">{libelleRole} · Garage AUTO DYALI</span>
+                </span>
+                <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[#3dffb4] dashboard-alert-dot" aria-hidden />
+              </div>
+            </div>
             {actionDeconnexion}
           </aside>
         </div>

@@ -15,6 +15,11 @@ import type { SalePayload } from "../core/sales-engine.ts";
 import {
   fileCharge, retirerOffline, payloadValide, nouvelleReference, empilerOffline,
 } from "../core/sales-engine.ts";
+import { depuisCentimes } from "../core/money.ts";
+import {
+  planifierRetour, entreeAuditRetour,
+  type LigneRetour,
+} from "../core/return-engine.ts";
 
 export type ResultatVente = {
   ok: boolean;
@@ -149,39 +154,134 @@ export async function dernieresVentes(limite = 15): Promise<{ ventes: { id: stri
   };
 }
 
-/** Retour / annulation contrôlée : re-stock, règlement négatif, statut refunded. */
-export async function retournerVente(venteId: string, reference: string, motif: string): Promise<{ ok: boolean; erreur?: string }> {
+/**
+ * Retour / annulation contrôlée : re-stock, règlement négatif, statut refunded.
+ *
+ * Source unique de vérité du parcours de retour (l'interface « Historique des
+ * ventes » appelle CE service). Corrections livrées :
+ *   - F-02 : le motif est **persisté** dans `audit_log` (action
+ *     `pos_sale_refund`) au lieu d'être perdu (`void motif`) ;
+ *   - `establishment_id` / `actor_id` désormais fournis : les inserts
+ *     `stock_movements` et `payments` échouaient sur contrainte NOT NULL ;
+ *   - le remboursement porte sur l'**encaissé** (`paid_total`), plus sur le
+ *     total théorique (risque de sur-remboursement) ;
+ *   - plus d'unité fantôme (`Math.max(1, …)`) : la quantité exacte est
+ *     réintégrée, comme lors du décrément serveur ;
+ *   - chaque étape est vérifiée : à la première erreur, on s'arrête et on
+ *     renvoie l'erreur (jamais de « faux succès »).
+ */
+export async function retournerVente(
+  venteId: string,
+  reference: string,
+  motif: string,
+): Promise<{
+  ok: boolean;
+  erreur?: string;
+  /** Motif normalisé et effectivement journalisé. */
+  motif?: string;
+  /** Nombre d'articles réintégrés en stock. */
+  articles?: number;
+  /** Montant remboursé (MAD, positif). */
+  remboursement?: number;
+}> {
   if (!supabase) return { ok: false, erreur: "Supabase non configuré." };
-  const { data: vente, error: e1 } = await supabase.from("sales").select("id, total, status").eq("id", venteId).single();
-  if (e1 || !vente) return { ok: false, erreur: e1?.message ?? "Vente introuvable." };
-  if (vente.status === "refunded" || vente.status === "cancelled") return { ok: false, erreur: "Cette vente est déjà annulée/remboursée." };
 
-  const { data: items, error: e2 } = await supabase.from("sale_items").select("product_id, quantity").eq("sale_id", venteId);
+  const { data: vente, error: e1 } = await supabase
+    .from("sales")
+    .select("id, reference, total, paid_total, status, establishment_id")
+    .eq("id", venteId)
+    .single();
+  if (e1 || !vente) return { ok: false, erreur: e1?.message ?? "Vente introuvable." };
+
+  const { data: items, error: e2 } = await supabase
+    .from("sale_items")
+    .select("product_id, quantity")
+    .eq("sale_id", venteId);
   if (e2) return { ok: false, erreur: e2.message };
 
-  for (const it of (items ?? []) as { product_id: string | null; quantity: number }[]) {
-    if (it.product_id) {
-      const qty = Math.abs(it.quantity);
-      await supabase.from("stock_movements").insert({
-        product_id: it.product_id, direction: "in", quantity: qty,
-        reference: `RET-${reference}`,
-      });
-      // Ré-incrémentation contrôlée : on réutilise le flux produits (jamais sans mouvement).
-      const { data: prod } = await supabase.from("products").select("stock").eq("id", it.product_id).single();
-      if (prod) {
-        await supabase.from("products").update({
-          stock: Number(prod.stock ?? 0) + Math.max(1, Math.round(qty)),
-        }).eq("id", it.product_id);
-      }
-    }
+  // Le moteur pur décide (statut, quantités, montant) ; le service applique.
+  const plan = planifierRetour({
+    statut: vente.status,
+    paidTotal: vente.paid_total,
+    items: (items ?? []) as LigneRetour[],
+    motif,
+  });
+  if (!plan.ok) return { ok: false, erreur: plan.refus ?? "Retour refusé." };
+
+  const establishmentId = vente.establishment_id as string | null;
+  if (!establishmentId) return { ok: false, erreur: "Établissement introuvable." };
+  const { data: sessionData } = await supabase.auth.getSession();
+  const actorId = sessionData.session?.user.id ?? null;
+
+  // 1) Réintégration stock : mouvement d'abord (jamais de stock sans trace),
+  //    puis mise à jour du stock réel (pas de RPC d'incrément disponible).
+  for (const ligne of plan.reappro) {
+    const { error: eMvt } = await supabase.from("stock_movements").insert({
+      establishment_id: establishmentId,
+      product_id: ligne.product_id,
+      direction: "in",
+      quantity: ligne.quantity,
+      reference: `RET-${reference}`,
+      actor_id: actorId,
+    });
+    if (eMvt) return { ok: false, erreur: `Mouvement de stock refusé : ${eMvt.message}` };
+
+    const { data: prod, error: eProd } = await supabase
+      .from("products")
+      .select("stock")
+      .eq("id", ligne.product_id)
+      .single();
+    if (eProd) return { ok: false, erreur: `Produit introuvable : ${eProd.message}` };
+    const { error: eStock } = await supabase
+      .from("products")
+      .update({ stock: Number(prod.stock ?? 0) + ligne.quantity })
+      .eq("id", ligne.product_id);
+    if (eStock) return { ok: false, erreur: `Stock non réintégré : ${eStock.message}` };
   }
 
-  // Retour en caisse : règlement d'annulation négatif tracé (espèces rendues).
-  await supabase.from("payments").insert({
-    sale_id: venteId, method: "cash", amount: -Number(vente.total ?? 0),
-  });
-  const { error: e5 } = await supabase.from("sales").update({ status: "refunded" }).eq("id", venteId);
+  // 2) Remboursement tracé : règlement négatif du montant ENCAISSÉ.
+  if (plan.remboursementCent > 0) {
+    const { error: ePay } = await supabase.from("payments").insert({
+      establishment_id: establishmentId,
+      sale_id: venteId,
+      method: "cash",
+      amount: -depuisCentimes(plan.remboursementCent),
+      received_by: actorId,
+    });
+    if (ePay) return { ok: false, erreur: `Remboursement non tracé : ${ePay.message}` };
+  }
+
+  // 3) Vente marquée remboursée (dernière étape : le statut n'est announce
+  //    remboursé qu'une fois le stock et la caisse traités).
+  const { error: e5 } = await supabase
+    .from("sales")
+    .update({ status: "refunded", paid_total: 0 })
+    .eq("id", venteId);
   if (e5) return { ok: false, erreur: e5.message };
-  void motif;
-  return { ok: true };
+
+  // 4) Journalisation du motif (F-02) : la traçabilité du retour survivait
+  //    à la vente et était lisible par l'établissement (audit_log).
+  const { error: eAudit } = await supabase.from("audit_log").insert({
+    establishment_id: establishmentId,
+    actor_id: actorId,
+    action: "pos_sale_refund",
+    entity: "sale",
+    entity_id: venteId,
+    payload_json: entreeAuditRetour({
+      reference,
+      motif: plan.motif,
+      articles: plan.articles,
+      lignes: plan.lignes,
+      quantites: plan.quantites,
+      remboursementCent: plan.remboursementCent,
+    }),
+  });
+  if (eAudit) return { ok: false, erreur: `Retour effectué mais motif non journalisé : ${eAudit.message}` };
+
+  return {
+    ok: true,
+    motif: plan.motif,
+    articles: plan.articles,
+    remboursement: depuisCentimes(plan.remboursementCent),
+  };
 }

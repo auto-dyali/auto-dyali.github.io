@@ -10,10 +10,17 @@
  *
  * Respect strict des permissions Manager : seul l'établissement rattaché
  * au profil connecté est consultable. Aucun mot de passe en clair.
+ *
+ * AUTO_D (10/12/2026) : la page est désormais rendue dans `ShellApp`,
+ * comme les 26 autres pages de /tableau-de-bord/*.
+ * Elle dessinait auparavant sa propre barre de navigation « Espace client »
+ * en plus du menu latéral de l'application (double menu constaté lors de la
+ * sélection de l'option « Mon abonnement »).
  */
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
+import { ShellApp } from "@/components/shell-app";
 import Link from "next/link";
 
 type SecurityState = {
@@ -64,7 +71,6 @@ const STATUT_LABEL: Record<string, string> = {
 const DEVISE = "MAD";
 
 export default function SouscriptionClientPage() {
-  const [security, setSecurity] = useState<SecurityState | null>(null);
   const [subscription, setSubscription] = useState<SubscriptionRow | null>(null);
   const [plan, setPlan] = useState<PlanRow | null>(null);
   const [features, setFeatures] = useState<FeatureRow[]>([]);
@@ -86,7 +92,6 @@ export default function SouscriptionClientPage() {
         const { data: secData, error: secError } = await supabase.rpc("get_my_security_state");
         if (secError) throw secError;
         const s = (secData ?? null) as SecurityState | null;
-        setSecurity(s);
 
         if (!s || !s.establishment_id) {
           setErreur("Aucun établissement rattaché à ce compte.");
@@ -109,6 +114,7 @@ export default function SouscriptionClientPage() {
           .limit(1);
         if (subError) throw subError;
         const sub = (subData ?? [])[0] as SubscriptionRow | undefined;
+        if (!vivant) return;
         setSubscription(sub ?? null);
 
         // 3. Plan associé
@@ -119,6 +125,7 @@ export default function SouscriptionClientPage() {
             .eq("code", sub.plan_code)
             .single();
           if (planError) throw planError;
+          if (!vivant) return;
           setPlan(planData as PlanRow);
 
           // 4. Fonctionnalités du plan
@@ -128,141 +135,114 @@ export default function SouscriptionClientPage() {
             .eq("plan_code", sub.plan_code)
             .eq("enabled", true);
           if (featError) throw featError;
+          if (!vivant) return;
           setFeatures((featData ?? []) as FeatureRow[]);
 
           // 5. Permissions du manager
           const { data: permData, error: permError } = await supabase.rpc("my_permissions");
           if (permError) throw permError;
+          if (!vivant) return;
           setPermissions((permData ?? []) as { module: string; can_view: boolean; can_create: boolean; can_edit: boolean; can_delete: boolean }[]);
         }
       } catch (err) {
+        if (!vivant) return;
         setErreur(err instanceof Error ? err.message : "Échec du chargement de l'abonnement.");
       } finally {
-        setLoading(false);
+        if (vivant) setLoading(false);
       }
     })();
     return () => {
       vivant = false;
     };
-  }, [supabase]);
+  }, []);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#252D2D]">
-        <p className="text-sm text-[#A7B7A8]">Chargement de votre abonnement…</p>
-      </div>
-    );
-  }
-
-  if (erreur) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#252D2D]">
-        <div className="carte max-w-md mx-auto p-6 text-center">
-          <p className="text-sm text-[#C5716B]">{erreur}</p>
-          <button
-            type="button"
-            onClick={() => void window.location.reload()}
-            className="mt-4 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
-          >
-            Réessayer
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!subscription || !plan) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#252D2D]">
-        <div className="carte max-w-md mx-auto p-6 text-center">
-          <p className="text-sm text-[#A7B7A8]">Aucun abonnement actif trouvé pour cet établissement.</p>
-          <Link href="/tableau-de-bord/" className="mt-4 inline-block rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
-            Retour au tableau de bord
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const dateFinEssai = subscription.trial_ends_at ? new Date(subscription.trial_ends_at) : null;
-  const dateEcheance = subscription.current_period_end ? new Date(subscription.current_period_end) : null;
-  const dateDebut = subscription.started_at ? new Date(subscription.started_at) : null;
+  const dateFinEssai = subscription?.trial_ends_at ? new Date(subscription.trial_ends_at) : null;
+  const dateEcheance = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
+  const dateDebut = subscription?.started_at ? new Date(subscription.started_at) : null;
 
   const formaterDate = (d: Date | null) => {
     if (!d) return "—";
     return d.toISOString().slice(0, 10);
   };
 
-  return (
-    <div className="min-h-screen bg-[#252D2D]">
-      <nav className="border-b border-[#8FB59B]/15 bg-[#252D2D]/80 backdrop-blur sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/tableau-de-bord/" className="flex items-center gap-2">
-              <span className="text-[12px] font-bold text-[#E8ECE8]">AUTO DYALI</span>
-              <span className="text-[10px] uppercase tracking-wider text-[#8FB59B]">Espace client</span>
-            </Link>
-            <Link href="/tableau-de-bord/" className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#344440]">
-              Tableau de bord
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="titre-or text-2xl font-extrabold">Mon abonnement</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">
-            Consultez votre forfait actuel, vos modules et vos dates clés.
-          </p>
-        </div>
-
+  // États intermédiaires rendus DANS le shell : le menu latéral reste visible
+  // en permanence (plus de changement de menu au chargement).
+  let contenu: React.ReactNode;
+  if (loading) {
+    contenu = (
+      <div className="carte p-6 text-sm text-[#A7B7A8]">Chargement de votre abonnement…</div>
+    );
+  } else if (erreur) {
+    contenu = (
+      <div className="carte mx-auto max-w-md p-6 text-center">
+        <p className="text-sm text-[#C5716B]">{erreur}</p>
+        <button
+          type="button"
+          onClick={() => void window.location.reload()}
+          className="mt-4 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+        >
+          Réessayer
+        </button>
+      </div>
+    );
+  } else if (!subscription || !plan) {
+    contenu = (
+      <div className="carte mx-auto max-w-md p-6 text-center">
+        <p className="text-sm text-[#A7B7A8]">Aucun abonnement actif trouvé pour cet établissement.</p>
+        <Link href="/tableau-de-bord/" className="mt-4 inline-block rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+          Retour au tableau de bord
+        </Link>
+      </div>
+    );
+  } else {
+    contenu = (
+      <>
         {/* Cartes d'information */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-          <div className="carte p-5 rounded-xl">
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="carte rounded-xl p-5">
             <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Forfait</p>
             <h2 className="text-lg font-bold text-[#E8ECE8]">{plan.label}</h2>
             <p className="mt-1 text-[12px] text-[#8FB59B]">{plan.code.toUpperCase()}</p>
           </div>
-          <div className="carte p-5 rounded-xl">
+          <div className="carte rounded-xl p-5">
             <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Statut</p>
             <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold ${subscription.status === "active" ? "bg-[#5D9E7F]/10 text-[#7FBF9E]" : subscription.status === "trial" ? "bg-[#D6A34D]/10 text-[#D6A34D]" : "bg-[#C5716B]/10 text-[#C5716B]"}`}>
               {STATUT_LABEL[subscription.status] ?? subscription.status}
             </span>
           </div>
-          <div className="carte p-5 rounded-xl">
+          <div className="carte rounded-xl p-5">
             <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Prix mensuel</p>
             <h2 className="text-lg font-bold text-[#E8ECE8]">{plan.price_monthly === null ? "Non configuré" : plan.price_monthly.toLocaleString("fr-FR") + " " + DEVISE}</h2>
             <p className="mt-1 text-[12px] text-[#A7B7A8]">Annuel : {plan.price_yearly === null ? "Non configuré" : plan.price_yearly.toLocaleString("fr-FR") + " " + DEVISE}</p>
           </div>
-          <div className="carte p-5 rounded-xl">
+          <div className="carte rounded-xl p-5">
             <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Essai</p>
             <h2 className="text-lg font-bold text-[#E8ECE8]">{plan.trial_days > 0 ? plan.trial_days + " jours" : "Aucun"}</h2>
           </div>
         </div>
 
         {/* Détails */}
-        <section className="carte p-6 rounded-xl mb-8">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8] mb-4">Dates clés</h3>
+        <section className="carte mb-8 rounded-xl p-6">
+          <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Dates clés</h3>
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="p-4 rounded-lg bg-[#344440]/50">
+            <div className="rounded-lg bg-[#344440]/50 p-4">
               <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Début</p>
               <p className="font-mono text-[#E8ECE8]">{formaterDate(dateDebut)}</p>
             </div>
-            <div className="p-4 rounded-lg bg-[#344440]/50">
+            <div className="rounded-lg bg-[#344440]/50 p-4">
               <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Fin d&apos;essai</p>
-              <p className="font-mono text-[#E8ECE8]">{dateFinEssai ? formaterDate(dateFinEssai) : "—"}</p>
+              <p className="font-mono text-[#E8ECE8]">{formaterDate(dateFinEssai)}</p>
             </div>
-            <div className="p-4 rounded-lg bg-[#344440]/50">
+            <div className="rounded-lg bg-[#344440]/50 p-4">
               <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Échéance payante</p>
-              <p className="font-mono text-[#E8ECE8]">{dateEcheance ? formaterDate(dateEcheance) : "—"}</p>
+              <p className="font-mono text-[#E8ECE8]">{formaterDate(dateEcheance)}</p>
             </div>
           </div>
         </section>
 
         {/* Modules du forfait */}
-        <section className="carte p-6 rounded-xl mb-8">
-          <div className="flex items-center justify-between mb-4">
+        <section className="carte mb-8 rounded-xl p-6">
+          <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Modules inclus ({features.length})</h3>
             {features.length > 8 && (
               <button type="button" className="text-[11px] text-[#8FB59B] hover:text-[#DFE7E2]">
@@ -272,7 +252,7 @@ export default function SouscriptionClientPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {features.map((f) => (
-              <span key={f.feature_key} className="px-3 py-1.5 rounded-full bg-[#344440]/50 border border-[#8FB59B]/30 text-[11px] text-[#DFE7E2]">
+              <span key={f.feature_key} className="rounded-full border border-[#8FB59B]/30 bg-[#344440]/50 px-3 py-1.5 text-[11px] text-[#DFE7E2]">
                 {f.feature_key}
               </span>
             ))}
@@ -281,8 +261,8 @@ export default function SouscriptionClientPage() {
         </section>
 
         {/* Permissions du manager */}
-        <section className="carte p-6 rounded-xl">
-          <div className="flex items-center justify-between mb-4">
+        <section className="carte rounded-xl p-6">
+          <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Vos permissions ({permissions.length})</h3>
             <p className="text-[11px] text-[#A7B7A8]">Droits granulaires appliqués sur votre établissement.</p>
           </div>
@@ -318,7 +298,18 @@ export default function SouscriptionClientPage() {
             </table>
           </div>
         </section>
-      </main>
-    </div>
+      </>
+    );
+  }
+
+  return (
+    <ShellApp
+      actif="Mon abonnement"
+      feature="dashboard"
+      salutation="Mon abonnement"
+      sousTitre="Forfait, modules et permissions de votre établissement"
+    >
+      <div className="apparaitre">{contenu}</div>
+    </ShellApp>
   );
 }

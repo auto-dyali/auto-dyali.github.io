@@ -21,8 +21,10 @@ export default function TableauDeBordPage() {
       <div className="maquette-dashboard">
         <DashboardHero titre="Tableau de bord" sousTitre="Vue d’ensemble de votre activité — garage AUTO DYALI." />
 
-        {/* KPI — 8 cartes réelles Supabase */}
-        <section aria-label="Indicateurs clés" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* KPI — 8 cartes réelles Supabase. La grille responsive est portée par
+            DashboardKpis : ne pas l'imbriquer dans une seconde grille, sinon
+            chaque carte est écrasée dans une seule colonne (débordement). */}
+        <section aria-label="Indicateurs clés">
           <DashboardKpis />
         </section>
 
