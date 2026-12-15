@@ -168,7 +168,7 @@ export default function ComptesPage() {
 
   if (profilRole !== "manager" && profilRole !== "saas_admin") {
     return (
-      <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
       <div className="apparaitre p-4 md:p-6">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Accès refusé" description="Cette section est réservée aux Managers et Super Admin." />
         </div>
@@ -178,7 +178,7 @@ export default function ComptesPage() {
 
   if (loading) {
     return (
-      <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
       <div className="apparaitre p-4 md:p-6">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Chargement…" description="Chargement des informations de quota et des rôles." />
         <div className="mt-6"><Chargement label="Chargement…" /></div>
@@ -189,7 +189,7 @@ export default function ComptesPage() {
 
   if (!quota) {
     return (
-      <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
       <div className="apparaitre p-4 md:p-6">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Comptes indisponibles" description="Impossible de déterminer le forfait de l'établissement." />
         {erreur ? <Erreur message={erreur} /> : <Vide titre="Forfait non reconnu" detail="Contactez le support." />}
@@ -205,7 +205,7 @@ export default function ComptesPage() {
   const peutCreer = restantesManager > 0 || restantesEmployee > 0;
 
   return (
-    <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+    <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
       <div className="apparaitre p-4 md:p-6">
       <ModuleHeader
         surtitre="AUTO DYALI · Comptes professionnels"
