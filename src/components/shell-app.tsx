@@ -262,10 +262,10 @@ export function ShellApp({
     });
   }
 
-  // Garde de rôle : le tableau de bord professionnel est réservé aux managers / super admin.
+  // Garde de rôle : le tableau de bord professionnel est réservé aux managers / super admin / caissier.
   useEffect(() => {
     if (!estConnecte || profil.loading) return;
-    if (profil.role && !profil.is(["manager", "saas_admin"])) {
+    if (profil.role && !profil.is(["manager", "saas_admin", "caissier"])) {
       if (profil.role === "employee") router.replace("/employe/");
       else {
         void supabase?.auth.signOut();
@@ -361,7 +361,7 @@ export function ShellApp({
   if (!estConnecte || profil.loading) return <div className="flex min-h-screen items-center justify-center bg-[#252D2D] text-sm text-[#A7B7A8]">Vérification de la session…</div>;
 
   // Garde de rôle : refus explicite si l'URL est saisie manuellement.
-  if (profil.role && !profil.is(["manager", "saas_admin"])) {
+  if (profil.role && !profil.is(["manager", "saas_admin", "caissier"])) {
     const destination = profil.role === "employee" ? "/employe/" : "/connexion/";
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center">
@@ -374,7 +374,7 @@ export function ShellApp({
   }
 
   const initiales = (profil.fullName || "AD").split(" ").map((mot) => mot[0]).join("").slice(0, 2).toUpperCase();
-  const libelleRole = profil.role === "saas_admin" ? "Super Admin" : profil.role === "manager" ? "Manager" : "Utilisateur";
+  const libelleRole = profil.role === "saas_admin" ? "Super Admin" : profil.role === "manager" ? "Manager" : profil.role === "caissier" ? "Caissier" : "Utilisateur";
   const etatConnexion = horsLigne ? "hors_ligne" : estConnecte ? "en_ligne" : "inconnu";
   const libelleConnexion = etatConnexion === "en_ligne" ? "EN LIGNE" : etatConnexion === "hors_ligne" ? "HORS LIGNE" : "ÉTAT INCONNU";
   const couleurConnexion = etatConnexion === "en_ligne" ? "bg-[#3dffb4]" : etatConnexion === "hors_ligne" ? "bg-[#e05a5a]" : "bg-[#A7B7A8]";
