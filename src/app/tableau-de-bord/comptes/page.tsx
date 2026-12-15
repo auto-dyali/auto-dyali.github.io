@@ -66,7 +66,7 @@ export default function ComptesPage() {
   const [rolesAutorises, setRolesAutorises] = useState<RoleOption[]>([]);
   const [formState, setFormState] = useState({ fullName: "", loginId: "", password: "", confirmPassword: "", phone: "", fonction: "" });
   const [saving, setSaving] = useState(false);
-  const { success: notifySuccess, error: notifyError } = useNotification();
+  const { success: notifySuccess } = useNotification();
 
   const load = async () => {
     if (!supabase) { setErreur("Supabase non configuré."); setLoading(false); return; }
@@ -112,6 +112,7 @@ export default function ComptesPage() {
     }
   };
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, []);
 
   const handleChange = (champ: string, valeur: string) => { setFormState((p) => ({ ...p, [champ]: valeur })); setErreur(null); };
