@@ -10,10 +10,8 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
-import { ModulePage } from "@/components/super-admin-module-page";
-import { ModuleHeader } from "@/components/super-admin-page";
+import { ShellApp } from "@/components/shell-app";
 import { useNotification } from "@/lib/use-notification";
-import Link from "next/link";
 
 type ThemeValues = {
   theme_name: string;
@@ -294,28 +292,27 @@ export default function ThemeCustomizationPage() {
 
   if (loading) {
     return (
-      <ModulePage titre="Personnalisation des thèmes">
-        <ModuleHeader surtitre="AUTO DYALI · Thèmes" titre="Chargement…" description="Chargement des thèmes…" />
-      </ModulePage>
+      <ShellApp actif="Paramètres" feature="dashboard" salutation="Thèmes" sousTitre="Chargement des thèmes…">
+        <p className="text-sm text-[#A7B7A8]">Chargement des thèmes…</p>
+      </ShellApp>
     );
   }
 
   if (erreur) {
     return (
-      <ModulePage titre="Personnalisation des thèmes">
-        <ModuleHeader surtitre="AUTO DYALI · Thèmes" titre="Erreur" description="Impossible de charger les thèmes." />
+      <ShellApp actif="Paramètres" feature="dashboard" salutation="Thèmes" sousTitre="Personnalisation des thèmes">
         <div className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</div>
-      </ModulePage>
+      </ShellApp>
     );
   }
 
   return (
-    <ModulePage titre="Personnalisation des thèmes">
-      <ModuleHeader
-        surtitre="AUTO DYALI · Thèmes"
-        titre="Personnalisation des thèmes"
-        description="Personnalisez l'apparence de SUPER ADMIN et d'AUTO DYALI PRO indépendamment. Les changements sont sauvegardés en base de données et persistent après reconnexion."
-      />
+    <ShellApp actif="Paramètres" feature="dashboard" salutation="Thèmes" sousTitre="Personnalisez l’apparence de SUPER ADMIN et d’AUTO DYALI PRO indépendamment.">
+      <div className="mb-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8FB59B]/70">AUTO DYALI · Thèmes</p>
+        <h1 className="mt-2 text-2xl font-bold text-[#E8ECE8]">Personnalisation des thèmes</h1>
+        <p className="mt-2 text-sm text-[#A7B7A8]">Personnalisez l&apos;apparence de SUPER ADMIN et d&apos;AUTO DYALI PRO indépendamment. Les changements sont sauvegardés en base de données et persistent après reconnexion.</p>
+      </div>
 
       {notice && <p role="status" className="mb-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
       {erreur && <div className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</div>}
@@ -400,7 +397,7 @@ export default function ThemeCustomizationPage() {
       <section className="mt-8">
         <Preview theme={drafts[activeTheme]} themeType={activeTheme} />
       </section>
-    </ModulePage>
+    </ShellApp>
   );
 }
 
