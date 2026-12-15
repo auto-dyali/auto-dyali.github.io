@@ -52,8 +52,10 @@ function planLabel(plan: string) {
 }
 
 function validatePasswordClient(password: string): string | null {
-  if (password.length < 12) return "Le mot de passe doit contenir au moins 12 caractères.";
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
+  if (password.length < 8) return "Le mot de passe doit contenir au moins 8 caractères.";
+  if (!/[A-Z]/.test(password)) return "Le mot de passe doit contenir au moins une lettre majuscule.";
+  if (!/[0-9]/.test(password)) return "Le mot de passe doit contenir au moins un chiffre.";
+  if (!/[^A-Za-z0-9]/.test(password)) return "Le mot de passe doit contenir au moins un symbole (ex: @ # ! ?).";
   return null;
 }
 
@@ -249,12 +251,12 @@ export default function ComptesPage() {
             </div>
             <div className="space-y-2">
               <label className="text-xs text-[#A7B7A8] font-semibold">Mot de passe temporaire <span className="text-[#C5716B]">*</span></label>
-              <input type="password" value={formState.password} onChange={(e) => handleChange("password", e.target.value)} placeholder="Minimum 12 caractères, lettre + chiffre" className="champ w-full min-h-11" required minLength={12} />
-              <p className="text-[10px] text-[#A7B7A8]">Minimum 12 caractères, au moins une lettre et un chiffre. Le collaborateur devra le changer à sa première connexion.</p>
+              <input type="password" value={formState.password} onChange={(e) => handleChange("password", e.target.value)} placeholder="Min. 8 car. : majuscule, chiffre, symbole (@...)" className="champ w-full min-h-11" required minLength={8} />
+              <p className="text-[10px] text-[#A7B7A8]">Minimum 8 caractères : au moins 1 majuscule, 1 chiffre et 1 symbole (ex: @ # !). Le collaborateur devra le changer à sa première connexion.</p>
             </div>
             <div className="space-y-2">
               <label className="text-xs text-[#A7B7A8] font-semibold">Confirmer le mot de passe <span className="text-[#C5716B]">*</span></label>
-              <input type="password" value={formState.confirmPassword} onChange={(e) => handleChange("confirmPassword", e.target.value)} placeholder="Confirmer le mot de passe" className="champ w-full min-h-11" required minLength={12} />
+              <input type="password" value={formState.confirmPassword} onChange={(e) => handleChange("confirmPassword", e.target.value)} placeholder="Confirmer le mot de passe" className="champ w-full min-h-11" required minLength={8} />
             </div>
             <div className="space-y-2">
               <label className="text-xs text-[#A7B7A8] font-semibold">Téléphone</label>
