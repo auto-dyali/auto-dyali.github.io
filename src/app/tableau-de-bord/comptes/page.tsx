@@ -172,7 +172,7 @@ export default function ComptesPage() {
   if (profilRole !== "manager" && profilRole !== "saas_admin") {
     return (
       <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
-      <div className="apparaitre p-4 md:p-6">
+      <div className="apparaitre">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Accès refusé" description="Cette section est réservée aux Managers et Super Admin." />
         </div>
     </ShellApp>
@@ -182,7 +182,7 @@ export default function ComptesPage() {
   if (loading) {
     return (
       <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
-      <div className="apparaitre p-4 md:p-6">
+      <div className="apparaitre">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Chargement…" description="Chargement des informations de quota et des rôles." />
         <div className="mt-6"><Chargement label="Chargement…" /></div>
         </div>
@@ -193,7 +193,7 @@ export default function ComptesPage() {
   if (!quota) {
     return (
       <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
-      <div className="apparaitre p-4 md:p-6">
+      <div className="apparaitre">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Comptes indisponibles" description="Impossible de déterminer le forfait de l'établissement." />
         {erreur ? <Erreur message={erreur} /> : <Vide titre="Forfait non reconnu" detail="Contactez le support." />}
         </div>
@@ -209,7 +209,7 @@ export default function ComptesPage() {
 
   return (
     <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
-      <div className="apparaitre p-4 md:p-6">
+      <div className="apparaitre">
       <ModuleHeader
         surtitre="AUTO DYALI · Comptes professionnels"
         titre="Créer un compte collaborateur"
@@ -235,7 +235,7 @@ export default function ComptesPage() {
       <p className="mt-2 text-[11px] text-[#A7B7A8]">Le contrôle final (quota, rôle autorisé, identifiant unique) est appliqué côté serveur.</p>
 
       {peutCreer && (
-        <div className="mt-6 carte-premium p-6 rounded-xl border border-[#8FB59B]/20 max-w-2xl">
+        <div className="mt-6 carte-premium p-4 sm:p-6 rounded-xl border border-[#8FB59B]/20 max-w-2xl w-full">
           <h2 className="text-lg font-bold text-[#E8ECE8] mb-6">Nouveau compte collaborateur</h2>
           <form onSubmit={(e) => { e.preventDefault(); void creerCompte(); }} className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
