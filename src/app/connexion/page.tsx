@@ -151,6 +151,8 @@ export default function ConnexionPage() {
       router.replace("/tableau-de-bord/");
     } else if (profile.role === "employee") {
       router.replace("/employe/");
+    } else if (profile.role === "caissier") {
+      router.replace("/tableau-de-bord/");
     } else if (profile.role === "client") {
       await supabase.auth.signOut();
       setErreur("Ce compte n'a pas accès à l'espace professionnel AUTO DYALI. Contactez votre administrateur.");

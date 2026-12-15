@@ -186,7 +186,7 @@ export function useFeatures(): FeaturesState {
   return { plan, allows, permissions, permissionsLoaded, can, loading, error, reload };
 }
 
-export type Role = "saas_admin" | "manager" | "employee" | "client";
+export type Role = "saas_admin" | "manager" | "employee" | "caissier" | "client";
 
 export type ProfilState = {
   role: Role | null;
