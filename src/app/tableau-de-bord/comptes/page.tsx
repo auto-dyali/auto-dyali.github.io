@@ -244,9 +244,9 @@ export default function ComptesPage() {
                 <input type="text" value={formState.fullName} onChange={(e) => handleChange("fullName", e.target.value)} placeholder="Jean Dupont" className="champ w-full min-h-11" required />
               </div>
               <div className="space-y-2">
-                <label className="text-xs text-[#A7B7A8] font-semibold">Identifiant de connexion <span className="text-[#C5716B]">*</span></label>
-                <input type="text" value={formState.loginId} onChange={(e) => handleChange("loginId", e.target.value)} placeholder="jean.dupont" className="champ w-full min-h-11" required />
-                <p className="text-[10px] text-[#A7B7A8]">Identifiant unique (utilisé pour la connexion).</p>
+                <label className="text-xs text-[#A7B7A8] font-semibold">Email de connexion <span className="text-[#C5716B]">*</span></label>
+                <input type="email" value={formState.loginId} onChange={(e) => handleChange("loginId", e.target.value)} placeholder="nom@entreprise.com" className="champ w-full min-h-11" required />
+                <p className="text-[10px] text-[#A7B7A8]">Adresse email unique (utilisée pour se connecter).</p>
               </div>
             </div>
             <div className="space-y-2">
