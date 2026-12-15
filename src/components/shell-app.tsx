@@ -14,6 +14,8 @@ import {
   type FeatureKey,
 } from "@/lib/features";
 
+import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
+
 /**
  * Shell de l'application connectée — navigation latérale fidèle à la
  * maquette (14 entrées) + en-tête avec salutation et avatar.
@@ -31,8 +33,6 @@ const modules: { label: string; icone: NomIcone; href: string; feature: FeatureK
   { label: "Point de vente", icone: "pos", href: "/tableau-de-bord/point-de-vente", feature: "pos" },
   { label: "Véhicules", icone: "voiture", href: "/tableau-de-bord/vehicules", feature: "vehicles" },
   { label: "Historique des ventes", icone: "historique", href: "/tableau-de-bord/historique-ventes", feature: "pos" },
-  { label: "Scan Pro", icone: "scanner", href: "/tableau-de-bord/scan-pro", feature: "pos" },
-  { label: "Print Pro", icone: "imprimante", href: "/tableau-de-bord/print-pro", feature: "pos" },
   { label: "Catalogue", icone: "carton", href: "/tableau-de-bord/catalogue", feature: "catalogue" },
   { label: "Stock", icone: "carton", href: "/tableau-de-bord/stock", feature: "stock" },
   { label: "Stockage fichiers", icone: "carton", href: "/tableau-de-bord/stockage", feature: "dashboard" },
@@ -54,6 +54,7 @@ const modules: { label: string; icone: NomIcone; href: string; feature: FeatureK
   { label: "Notifications", icone: "cloche", href: "/tableau-de-bord/notifications", feature: "alerts" },
   { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
+  { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
 ];
 
 const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; feature: FeatureKey }[] = [
@@ -73,6 +74,7 @@ const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; 
   { label: "Communication IA", icone: "plus", href: "/tableau-de-bord/assistant", feature: "ai" },
   { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
+  { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
 ];
 
 const modulesMaquettePos: { label: string; icone: NomIcone; href: string; feature: FeatureKey }[] = [
@@ -90,6 +92,7 @@ const modulesMaquettePos: { label: string; icone: NomIcone; href: string; featur
   { label: "RH & Employés", icone: "profil", href: "/tableau-de-bord/employes", feature: "employees" },
   { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
   { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
+  { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
 ];
 
 /** Écran affiché quand le forfait n'inclut pas la fonctionnalité demandée. */
@@ -169,6 +172,20 @@ export function ShellApp({
   const basePath = process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? "";
   const [estConnecte, setEstConnecte] = useState(false);
   const profil = useProfil();
+
+  // Appliquer le thème établissement (AUTO DYALI PRO) sur le shell.
+  useEffect(() => {
+    const sb = supabase;
+    if (!sb || profil.loading) return;
+    const run = async () => {
+      const { data, error } = await sb.rpc("get_theme_settings", { p_establishment_id: null, p_theme_type: "auto_dyali_pro" });
+      if (error || !data) return;
+      const merged = { ...DEFAULT_THEME, ...(data as Partial<ThemeValues>) } as ThemeValues;
+      const resolved = await resolveThemeAssets(merged);
+      applyThemeToDOM(resolved);
+    };
+    void run();
+  }, [profil.loading]);
   const droits = useFeatures();
 
   useEffect(() => {
@@ -447,7 +464,7 @@ export function ShellApp({
   );
 
   return (
-    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-[#252D2D] bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente", "Mini-POS"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundImage: `linear-gradient(rgba(37,45,45,.55),rgba(37,45,45,.72)), url('${basePath}/images/backgrounds/connexion.webp')` }}>
+    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente", "Mini-POS"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundColor: "var(--theme-bg, #252D2D)", backgroundImage: "var(--theme-texture-image, none), linear-gradient(rgba(37,45,45,.45),rgba(37,45,45,.62)), var(--theme-bg-image, url('" + basePath + "/images/backgrounds/connexion.webp'))" }}>
       {/* Sidebar desktop */}
       <aside
         className={cn(

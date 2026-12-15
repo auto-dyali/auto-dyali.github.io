@@ -67,14 +67,24 @@
 :root {
   --theme-bg: #252d2d;
   --theme-bg-image: none;
+  --theme-bg-image-opacity: 1;
+  --theme-bg-image-position: center;
+  --theme-bg-image-size: cover;
+  --theme-texture-image: none;
+  --theme-texture-size: auto;
   --theme-sidebar-bg: #2c3735;
   --theme-sidebar-text: #a7b7a8;
   --theme-sidebar-icon: #8fb59b;
   --theme-sidebar-selected: #5d9e7f;
+  --theme-sidebar-image: none;
+  --theme-sidebar-image-opacity: 0.25;
+  --theme-sidebar-image-position: center;
   --theme-header-bg: #1a211e;
   --theme-header-text: #e8ece8;
   --theme-card-bg: #2c3735;
   --theme-card-border: #46524d;
+  --theme-card-image: none;
+  --theme-card-image-opacity: 0.15;
   --theme-button-primary: #49675b;
   --theme-button-secondary: #344440;
   --theme-text: #e8ece8;
@@ -85,6 +95,8 @@
   --theme-notification: #5d9e7f;
   --theme-status: #d6a34d;
   --theme-accent: #8fb59b;
+  --theme-logo-url: "";
+  --theme-logo-size: 100px;
 }
 
 /* =====================================================================
