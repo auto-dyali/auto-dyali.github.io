@@ -79,11 +79,17 @@ function env(name: string): string | null {
 // Aucune règle de quota/rôle ne doit être hardcodée ici.
 
 function validatePassword(password: unknown): string | null {
-  if (typeof password !== "string" || password.length < 12) {
-    return "Le mot de passe doit contenir au moins 12 caractères.";
+  if (typeof password !== "string" || password.length < 8) {
+    return "Le mot de passe doit contenir au moins 8 caractères.";
   }
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
+  if (!/[A-Z]/.test(password)) {
+    return "Le mot de passe doit contenir au moins une lettre majuscule.";
+  }
+  if (!/[0-9]/.test(password)) {
+    return "Le mot de passe doit contenir au moins un chiffre.";
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return "Le mot de passe doit contenir au moins un symbole (ex: @ # ! ?).";
   }
   return null;
 }
@@ -168,6 +174,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!role) return fail(400, "missing", "Le rôle est obligatoire.");
 
     const loginId = normalizeLoginId(loginIdRaw);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginId)) {
+      return fail(400, "invalid_login", "L'identifiant doit être une adresse email valide (ex: nom@domaine.com).");
+    }
 
     // ---------- PHASE 2 : Déterminer l'établissement cible ----------
     let targetEstablishmentId: string;
@@ -275,6 +284,76 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return fail(400, "finalize_error", finalizeError?.message || finalizeResult?.error || "Finalisation du compte impossible.");
     }
 
+    // ---------- PHASE 5b : Fiche employé (Option A, employee uniquement) ----------
+    // Le compte (Auth+profil) est déjà finalisé/confirmé. Cette étape ne doit
+    // JAMAIS supprimer le compte créé : en cas d'échec, on journalise et on
+    // renvoie un avertissement (le manager pourra rattacher/recréer la fiche).
+    let employeeId: string | null = null;
+    let employeeLinkWarning: string | null = null;
+    if (roleBase === "employee") {
+      const { data: existingEmp, error: existingEmpError } = await admin
+        .from("employees")
+        .select("id")
+        .eq("profile_id", newUserId)
+        .maybeSingle();
+      if (existingEmpError) {
+        employeeLinkWarning = `Vérification fiche employé impossible : ${existingEmpError.message}`;
+      } else if (existingEmp?.id) {
+        employeeId = existingEmp.id as string;
+      } else {
+        const baseCode = `EMP-${newUserId.slice(0, 8).toUpperCase()}`;
+        const suffixes = ["", "-2", "-3", "-4", "-5"];
+        for (const suffix of suffixes) {
+          const code = `${baseCode}${suffix}`;
+          const { data: insertedEmp, error: insertEmpError } = await admin
+            .from("employees")
+            .insert({
+              profile_id: newUserId,
+              establishment_id: targetEstablishmentId,
+              full_name: fullName,
+              code,
+              job_title: (fonctionEffective || "Employé").trim() || "Employé",
+              weekly_hours: 40,
+              active_permanent: true,
+              hired_at: new Date().toISOString().slice(0, 10),
+            })
+            .select("id")
+            .maybeSingle();
+          if (!insertEmpError && insertedEmp?.id) {
+            employeeId = insertedEmp.id as string;
+            employeeLinkWarning = null;
+            break;
+          }
+          const msg = (insertEmpError?.message || "").toLowerCase();
+          if (msg.includes("duplicate") || msg.includes("unique")) {
+            employeeLinkWarning = `Collision code employé (${code}), tentative suivante.`;
+            continue;
+          }
+          employeeLinkWarning = insertEmpError?.message || "Création fiche employé impossible.";
+          break;
+        }
+        if (!employeeId && !employeeLinkWarning) {
+          employeeLinkWarning = "Création fiche employé impossible (code unique indisponible).";
+        }
+        if (!employeeId && employeeLinkWarning) {
+          await admin.from("audit_log").insert({
+            actor_id: callerId,
+            action: "employee_link_failed",
+            entity: "profile",
+            entity_id: newUserId,
+            establishment_id: targetEstablishmentId,
+            payload_json: {
+              full_name: fullName,
+              login_id: loginId,
+              role: roleBase,
+              fonction: fonctionEffective,
+              reason: employeeLinkWarning,
+            },
+          });
+        }
+      }
+    }
+
     // ---------- PHASE 6 : Journal d'audit ----------
     await admin.from("audit_log").insert({
       actor_id: callerId,
@@ -289,17 +368,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
         fonction: fonctionEffective,
         establishment_id: targetEstablishmentId,
         reservation_id: reservationId,
+        employee_id: employeeId,
+        employee_link_warning: employeeLinkWarning,
       },
     });
 
     return json(200, {
       ok: true,
-      message: "Compte créé avec succès.",
+      message: employeeLinkWarning
+        ? "Compte créé avec succès, mais la fiche employé n'a pas pu être associée automatiquement."
+        : "Compte créé avec succès.",
       user_id: newUserId,
       establishment_id: targetEstablishmentId,
       role: roleBase,
       fonction: fonctionEffective,
       login_id: loginId,
+      employee_id: employeeId,
+      employee_link_warning: employeeLinkWarning,
       quota_manager: quotaManager,
       quota_employee: quotaEmployee,
       places_utilisees_manager: placesUtiliseesManager,
