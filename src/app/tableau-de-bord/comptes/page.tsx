@@ -118,7 +118,8 @@ export default function ComptesPage() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { void load(); }, []);
 
   const restantesManager = Math.max(0, (quota?.quotaManager ?? 0) - (quota?.usedManager ?? 0));
   const restantesEmployee = Math.max(0, (quota?.quotaEmployee ?? 0) - (quota?.usedEmployee ?? 0));
