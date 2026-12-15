@@ -227,7 +227,7 @@ function sanitizeFileName(name: string): string {
 }
 
 async function bestEffortDeleteStorageRef(ref: string | null | undefined) {
-  if (!supabase || !isStorageRef(ref)) return;
+  if (!supabase || !ref || !isStorageRef(ref)) return;
   const path = ref.slice(("storage:" + STORAGE_BUCKET + ":").length);
   try {
     await supabase.storage.from(STORAGE_BUCKET).remove([path]);
