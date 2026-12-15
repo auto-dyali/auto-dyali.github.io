@@ -301,6 +301,7 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
   }
 
   async function handleSave() {
+    if (saving) return;
     if (!supabase) { setErreur("Configuration Supabase absente."); return; }
     setSaving(true); setErreur(null);
     try {
