@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
-import { ModulePage } from "@/components/super-admin-module-page";
+import { ShellApp } from "@/components/shell-app";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
 import { useNotification } from "@/lib/use-notification";
 import { useProfil } from "@/lib/features";
@@ -168,27 +168,33 @@ export default function ComptesPage() {
 
   if (profilRole !== "manager" && profilRole !== "saas_admin") {
     return (
-      <ModulePage titre="Comptes et utilisateurs">
+      <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <div className="apparaitre p-4 md:p-6">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Accès refusé" description="Cette section est réservée aux Managers et Super Admin." />
-      </ModulePage>
+        </div>
+    </ShellApp>
     );
   }
 
   if (loading) {
     return (
-      <ModulePage titre="Comptes et utilisateurs">
+      <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <div className="apparaitre p-4 md:p-6">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Chargement…" description="Chargement des informations de quota et des rôles." />
         <div className="mt-6"><Chargement label="Chargement…" /></div>
-      </ModulePage>
+        </div>
+    </ShellApp>
     );
   }
 
   if (!quota) {
     return (
-      <ModulePage titre="Comptes et utilisateurs">
+      <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <div className="apparaitre p-4 md:p-6">
         <ModuleHeader surtitre="AUTO DYALI · Comptes" titre="Comptes indisponibles" description="Impossible de déterminer le forfait de l'établissement." />
         {erreur ? <Erreur message={erreur} /> : <Vide titre="Forfait non reconnu" detail="Contactez le support." />}
-      </ModulePage>
+        </div>
+    </ShellApp>
     );
   }
 
@@ -199,7 +205,8 @@ export default function ComptesPage() {
   const peutCreer = restantesManager > 0 || restantesEmployee > 0;
 
   return (
-    <ModulePage titre="Comptes et utilisateurs">
+    <ShellApp actif="Paramètres du compte" feature="settings" salutation="Comptes et utilisateurs" sousTitre="Création des comptes collaborateurs">
+      <div className="apparaitre p-4 md:p-6">
       <ModuleHeader
         surtitre="AUTO DYALI · Comptes professionnels"
         titre="Créer un compte collaborateur"
@@ -281,6 +288,7 @@ export default function ComptesPage() {
           <Vide titre="Aucun compte ne peut être créé" detail="Les quotas Manager et Employé sont atteints pour cet établissement." />
         </div>
       )}
-    </ModulePage>
+      </div>
+    </ShellApp>
   );
 }
