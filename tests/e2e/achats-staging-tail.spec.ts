@@ -21,7 +21,7 @@ async function login(page: Page) {
 }
 async function openSupplier(page: Page, name: string) {
   await page.goto('/tableau-de-bord/fournisseurs/');
-  await page.getByRole('heading', { name: 'Fournisseurs', exact: true }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: 'Fournisseurs & Achats', exact: true }).waitFor({ timeout: 15000 });
   const row = page.locator('table tbody tr', { hasText: name }).first();
   await expect(row).toBeVisible({ timeout: 15000 });
   await row.getByRole('button', { name: /Ouvrir la fiche/i }).click();

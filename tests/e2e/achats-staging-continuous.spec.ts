@@ -23,7 +23,7 @@ async function login(page: Page) {
 
 async function openSupplier(page: Page, name: string) {
   await page.goto('/tableau-de-bord/fournisseurs/');
-  await page.getByRole('heading', { name: 'Fournisseurs', exact: true }).waitFor({ timeout: 15000 });
+  await page.getByRole('heading', { name: 'Fournisseurs & Achats', exact: true }).waitFor({ timeout: 15000 });
   const row = page.locator('table tbody tr', { hasText: name }).first();
   await expect(row).toBeVisible({ timeout: 15000 });
   await row.getByRole('button', { name: /Ouvrir la fiche/i }).click();
@@ -108,7 +108,7 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
 
     // 1) Créer fournisseur (UI)
     await page.goto('/tableau-de-bord/fournisseurs/');
-    await page.getByRole('heading', { name: 'Fournisseurs', exact: true }).waitFor({ timeout: 15000 });
+    await page.getByRole('heading', { name: 'Fournisseurs & Achats', exact: true }).waitFor({ timeout: 15000 });
     await page.getByRole('button', { name: /Nouveau fournisseur/i }).click();
     await page.getByPlaceholder('Ex. Maghreb Pièces SARL').fill(supplierName);
     await page.getByPlaceholder('Nom du contact commercial').fill('Contact Continu');
@@ -121,7 +121,7 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
 
     // 2) Créer BC multi-lignes produits catalogue (UI)
     await dialog.getByRole('button', { name: 'Bons de commande', exact: true }).click();
-    await dialog.getByRole('button', { name: /Nouveau BC/i }).click();
+    await dialog.getByRole('button', { name: /Nouveau bon de commande/i }).click();
     await dialog.getByPlaceholder('Réf. BC (auto si vide)').fill(poRef);
 
     const row0 = dialog.locator('table tbody tr').nth(0);

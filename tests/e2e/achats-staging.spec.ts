@@ -19,7 +19,7 @@ test.describe('Achats/Fournisseurs STAGING smoke (manager)', () => {
       await loginAs(page, 'manager');
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/tableau-de-bord/fournisseurs/');
-      await page.getByRole('heading', { name: 'Fournisseurs', exact: true }).waitFor({ timeout: 15000 });
+      await page.getByRole('heading', { name: 'Fournisseurs & Achats', exact: true }).waitFor({ timeout: 15000 });
       await expectNoHorizontalOverflow(page);
 
       const row = page.locator('table tbody tr').first();
@@ -35,7 +35,7 @@ test.describe('Achats/Fournisseurs STAGING smoke (manager)', () => {
 
       // BC form
       await dialog.getByRole('button', { name: 'Bons de commande', exact: true }).click();
-      await dialog.getByRole('button', { name: /Nouveau BC/i }).click();
+      await dialog.getByRole('button', { name: /Nouveau bon de commande/i }).click();
       await expect(dialog.getByPlaceholder('Réf. BC (auto si vide)')).toBeVisible();
       await expectNoHorizontalOverflow(page);
 
