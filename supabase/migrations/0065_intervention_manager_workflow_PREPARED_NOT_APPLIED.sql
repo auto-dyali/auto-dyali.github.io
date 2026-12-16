@@ -18,6 +18,11 @@ alter table public.interventions
   add constraint interventions_status_check
   check (status in ('brouillon','en_cours','en_pause','terminee','soumise_manager','validee','a_encaisser','payee','annulee','refusee'));
 
+alter table public.intervention_time_events drop constraint if exists intervention_time_events_event_type_check;
+alter table public.intervention_time_events
+  add constraint intervention_time_events_event_type_check
+  check (event_type in ('start','pause','resume','finish','submit','cancel','pay','refuse_start','manager_validate','manager_refuse'));
+
 -- Extend submit: terminee -> soumise_manager (instead of direct a_encaisser)
 create or replace function public.intervention_submit_to_cashier(p_intervention_id uuid)
 returns jsonb
@@ -51,11 +56,11 @@ returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  v_actor uuid; v_role public.user_role; v_estab uuid;
+  v_actor uuid; v_role public.user_role; v_estab uuid; v_employee_id uuid;
   v_i public.interventions%rowtype;
   v_now timestamptz := clock_timestamp();
 begin
-  select actor_profile_id, actor_role, establishment_id, employee_id into v_actor,v_role,v_estab,null from public._intervention_actor_context();
+  select actor_profile_id, actor_role, establishment_id, employee_id into v_actor,v_role,v_estab,v_employee_id from public._intervention_actor_context();
   if v_role not in ('manager','saas_admin') then raise exception 'forbidden_manager_only'; end if;
   select * into v_i from public.interventions where id=p_intervention_id for update;
   if not found then raise exception 'intervention_not_found'; end if;
@@ -73,11 +78,11 @@ returns jsonb
 language plpgsql security definer set search_path = public
 as $$
 declare
-  v_actor uuid; v_role public.user_role; v_estab uuid;
+  v_actor uuid; v_role public.user_role; v_estab uuid; v_employee_id uuid;
   v_i public.interventions%rowtype;
   v_now timestamptz := clock_timestamp();
 begin
-  select actor_profile_id, actor_role, establishment_id, employee_id into v_actor,v_role,v_estab,null from public._intervention_actor_context();
+  select actor_profile_id, actor_role, establishment_id, employee_id into v_actor,v_role,v_estab,v_employee_id from public._intervention_actor_context();
   if v_role not in ('manager','saas_admin') then raise exception 'forbidden_manager_only'; end if;
   if p_reason is null or btrim(p_reason)='' then raise exception 'refusal_reason_required'; end if;
   select * into v_i from public.interventions where id=p_intervention_id for update;

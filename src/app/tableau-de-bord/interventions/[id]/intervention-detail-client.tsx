@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { getIntervention, listInterventionItems, listInterventionEvents, cancelIntervention } from "@/modules/interventions/services/intervention.service";
+import { getIntervention, listInterventionItems, listInterventionEvents, cancelIntervention, managerValidateIntervention, managerRefuseIntervention } from "@/modules/interventions/services/intervention.service";
 import type { Intervention, InterventionItem, InterventionEvent } from "@/modules/interventions/types/intervention.types";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
 
@@ -24,11 +24,30 @@ export default function ManagerInterventionDetailPage() {
 
   async function onCancel() {
     if (!it) return;
-    const reason = window.prompt("Motif de refus/annulation (obligatoire) :");
+    const reason = window.prompt("Motif d'annulation (obligatoire) :");
     if (!reason?.trim()) return;
     setBusy(true); setError(null);
     try { await cancelIntervention(it.id, reason.trim()); await refresh(); }
     catch(e:any){ setError(e?.message ?? 'Erreur'); }
+    finally { setBusy(false); }
+  }
+
+  async function onValidate() {
+    if (!it) return;
+    if (!confirm("Valider cette intervention et l'envoyer à l'encaissement ?")) return;
+    setBusy(true); setError(null);
+    try { await managerValidateIntervention(it.id); await refresh(); }
+    catch(e:any){ setError(e?.message ?? 'Erreur (RPC validation indisponible ou refusée)'); }
+    finally { setBusy(false); }
+  }
+
+  async function onRefuse() {
+    if (!it) return;
+    const reason = window.prompt("Motif de refus (obligatoire) :");
+    if (!reason?.trim()) return;
+    setBusy(true); setError(null);
+    try { await managerRefuseIntervention(it.id, reason.trim()); await refresh(); }
+    catch(e:any){ setError(e?.message ?? 'Erreur (RPC refus indisponible ou refusée)'); }
     finally { setBusy(false); }
   }
 
@@ -46,7 +65,9 @@ export default function ManagerInterventionDetailPage() {
                 </div>
                 <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
                   <span style={{ background: interventionStatusColor(it.status)+'22', color: interventionStatusColor(it.status), border:`1px solid ${interventionStatusColor(it.status)}55`, padding:'8px 12px', borderRadius:999, fontWeight:700 }}>{formatInterventionStatus(it.status)}</span>
-                  {it.status !== 'payee' && it.status !== 'annulee' && <button disabled={busy} onClick={onCancel} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'10px 12px' }}>Refuser / Annuler</button>}
+                  {it.status === 'soumise_manager' && <button disabled={busy} onClick={onValidate} style={{ background:'#1f6f4a', color:'#fff', border:0, borderRadius:8, padding:'10px 12px', fontWeight:700 }}>Valider → À encaisser</button>}
+                  {it.status === 'soumise_manager' && <button disabled={busy} onClick={onRefuse} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'10px 12px' }}>Refuser</button>}
+                  {it.status !== 'payee' && it.status !== 'annulee' && it.status !== 'refusee' && it.status !== 'soumise_manager' && <button disabled={busy} onClick={onCancel} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'10px 12px' }}>Annuler</button>}
                 </div>
               </div>
 

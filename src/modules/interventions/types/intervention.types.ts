@@ -3,9 +3,12 @@ export type InterventionStatus =
   | 'en_cours'
   | 'en_pause'
   | 'terminee'
+  | 'soumise_manager'
+  | 'validee'
   | 'a_encaisser'
   | 'payee'
-  | 'annulee';
+  | 'annulee'
+  | 'refusee';
 
 export type InterventionItemKind = 'piece' | 'main_oeuvre';
 

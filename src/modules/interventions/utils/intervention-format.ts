@@ -6,9 +6,12 @@ export function formatInterventionStatus(status: InterventionStatus): string {
     en_cours: 'En cours',
     en_pause: 'En pause',
     terminee: 'Terminée',
+    soumise_manager: 'Soumise manager',
+    validee: 'Validée',
     a_encaisser: 'À encaisser',
     payee: 'Payée',
     annulee: 'Annulée',
+    refusee: 'Refusée',
   };
   return map[status] ?? status;
 }
@@ -28,9 +31,12 @@ export function interventionStatusColor(status: InterventionStatus): string {
     case 'en_cours': return '#0f766e';
     case 'en_pause': return '#d97706';
     case 'terminee': return '#2563eb';
+    case 'soumise_manager': return '#0891b2';
+    case 'validee': return '#059669';
     case 'a_encaisser': return '#7c3aed';
     case 'payee': return '#16a34a';
     case 'annulee': return '#dc2626';
+    case 'refusee': return '#b91c1c';
     default: return '#6b7280';
   }
 }

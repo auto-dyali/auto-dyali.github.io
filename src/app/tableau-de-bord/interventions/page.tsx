@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ShellApp } from "@/components/shell-app";
-import { listInterventionsForEstablishment, cancelIntervention } from "@/modules/interventions/services/intervention.service";
+import { listInterventionsForEstablishment, cancelIntervention, managerValidateIntervention, managerRefuseIntervention } from "@/modules/interventions/services/intervention.service";
 import type { Intervention } from "@/modules/interventions/types/intervention.types";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
 
@@ -29,6 +29,21 @@ export default function ManagerInterventionsPage() {
     setBusyId(id);
     try { await cancelIntervention(id, reason.trim()); await refresh(); }
     catch (e:any) { alert(e?.message ?? 'Erreur'); }
+    finally { setBusyId(null); }
+  }
+  async function onValidate(id: string) {
+    if (!confirm("Valider cette intervention et l'envoyer à l'encaissement ?")) return;
+    setBusyId(id);
+    try { await managerValidateIntervention(id); await refresh(); }
+    catch (e:any) { alert(e?.message ?? 'Erreur (RPC validation indisponible)'); }
+    finally { setBusyId(null); }
+  }
+  async function onRefuse(id: string) {
+    const reason = window.prompt("Motif de refus (obligatoire) :");
+    if (!reason || !reason.trim()) return;
+    setBusyId(id);
+    try { await managerRefuseIntervention(id, reason.trim()); await refresh(); }
+    catch (e:any) { alert(e?.message ?? 'Erreur (RPC refus indisponible)'); }
     finally { setBusyId(null); }
   }
 
@@ -106,7 +121,9 @@ export default function ManagerInterventionsPage() {
                     <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                       <Link href={`/tableau-de-bord/interventions/${it.id}/`} style={{ color:'#c8a96a', fontSize:13 }}>Détail</Link>
                       {it.status === 'a_encaisser' && <Link href={`/tableau-de-bord/interventions/a-encaisser/`} style={{ color:'#93c5fd', fontSize:13 }}>Encaisser</Link>}
-                      {it.status !== 'payee' && it.status !== 'annulee' && (
+                      {it.status === 'soumise_manager' && <button disabled={busyId===it.id} onClick={() => onValidate(it.id)} style={{ background:'#1f6f4a', color:'#fff', border:0, borderRadius:8, padding:'6px 10px', cursor:'pointer' }}>Valider</button>}
+                      {it.status === 'soumise_manager' && <button disabled={busyId===it.id} onClick={() => onRefuse(it.id)} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'6px 10px', cursor:'pointer' }}>Refuser</button>}
+                      {it.status !== 'payee' && it.status !== 'annulee' && it.status !== 'refusee' && it.status !== 'soumise_manager' && (
                         <button disabled={busyId===it.id} onClick={() => onCancel(it.id)} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'6px 10px', cursor:'pointer' }}>Annuler</button>
                       )}
                     </div>

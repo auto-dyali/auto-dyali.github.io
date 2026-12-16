@@ -115,3 +115,15 @@ export async function checkoutIntervention(id: string, reference: string, paymen
   if (error) throw error;
   return data as { ok: boolean; sale_id?: string; idempotent?: boolean; status?: string; error?: string; message?: string };
 }
+
+export async function managerValidateIntervention(id: string) {
+  const { data, error } = await sb().rpc('intervention_manager_validate', { p_intervention_id: id });
+  if (error) throw error;
+  return data as any;
+}
+
+export async function managerRefuseIntervention(id: string, reason: string) {
+  const { data, error } = await sb().rpc('intervention_manager_refuse', { p_intervention_id: id, p_reason: reason });
+  if (error) throw error;
+  return data as any;
+}
