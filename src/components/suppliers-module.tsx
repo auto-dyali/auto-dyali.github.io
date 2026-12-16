@@ -135,6 +135,9 @@ export function FournisseursModule() {
   const [docs, setDocs] = useState<SupplierDoc[]>([]);
   const [docPreview, setDocPreview] = useState<{name:string; url:string; mime:string} | null>(null);
   const [docBusy, setDocBusy] = useState<string | null>(null);
+
+  const [docFile, setDocFile] = useState<File|null>(null);
+  const [docType, setDocType] = useState<'bon_livraison'|'retour'|'avoir'|'facture'|'autre'>('autre');
   const [receptions, setReceptions] = useState<Reception[]>([]);
   const [ongletFiche, setOngletFiche] = useState<"informations"|"commandes"|"bl"|"receptions"|"factures"|"retours"|"historique"|"documents">("commandes");
   const [chargementFiche, setChargementFiche] = useState(false);
@@ -152,6 +155,7 @@ export function FournisseursModule() {
   const [blFile, setBlFile] = useState<File | null>(null);
   const [showBlForm, setShowBlForm] = useState(false);
   const [showBcForm, setShowBcForm] = useState(false);
+  const [showBcPicker, setShowBcPicker] = useState(false);
   const [showAvoirForm, setShowAvoirForm] = useState(false);
   const [showRetourForm, setShowRetourForm] = useState(false);
   const [showFactureForm, setShowFactureForm] = useState(false);
@@ -474,6 +478,27 @@ export function FournisseursModule() {
       setShowBcForm(false);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création BC impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function ajouterDocument() {
+    if (!supabase || !selection || !docFile) return;
+    if (saving || traitement) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const safeName = docFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${establishmentId}/docs/${selection.id}/${Date.now()}-${safeName}`;
+      const { error: upErr } = await supabase.storage.from("supplier-docs").upload(path, docFile, { upsert: false, contentType: docFile.type || undefined });
+      if (upErr) throw new Error(`Téléversement refusé: ${upErr.message}`);
+      const { error: insErr } = await supabase.from("supplier_documents").insert({ establishment_id: establishmentId, supplier_id: selection.id, document_type: docType, related_id: null, file_name: docFile.name, storage_bucket: "supplier-docs", storage_path: path, mime_type: docFile.type || null, size_bytes: docFile.size || null });
+      if (insErr) throw new Error(insErr.message);
+      setNotice("Document ajouté (stockage privé).");
+      setDocFile(null);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Ajout document impossible."); }
     finally { setSaving(false); }
   }
 
@@ -820,6 +845,26 @@ export function FournisseursModule() {
 
       {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
+
+      {showBcPicker && (
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Nouveau bon de commande" onClick={(e)=>{ if(e.target===e.currentTarget) setShowBcPicker(false); }}>
+          <div className="carte w-full max-w-xl p-5">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Fournisseurs & Achats</p><h2 className="titre-or mt-1 text-xl font-extrabold">Nouveau bon de commande</h2><p className="mt-1 text-xs text-[#A7B7A8]">Sélectionnez le fournisseur pour ouvrir le formulaire BC.</p></div>
+              <button type="button" className="text-2xl text-[#A7B7A8]" onClick={()=>setShowBcPicker(false)} aria-label="Fermer">×</button>
+            </div>
+            <div className="max-h-[50vh] space-y-2 overflow-auto">
+              {fournisseurs.map((f) => (
+                <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-[#8FB59B]/15 bg-[#344440]/40 px-3 py-2 text-left hover:border-[#D4A843]/40" onClick={async()=>{ setShowBcPicker(false); await ouvrirFiche(f); setOngletFiche("commandes"); setShowBcForm(true); }}>
+                  <span className="font-semibold text-[#DFE7E2]">{f.name}</span>
+                  <span className="text-xs text-[#A7B7A8]">{f.phone || f.contact_name || ""}</span>
+                </button>
+              ))}
+              {!fournisseurs.length && <p className="text-sm text-[#A7B7A8]">Aucun fournisseur. Créez d'abord un fournisseur.</p>}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -1246,6 +1291,17 @@ export function FournisseursModule() {
                     <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
                       <p className="font-semibold text-[#DFE7E2]">Documents fournisseur (stockage privé)</p>
                       <p className="mt-1 text-xs text-[#A7B7A8]">PDF/photos liés aux BL, réceptions, factures, retours/avoirs. Accès par URL signée (établissement isolé). Le bucket n'est jamais public.</p>
+                      <div className="mt-3 flex flex-wrap items-end gap-2">
+                        <label className="text-xs text-[#A7B7A8]">Type
+                          <select className="champ mt-1" value={docType} onChange={e=>setDocType(e.target.value as any)}>
+                            <option value="autre">Autre</option><option value="bon_livraison">Bon de livraison</option><option value="facture">Facture</option><option value="retour">Retour</option><option value="avoir">Avoir</option>
+                          </select>
+                        </label>
+                        <label className="text-xs text-[#A7B7A8]">Fichier (PDF/image)
+                          <input className="champ mt-1" type="file" accept="application/pdf,image/*" onChange={e=>setDocFile(e.target.files?.[0] ?? null)} />
+                        </label>
+                        <button type="button" disabled={saving || !docFile} className="btn-or px-4 py-2 text-xs disabled:opacity-40" onClick={()=>void ajouterDocument()}>{saving?"Envoi…":"Ajouter le document"}</button>
+                      </div>
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-[#8FB59B]/10">
                       <table className="w-full min-w-[860px] text-left text-sm">
