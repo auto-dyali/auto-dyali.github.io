@@ -1,0 +1,117 @@
+import { supabase } from '@/lib/supabase-browser';
+import type { Intervention, InterventionItem, InterventionEvent, InterventionCheckoutPayload } from '../types/intervention.types';
+
+function sb() {
+  if (!supabase) throw new Error('Supabase non configuré');
+  return supabase;
+}
+
+export async function listMyInterventions(): Promise<Intervention[]> {
+  const { data, error } = await sb()
+    .from('interventions')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Intervention[];
+}
+
+export async function listInterventionsForEstablishment(): Promise<Intervention[]> {
+  const { data, error } = await sb()
+    .from('interventions')
+    .select('*')
+    .order('day_date', { ascending: false })
+    .order('daily_number', { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Intervention[];
+}
+
+export async function getIntervention(id: string): Promise<Intervention | null> {
+  const { data, error } = await sb().from('interventions').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return (data as Intervention) ?? null;
+}
+
+export async function listInterventionItems(interventionId: string): Promise<InterventionItem[]> {
+  const { data, error } = await sb().from('intervention_items').select('*').eq('intervention_id', interventionId).order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as InterventionItem[];
+}
+
+export async function listInterventionEvents(interventionId: string): Promise<InterventionEvent[]> {
+  const { data, error } = await sb().from('intervention_time_events').select('*').eq('intervention_id', interventionId).order('occurred_at', { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as InterventionEvent[];
+}
+
+export async function createIntervention(input: { client_id?: string | null; vehicle_id?: string | null; type_intervention: string; description?: string | null; }) {
+  const { data, error } = await sb().rpc('intervention_create', {
+    p_client_id: input.client_id ?? null,
+    p_vehicle_id: input.vehicle_id ?? null,
+    p_type_intervention: input.type_intervention,
+    p_description: input.description ?? null,
+  });
+  if (error) throw error;
+  return data as { ok: boolean; id: string; reference_code: string; daily_number: number; day_date: string; status: string };
+}
+
+export async function updateIntervention(id: string, input: { client_id?: string | null; vehicle_id?: string | null; type_intervention: string; description?: string | null; }) {
+  const { data, error } = await sb().rpc('intervention_update', {
+    p_intervention_id: id,
+    p_client_id: input.client_id ?? null,
+    p_vehicle_id: input.vehicle_id ?? null,
+    p_type_intervention: input.type_intervention,
+    p_description: input.description ?? null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function addInterventionItem(interventionId: string, productId: string, quantity: number) {
+  const { data, error } = await sb().rpc('intervention_add_item', {
+    p_intervention_id: interventionId,
+    p_product_id: productId,
+    p_quantity: quantity,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function setInterventionLabor(interventionId: string, label: string, amount: number, taxRate = 0) {
+  const { data, error } = await sb().rpc('intervention_set_labor', {
+    p_intervention_id: interventionId,
+    p_label: label,
+    p_amount: amount,
+    p_tax_rate: taxRate,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function removeInterventionItem(itemId: string) {
+  const { data, error } = await sb().rpc('intervention_remove_item', { p_item_id: itemId });
+  if (error) throw error;
+  return data;
+}
+
+export async function timerStart(id: string) { const { data, error } = await sb().rpc('intervention_timer_start', { p_intervention_id: id }); if (error) throw error; return data as any; }
+export async function timerPause(id: string) { const { data, error } = await sb().rpc('intervention_timer_pause', { p_intervention_id: id }); if (error) throw error; return data as any; }
+export async function timerResume(id: string) { const { data, error } = await sb().rpc('intervention_timer_resume', { p_intervention_id: id }); if (error) throw error; return data as any; }
+export async function timerFinish(id: string) { const { data, error } = await sb().rpc('intervention_timer_finish', { p_intervention_id: id }); if (error) throw error; return data as any; }
+export async function submitToCashier(id: string) { const { data, error } = await sb().rpc('intervention_submit_to_cashier', { p_intervention_id: id }); if (error) throw error; return data as any; }
+export async function cancelIntervention(id: string, reason: string) { const { data, error } = await sb().rpc('intervention_cancel', { p_intervention_id: id, p_reason: reason }); if (error) throw error; return data as any; }
+
+export async function getCheckoutPayload(id: string): Promise<InterventionCheckoutPayload> {
+  const { data, error } = await sb().rpc('intervention_get_checkout_payload', { p_intervention_id: id });
+  if (error) throw error;
+  return data as InterventionCheckoutPayload;
+}
+
+export async function checkoutIntervention(id: string, reference: string, payments: Array<{ method: string; amount: number; status?: string }>) {
+  const { data, error } = await sb().rpc('pos_checkout_intervention', {
+    p_intervention_id: id,
+    p_reference: reference,
+    p_payments: payments,
+  });
+  if (error) throw error;
+  return data as { ok: boolean; sale_id?: string; idempotent?: boolean; status?: string; error?: string; message?: string };
+}
