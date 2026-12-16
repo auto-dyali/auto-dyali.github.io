@@ -61,7 +61,7 @@ type Encaissement = { id: string; method: string; amount: number; paid_at: strin
 const heure = (value: unknown) => (value ? new Date(String(value)).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "—");
 
 const CATEGORIES_DEPENSE: Record<string, string> = {
-  fournisseurs: "Fournisseurs",
+  fournisseurs: "Fournisseurs & Achats",
   salaires: "Salaires",
   loyer: "Loyer",
   "impôts": "Impôts",

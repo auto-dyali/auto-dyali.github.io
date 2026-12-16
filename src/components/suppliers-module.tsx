@@ -803,7 +803,7 @@ export function FournisseursModule() {
       {/* KPI réels */}
       <div className="grid gap-4 sm:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Fournisseurs</p>
+          <p className="text-xs text-[#A7B7A8]">Fournisseurs & Achats</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : fournisseurs.length}</p>
         </article>
         <article className="carte p-5">
@@ -824,12 +824,17 @@ export function FournisseursModule() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Achats Supabase</p>
-          <h1 className="titre-or mt-1 text-2xl font-extrabold">Fournisseurs</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Contacts, commandes et dettes du garage.</p>
+          <h1 className="titre-or mt-1 text-2xl font-extrabold">Fournisseurs & Achats</h1>
+          <p className="mt-1 text-sm text-[#A7B7A8]">Fournisseurs, bons de commande, bons de livraison, réceptions, factures, retours & avoirs.</p>
         </div>
-        <button type="button" onClick={ouvrirFormulaire} className="btn-or px-5 py-2.5 text-sm">
-          + Nouveau fournisseur
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={ouvrirFormulaire} className="btn-or px-5 py-2.5 text-sm">
+            + Nouveau fournisseur
+          </button>
+          <button type="button" onClick={() => { if (selection) { setOngletFiche("commandes"); setShowBcForm(true); } else { setNotice("Sélectionnez un fournisseur (bouton Ouvrir) puis créez un bon de commande."); } }} className="btn-sec px-5 py-2.5 text-sm">
+            + Nouveau bon de commande
+          </button>
+        </div>
       </div>
 
       <section className="carte overflow-hidden">
@@ -965,7 +970,7 @@ export function FournisseursModule() {
 
                 {ongletFiche === "commandes" && (
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"Nouveau BC"}</button></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"+ Nouveau bon de commande"}</button></div>
                     {showBcForm && (
                       <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
                         <div className="grid gap-2 sm:grid-cols-2">

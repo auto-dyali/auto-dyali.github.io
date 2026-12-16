@@ -43,7 +43,7 @@ const MODULES: { code: string; label: string }[] = [
   { code: "atelier", label: "Atelier" },
   { code: "caisse", label: "Caisse" },
   { code: "clients", label: "Clients" },
-  { code: "fournisseurs", label: "Fournisseurs" },
+  { code: "fournisseurs", label: "Fournisseurs & Achats" },
   { code: "achats", label: "Achats" },
   { code: "facturation", label: "Facturation" },
   { code: "devis", label: "Devis" },
