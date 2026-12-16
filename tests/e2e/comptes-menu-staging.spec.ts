@@ -1,10 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const EMAIL = process.env.E2E_MANAGER_EMAIL || '';
 const PASSWORD = process.env.E2E_MANAGER_PASSWORD || '';
 function hasCreds() { return Boolean(EMAIL && PASSWORD); }
 
-async function login(page: any) {
+async function login(page: Page) {
   await page.goto('/connexion/');
   await page.waitForLoadState('networkidle');
   await page.getByPlaceholder(/identifiant|email/i).fill(EMAIL);

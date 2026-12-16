@@ -331,6 +331,7 @@ export function FournisseursModule() {
 
   async function annulerCommande(c: Commande) {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     if (!confirm(`Annuler la commande ${c.reference} ?`)) return;
     setTraitement(c.id); setError(null); setNotice(null);
     try {
@@ -350,6 +351,7 @@ export function FournisseursModule() {
 
   async function sauvegarderLignesBc() {
     if (!supabase || !bcDetail || !selection) return;
+    if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -426,6 +428,7 @@ export function FournisseursModule() {
 
   async function creerBonCommande() {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -500,6 +503,7 @@ export function FournisseursModule() {
 
   async function creerBonLivraison() {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -571,6 +575,7 @@ export function FournisseursModule() {
 
   async function creerRetourFournisseur() {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -599,6 +604,7 @@ export function FournisseursModule() {
 
   async function validerRetour(retourId: string, reference: string) {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     if (!confirm(`Valider le retour ${reference} ? La sortie stock sera appliquée côté serveur (transactionnelle) uniquement si la RPC est disponible.`)) return;
     setTraitement(retourId); setError(null); setNotice(null);
     try {
@@ -620,6 +626,7 @@ export function FournisseursModule() {
 
   async function utiliserAvoir(avoirId: string, numero: string) {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     const montantStr = prompt(`Montant à utiliser/rembourser sur l'avoir ${numero} (MAD) ?`);
     if (!montantStr) return;
     const montant = Number(montantStr);
@@ -642,6 +649,7 @@ export function FournisseursModule() {
 
   async function creerFactureFournisseur() {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -675,6 +683,7 @@ export function FournisseursModule() {
 
   async function creerAvoirFournisseur() {
     if (!supabase || !selection) return;
+    if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
