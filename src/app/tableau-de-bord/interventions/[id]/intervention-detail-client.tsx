@@ -1,0 +1,103 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { ShellApp } from "@/components/shell-app";
+import { getIntervention, listInterventionItems, listInterventionEvents, cancelIntervention } from "@/modules/interventions/services/intervention.service";
+import type { Intervention, InterventionItem, InterventionEvent } from "@/modules/interventions/types/intervention.types";
+import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
+
+export default function ManagerInterventionDetailPage() {
+  const params = useParams<{ id: string }>();
+  const id = params?.id;
+  const [it, setIt] = useState<Intervention | null>(null);
+  const [items, setItems] = useState<InterventionItem[]>([]);
+  const [events, setEvents] = useState<InterventionEvent[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    if (!id) return;
+    const [a,b,c] = await Promise.all([getIntervention(id), listInterventionItems(id), listInterventionEvents(id)]);
+    setIt(a); setItems(b); setEvents(c);
+  }
+  useEffect(() => { refresh().catch((e:any)=>setError(e?.message ?? 'Erreur')); }, [id]);
+
+  async function onCancel() {
+    if (!it) return;
+    const reason = window.prompt("Motif de refus/annulation (obligatoire) :");
+    if (!reason?.trim()) return;
+    setBusy(true); setError(null);
+    try { await cancelIntervention(it.id, reason.trim()); await refresh(); }
+    catch(e:any){ setError(e?.message ?? 'Erreur'); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <ShellApp actif="Interventions" salutation="Détail intervention" sousTitre="Consultation manager">
+      <main style={{ minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16, borderRadius:16 }}>
+        <div style={{ maxWidth:1000, margin:'0 auto', display:'grid', gap:16 }}>
+          <Link href="/tableau-de-bord/interventions/" style={{ color:'#9fb3a5', textDecoration:'none' }}>← Retour interventions</Link>
+          {error && <div style={{ background:'#3a1d1d', border:'1px solid #7f1d1d', color:'#fecaca', padding:12, borderRadius:10 }}>{error}</div>}
+          {!it ? <p>Chargement…</p> : (
+            <>
+              <div style={{ display:'flex', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
+                <div>
+                  <h1 style={{ margin:0 }}>{it.reference_code}</h1>
+                  <div style={{ color:'#9fb3a5', marginTop:4 }}>{it.day_date} · N° {it.daily_number} · {it.type_intervention}</div>
+                </div>
+                <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+                  <span style={{ background: interventionStatusColor(it.status)+'22', color: interventionStatusColor(it.status), border:`1px solid ${interventionStatusColor(it.status)}55`, padding:'8px 12px', borderRadius:999, fontWeight:700 }}>{formatInterventionStatus(it.status)}</span>
+                  {it.status !== 'payee' && it.status !== 'annulee' && <button disabled={busy} onClick={onCancel} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'10px 12px' }}>Refuser / Annuler</button>}
+                </div>
+              </div>
+
+              <section style={card}>
+                <h2 style={h2}>Informations</h2>
+                <div style={{ display:'grid', gap:8, gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))' }}>
+                  <Info label="Client ID" value={it.client_id ?? '—'} />
+                  <Info label="Véhicule ID" value={it.vehicle_id ?? '—'} />
+                  <Info label="Durée active" value={formatSeconds(it.active_seconds)} />
+                  <Info label="Total" value={`${Number(it.grand_total).toFixed(2)} DH`} />
+                </div>
+                <div style={{ marginTop:10 }}><div style={{ color:'#9fb3a5', fontSize:12 }}>Description</div><div style={{ whiteSpace:'pre-wrap' }}>{it.description || '—'}</div></div>
+              </section>
+
+              <section style={card}>
+                <h2 style={h2}>Pièces / Main-d'œuvre</h2>
+                {items.length === 0 ? <p style={{ color:'#9fb3a5' }}>Aucune ligne.</p> : items.map(l => (
+                  <div key={l.id} style={{ display:'flex', justifyContent:'space-between', gap:10, padding:'10px 0', borderBottom:'1px solid #294038' }}>
+                    <div><div style={{ fontWeight:600 }}>{l.label}</div><div style={{ color:'#9fb3a5', fontSize:12 }}>{l.kind} · Qté {Number(l.quantity)} · PU {Number(l.unit_price).toFixed(2)}</div></div>
+                    <div style={{ fontWeight:700 }}>{Number(l.line_total).toFixed(2)} DH</div>
+                  </div>
+                ))}
+                <div style={{ marginTop:12, display:'grid', gap:6 }}>
+                  <Row label="Pièces" value={it.parts_total} /><Row label="Main-d'œuvre" value={it.labor_total} /><Row label="Total" value={it.grand_total} bold />
+                </div>
+              </section>
+
+              <section style={card}>
+                <h2 style={h2}>Historique des événements</h2>
+                {events.length === 0 ? <p style={{ color:'#9fb3a5' }}>Aucun événement.</p> : events.map(ev => (
+                  <div key={ev.id} style={{ display:'flex', justifyContent:'space-between', gap:10, padding:'8px 0', borderBottom:'1px solid #294038', flexWrap:'wrap' }}>
+                    <div style={{ fontWeight:600 }}>{ev.event_type}</div>
+                    <div style={{ color:'#9fb3a5', fontSize:13 }}>{new Date(ev.occurred_at).toLocaleString('fr-MA')}</div>
+                  </div>
+                ))}
+              </section>
+            </>
+          )}
+        </div>
+      </main>
+    </ShellApp>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return <div><div style={{ color:'#9fb3a5', fontSize:12 }}>{label}</div><div style={{ fontWeight:600 }}>{value}</div></div>;
+}
+function Row({ label, value, bold }: { label: string; value: number; bold?: boolean }) {
+  return <div style={{ display:'flex', justifyContent:'space-between', fontWeight: bold ? 800 : 500 }}><span>{label}</span><span>{Number(value).toFixed(2)} DH</span></div>;
+}
+const card: React.CSSProperties = { background:'#16231f', border:'1px solid #294038', borderRadius:14, padding:16 };
+const h2: React.CSSProperties = { margin:'0 0 12px', fontSize:20 };
