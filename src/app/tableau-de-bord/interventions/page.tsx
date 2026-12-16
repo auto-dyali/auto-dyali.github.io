@@ -104,7 +104,8 @@ export default function ManagerInterventionsPage() {
                   <td style={td}>{Number(it.grand_total).toFixed(2)} DH</td>
                   <td style={td}>
                     <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-                      <Link href={`/tableau-de-bord/interventions/a-encaisser/`} style={{ color:'#c8a96a', fontSize:13 }}>Caisse</Link>
+                      <Link href={`/tableau-de-bord/interventions/${it.id}/`} style={{ color:'#c8a96a', fontSize:13 }}>Détail</Link>
+                      {it.status === 'a_encaisser' && <Link href={`/tableau-de-bord/interventions/a-encaisser/`} style={{ color:'#93c5fd', fontSize:13 }}>Encaisser</Link>}
                       {it.status !== 'payee' && it.status !== 'annulee' && (
                         <button disabled={busyId===it.id} onClick={() => onCancel(it.id)} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'6px 10px', cursor:'pointer' }}>Annuler</button>
                       )}
