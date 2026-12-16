@@ -12,14 +12,14 @@ type RefMaps = { vehicles: Record<string, string> };
 const prefersReducedMotion =
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const cardStyle = (status: string, isNew: boolean, isTransferring: boolean) => ({
+const cardStyle = (status: string, isNew: boolean) => ({
   background: '#16231f',
   border: '1px solid #294038',
   borderRadius: 14,
   padding: 14,
   minWidth: 0,
-  opacity: isNew || isTransferring ? 0 : 1,
-  transform: isNew ? 'translateY(12px)' : isTransferring ? 'translateX(6px)' : 'translateY(0)',
+  opacity: isNew ? 0 : 1,
+  transform: isNew ? 'translateY(12px)' : 'translateY(0)',
   transition: prefersReducedMotion
     ? 'opacity 150ms ease, transform 150ms ease'
     : 'opacity 400ms cubic-bezier(0.16,1,0.3,1), transform 400ms cubic-bezier(0.16,1,0.3,1), box-shadow 200ms ease',
@@ -37,7 +37,6 @@ export default function EmployeInterventionsPage() {
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(Date.now());
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
-  const [transferringId, setTransferringId] = useState<string | null>(null);
   const mountedIds = useRef<Set<string>>(new Set());
 
   useEffect(() => { const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -104,11 +103,6 @@ export default function EmployeInterventionsPage() {
     setNewIds(prev => { const next = new Set(prev); next.delete(id); return next; });
   }, []);
 
-  const onTransfer = useCallback((id: string) => {
-    setTransferringId(id);
-    setTimeout(() => setTransferringId(null), 600);
-  }, []);
-
   return (
     <main style={{ minHeight: '100vh', background: '#0f1a17', color: '#eef3ee', padding: 12, position: 'relative', overflow: 'hidden' }}>
       <div aria-hidden style={{ position:'absolute', inset:0, backgroundImage:`url(${process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? ""}/images/backgrounds/connexion.webp)`, backgroundSize:'cover', backgroundPosition:'center top', opacity:0.22 }} />
@@ -162,12 +156,10 @@ export default function EmployeInterventionsPage() {
           {filtered.map((it) => {
             const vehicle = it.vehicle_id ? refs.vehicles[it.vehicle_id] : null;
             const isNew = newIds.has(it.id);
-            const isTransferring = transferringId === it.id;
             const status = it.status;
-            const isTerminated = status === 'terminee' || status === 'a_encaisser' || status === 'payee' || status === 'validee' || status === 'soumise_manager' || status === 'refusee' || status === 'annulee';
             const canResume = ['en_cours','en_pause','brouillon','terminee'].includes(status);
-            const statusLabel = isTransferring ? 'Transfert caisse…' : formatInterventionStatus(status);
-            const statusColor = isTransferring ? '#c8a96a' : interventionStatusColor(status);
+            const statusLabel = formatInterventionStatus(status);
+            const statusColor = interventionStatusColor(status);
 
             if (!mountedIds.current.has(it.id)) {
               markMounted(it.id);
@@ -177,8 +169,8 @@ export default function EmployeInterventionsPage() {
               <div
                 key={it.id}
                 style={{
-                  ...cardStyle(status, isNew, isTransferring),
-                  borderLeft: isNew ? '4px solid #c8a96a' : isTransferring ? '4px solid #a78bfa' : 'none',
+                  ...cardStyle(status, isNew),
+                  borderLeft: isNew ? '4px solid #c8a96a' : 'none',
                 }}
                 onAnimationEnd={() => { markMounted(it.id); }}
               >
@@ -200,8 +192,8 @@ export default function EmployeInterventionsPage() {
                   <Link href={`/employe/interventions/${it.id}/`} style={{ background:'#c8a96a', color:'#122018', padding:'12px 14px', borderRadius:10, textDecoration:'none', fontWeight:800, minHeight:44, display:'inline-flex', alignItems:'center', flex:'1 1 120px', justifyContent:'center' }}>
                     {canResume ? 'Ouvrir / Reprendre' : 'Voir'}
                   </Link>
-                  {status === 'en_cours' && (
-                    <button onClick={() => onTransfer(it.id)} style={{ background:'transparent', color:'#a78bfa', border:'1px solid #5b7a6f', borderRadius:10, padding:'12px 14px', minHeight:44, cursor:'pointer', flex:'0 0 auto' }}>Transfert caisse</button>
+                  {status === 'terminee' && (
+                    <Link href={`/employe/interventions/${it.id}/`} style={{ background:'transparent', color:'#a78bfa', border:'1px solid #5b7a6f', borderRadius:10, padding:'12px 14px', minHeight:44, cursor:'pointer', flex:'0 0 auto' }}>Envoyer à la caisse</Link>
                   )}
                 </div>
               </div>
