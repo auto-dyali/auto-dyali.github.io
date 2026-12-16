@@ -48,38 +48,12 @@ export async function createIntervention(input: {
   vehicle_id?: string | null;
   type_intervention: string;
   description?: string | null;
-  p_arrival_at?: string | null;
-  p_mileage_km?: number | null;
-  p_fuel_level?: string | null;
-  p_customer_complaint?: string | null;
-  p_symptoms?: string | null;
-  p_employee_observations?: string | null;
-  p_diagnosis_text?: string | null;
-  p_requested_work?: string | null;
-  p_performed_work?: string | null;
-  p_vehicle_condition_notes?: string | null;
-  p_accessories_notes?: string | null;
-  p_body_damage_notes?: string | null;
-  p_intervention_category?: string | null;
 }) {
   const { data, error } = await sb().rpc('intervention_create', {
     p_client_id: input.client_id ?? null,
     p_vehicle_id: input.vehicle_id ?? null,
     p_type_intervention: input.type_intervention,
     p_description: input.description ?? null,
-    p_arrival_at: input.p_arrival_at ?? null,
-    p_mileage_km: input.p_mileage_km ?? null,
-    p_fuel_level: input.p_fuel_level ?? null,
-    p_customer_complaint: input.p_customer_complaint ?? null,
-    p_symptoms: input.p_symptoms ?? null,
-    p_employee_observations: input.p_employee_observations ?? null,
-    p_diagnosis_text: input.p_diagnosis_text ?? null,
-    p_requested_work: input.p_requested_work ?? null,
-    p_performed_work: input.p_performed_work ?? null,
-    p_vehicle_condition_notes: input.p_vehicle_condition_notes ?? null,
-    p_accessories_notes: input.p_accessories_notes ?? null,
-    p_body_damage_notes: input.p_body_damage_notes ?? null,
-    p_intervention_category: input.p_intervention_category ?? null,
   });
   if (error) throw error;
   return data as { ok: boolean; id: string; reference_code: string; daily_number: number; day_date: string; status: string };
@@ -90,19 +64,6 @@ export async function updateIntervention(id: string, input: {
   vehicle_id?: string | null;
   type_intervention: string;
   description?: string | null;
-  p_arrival_at?: string | null;
-  p_mileage_km?: number | null;
-  p_fuel_level?: string | null;
-  p_customer_complaint?: string | null;
-  p_symptoms?: string | null;
-  p_employee_observations?: string | null;
-  p_diagnosis_text?: string | null;
-  p_requested_work?: string | null;
-  p_performed_work?: string | null;
-  p_vehicle_condition_notes?: string | null;
-  p_accessories_notes?: string | null;
-  p_body_damage_notes?: string | null;
-  p_intervention_category?: string | null;
 }) {
   const { data, error } = await sb().rpc('intervention_update', {
     p_intervention_id: id,
@@ -110,19 +71,6 @@ export async function updateIntervention(id: string, input: {
     p_vehicle_id: input.vehicle_id ?? null,
     p_type_intervention: input.type_intervention,
     p_description: input.description ?? null,
-    p_arrival_at: input.p_arrival_at ?? null,
-    p_mileage_km: input.p_mileage_km ?? null,
-    p_fuel_level: input.p_fuel_level ?? null,
-    p_customer_complaint: input.p_customer_complaint ?? null,
-    p_symptoms: input.p_symptoms ?? null,
-    p_employee_observations: input.p_employee_observations ?? null,
-    p_diagnosis_text: input.p_diagnosis_text ?? null,
-    p_requested_work: input.p_requested_work ?? null,
-    p_performed_work: input.p_performed_work ?? null,
-    p_vehicle_condition_notes: input.p_vehicle_condition_notes ?? null,
-    p_accessories_notes: input.p_accessories_notes ?? null,
-    p_body_damage_notes: input.p_body_damage_notes ?? null,
-    p_intervention_category: input.p_intervention_category ?? null,
   });
   if (error) throw error;
   return data;
