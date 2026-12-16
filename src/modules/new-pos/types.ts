@@ -53,6 +53,15 @@ export type Client = {
   email?: string | null;
   genre?: "particulier" | "professionnel";
   soldeDuCent: number;
+  address?: string | null;
+  city?: string | null;
+  notes?: string | null;
+  /** ICE (si client professionnel) — colonne DB ajoutée par 0068. */
+  ice?: string | null;
+  /** Téléphone secondaire — stocké dans notes en attendant 0068. */
+  phoneSecondary?: string | null;
+  /** Type client — colonne DB ajoutée par 0068. */
+  clientType?: "particulier" | "professionnel" | null;
 };
 
 export type Vehicule = {
@@ -66,6 +75,14 @@ export type Vehicule = {
   version?: string | null;
   vin?: string | null;
   kilometrage?: number | null;
+  /** Couleur — colonne DB ajoutée par 0068. */
+  color?: string | null;
+  /** Boîte de vitesses — colonne DB ajoutée par 0068. */
+  gearbox?: string | null;
+  /** Type de véhicule — colonne DB ajoutée par 0068. */
+  vehicleType?: "voiture" | "utilitaire" | "camion" | "moto" | "autre" | null;
+  /** Observations véhicule — colonne DB ajoutée par 0068. */
+  observations?: string | null;
 };
 
 export type LignePanier = {

@@ -7,14 +7,14 @@
 import type { Client, Vehicule } from "../types";
 import { supabase } from "@/lib/supabase-browser";
 
-type LigneBdd = { id: string; code: string | null; full_name: string; phone: string | null; email: string | null; balance_due: number | null };
+type LigneBdd = { id: string; code: string | null; full_name: string; phone: string | null; email: string | null; address: string | null; city: string | null; notes: string | null; balance_due: number | null };
 
 export async function listerClients(recherche = ""): Promise<{ clients: Client[]; erreur: string | null }> {
   if (!supabase) return { clients: [], erreur: "Supabase non configuré." };
-  let req = supabase.from("clients").select("id, code, full_name, phone, email, balance_due").order("full_name").limit(200);
+  let req = supabase.from("clients").select("id, code, full_name, phone, email, address, city, notes, balance_due").order("full_name").limit(200);
   if (recherche.trim()) {
     const filtre = `%${recherche.trim()}%`;
-    req = supabase.from("clients").select("id, code, full_name, phone, email, balance_due").or(`full_name.ilike.${filtre},phone.ilike.${filtre},code.ilike.${filtre}`).limit(50);
+    req = supabase.from("clients").select("id, code, full_name, phone, email, address, city, notes, balance_due").or(`full_name.ilike.${filtre},phone.ilike.${filtre},code.ilike.${filtre}`).limit(50);
   }
   const { data, error } = await req;
   if (error) return { clients: [], erreur: error.message };
@@ -26,21 +26,26 @@ export async function listerClients(recherche = ""): Promise<{ clients: Client[]
       telephone: c.phone,
       email: c.email,
       soldeDuCent: Math.round(Number(c.balance_due ?? 0) * 100),
+      address: c.address ?? null,
+      city: c.city ?? null,
+      notes: c.notes ?? null,
     })),
     erreur: null,
   };
 }
 
-/** Création : 4 champs obligatoires + optionnels ; INSERT contrôlé via RPC serveur si présent, sinon insert direct. */
+/** Création : nom/prénom facultatifs, téléphone requis. INSERT contrôlé via RPC serveur si présent, sinon insert direct. */
 export async function creerClient(formulaire: {
   nom: string; prenom: string; telephone: string; genre: "particulier" | "professionnel";
   entreprise?: string; email?: string; adresse?: string; ville?: string; whatsapp?: string; notes?: string;
+  ice?: string | null; clientType?: "particulier" | "professionnel" | null;
 }): Promise<{ client: Client | null; erreur: string | null }> {
   if (!supabase) return { client: null, erreur: "Supabase non configuré." };
-  const nomComplet = [formulaire.prenom.trim(), formulaire.nom.trim()].filter(Boolean).join(" ") || formulaire.nom.trim();
-  if (!nomComplet.trim()) return { client: null, erreur: "Le nom est obligatoire." };
+  const nomComplet = [formulaire.prenom.trim(), formulaire.nom.trim()].filter(Boolean).join(" ") || formulaire.nom.trim() || null;
   const tel = formulaire.telephone.trim();
   if (!tel || tel.length < 6) return { client: null, erreur: "Téléphone invalide (6 chiffres minimum)." };
+  // Nom et prénom facultatifs : un client peut être créé avec seulement son téléphone.
+  if (!nomComplet && !tel) return { client: null, erreur: "Téléphone ou nom requis." };
 
   // establishment_id vient du profil (RLS côté serveur une fois le RPC présent).
   const profilRpc = await supabase.rpc("get_my_profile");
@@ -48,23 +53,27 @@ export async function creerClient(formulaire: {
   if (!establishmentId) return { client: null, erreur: "Profil/établissement introuvable." };
 
   const code = `CLI-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 4).toUpperCase()}`;
-  const nomFinale = formulaire.genre === "professionnel" && formulaire.entreprise?.trim()
-    ? `${formulaire.entreprise.trim()} (${nomComplet})`
-    : nomComplet;
+  const nomFinale = nomComplet || tel;
+  const nomAvecEntreprise = formulaire.genre === "professionnel" && formulaire.entreprise?.trim()
+    ? `${formulaire.entreprise.trim()} (${nomFinale})`
+    : nomFinale;
+  const notesParts: string[] = [];
+  if (formulaire.notes) notesParts.push(formulaire.notes.trim());
+  if (formulaire.ice) notesParts.push(`ICE: ${formulaire.ice.trim()}`);
 
   const { data, error } = await supabase
     .from("clients")
     .insert({
       establishment_id: establishmentId,
       code,
-      full_name: nomFinale,
+      full_name: nomAvecEntreprise,
       phone: tel,
       email: formulaire.email?.trim() || null,
       address: formulaire.adresse?.trim() || null,
       city: formulaire.ville?.trim() || null,
-      notes: formulaire.notes?.trim() || null,
+      notes: notesParts.length ? notesParts.join(" | ") : null,
     })
-    .select("id, code, full_name, phone, email, balance_due")
+    .select("id, code, full_name, phone, email, address, city, notes, balance_due")
     .single();
 
   if (error) return { client: null, erreur: `Création refusée : ${error.message}` };
@@ -72,6 +81,10 @@ export async function creerClient(formulaire: {
     client: {
       id: String(data.id), code: code, nomComplet: String(data.full_name), telephone: data.phone ?? null,
       email: data.email ?? null, genre: formulaire.genre, soldeDuCent: 0,
+      address: data.address ?? null, city: data.city ?? null, notes: data.notes ?? null,
+      ice: formulaire.ice ?? null,
+      phoneSecondary: formulaire.whatsapp ?? null,
+      clientType: formulaire.clientType ?? null,
     },
     erreur: null,
   };
@@ -81,7 +94,7 @@ export async function listerVehicules(clientId: string): Promise<{ vehicules: Ve
   if (!supabase) return { vehicules: [], erreur: "Supabase non configuré." };
   const { data, error } = await supabase
     .from("vehicles")
-    .select("id, client_id, plate, brand, model, year, mileage")
+    .select("id, client_id, plate, brand, model, year, mileage, vin, fuel_type")
     .eq("client_id", clientId)
     .order("created_at", { ascending: false });
   if (error) return { vehicules: [], erreur: error.message };
@@ -91,6 +104,8 @@ export async function listerVehicules(clientId: string): Promise<{ vehicules: Ve
       marque: String(v.brand ?? ""), modele: String(v.model ?? ""),
       annee: v.year ? Number(v.year) : null,
       kilometrage: v.mileage ? Number(v.mileage) : null,
+      vin: (v.vin as string | null) ?? undefined,
+      motorisation: (v.fuel_type as string | null) ?? undefined,
     })),
     erreur: null,
   };
@@ -99,7 +114,8 @@ export async function listerVehicules(clientId: string): Promise<{ vehicules: Ve
 /** Ajout véhicule à un client réel (plaque requise côté BDD). */
 export async function creerVehicule(f: {
   clientId: string; plaque: string; marque: string; modele: string;
-  annee?: number | null; mileage?: number | null;
+  annee?: number | null; mileage?: number | null; vin?: string | null; fuelType?: string | null;
+  color?: string | null; gearbox?: string | null; vehicleType?: string | null; observations?: string | null;
 }): Promise<{ vehicule: Vehicule | null; erreur: string | null }> {
   if (!supabase) return { vehicule: null, erreur: "Supabase non configuré." };
   if (!f.clientId) return { vehicule: null, erreur: "Choisissez d'abord le client." };
@@ -121,9 +137,12 @@ export async function creerVehicule(f: {
       model: f.modele.trim(),
       year: f.annee ?? null,
       mileage: f.mileage ?? null,
+      vin: f.vin?.trim() || null,
+      fuel_type: f.fuelType?.trim() || null,
+      // Colonnes 0068 (color, gearbox, vehicle_type, notes, version) non écrites tant que 0068 n'est pas appliquée en PROD.
       status: "active",
     })
-    .select("id, client_id, plate, brand, model, year, mileage")
+    .select("id, client_id, plate, brand, model, year, mileage, vin, fuel_type")
     .single();
   if (error) return { vehicule: null, erreur: `Création refusée : ${error.message}` };
   return {
@@ -132,6 +151,13 @@ export async function creerVehicule(f: {
       marque: String(data.brand), modele: String(data.model),
       annee: data.year ? Number(data.year) : null,
       kilometrage: data.mileage ? Number(data.mileage) : null,
+      vin: data.vin ?? undefined,
+      motorisation: data.fuel_type ?? undefined,
+      version: undefined,
+      color: undefined,
+      gearbox: undefined,
+      vehicleType: undefined,
+      observations: undefined,
     },
     erreur: null,
   };

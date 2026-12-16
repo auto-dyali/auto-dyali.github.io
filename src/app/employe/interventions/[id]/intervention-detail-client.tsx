@@ -311,6 +311,7 @@ export default function InterventionDetailPage() {
           <div style={{ marginTop: 14, borderTop:'1px solid #294038', paddingTop: 12, display:'grid', gap:6 }}>
             <Row label="Pièces" value={it.parts_total} />
             <Row label="Main-d'œuvre" value={it.labor_total} />
+            <Row label="Remise" value={-(it.discount_total || 0)} />
             <Row label="TVA" value={it.tax_total} />
             <Row label="Total" value={it.grand_total} bold />
           </div>
@@ -321,7 +322,8 @@ export default function InterventionDetailPage() {
           <p style={{ color:'#9fb3a5', marginTop:0 }}>Vérifiez le récapitulatif (pièces, main-d’œuvre, total) puis envoyez l’intervention à la validation/caisse. Aucun stock n’est décrémenté avant encaissement.</p>
           <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:12, padding:12, marginBottom:12 }}>
             <Row label="Total pièces" value={it.parts_total} />
-            <Row label="Main-d’œuvre" value={it.labor_total} />
+            <Row label="Main-d'œuvre" value={it.labor_total} />
+            <Row label="Remise" value={-(it.discount_total || 0)} />
             <Row label="TVA" value={it.tax_total} />
             <Row label="Total à encaisser" value={it.grand_total} bold />
           </div>
