@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createIntervention } from "@/modules/interventions/services/intervention.service";
-import { listerClients, listerVehicules } from "@/modules/new-pos/services/customers.service";
+import { listerClients, listerVehicules, creerClient } from "@/modules/new-pos/services/customers.service";
 import type { Client, Vehicule } from "@/modules/new-pos/types";
 
 export default function NouvelleInterventionPage() {
@@ -20,9 +20,17 @@ export default function NouvelleInterventionPage() {
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showNewClient, setShowNewClient] = useState(false);
+  const [ncNom, setNcNom] = useState("");
+  const [ncPrenom, setNcPrenom] = useState("");
+  const [ncTel, setNcTel] = useState("");
+  const [ncSaving, setNcSaving] = useState(false);
 
+  async function loadClients() {
+    const r = await listerClients(""); setClients(r.clients ?? []);
+  }
   useEffect(() => { (async () => {
-    try { const r = await listerClients(""); setClients(r.clients ?? []); }
+    try { await loadClients(); }
     catch (e: any) { setError(e?.message ?? "Erreur chargement clients"); }
     finally { setLoadingData(false); }
   })(); }, []);
@@ -32,6 +40,19 @@ export default function NouvelleInterventionPage() {
     try { const r = await listerVehicules(clientId); setVehicules(r.vehicules ?? []); }
     catch { setVehicules([]); }
   })(); }, [clientId]);
+
+  async function onCreateClient() {
+    setNcSaving(true); setError(null);
+    try {
+      const r = await creerClient({ nom: ncNom, prenom: ncPrenom, telephone: ncTel, genre: "particulier" });
+      if (r.erreur || !r.client) { setError(r.erreur ?? "Création client échouée"); return; }
+      await loadClients();
+      setClientId(r.client.id);
+      setShowNewClient(false);
+      setNcNom(""); setNcPrenom(""); setNcTel("");
+    } catch (e:any) { setError(e?.message ?? "Erreur création client"); }
+    finally { setNcSaving(false); }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,18 +98,32 @@ export default function NouvelleInterventionPage() {
             </label>
           </div>
 
+          <div>
+            <button type="button" onClick={()=>setShowNewClient(v=>!v)} style={{ background:'transparent', color:'#c8a96a', border:'1px solid #355147', padding:'10px 12px', borderRadius:10 }}>
+              {showNewClient ? 'Fermer création client' : '+ Nouveau client (rapide)'}
+            </button>
+            {showNewClient && (
+              <div style={{ marginTop:10, display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))' }}>
+                <input value={ncPrenom} onChange={e=>setNcPrenom(e.target.value)} placeholder="Prénom" style={inputStyle} />
+                <input value={ncNom} onChange={e=>setNcNom(e.target.value)} placeholder="Nom *" style={inputStyle} />
+                <input value={ncTel} onChange={e=>setNcTel(e.target.value)} placeholder="Téléphone *" style={inputStyle} />
+                <button type="button" disabled={ncSaving} onClick={onCreateClient} style={{ background:'#22352f', color:'#eef3ee', border:'1px solid #355147', padding:'12px 14px', borderRadius:10, fontWeight:700 }}>
+                  {ncSaving ? 'Création…' : 'Créer client'}
+                </button>
+              </div>
+            )}
+            <p style={{ color:'#9fb3a5', fontSize:12, marginBottom:0 }}>Création client soumise aux droits/RLS existants.</p>
+          </div>
+
           <label style={labelStyle}><span>Type d'intervention / motif de visite</span>
             <input value={typeIntervention} onChange={(e) => setTypeIntervention(e.target.value)} required style={inputStyle} placeholder="Ex: Vidange, Freinage, Diagnostic..." />
           </label>
-
           <label style={labelStyle}><span>Motif / demande client</span>
             <input value={motif} onChange={(e) => setMotif(e.target.value)} style={inputStyle} placeholder="Ce que le client demande" />
           </label>
-
           <label style={labelStyle}><span>Description du problème signalé</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} style={inputStyle} />
           </label>
-
           <div style={{ display:'grid', gap:14, gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))' }}>
             <label style={labelStyle}><span>Diagnostic (préliminaire)</span>
               <textarea value={diagnostic} onChange={(e) => setDiagnostic(e.target.value)} rows={3} style={inputStyle} />
