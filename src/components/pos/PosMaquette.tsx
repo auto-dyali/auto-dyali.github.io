@@ -71,6 +71,7 @@ export function PosMaquette() {
   const [interventionErreur, setInterventionErreur] = useState<string | null>(null);
   const [interventionBusy, setInterventionBusy] = useState(false);
   const [interventionTicket, setInterventionTicket] = useState<TicketTermine | null>(null);
+  const [interventionFacture, setInterventionFacture] = useState<{ numero: string | null; erreur: string | null } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -248,10 +249,6 @@ export function PosMaquette() {
     if (!peutValider) return;
     setPaiementOuvert(false);
     if (interventionCtx?.id) {
-      if (document === "facture") {
-        setInterventionErreur("Facture intervention: encaissez d'abord le ticket, puis générez la facture depuis le module facturation.");
-        return;
-      }
       if (interventionBusy) return;
       setInterventionBusy(true);
       setInterventionErreur(null);
@@ -274,7 +271,38 @@ export function PosMaquette() {
       try {
         const res = await checkoutIntervention(interventionCtx.id, ref, paymentsPayload);
         if (!res.ok) throw new Error((res as any).message || (res as any).error || 'Encaissement intervention refusé');
+        let factureNumero: string | null = null;
+        let factureErreur: string | null = null;
+        if (document === 'facture' && res.sale_id) {
+          // Safe: invoice only, no sale/stock/payment mutation. Reuse existing sale.
+          if (!supabase) {
+            factureErreur = "Facture non créée: Supabase non configuré.";
+          } else {
+            const { data: existingInv } = await supabase.from('invoices').select('number').eq('sale_id', res.sale_id).limit(1).maybeSingle();
+            if (existingInv?.number) {
+              factureNumero = existingInv.number as string;
+            } else {
+              const { data: profilData } = await supabase.rpc('get_my_profile');
+              const estId = (profilData as any)?.[0]?.establishment_id;
+              if (!estId) {
+                factureErreur = "Facture non créée: établissement introuvable.";
+              } else {
+                const auj = new Date();
+                const seq = Date.now().toString(36).slice(-5).toUpperCase();
+                const numero = `FAC-${auj.getFullYear()}${String(auj.getMonth() + 1).padStart(2, '0')}-${seq}`;
+                const { error: invErr } = await supabase.from('invoices').insert({ establishment_id: estId, sale_id: res.sale_id, number: numero, total: totaux.ttcCent / 100 });
+                if (invErr) factureErreur = invErr.message.includes('duplicate') ? 'Numéro de facture déjà utilisé, réessayez.' : invErr.message;
+                else factureNumero = numero;
+              }
+            }
+          }
+        }
         setInterventionTicket({ ...ticketSnapshot, venteId: res.sale_id ?? undefined, reference: ref, statut: 'paid' });
+        if (document === 'facture') {
+          setInterventionFacture({ numero: factureNumero, erreur: factureErreur });
+        } else {
+          setInterventionFacture(null);
+        }
         vider();
         setReglements([]);
         setInterventionCtx(null);
@@ -1219,10 +1247,10 @@ export function PosMaquette() {
       {interventionTicket && !ticketTermine && (
         <TicketVente
           ticket={interventionTicket}
-          onFermer={() => { setInterventionTicket(null); router.push('/tableau-de-bord/interventions/a-encaisser/'); }}
-          document="ticket"
-          factureNumero={null}
-          documentErreur={null}
+          onFermer={() => { setInterventionTicket(null); setInterventionFacture(null); router.push('/tableau-de-bord/interventions/a-encaisser/'); }}
+          document={interventionFacture ? 'facture' : 'ticket'}
+          factureNumero={interventionFacture?.numero ?? null}
+          documentErreur={interventionFacture?.erreur ?? null}
         />
       )}
 
