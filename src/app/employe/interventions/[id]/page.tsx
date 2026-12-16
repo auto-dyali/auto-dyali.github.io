@@ -3,20 +3,26 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Intervention, InterventionItem } from "@/modules/interventions/types/intervention.types";
-import { getIntervention, listInterventionItems, timerStart, timerPause, timerResume, timerFinish, submitToCashier, setInterventionLabor, addInterventionItem, removeInterventionItem, updateIntervention } from "@/modules/interventions/services/intervention.service";
+import { getIntervention, listInterventionItems, listInterventionEvents, timerStart, timerPause, timerResume, timerFinish, submitToCashier, setInterventionLabor, addInterventionItem, removeInterventionItem, updateIntervention } from "@/modules/interventions/services/intervention.service";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
 import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
 import { listerClients, listerVehicules } from "@/modules/new-pos/services/customers.service";
+import { filtrerParCategorie, marquesParCategorie, modelesParCategorie, SANS_MARQUE } from "@/modules/new-pos/core/catalogue-cascade.ts";
 import type { Client, Produit, Vehicule } from "@/modules/new-pos/types";
+import type { InterventionEvent } from "@/modules/interventions/types/intervention.types";
 
 export default function InterventionDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
   const [it, setIt] = useState<Intervention | null>(null);
   const [items, setItems] = useState<InterventionItem[]>([]);
+  const [events, setEvents] = useState<InterventionEvent[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [vehicules, setVehicules] = useState<Vehicule[]>([]);
   const [produits, setProduits] = useState<Produit[]>([]);
+  const [catType, setCatType] = useState("");
+  const [catMarque, setCatMarque] = useState("");
+  const [catModele, setCatModele] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,8 +38,8 @@ export default function InterventionDetailPage() {
 
   async function refresh() {
     if (!id) return;
-    const [a, b] = await Promise.all([getIntervention(id), listInterventionItems(id)]);
-    setIt(a); setItems(b);
+    const [a, b, ev] = await Promise.all([getIntervention(id), listInterventionItems(id), listInterventionEvents(id)]);
+    setIt(a); setItems(b); setEvents(ev);
     if (a) {
       setClientId(a.client_id ?? "");
       setVehicleId(a.vehicle_id ?? "");
@@ -68,6 +74,14 @@ export default function InterventionDetailPage() {
     if (it.status === 'en_cours' && it.last_started_at) s += Math.max(0, Math.floor((tick - new Date(it.last_started_at).getTime()) / 1000));
     return s;
   }, [it, tick]);
+
+  const catTypes = useMemo(() => Array.from(new Set(produits.map(p => p.categorie).filter(Boolean))), [produits]);
+  const catMarques = useMemo(() => catType ? marquesParCategorie(produits, catType) : [], [produits, catType]);
+  const catModeles = useMemo(() => catType && catMarque ? modelesParCategorie(produits, catType, catMarque) : [], [produits, catType, catMarque]);
+  const produitsFiltres = useMemo(() => {
+    if (!catType) return produits;
+    return filtrerParCategorie(produits, { categorie: catType, marque: catMarque || undefined, modele: catModele || undefined } as any);
+  }, [produits, catType, catMarque, catModele]);
 
   async function run(fn: () => Promise<any>) {
     setBusy(true); setError(null);
@@ -151,19 +165,40 @@ export default function InterventionDetailPage() {
         </section>
 
         <section style={card}>
-          <h2 style={h2}>Pièces</h2>
+          <h2 style={h2}>Pièces / fournitures (catalogue)</h2>
+          <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', marginBottom:10 }}>
+            <label style={label}><span>Type</span>
+              <select value={catType} onChange={(e)=>{ setCatType(e.target.value); setCatMarque(''); setCatModele(''); setProductId(''); }} style={input} disabled={!canEdit||busy}>
+                <option value="">Tous types</option>
+                {catTypes.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            <label style={label}><span>Marque</span>
+              <select value={catMarque} onChange={(e)=>{ setCatMarque(e.target.value); setCatModele(''); setProductId(''); }} style={input} disabled={!canEdit||busy || !catType}>
+                <option value="">Toutes marques</option>
+                {catMarques.map(m => <option key={m} value={m}>{m === SANS_MARQUE ? 'Sans marque' : m}</option>)}
+              </select>
+            </label>
+            <label style={label}><span>Modèle / désignation</span>
+              <select value={catModele} onChange={(e)=>{ setCatModele(e.target.value); setProductId(''); }} style={input} disabled={!canEdit||busy || !catType}>
+                <option value="">Tous modèles</option>
+                {catModeles.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </label>
+          </div>
           <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'end' }}>
-            <label style={{...label, flex:'1 1 260px'}}><span>Produit catalogue</span>
+            <label style={{...label, flex:'1 1 260px'}}><span>Produit</span>
               <select value={productId} onChange={(e)=>setProductId(e.target.value)} style={input} disabled={!canEdit||busy}>
                 <option value="">— Sélectionner un produit —</option>
-                {produits.map(p => <option key={p.id} value={p.id}>{p.nom} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH</option>)}
+                {produitsFiltres.map(p => <option key={p.id} value={p.id}>{p.nom}{p.marque ? ` · ${p.marque}` : ''}{p.modele ? ` · ${p.modele}` : ''} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH</option>)}
               </select>
             </label>
             <label style={{...label, width:120}}><span>Qté</span>
               <input value={qty} onChange={(e)=>setQty(e.target.value)} type="number" min="1" step="1" style={input} disabled={!canEdit||busy} />
             </label>
-            <button disabled={!canEdit||busy || !productId} style={btn(canEdit && !!productId)} onClick={() => run(() => addInterventionItem(it.id, productId, Number(qty||1)))}>Ajouter pièce</button>
+            <button disabled={!canEdit||busy || !productId} style={btn(canEdit && !!productId)} onClick={() => run(async () => { await addInterventionItem(it.id, productId, Number(qty||1)); setProductId(''); })}>Ajouter pièce</button>
           </div>
+          <p style={{ color:'#9fb3a5', marginBottom:0, fontSize:13 }}>Prix issus du catalogue. Aucun stock décrémenté avant encaissement.</p>
         </section>
 
         <section style={card}>
@@ -208,6 +243,23 @@ export default function InterventionDetailPage() {
           <button disabled={busy || !canSubmit} onClick={() => run(() => submitToCashier(it.id))} style={btn(canSubmit, true)}>
             Envoyer à la caisse
           </button>
+        </section>
+
+        <section style={card}>
+          <h2 style={h2}>Historique des événements</h2>
+          {events.length === 0 ? <p style={{ color:'#9fb3a5' }}>Aucun événement.</p> : (
+            <div style={{ display:'grid', gap:8 }}>
+              {events.map(ev => (
+                <div key={ev.id} style={{ display:'flex', justifyContent:'space-between', gap:10, padding:'8px 0', borderBottom:'1px solid #294038', flexWrap:'wrap' }}>
+                  <div>
+                    <div style={{ fontWeight:600 }}>{ev.event_type}</div>
+                    <div style={{ color:'#9fb3a5', fontSize:12 }}>{ev.actor_profile_id ? `Acteur: ${ev.actor_profile_id.slice(0,8)}…` : ''}</div>
+                  </div>
+                  <div style={{ color:'#9fb3a5', fontSize:13 }}>{new Date(ev.occurred_at).toLocaleString('fr-MA')}</div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </main>
