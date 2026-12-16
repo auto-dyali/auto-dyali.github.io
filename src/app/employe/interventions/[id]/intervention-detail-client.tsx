@@ -36,6 +36,7 @@ export default function InterventionDetailPage() {
   const [qty, setQty] = useState("1");
   const [qProduit, setQProduit] = useState("");
   const [tick, setTick] = useState(Date.now());
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicule | null>(null);
 
   async function refresh() {
     if (!id) return;
@@ -48,6 +49,11 @@ export default function InterventionDetailPage() {
       setDescription(a.description ?? "");
       const mo = b.find(x => x.kind === 'main_oeuvre');
       if (mo) { setLaborLabel(mo.label); setLaborAmount(String(mo.unit_price)); }
+      if (a.vehicle_id) {
+        setSelectedVehicle(vehicules.find(x => x.id === a.vehicle_id) ?? null);
+      } else {
+        setSelectedVehicle(null);
+      }
     }
   }
 
@@ -129,11 +135,11 @@ export default function InterventionDetailPage() {
 
         <section style={card}>
           <h2 style={h2}>Véhicule / client</h2>
-          <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))' }}>
+          <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))' }}>
             <label style={label}><span>Client</span>
               <select value={clientId} onChange={(e)=>{ setClientId(e.target.value); setVehicleId(""); }} style={input} disabled={!canEdit||busy}>
                 <option value="">— Sélectionner —</option>
-                {clients.map(c => <option key={c.id} value={c.id}>{c.nomComplet}</option>)}
+                {clients.map(c => <option key={c.id} value={c.id}>{c.nomComplet}{c.telephone ? ` (${c.telephone})` : ''}</option>)}
               </select>
             </label>
             <label style={label}><span>Véhicule</span>
@@ -142,13 +148,39 @@ export default function InterventionDetailPage() {
                 {vehicules.map(v => <option key={v.id} value={v.id}>{v.plaque} — {v.marque} {v.modele}</option>)}
               </select>
             </label>
-            <label style={label}><span>Type</span>
+            <label style={label}><span>Type d'intervention</span>
               <input value={typeIntervention} onChange={(e)=>setTypeIntervention(e.target.value)} style={input} disabled={!canEdit||busy} />
             </label>
           </div>
-          <label style={{...label, marginTop:10}}><span>Description</span>
+          {it.vehicle_id && (
+            <div style={{ marginTop:10, display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))' }}>
+              <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+                <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Immatriculation</div>
+                <div style={{ fontWeight:700 }}>{selectedVehicle?.plaque || '—'}</div>
+              </div>
+              <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+                <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Marque · Modèle</div>
+                <div style={{ fontWeight:700 }}>{[selectedVehicle?.marque, selectedVehicle?.modele].filter(Boolean).join(' ') || '—'}</div>
+              </div>
+              <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+                <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Année · km</div>
+                <div style={{ fontWeight:700 }}>{(selectedVehicle?.annee ? selectedVehicle.annee + ' · ' : '') + (selectedVehicle?.kilometrage ? selectedVehicle.kilometrage + ' km' : '') || '—'}</div>
+              </div>
+              <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+                <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Carburant · VIN</div>
+                <div style={{ fontWeight:700 }}>{(selectedVehicle?.motorisation || selectedVehicle?.vin || '—')}</div>
+              </div>
+            </div>
+          )}
+          <label style={{...label, marginTop:10}}><span>Description / diagnostic structuré</span>
             <textarea value={description} onChange={(e)=>setDescription(e.target.value)} style={input} rows={3} disabled={!canEdit||busy} />
           </label>
+          {it.cancel_reason && (
+            <div style={{ marginTop:10, background:'#3a1d1d', border:'1px solid #7f1d1d', borderRadius:10, padding:12 }}>
+              <div style={{ color:'#fca5a5', fontSize:12, fontWeight:700, marginBottom:4 }}>Annulé / Refusé</div>
+              <div style={{ color:'#fecaca', fontSize:13 }}>{it.cancel_reason}</div>
+            </div>
+          )}
           <div style={{ marginTop:10 }}>
             <button disabled={!canEdit||busy} style={btn(canEdit)} onClick={() => run(() => updateIntervention(it.id, { client_id: clientId || null, vehicle_id: vehicleId || null, type_intervention: typeIntervention, description }))}>Enregistrer</button>
           </div>
@@ -296,22 +328,33 @@ export default function InterventionDetailPage() {
           <button disabled={busy || !canSubmit} onClick={() => run(() => submitToCashier(it.id))} style={{...btn(canSubmit, true), width:'100%', fontSize:17, minHeight:56}}>
             TERMINER ET ENVOYER À LA CAISSE
           </button>
-          {!canSubmit && <p style={{ color:'#9fb3a5', fontSize:13, marginBottom:0 }}>Disponible quand l’intervention est terminée et non encore envoyée.</p>}
+          {!canSubmit && (
+            <p style={{ color:'#9fb3a5', fontSize:13, marginBottom:0 }}>
+              {it.status === 'refusee' ? 'Refusée : ne peut pas être envoyée à la caisse.'
+               : it.status === 'annulee' ? 'Annulée : ne peut pas être envoyée à la caisse.'
+               : it.status === 'a_encaisser' || it.status === 'payee' || it.status === 'validee' || it.status === 'soumise_manager' ? 'Déjà transmise à la validation/caisse.'
+               : 'Disponible quand l’intervention est terminée et non encore envoyée.'}
+            </p>
+          )}
         </section>
 
         <section style={card}>
           <h2 style={h2}>Historique des événements</h2>
           {events.length === 0 ? <p style={{ color:'#9fb3a5' }}>Aucun événement.</p> : (
             <div style={{ display:'grid', gap:8 }}>
-              {events.map(ev => (
-                <div key={ev.id} style={{ display:'flex', justifyContent:'space-between', gap:10, padding:'8px 0', borderBottom:'1px solid #294038', flexWrap:'wrap' }}>
-                  <div>
-                    <div style={{ fontWeight:600 }}>{ev.event_type}</div>
-                    <div style={{ color:'#9fb3a5', fontSize:12 }}>{ev.actor_profile_id ? `Acteur: ${ev.actor_profile_id.slice(0,8)}…` : ''}</div>
+              {events.map(ev => {
+                const meta = ev.meta as Record<string, unknown> | undefined;
+                const detail = meta?.reason ? String(meta.reason) : meta?.previous_status ? `${String(meta.previous_status)} → ${String(meta.new_status)}` : undefined;
+                return (
+                  <div key={ev.id} style={{ display:'flex', justifyContent:'space-between', gap:10, padding:'8px 0', borderBottom:'1px solid #294038', flexWrap:'wrap' }}>
+                    <div style={{ minWidth:0 }}>
+                      <div style={{ fontWeight:600 }}>{ev.event_type}</div>
+                      <div style={{ color:'#9fb3a5', fontSize:12 }}>{ev.actor_profile_id ? `Acteur: ${ev.actor_profile_id.slice(0,8)}…` : ''}{detail ? ` · ${detail}` : ''}</div>
+                    </div>
+                    <div style={{ color:'#9fb3a5', fontSize:13 }}>{new Date(ev.occurred_at).toLocaleString('fr-MA')}</div>
                   </div>
-                  <div style={{ color:'#9fb3a5', fontSize:13 }}>{new Date(ev.occurred_at).toLocaleString('fr-MA')}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
