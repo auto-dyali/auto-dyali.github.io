@@ -83,12 +83,15 @@ export default function EmployeInterventionsPage() {
     transmises: rows.filter(r => ['soumise_manager','a_encaisser','payee','validee'].includes(r.status)).length,
   }), [rows, today]);
 
+  const terminalOrTransmitted = ['soumise_manager','a_encaisser','payee','validee','refusee','annulee'];
+  const actionable = ['brouillon','en_cours','en_pause','terminee'];
   const filtered = useMemo(() => rows.filter(r => {
+    if (filter === 'toutes' && terminalOrTransmitted.includes(r.status)) return false;
     if (filter === 'en_cours' && r.status !== 'en_cours') return false;
     if (filter === 'en_pause' && r.status !== 'en_pause') return false;
-    if (filter === 'attente' && !['brouillon','terminee'].includes(r.status)) return false;
+    if (filter === 'attente' && !actionable.includes(r.status)) return false;
     if (filter === 'terminee' && r.status !== 'terminee') return false;
-    if (filter === 'transmise' && !['soumise_manager','a_encaisser','payee','validee'].includes(r.status)) return false;
+    if (filter === 'transmise' && !terminalOrTransmitted.includes(r.status)) return false;
     if (q.trim()) {
       const hay = `${r.reference_code} ${r.type_intervention} ${r.description ?? ''} ${r.vehicle_id ? (refs.vehicles[r.vehicle_id] ?? '') : ''}`.toLowerCase();
       if (!hay.includes(q.trim().toLowerCase())) return false;
@@ -174,26 +177,36 @@ export default function EmployeInterventionsPage() {
                 }}
                 onAnimationEnd={() => { markMounted(it.id); }}
               >
-                <div style={{ display:'flex', justifyContent:'space-between', gap:8, alignItems:'flex-start' }}>
-                  <div style={{ minWidth:0 }}>
-                    <div style={{ fontWeight:800, fontSize:18 }}>{it.reference_code}</div>
-                    <div style={{ color:'#d6e3d8', fontSize:13, marginTop:2, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{it.type_intervention}</div>
+                <div style={{ display:'flex', justifyContent:'space-between', gap:10, alignItems:'center', flexWrap:'wrap' }}>
+                  <div style={{ minWidth:0, display:'flex', flexDirection:'column', gap:4 }}>
+                    <div style={{ fontWeight:900, fontSize:19, letterSpacing:0.1 }}>{it.reference_code}</div>
+                    <div style={{ color:'#d6e3d8', fontSize:13, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{it.type_intervention}</div>
+                    <div style={{ color:'#9fb3a5', fontSize:12, marginTop:2, overflow:'hidden', textOverflow:'ellipsis' }}>{vehicle || 'Véhicule non renseigné'}</div>
                   </div>
-                  <span style={{ background: statusColor + '22', color: statusColor, border: `1px solid ${statusColor}55`, padding: '6px 10px', borderRadius: 999, fontSize: 12, fontWeight: 800, whiteSpace:'nowrap' }}>
+                  <span style={{ background: statusColor + '22', color: statusColor, border: `1px solid ${statusColor}55`, padding: '7px 12px', borderRadius: 999, fontSize: 12, fontWeight: 800, whiteSpace:'nowrap' }}>
                     {statusLabel}
                   </span>
                 </div>
-                <div style={{ marginTop:10, display:'grid', gap:6, fontSize:13 }}>
-                  <div><span style={{ color:'#9fb3a5' }}>Véhicule:</span> <strong>{vehicle || '—'}</strong></div>
-                  <div><span style={{ color:'#9fb3a5' }}>Chrono:</span> <strong style={{ color: status==='en_cours' ? '#86efac' : '#eef3ee', transition: prefersReducedMotion ? 'none' : 'color 300ms ease' }}>{formatSeconds(elapsed(it))}</strong></div>
-                  <div><span style={{ color:'#9fb3a5' }}>Total:</span> {Number(it.grand_total).toFixed(2)} DH</div>
+                <div style={{ marginTop:10, display:'grid', gap:8, gridTemplateColumns:'1fr 1fr 1fr' }}>
+                  <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+                    <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Chronomètre</div>
+                    <div style={{ fontSize:17, fontWeight:800, color: status==='en_cours' ? '#86efac' : '#eef3ee', transition: prefersReducedMotion ? 'none' : 'color 300ms ease' }}>{formatSeconds(elapsed(it))}</div>
+                  </div>
+                  <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+                    <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Total</div>
+                    <div style={{ fontSize:17, fontWeight:800, color:'#c8a96a' }}>{Number(it.grand_total).toFixed(2)} DH</div>
+                  </div>
+                  <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px', display:'flex', flexDirection:'column', justifyContent:'center' }}>
+                    <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:6 }}>{it.day_date}</div>
+                    <div style={{ fontSize:13, fontWeight:700 }}>N° {it.daily_number}</div>
+                  </div>
                 </div>
                 <div style={{ marginTop:12, display:'flex', gap:8, flexWrap:'wrap' }}>
-                  <Link href={`/employe/interventions/${it.id}/`} style={{ background:'#c8a96a', color:'#122018', padding:'12px 14px', borderRadius:10, textDecoration:'none', fontWeight:800, minHeight:44, display:'inline-flex', alignItems:'center', flex:'1 1 120px', justifyContent:'center' }}>
+                  <Link href={`/employe/interventions/${it.id}/`} style={{ background:'#c8a96a', color:'#122018', padding:'14px 16px', borderRadius:12, textDecoration:'none', fontWeight:800, minHeight:52, display:'inline-flex', alignItems:'center', flex:'1 1 150px', justifyContent:'center', fontSize:15 }}>
                     {canResume ? 'Ouvrir / Reprendre' : 'Voir'}
                   </Link>
                   {status === 'terminee' && (
-                    <Link href={`/employe/interventions/${it.id}/`} style={{ background:'transparent', color:'#a78bfa', border:'1px solid #5b7a6f', borderRadius:10, padding:'12px 14px', minHeight:44, cursor:'pointer', flex:'0 0 auto' }}>Envoyer à la caisse</Link>
+                    <Link href={`/employe/interventions/${it.id}/`} style={{ background:'transparent', color:'#a78bfa', border:'1px solid #5b7a6f', borderRadius:10, padding:'14px 16px', minHeight:52, cursor:'pointer', flex:'0 0 auto', fontSize:15 }}>Envoyer à la caisse</Link>
                   )}
                 </div>
               </div>

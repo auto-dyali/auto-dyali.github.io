@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { Intervention, InterventionItem } from "@/modules/interventions/types/intervention.types";
-import { getIntervention, listInterventionItems, listInterventionEvents, timerStart, timerPause, timerResume, timerFinish, submitToCashier, setInterventionLabor, addInterventionItem, removeInterventionItem, updateIntervention } from "@/modules/interventions/services/intervention.service";
+import { getIntervention, listInterventionItems, listInterventionEvents, timerStart, timerPause, timerResume, timerFinish, submitToCashier, setInterventionLabor, addInterventionItem, removeInterventionItem, updateInterventionItem, updateIntervention } from "@/modules/interventions/services/intervention.service";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
 import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
 import { listerClients, listerVehicules } from "@/modules/new-pos/services/customers.service";
@@ -34,6 +34,7 @@ export default function InterventionDetailPage() {
   const [description, setDescription] = useState("");
   const [productId, setProductId] = useState("");
   const [qty, setQty] = useState("1");
+  const [qProduit, setQProduit] = useState("");
   const [tick, setTick] = useState(Date.now());
 
   async function refresh() {
@@ -79,9 +80,11 @@ export default function InterventionDetailPage() {
   const catMarques = useMemo(() => catType ? marquesParCategorie(produits, catType) : [], [produits, catType]);
   const catModeles = useMemo(() => catType && catMarque ? modelesParCategorie(produits, catType, catMarque) : [], [produits, catType, catMarque]);
   const produitsFiltres = useMemo(() => {
-    if (!catType) return produits;
-    return filtrerParCategorie(produits, { categorie: catType, marque: catMarque || undefined, modele: catModele || undefined } as any);
-  }, [produits, catType, catMarque, catModele]);
+    let base = catType ? filtrerParCategorie(produits, { categorie: catType, marque: catMarque || undefined, modele: catModele || undefined } as any) : produits;
+    const q = qProduit.trim().toLowerCase();
+    if (q) base = base.filter(p => [p.nom, p.reference, p.marque, p.modele, p.categorie].filter(Boolean).join(' ').toLowerCase().includes(q));
+    return base;
+  }, [produits, catType, catMarque, catModele, qProduit]);
 
   async function run(fn: () => Promise<any>) {
     setBusy(true); setError(null);
@@ -93,8 +96,10 @@ export default function InterventionDetailPage() {
     finally { setBusy(false); }
   }
 
-  if (loading) return <main style={page}><p>Chargement…</p></main>;
-  if (!it) return <main style={page}><p>Intervention introuvable.</p><Link href="/employe/interventions/" style={{color:'#9fb3a5'}}>Retour</Link></main>;
+  const basePath = process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? "";
+  const bg = (<><div aria-hidden style={{ position:'absolute', inset:0, backgroundImage:`url(${basePath}/images/backgrounds/connexion.webp)`, backgroundSize:'cover', backgroundPosition:'center top', opacity:0.20 }} /><div aria-hidden style={{ position:'absolute', inset:0, background:'linear-gradient(180deg, rgba(10,22,18,.74) 0%, rgba(10,22,18,.90) 45%, rgba(8,18,14,.96) 100%)' }} /></>);
+  if (loading) return <main style={{...page, position:'relative', overflow:'hidden'}}>{bg}<div style={{position:'relative',zIndex:1}}><p>Chargement…</p></div></main>;
+  if (!it) return <main style={{...page, position:'relative', overflow:'hidden'}}>{bg}<div style={{position:'relative',zIndex:1}}><p>Intervention introuvable.</p><Link href="/employe/interventions/" style={{color:'#9fb3a5'}}>Retour</Link></div></main>;
 
   const canEdit = ['brouillon','en_cours','en_pause','terminee'].includes(it.status);
   const canStart = ['brouillon','en_pause'].includes(it.status);
@@ -104,8 +109,9 @@ export default function InterventionDetailPage() {
   const canSubmit = it.status === 'terminee';
 
   return (
-    <main style={page}>
-      <div style={{ maxWidth: 980, margin: '0 auto', display: 'grid', gap: 16 }}>
+    <main style={{...page, position:'relative', overflow:'hidden'}}>
+      {bg}
+      <div style={{ maxWidth: 980, margin: '0 auto', display: 'grid', gap: 16, position:'relative', zIndex:1 }}>
         <div>
           <Link href="/employe/interventions/" style={{ color: '#9fb3a5', textDecoration: 'none' }}>← Mes interventions</Link>
           <div style={{ display:'flex', justifyContent:'space-between', gap:12, flexWrap:'wrap', marginTop:8 }}>
@@ -150,22 +156,27 @@ export default function InterventionDetailPage() {
 
         <section style={card}>
           <div style={{ display:'flex', justifyContent:'space-between', gap:16, flexWrap:'wrap', alignItems:'center' }}>
-            <div>
-              <div style={{ color:'#9fb3a5', fontSize:13 }}>Chrono (serveur)</div>
+            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <div style={{ color:'#9fb3a5', fontSize:13 }}>Chronomètre (serveur)</div>
+              {it.status === 'en_cours' && (
+                <span style={{ display:'inline-block', width:8, height:8, borderRadius:'50%', background:'#34d399', animation:'pulse 2s infinite' }} />
+              )}
               <div style={{ fontSize: 40, fontWeight: 800, letterSpacing: 1 }}>{formatSeconds(elapsed)}</div>
             </div>
             <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
-              <button disabled={busy || !canStart} onClick={() => run(() => timerStart(it.id))} style={btn(canStart)}>Démarrer</button>
-              <button disabled={busy || !canPause} onClick={() => run(() => timerPause(it.id))} style={btn(canPause)}>Pause</button>
-              <button disabled={busy || !canResume} onClick={() => run(() => timerResume(it.id))} style={btn(canResume)}>Reprendre</button>
-              <button disabled={busy || !canFinish} onClick={() => run(() => timerFinish(it.id))} style={btn(canFinish)}>Terminer</button>
+              <button disabled={busy || !canStart} onClick={() => run(() => timerStart(it.id))} style={{...btn(canStart), minHeight:46, minWidth:110}}>Démarrer</button>
+              <button disabled={busy || !canPause} onClick={() => run(() => timerPause(it.id))} style={{...btn(canPause), minHeight:46, minWidth:110}}>Pause</button>
+              <button disabled={busy || !canResume} onClick={() => run(() => timerResume(it.id))} style={{...btn(canResume), minHeight:46, minWidth:110}}>Reprendre</button>
+              <button disabled={busy || !canFinish} onClick={() => run(() => timerFinish(it.id))} style={{...btn(canFinish, true), minHeight:46, minWidth:110}}>Terminer</button>
             </div>
           </div>
-          <p style={{ color:'#9fb3a5', marginTop:10, marginBottom:0, fontSize:13 }}>Une seule intervention active à la fois. Mise en pause manuelle obligatoire.</p>
+          <p style={{ color:'#9fb3a5', marginTop:10, marginBottom:0, fontSize:13 }}>Chronomètre indépendant de ce ticket. Mise en pause manuelle obligatoire. Plusieurs tickets peuvent courir simultanément.</p>
+          <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
         </section>
 
         <section style={card}>
-          <h2 style={h2}>Pièces / fournitures (catalogue)</h2>
+          <h2 style={h2}>Pièces / fournitures (catalogue stock)</h2>
+          <p style={{ color:'#9fb3a5', marginTop:0, fontSize:13 }}>Catalogue unique de l'établissement. Vérifiez le stock disponible avant ajout.</p>
           <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))', marginBottom:10 }}>
             <label style={label}><span>Type</span>
               <select value={catType} onChange={(e)=>{ setCatType(e.target.value); setCatMarque(''); setCatModele(''); setProductId(''); }} style={input} disabled={!canEdit||busy}>
@@ -186,19 +197,50 @@ export default function InterventionDetailPage() {
               </select>
             </label>
           </div>
-          <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'end' }}>
-            <label style={{...label, flex:'1 1 260px'}}><span>Produit</span>
+          <label style={{...label, marginBottom:10}}><span>Recherche produit</span>
+            <input value={qProduit} onChange={(e)=>setQProduit(e.target.value)} style={input} placeholder="Nom, référence, marque..." disabled={!canEdit||busy} />
+          </label>
+          <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))', alignItems:'end' }}>
+            <label style={label}><span>Produit</span>
               <select value={productId} onChange={(e)=>setProductId(e.target.value)} style={input} disabled={!canEdit||busy}>
                 <option value="">— Sélectionner un produit —</option>
-                {produitsFiltres.map(p => <option key={p.id} value={p.id}>{p.nom}{p.marque ? ` · ${p.marque}` : ''}{p.modele ? ` · ${p.modele}` : ''} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH</option>)}
+                {produitsFiltres.map(p => {
+                  const stock = Number(p.stock ?? 0);
+                  const dispo = stock > 0;
+                  return <option key={p.id} value={p.id}>{p.nom}{p.reference ? ` [${p.reference}]` : ''}{p.marque ? ` · ${p.marque}` : ''} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH · Stock {stock}{!dispo ? ' (rupture)' : ''}</option>;
+                })}
               </select>
             </label>
-            <label style={{...label, width:120}}><span>Qté</span>
+            <label style={label}><span>Quantité</span>
               <input value={qty} onChange={(e)=>setQty(e.target.value)} type="number" min="1" step="1" style={input} disabled={!canEdit||busy} />
             </label>
-            <button disabled={!canEdit||busy || !productId} style={btn(canEdit && !!productId)} onClick={() => run(async () => { await addInterventionItem(it.id, productId, Number(qty||1)); setProductId(''); })}>Ajouter pièce</button>
+            <button disabled={!canEdit||busy || !productId} style={btn(canEdit && !!productId, true)} onClick={() => run(async () => {
+              const p = produits.find(x => x.id === productId);
+              const q = Math.max(1, Number(qty||1));
+              if (p && Number(p.stock ?? 0) < q) throw new Error(`Stock insuffisant pour "${p.nom}" (disponible: ${Number(p.stock ?? 0)}).`);
+              await addInterventionItem(it.id, productId, q);
+              setProductId(''); setQty('1');
+            })}>Ajouter la pièce</button>
           </div>
-          <p style={{ color:'#9fb3a5', marginBottom:0, fontSize:13 }}>Prix issus du catalogue. Aucun stock décrémenté avant encaissement.</p>
+          {(() => {
+            const p = produits.find(x => x.id === productId);
+            if (!p) return null;
+            const stock = Number(p.stock ?? 0);
+            const q = Math.max(1, Number(qty||1));
+            const insuffisant = stock < q;
+            return (
+              <div style={{ marginTop:10, padding:12, borderRadius:12, border:`1px solid ${insuffisant ? '#7f1d1d' : '#2f6a50'}`, background: insuffisant ? '#3a1d1d' : '#10281f' }}>
+                <div style={{ fontWeight:700 }}>{p.nom}</div>
+                <div style={{ color:'#cfdad3', fontSize:13, marginTop:4 }}>
+                  Réf: {p.reference || '—'} · Marque: {p.marque || '—'} · Prix: {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH · Unité: {p.unite || 'u'}
+                </div>
+                <div style={{ marginTop:4, fontWeight:700, color: insuffisant ? '#fca5a5' : '#86efac' }}>
+                  Stock disponible: {stock} {stock <= 0 ? '— rupture' : insuffisant ? '— quantité insuffisante' : '— disponible'}
+                </div>
+              </div>
+            );
+          })()}
+          <p style={{ color:'#9fb3a5', marginBottom:0, fontSize:13 }}>Prix issus du catalogue. Aucun stock décrémenté avant encaissement. Contrôle final au paiement POS.</p>
         </section>
 
         <section style={card}>
@@ -221,9 +263,14 @@ export default function InterventionDetailPage() {
                     <div style={{ fontWeight:600 }}>{l.label}</div>
                     <div style={{ color:'#9fb3a5', fontSize:13 }}>{l.kind === 'main_oeuvre' ? "Main-d'œuvre" : 'Pièce'} · Qté {Number(l.quantity)} · PU {Number(l.unit_price).toFixed(2)}</div>
                   </div>
-                  <div style={{ display:'flex', gap:10, alignItems:'center' }}>
-                    <div style={{ fontWeight:700 }}>{Number(l.line_total).toFixed(2)} DH</div>
-                    {canEdit && <button disabled={busy} onClick={() => run(() => removeInterventionItem(l.id))} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'8px 10px', cursor:'pointer' }}>Retirer</button>}
+                  <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+                    {canEdit && l.kind === 'piece' && (
+                      <>
+                        <input type="number" min="1" step="1" defaultValue={Number(l.quantity)} onBlur={(e)=>{ const q=Number(e.target.value||l.quantity); if(q>0 && q!==Number(l.quantity)) run(()=>updateInterventionItem(l.id,q)); }} style={{ ...input, width:84, minHeight:40, padding:'8px 10px' }} disabled={busy} />
+                      </>
+                    )}
+                    <div style={{ fontWeight:700, minWidth:90, textAlign:'right' }}>{Number(l.line_total).toFixed(2)} DH</div>
+                    {canEdit && <button disabled={busy} onClick={() => run(() => removeInterventionItem(l.id))} style={{ background:'transparent', color:'#fca5a5', border:'1px solid #7f1d1d', borderRadius:8, padding:'10px 12px', cursor:'pointer', minHeight:44 }}>Retirer</button>}
                   </div>
                 </div>
               ))}
@@ -238,11 +285,18 @@ export default function InterventionDetailPage() {
         </section>
 
         <section style={card}>
-          <h2 style={h2}>Caisse</h2>
-          <p style={{ color:'#9fb3a5', marginTop:0 }}>Après terminaison, envoyez l'intervention à la caisse. Encaissement via AUTO POS (aucun stock avant encaissement).</p>
-          <button disabled={busy || !canSubmit} onClick={() => run(() => submitToCashier(it.id))} style={btn(canSubmit, true)}>
-            Envoyer à la caisse
+          <h2 style={h2}>Terminer / Envoyer</h2>
+          <p style={{ color:'#9fb3a5', marginTop:0 }}>Vérifiez le récapitulatif (pièces, main-d’œuvre, total) puis envoyez l’intervention à la validation/caisse. Aucun stock n’est décrémenté avant encaissement.</p>
+          <div style={{ background:'#101b18', border:'1px solid #223732', borderRadius:12, padding:12, marginBottom:12 }}>
+            <Row label="Total pièces" value={it.parts_total} />
+            <Row label="Main-d’œuvre" value={it.labor_total} />
+            <Row label="TVA" value={it.tax_total} />
+            <Row label="Total à encaisser" value={it.grand_total} bold />
+          </div>
+          <button disabled={busy || !canSubmit} onClick={() => run(() => submitToCashier(it.id))} style={{...btn(canSubmit, true), width:'100%', fontSize:17, minHeight:56}}>
+            TERMINER ET ENVOYER À LA CAISSE
           </button>
+          {!canSubmit && <p style={{ color:'#9fb3a5', fontSize:13, marginBottom:0 }}>Disponible quand l’intervention est terminée et non encore envoyée.</p>}
         </section>
 
         <section style={card}>
@@ -270,7 +324,7 @@ function Row({ label, value, bold }: { label: string; value: number; bold?: bool
   return <div style={{ display:'flex', justifyContent:'space-between', fontWeight: bold ? 800 : 500 }}><span>{label}</span><span>{Number(value).toFixed(2)} DH</span></div>;
 }
 const page: React.CSSProperties = { minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16 };
-const card: React.CSSProperties = { background:'#16231f', border:'1px solid #294038', borderRadius:14, padding:16 };
+const card: React.CSSProperties = { background:'#16231f', border:'1px solid #294038', borderRadius:14, padding:14 };
 const h2: React.CSSProperties = { margin:'0 0 12px', fontSize:20 };
 const input: React.CSSProperties = { background:'#0f1a17', color:'#eef3ee', border:'1px solid #355147', borderRadius:10, padding:'12px 14px', fontSize:16, width:'100%' };
 const label: React.CSSProperties = { display:'grid', gap:6 };
