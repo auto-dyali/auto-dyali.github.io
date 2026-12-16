@@ -89,6 +89,9 @@ create policy tenant_isolation on public.supplier_invoices
   using (establishment_id = public.current_establishment_id())
   with check (establishment_id = public.current_establishment_id());
 
+revoke all on public.supplier_returns from anon;
+revoke all on public.supplier_return_items from anon;
+revoke all on public.supplier_invoices from anon;
 grant select, insert, update, delete on public.supplier_returns to authenticated;
 grant select, insert, update, delete on public.supplier_return_items to authenticated;
 grant select, insert, update, delete on public.supplier_invoices to authenticated;

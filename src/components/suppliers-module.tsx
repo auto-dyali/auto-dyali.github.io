@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
@@ -39,6 +40,14 @@ type Commande = {
   total_amount: number;
   paid_amount: number;
 };
+
+type FactureF = { id: string; number: string; invoice_date: string; due_date: string | null; total: number; paid_amount: number; status: string; purchase_order_id: string | null };
+type RetourF = { id: string; reference: string; reason: string; total_amount: number; status: string; created_at: string };
+type BL = { id: string; internal_reference: string; supplier_reference: string | null; document_date: string | null; status: string; purchase_order_id: string | null };
+type SupplierDoc = { id: string; document_type: string; related_id: string | null; file_name: string; storage_bucket: string; storage_path: string; mime_type: string | null; size_bytes: number | null; created_at: string };
+type Reception = { id: string; received_at: string; status: string; delivery_note_id: string | null; received_by: string | null };
+type Avoir = { id: string; number: string; credit_date: string; amount_ht: number; vat_amount: number; amount_ttc: number; amount_used: number; amount_refunded?: number; status: string; supplier_return_id: string | null; supplier_invoice_id: string | null };
+type BcItem = { id: string; label: string; quantity: number; received_quantity: number; unit_price: number; product_id: string | null };
 
 type DoublonFournisseur = {
   id: string;
@@ -96,7 +105,9 @@ function metaFournisseurDe(f: Fournisseur): Record<string, string> {
 
 const STATUTS_PO: Record<string, { label: string; classe: string }> = {
   draft: { label: "Brouillon", classe: "bg-[#344440] text-[#DFE7E2]" },
+  sent: { label: "Commandée", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
   ordered: { label: "Commandée", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
+  partially_received: { label: "Réception partielle", classe: "bg-[#8FB59B]/20 text-[#DFE7E2]" },
   partial: { label: "Réception partielle", classe: "bg-[#8FB59B]/20 text-[#DFE7E2]" },
   received: { label: "Reçue", classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
   cancelled: { label: "Annulée", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
@@ -116,8 +127,42 @@ export function FournisseursModule() {
 
   const [selection, setSelection] = useState<Fournisseur | null>(null);
   const [commandes, setCommandes] = useState<Commande[]>([]);
+  const [facturesF, setFacturesF] = useState<FactureF[]>([]);
+  const [retoursF, setRetoursF] = useState<RetourF[]>([]);
+  const [avoirs, setAvoirs] = useState<Avoir[]>([]);
+  const [bls, setBls] = useState<BL[]>([]);
+  const [docs, setDocs] = useState<SupplierDoc[]>([]);
+  const [docPreview, setDocPreview] = useState<{name:string; url:string; mime:string} | null>(null);
+  const [docBusy, setDocBusy] = useState<string | null>(null);
+  const [receptions, setReceptions] = useState<Reception[]>([]);
+  const [ongletFiche, setOngletFiche] = useState<"informations"|"commandes"|"bl"|"receptions"|"factures"|"retours"|"historique"|"documents">("commandes");
   const [chargementFiche, setChargementFiche] = useState(false);
   const [traitement, setTraitement] = useState<string | null>(null);
+  type BcLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; search: string };
+  const emptyBcLine = (): BcLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', search: '' });
+  const [bcForm, setBcForm] = useState({ reference: "", ordered_at: "", expected_at: "", notes: "", total_amount: "" });
+  const [bcLines, setBcLines] = useState<BcLine[]>([emptyBcLine()]);
+  type CatalogProduct = { id: string; name: string; sku: string | null; brand: string | null; barcode: string | null };
+  const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
+  type BlLine = { label: string; quantity_delivered: string; quantity_accepted: string; quantity_refused: string; unit_price: string; anomaly: string };
+  const emptyBlLine = (): BlLine => ({ label: "", quantity_delivered: "1", quantity_accepted: "1", quantity_refused: "0", unit_price: "0", anomaly: "" });
+  const [blForm, setBlForm] = useState({ supplier_reference: "", document_date: "", purchase_order_id: "", notes: "", barcode: "", document_name: "" });
+  const [blLines, setBlLines] = useState<BlLine[]>([emptyBlLine()]);
+  const [blFile, setBlFile] = useState<File | null>(null);
+  const [showBlForm, setShowBlForm] = useState(false);
+  const [showBcForm, setShowBcForm] = useState(false);
+  const [showAvoirForm, setShowAvoirForm] = useState(false);
+  const [showRetourForm, setShowRetourForm] = useState(false);
+  const [showFactureForm, setShowFactureForm] = useState(false);
+  const [factureForm, setFactureForm] = useState({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "" });
+  const [avoirForm, setAvoirForm] = useState({ number: "", credit_date: "", amount_ht: "", vat_amount: "", amount_ttc: "", amount_used: "0", status: "en_attente", notes: "" });
+  const [retourForm, setRetourForm] = useState({ reference: "", reason: "", total_amount: "", status: "en_attente" });
+  const [bcDetail, setBcDetail] = useState<{ commande: Commande; items: BcItem[] } | null>(null);
+  const [loadingBc, setLoadingBc] = useState(false);
+  const [bcEditMode, setBcEditMode] = useState(false);
+  const [bcEditLines, setBcEditLines] = useState<{ id?: string; label: string; quantity: string; unit_price: string }[]>([]);
+  const [recepLines, setRecepLines] = useState<{ purchase_order_item_id: string; label: string; ordered: number; already: number; accepted: string; refused: string; damaged: string; comment: string }[]>([]);
+  const [showRecepDetail, setShowRecepDetail] = useState(false);
 
   async function charger() {
     if (!supabase) {
@@ -125,12 +170,13 @@ export function FournisseursModule() {
       setLoading(false);
       return;
     }
-    const { data, error: queryError } = await supabase
-      .from("suppliers")
-      .select("id, name, contact_name, phone, email, notes, balance_due")
-      .order("name");
-    if (queryError && !queryError.message.includes("does not exist")) setError(queryError.message);
-    else setFournisseurs((data ?? []) as Fournisseur[]);
+    const [supRes, prodRes] = await Promise.all([
+      supabase.from("suppliers").select("id, name, contact_name, phone, email, notes, balance_due").order("name"),
+      supabase.from("products").select("id, name, sku, brand, barcode").order("name").limit(1000),
+    ]);
+    if (supRes.error && !supRes.error.message.includes("does not exist")) setError(supRes.error.message);
+    else setFournisseurs((supRes.data ?? []) as Fournisseur[]);
+    if (!prodRes.error) setCatalogProducts((prodRes.data ?? []) as CatalogProduct[]);
     setLoading(false);
   }
 
@@ -163,81 +209,499 @@ export function FournisseursModule() {
     if (!supabase) return;
     setSelection(fournisseur);
     setChargementFiche(true);
-    setCommandes([]);
-    const { data, error: reqError } = await supabase
-      .from("purchase_orders")
-      .select("id, reference, status, ordered_at, expected_at, received_at, total_amount, paid_amount")
-      .eq("supplier_id", fournisseur.id)
-      .order("ordered_at", { ascending: false })
-      .limit(30);
-    if (!reqError) setCommandes((data ?? []) as Commande[]);
+    setCommandes([]); setFacturesF([]); setRetoursF([]); setAvoirs([]); setBls([]); setReceptions([]); setDocs([]); setBcDetail(null); setDocPreview(null);
+    const [cmdRes, facRes, retRes, avRes, blRes, recRes, docRes] = await Promise.all([
+      supabase.from("purchase_orders").select("id, reference, status, ordered_at, expected_at, received_at, total_amount, paid_amount").eq("supplier_id", fournisseur.id).order("ordered_at", { ascending: false }).limit(50),
+      supabase.from("supplier_invoices").select("id, number, invoice_date, due_date, total, paid_amount, status, purchase_order_id").eq("supplier_id", fournisseur.id).order("invoice_date", { ascending: false }).limit(50),
+      supabase.from("supplier_returns").select("id, reference, reason, total_amount, status, created_at").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("supplier_credit_notes").select("id, number, credit_date, amount_ht, vat_amount, amount_ttc, amount_used, status, supplier_return_id, supplier_invoice_id").eq("supplier_id", fournisseur.id).order("credit_date", { ascending: false }).limit(50),
+      supabase.from("supplier_delivery_notes").select("id, internal_reference, supplier_reference, document_date, status, purchase_order_id").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("supplier_receptions").select("id, received_at, status, delivery_note_id, received_by").eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50),
+      supabase.from("supplier_documents").select("id, document_type, related_id, file_name, storage_bucket, storage_path, mime_type, size_bytes, created_at").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(100),
+    ]);
+    if (!cmdRes.error) setCommandes((cmdRes.data ?? []) as Commande[]);
+    if (!facRes.error) setFacturesF((facRes.data ?? []) as FactureF[]);
+    if (!retRes.error) setRetoursF((retRes.data ?? []) as RetourF[]);
+    if (!avRes.error) setAvoirs((avRes.data ?? []) as Avoir[]);
+    if (!blRes.error) setBls((blRes.data ?? []) as BL[]);
+    if (!recRes.error) setReceptions((recRes.data ?? []) as Reception[]);
+    if (!docRes.error) setDocs((docRes.data ?? []) as SupplierDoc[]);
     setChargementFiche(false);
+  }
+
+  async function recevoirCommandeDetaillee(commande: Commande) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    setTraitement(commande.id); setError(null); setNotice(null);
+    try {
+      const lines = recepLines.map(l => ({
+        purchase_order_item_id: l.purchase_order_item_id,
+        accepted: Number(l.accepted || 0),
+        refused: Number(l.refused || 0),
+        damaged: Number(l.damaged || 0),
+        comment: l.comment || null,
+      })).filter(l => (l.accepted + l.refused) > 0);
+      if (lines.length === 0) throw new Error("Aucune ligne à réceptionner (quantités acceptées/refusées à 0).");
+      // Validation client (le serveur revalide)
+      for (const l of recepLines) {
+        const remaining = Math.max(0, l.ordered - l.already);
+        const a = Number(l.accepted||0), r = Number(l.refused||0), d = Number(l.damaged||0);
+        if (a < 0 || r < 0 || d < 0) throw new Error(`Ligne "${l.label}": quantités négatives interdites.`);
+        if (a + r > remaining) throw new Error(`Ligne "${l.label}": accepté+refusé (${a+r}) > restant (${remaining}).`);
+        if ((a + r) > 0) {
+          const src = (bcDetail?.items || []).find(it => it.id === l.purchase_order_item_id);
+          if (!src?.product_id) throw new Error(`Ligne "${l.label}": produit catalogue non lié. Liez un produit avant réception (stock).`);
+        }
+      }
+      const { data, error: rpcError } = await supabase.rpc("receive_purchase_order_v2", {
+        p_purchase_order_id: commande.id,
+        p_delivery_note_id: null,
+        p_notes: "Réception détaillée (accepté/refusé)",
+        p_lines: lines,
+      });
+      if (rpcError) {
+        const msg = rpcError.message ?? "Réception impossible.";
+        if (msg.includes("does not exist") || (msg.toLowerCase().includes("function") && msg.includes("receive_purchase_order_v2"))) {
+          throw new Error("Réception détaillée bloquée : RPC receive_purchase_order_v2 indisponible (migration 0059 non appliquée). Aucune entrée stock effectuée.");
+        }
+        throw new Error(msg);
+      }
+      const res = (Array.isArray(data) ? data[0] : data) as { ok?: boolean; lines_received?: number } | null;
+      if (!res?.ok) throw new Error("Réception non confirmée par le serveur. Aucune entrée stock appliquée.");
+      setNotice(`Réception détaillée validée (${Number(res?.lines_received ?? 0)} ligne(s)). Seules les quantités acceptées ont augmenté le stock.`);
+      setShowRecepDetail(false);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Réception impossible. Aucune entrée stock appliquée."); }
+    finally { setTraitement(null); }
   }
 
   async function recevoirCommande(commande: Commande) {
     if (!supabase || !selection) return;
-    if (saving) return; // anti double-soumission
+    if (saving || traitement) return; // anti double-soumission
     setTraitement(commande.id);
     setError(null);
+    setNotice(null);
     try {
-      const { data: profileRows } = await supabase.rpc("get_my_profile");
-      const establishmentId = profileRows?.[0]?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-      const { data: sessionData } = await supabase.auth.getSession();
-
-      // Articles de la commande → réception + mise à jour du stock
-      const { data: items, error: itemsError } = await supabase
+      // Garde: ligne stockable sans produit catalogue lié => blocage
+      const { data: itemsCheck, error: itemsErr } = await supabase
         .from("purchase_order_items")
-        .select("id, product_id, quantity, received_quantity")
+        .select("id,label,product_id,quantity,received_quantity")
         .eq("purchase_order_id", commande.id);
-      if (itemsError) throw new Error(itemsError.message);
-
-      let totalRecu = 0;
-      for (const item of (items ?? []) as { id: string; product_id: string | null; quantity: number; received_quantity: number }[]) {
-        // Contrôle (Phase 3) : jamais de quantité reçue > commandée ni négative.
-        if (Number(item.received_quantity) < 0 || Number(item.received_quantity) > Number(item.quantity)) {
-          throw new Error(`Réception invalide pour la référence ${commande.reference} : quantité reçue hors limites.`);
-        }
-        const reste = Math.max(0, Number(item.quantity) - Number(item.received_quantity));
-        if (reste <= 0) continue;
-        totalRecu += reste;
-        await supabase
-          .from("purchase_order_items")
-          .update({ received_quantity: Number(item.quantity) })
-          .eq("id", item.id);
-        if (item.product_id) {
-          await supabase.from("stock_movements").insert({
-            establishment_id: establishmentId,
-            product_id: item.product_id,
-            direction: "in",
-            quantity: reste,
-            reference: commande.reference,
-            actor_id: sessionData.session?.user.id ?? null,
-          });
-          const { data: produit } = await supabase.from("products").select("stock").eq("id", item.product_id).single();
-          if (produit) {
-            await supabase.from("products").update({ stock: Number(produit.stock) + reste }).eq("id", item.product_id);
-          }
-        }
+      if (itemsErr) throw new Error(itemsErr.message);
+      const items = (itemsCheck ?? []) as Array<{id:string;label:string;product_id:string|null;quantity:number;received_quantity:number}>;
+      const missing = items.find((it) => !it.product_id && Number(it.quantity||0) > Number(it.received_quantity||0));
+      if (missing) throw new Error(`Réception bloquée: la ligne "${missing.label}" n'est liée à aucun produit catalogue. Liez un produit avant réception (stock).`);
+      const lines = items
+        .map((it) => {
+          const remaining = Math.max(0, Number(it.quantity||0) - Number(it.received_quantity||0));
+          return { purchase_order_item_id: it.id, accepted: remaining, refused: 0, damaged: 0, comment: null as string|null };
+        })
+        .filter((l) => l.accepted > 0);
+      if (lines.length === 0) {
+        setNotice(`Commande ${commande.reference} déjà reçue (aucun article en attente). Aucune double réception appliquée.`);
+        await ouvrirFiche(selection);
+        return;
       }
-
-      const { error: majError } = await supabase
-        .from("purchase_orders")
-        .update({ status: "received", received_at: new Date().toISOString() })
-        .eq("id", commande.id);
-      if (majError) throw new Error(majError.message);
-
+      // Réception transactionnelle côté DB via RPC v2 détaillée (pas de fallback v1).
+      const { data, error: rpcError } = await supabase.rpc("receive_purchase_order_v2", {
+        p_purchase_order_id: commande.id,
+        p_delivery_note_id: null,
+        p_notes: "Réception totale restante (RPC v2)",
+        p_lines: lines,
+      });
+      if (rpcError) {
+        const msg = rpcError.message ?? "Réception impossible.";
+        throw new Error(msg);
+      }
+      const res = (Array.isArray(data) ? data[0] : data) as { ok?: boolean; lines_received?: number; po_status?: string } | null;
+      const lignes = Number(res?.lines_received ?? 0);
+      if (!res?.ok) throw new Error("Réception non confirmée par le serveur. Aucune entrée stock n'a été appliquée.");
       setNotice(
-        totalRecu > 0
-          ? `Commande ${commande.reference} reçue — ${totalRecu} unité(s) ajoutées au stock.`
-          : `Commande ${commande.reference} marquée reçue (aucun article en attente).`,
+        lignes > 0
+          ? `Commande ${commande.reference} reçue — ${lignes} ligne(s) réceptionnée(s). Stock/mouvements/statut mis à jour en une transaction.`
+          : `Commande ${commande.reference} déjà reçue (aucun article en attente). Aucune double réception appliquée.`,
       );
       await ouvrirFiche(selection);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Réception impossible.");
+      setError(e instanceof Error ? e.message : "Réception impossible. Aucune entrée stock n'a été appliquée.");
     } finally {
       setTraitement(null);
     }
+  }
+
+  async function annulerCommande(c: Commande) {
+    if (!supabase || !selection) return;
+    if (!confirm(`Annuler la commande ${c.reference} ?`)) return;
+    setTraitement(c.id); setError(null); setNotice(null);
+    try {
+      // Protection : pas d'annulation si déjà réceptionnée / partielle reçue
+      const { data: items } = await supabase.from("purchase_order_items").select("received_quantity").eq("purchase_order_id", c.id);
+      const receivedQty = (items ?? []).reduce((s: number, it: any) => s + Number(it.received_quantity || 0), 0);
+      if (receivedQty > 0) throw new Error("Annulation interdite : commande déjà partiellement/totalement réceptionnée.");
+      if (c.status === "received") throw new Error("Commande déjà reçue : annulation interdite.");
+      const { error } = await supabase.from("purchase_orders").update({ status: "cancelled" }).eq("id", c.id).in("status", ["draft", "ordered", "sent"]);
+      if (error) throw new Error(error.message);
+      setNotice(`Commande ${c.reference} annulée.`);
+      setBcDetail(null);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Annulation impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  async function sauvegarderLignesBc() {
+    if (!supabase || !bcDetail || !selection) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      // Protection: pas de modif si déjà réceptionnée
+      const { data: existing } = await supabase.from("purchase_order_items").select("received_quantity").eq("purchase_order_id", bcDetail.commande.id);
+      const receivedQty = (existing ?? []).reduce((s: number, it: any) => s + Number(it.received_quantity || 0), 0);
+      if (receivedQty > 0) throw new Error("Modification interdite : commande déjà partiellement/totalement réceptionnée.");
+      // stratégie simple: supprimer lignes existantes puis réinsérer (draft non réceptionné uniquement)
+      const { error: delErr } = await supabase.from("purchase_order_items").delete().eq("purchase_order_id", bcDetail.commande.id).eq("received_quantity", 0);
+      if (delErr) throw new Error(delErr.message);
+      const valid = bcEditLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
+      if (valid.length > 0) {
+        const payload = valid.map(l => ({ establishment_id: establishmentId, purchase_order_id: bcDetail.commande.id, product_id: null, label: l.label.trim(), quantity: Number(l.quantity||0), received_quantity: 0, unit_price: Number(l.unit_price||0) }));
+        const { error: insErr } = await supabase.from("purchase_order_items").insert(payload);
+        if (insErr) throw new Error(insErr.message);
+      }
+      const newTotal = valid.reduce((s,l)=>s + Number(l.quantity||0)*Number(l.unit_price||0), 0);
+      await supabase.from("purchase_orders").update({ total_amount: newTotal }).eq("id", bcDetail.commande.id);
+      setNotice("Lignes BC mises à jour.");
+      setBcEditMode(false);
+      await ouvrirBcDetail({ ...bcDetail.commande, total_amount: newTotal });
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Modification lignes impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function ouvrirBcDetail(c: Commande) {
+    if (!supabase) return;
+    setLoadingBc(true); setError(null); setBcEditMode(false);
+    try {
+      const { data, error } = await supabase.from("purchase_order_items").select("id,label,quantity,received_quantity,unit_price,product_id").eq("purchase_order_id", c.id).order("id", { ascending: true });
+      if (error) throw new Error(error.message);
+      const items = (data ?? []) as BcItem[];
+      setBcDetail({ commande: c, items });
+      setBcEditLines(items.map(it => ({ id: it.id, label: it.label, quantity: String(it.quantity), unit_price: String(it.unit_price) })));
+      setRecepLines(items.map(it => {
+        const remaining = Math.max(0, Number(it.quantity||0) - Number(it.received_quantity||0));
+        return { purchase_order_item_id: it.id, label: it.label, ordered: Number(it.quantity||0), already: Number(it.received_quantity||0), accepted: String(remaining), refused: "0", damaged: "0", comment: "" };
+      }));
+      setShowRecepDetail(false);
+    } catch (e) { setError(e instanceof Error ? e.message : "Chargement BC impossible."); }
+    finally { setLoadingBc(false); }
+  }
+
+  function imprimerBc(detail: { commande: Commande; items: BcItem[] }) {
+    const rows = detail.items.map(it => {
+      const q=Number(it.quantity||0), r=Number(it.received_quantity||0), pu=Number(it.unit_price||0);
+      const ht=q*pu; return `<tr><td>${it.label}</td><td style="text-align:right">${q}</td><td style="text-align:right">${pu.toFixed(2)}</td><td style="text-align:right">${ht.toFixed(2)}</td><td style="text-align:right">${r}</td><td style="text-align:right">${Math.max(0,q-r)}</td></tr>`;
+    }).join("");
+    const total = detail.items.reduce((s,it)=>s+Number(it.quantity||0)*Number(it.unit_price||0),0);
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>BC ${detail.commande.reference}</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #ccc;padding:6px;font-size:12px}th{background:#f5f5f5;text-align:left}.meta{margin:4px 0;font-size:13px}</style></head>
+      <body><h1>Bon de commande ${detail.commande.reference}</h1>
+      <p class="meta">Fournisseur: ${selection?.name ?? "-"}</p>
+      <p class="meta">Date: ${new Date(detail.commande.ordered_at).toLocaleDateString("fr-FR")}</p>
+      <p class="meta">Statut: ${(STATUTS_PO[detail.commande.status]??STATUTS_PO.draft).label}</p>
+      <table><thead><tr><th>Désignation</th><th>Qté</th><th>PU HT</th><th>Total HT</th><th>Reçu</th><th>Reste</th></tr></thead><tbody>${rows || '<tr><td colspan="6">Aucune ligne</td></tr>'}</tbody></table>
+      <p style="margin-top:16px;font-weight:bold">Total HT: ${total.toFixed(2)} MAD</p>
+      <script>window.onload=()=>{window.print();}</script></body></html>`;
+    const w = window.open("", "_blank"); if (!w) return; w.document.write(html); w.document.close();
+  }
+
+  function calcBcTotals(lines: { quantity: string; unit_price: string; discount_pct: string; tva_pct: string }[]) {
+    let ht = 0; let tva = 0;
+    for (const l of lines) {
+      const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0); const tv = Number(l.tva_pct || 0);
+      const lineHt = q * pu * (1 - rem / 100);
+      ht += lineHt; tva += lineHt * (tv / 100);
+    }
+    return { ht, tva, ttc: ht + tva };
+  }
+
+  async function creerBonCommande() {
+    if (!supabase || !selection) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const reference = bcForm.reference.trim() || `BC-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
+      const validLines = bcLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
+      for (const l of validLines) {
+        if (l.kind === 'product' && !l.product_id) {
+          throw new Error(`Ligne produit "${l.label.trim()}" : sélectionnez un produit du catalogue (obligatoire pour mise à jour stock).`);
+        }
+        if (l.kind === 'service' && l.product_id) {
+          throw new Error(`Ligne service/frais "${l.label.trim()}" : ne doit pas être liée à un produit stockable.`);
+        }
+      }
+      const totals = calcBcTotals(validLines);
+      const totalAmount = bcForm.total_amount ? Number(bcForm.total_amount) : totals.ttc;
+      const { data: po, error } = await supabase.from("purchase_orders").insert({
+        establishment_id: establishmentId,
+        supplier_id: selection.id,
+        reference,
+        status: "draft",
+        ordered_at: bcForm.ordered_at || new Date().toISOString().slice(0,10),
+        expected_at: bcForm.expected_at || null,
+        notes: bcForm.notes || null,
+        total_amount: totalAmount,
+        paid_amount: 0,
+      }).select("id").single();
+      if (error) throw new Error(error.message);
+      if (validLines.length > 0) {
+        const items = validLines.map(l => {
+          const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0);
+          const net = pu * (1 - rem / 100);
+          return { establishment_id: establishmentId, purchase_order_id: (po as {id:string}).id, product_id: l.kind === 'product' ? l.product_id : null, label: l.label.trim(), quantity: q, received_quantity: 0, unit_price: net };
+        });
+        const { error: itemsErr } = await supabase.from("purchase_order_items").insert(items);
+        if (itemsErr) throw new Error(itemsErr.message);
+      }
+      setNotice(`Bon de commande ${reference} créé (${validLines.length} ligne(s), TTC ${totalAmount.toFixed(2)}).`);
+      setBcForm({ reference: "", ordered_at: "", expected_at: "", notes: "", total_amount: "" });
+      setBcLines([emptyBcLine()]);
+      setShowBcForm(false);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création BC impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function ouvrirDocument(doc: SupplierDoc, mode: "ouvrir" | "telecharger" | "apercu") {
+    if (!supabase) return;
+    setDocBusy(doc.id + mode); setError(null);
+    try {
+      const { data, error } = await supabase.storage.from(doc.storage_bucket || "supplier-docs").createSignedUrl(doc.storage_path, 120);
+      if (error || !data?.signedUrl) throw new Error(error?.message || "URL signée indisponible (fichier absent ou accès refusé).");
+      if (mode === "apercu") {
+        setDocPreview({ name: doc.file_name, url: data.signedUrl, mime: doc.mime_type || "" });
+        return;
+      }
+      if (mode === "telecharger") {
+        const a = document.createElement("a");
+        a.href = data.signedUrl;
+        a.download = doc.file_name || "document";
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        document.body.appendChild(a); a.click(); a.remove();
+        return;
+      }
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (e) {
+      setError(e instanceof Error ? `Document inaccessible: ${e.message}` : "Document inaccessible (URL expirée, fichier absent ou accès refusé).");
+    } finally { setDocBusy(null); }
+  }
+
+  async function creerBonLivraison() {
+    if (!supabase || !selection) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const internalRef = `BL-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
+      const noteParts = [blForm.notes || "", blForm.barcode ? `Code-barres/QR: ${blForm.barcode}` : "", blForm.document_name ? `Document: ${blForm.document_name}` : ""].filter(Boolean).join(" | ");
+      const { data: blRow, error } = await supabase.from("supplier_delivery_notes").insert({
+        establishment_id: establishmentId,
+        supplier_id: selection.id,
+        purchase_order_id: blForm.purchase_order_id || null,
+        internal_reference: internalRef,
+        supplier_reference: blForm.supplier_reference || null,
+        document_date: blForm.document_date || null,
+        status: "enregistre",
+        notes: noteParts || null,
+        barcode_value: blForm.barcode || null,
+      }).select("id").single();
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist") || msg.includes("schema cache")) throw new Error("BL indisponible : migration 0059 non appliquée sur cet environnement.");
+        if (msg.toLowerCase().includes("duplicate") || msg.includes("unique")) throw new Error("Doublon BL : cette référence fournisseur existe déjà pour ce fournisseur.");
+        throw new Error(msg);
+      }
+      const valid = blLines.filter(l => l.label.trim());
+      if (valid.length > 0 && blRow?.id) {
+        const items = valid.map(l => ({
+          establishment_id: establishmentId,
+          delivery_note_id: (blRow as {id:string}).id,
+          product_id: null,
+          label: l.label.trim(),
+          quantity_ordered: 0,
+          quantity_delivered: Number(l.quantity_delivered || 0),
+          quantity_accepted: Number(l.quantity_accepted || 0),
+          quantity_rejected: Number(l.quantity_refused || 0),
+          unit_price: Number(l.unit_price || 0),
+          discrepancy_status: (Number(l.quantity_refused||0) > 0 || l.anomaly.trim()) ? "partiel" : "a_controler",
+          notes: l.anomaly || null,
+        }));
+        const { error: liErr } = await supabase.from("supplier_delivery_note_items").insert(items);
+        if (liErr) {
+          const msg = liErr.message ?? "";
+          if (msg.includes("does not exist") || msg.includes("schema cache")) throw new Error(`BL ${internalRef} créé, mais lignes indisponibles (migration 0059 incomplète).`);
+          throw new Error(msg);
+        }
+      }
+      let docMsg = "";
+      if (blFile && blRow?.id) {
+        const safeName = blFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${establishmentId}/bl/${(blRow as {id:string}).id}/${Date.now()}-${safeName}`;
+        const { error: upErr } = await supabase.storage.from("supplier-docs").upload(path, blFile, { upsert: false, contentType: blFile.type || undefined });
+        if (upErr) {
+          docMsg = ` Document NON téléversé (bucket/policy Storage non prêt ou migration 0060 non appliquée): ${upErr.message}`;
+        } else {
+          await supabase.from("supplier_delivery_notes").update({ source_document_url: path }).eq("id", (blRow as {id:string}).id);
+          await supabase.from("supplier_documents").insert({ establishment_id: establishmentId, supplier_id: selection.id, document_type: "bon_livraison", related_id: (blRow as {id:string}).id, file_name: blFile.name, storage_bucket: "supplier-docs", storage_path: path, mime_type: blFile.type || null, size_bytes: blFile.size || null });
+          docMsg = " Document téléversé (Storage).";
+        }
+      }
+      setNotice(`Bon de livraison ${internalRef} enregistré (${valid.length} ligne(s)).${docMsg}`);
+      setBlForm({ supplier_reference: "", document_date: "", purchase_order_id: "", notes: "", barcode: "", document_name: "" });
+      setBlLines([emptyBlLine()]);
+      setBlFile(null);
+      setShowBlForm(false);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création BL impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function creerRetourFournisseur() {
+    if (!supabase || !selection) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const reference = retourForm.reference.trim() || `RET-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
+      const { error } = await supabase.from("supplier_returns").insert({
+        establishment_id: establishmentId,
+        supplier_id: selection.id,
+        reference,
+        reason: retourForm.reason || "",
+        total_amount: Number(retourForm.total_amount || 0),
+        status: retourForm.status || "en_attente",
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist")) throw new Error("Retours indisponibles : migration 0020 non appliquée.");
+        throw new Error(msg);
+      }
+      setNotice(`Retour ${reference} enregistré (aucune sortie stock automatique ; sortie stock uniquement après validation via flux tracé).`);
+      setRetourForm({ reference: "", reason: "", total_amount: "", status: "en_attente" }); setShowRetourForm(false);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création retour impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function validerRetour(retourId: string, reference: string) {
+    if (!supabase || !selection) return;
+    if (!confirm(`Valider le retour ${reference} ? La sortie stock sera appliquée côté serveur (transactionnelle) uniquement si la RPC est disponible.`)) return;
+    setTraitement(retourId); setError(null); setNotice(null);
+    try {
+      const { data, error } = await supabase.rpc("validate_supplier_return", { p_return_id: retourId });
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist") || msg.includes("schema cache")) {
+          throw new Error("Validation retour bloquée : RPC validate_supplier_return indisponible (migration 0059/0060 non appliquée). Aucune sortie stock effectuée.");
+        }
+        throw new Error(msg);
+      }
+      const res = (Array.isArray(data) ? data[0] : data) as { ok?: boolean; moved_lines?: number; already_validated?: boolean } | null;
+      if (!res?.ok) throw new Error("Validation retour non confirmée. Aucune sortie stock appliquée.");
+      setNotice(res?.already_validated ? `Retour ${reference} déjà validé (aucun doublon).` : `Retour ${reference} validé. Sortie stock tracée (${Number(res?.moved_lines ?? 0)} ligne(s)).`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Validation retour impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  async function utiliserAvoir(avoirId: string, numero: string) {
+    if (!supabase || !selection) return;
+    const montantStr = prompt(`Montant à utiliser/rembourser sur l'avoir ${numero} (MAD) ?`);
+    if (!montantStr) return;
+    const montant = Number(montantStr);
+    const type = confirm("OK = utilisation sur facture/dette. Annuler = enregistrer comme remboursement fournisseur.") ? "utilisation" : "remboursement";
+    setTraitement(avoirId); setError(null); setNotice(null);
+    try {
+      const { data, error } = await supabase.rpc("apply_supplier_credit_note_usage", { p_credit_note_id: avoirId, p_amount: montant, p_usage_type: type, p_supplier_invoice_id: null, p_note: null });
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist") || msg.includes("schema cache")) throw new Error("Usage avoir bloqué : RPC indisponible (migration 0060 non appliquée).");
+        throw new Error(msg);
+      }
+      const res = (Array.isArray(data) ? data[0] : data) as { ok?: boolean; remaining?: number } | null;
+      if (!res?.ok) throw new Error("Opération avoir non confirmée.");
+      setNotice(`${type === "utilisation" ? "Utilisation" : "Remboursement"} enregistré sur ${numero}. Solde restant: ${Number(res?.remaining ?? 0).toFixed(2)} MAD.`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Opération avoir impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  async function creerFactureFournisseur() {
+    if (!supabase || !selection) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const total = Number(factureForm.total || 0);
+      if (!factureForm.number.trim() || !(total > 0)) throw new Error("Numéro et montant TTC requis.");
+      const { error } = await supabase.from("supplier_invoices").insert({
+        establishment_id: establishmentId,
+        supplier_id: selection.id,
+        purchase_order_id: factureForm.purchase_order_id || null,
+        number: factureForm.number.trim(),
+        invoice_date: factureForm.invoice_date || new Date().toISOString().slice(0,10),
+        due_date: factureForm.due_date || null,
+        total,
+        paid_amount: Number(factureForm.paid_amount || 0),
+        status: factureForm.status || "en_attente",
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.toLowerCase().includes("duplicate") || msg.includes("unique")) throw new Error("Doublon facture: ce numéro existe déjà.");
+        throw new Error(msg);
+      }
+      setFactureForm({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "" });
+      setShowFactureForm(false);
+      setNotice("Facture créée.");
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création facture impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function creerAvoirFournisseur() {
+    if (!supabase || !selection) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const ht = Number(avoirForm.amount_ht || 0); const tva = Number(avoirForm.vat_amount || 0);
+      const ttc = avoirForm.amount_ttc ? Number(avoirForm.amount_ttc) : ht + tva;
+      const { error } = await supabase.from("supplier_credit_notes").insert({
+        establishment_id: establishmentId,
+        supplier_id: selection.id,
+        number: avoirForm.number.trim(),
+        credit_date: avoirForm.credit_date || new Date().toISOString().slice(0,10),
+        amount_ht: ht, vat_amount: tva, amount_ttc: ttc,
+        amount_used: Number(avoirForm.amount_used || 0),
+        status: avoirForm.status || "en_attente",
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist")) throw new Error("Avoirs indisponibles : migration 0059 non appliquée sur cet environnement.");
+        if (msg.toLowerCase().includes("duplicate") || msg.includes("unique")) throw new Error("Doublon avoir : ce numéro existe déjà.");
+        throw new Error(msg);
+      }
+      setNotice(`Avoir ${avoirForm.number} enregistré (statut ${avoirForm.status}). Avoir non considéré reçu avant confirmation.`);
+      setAvoirForm({ number: "", credit_date: "", amount_ht: "", vat_amount: "", amount_ttc: "", amount_used: "0", status: "en_attente", notes: "" }); setShowAvoirForm(false);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création avoir impossible."); }
+    finally { setSaving(false); }
   }
 
   async function verifierDoublonsFournisseur(name: string, phone: string | null, email: string | null) {
@@ -428,7 +892,7 @@ export function FournisseursModule() {
 
       {/* Fiche fournisseur */}
       {selection && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-5">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-5" role="dialog" aria-modal="true" aria-label="Fiche fournisseur">
           <div className="carte my-4 w-full max-w-3xl p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -472,55 +936,353 @@ export function FournisseursModule() {
               </p>
             </div>
 
-            <p className="mt-5 text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Commandes d’achat</p>
-            {chargementFiche ? (
-              <p className="py-6 text-center text-sm text-[#A7B7A8]">Chargement…</p>
-            ) : (
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                    <tr>
-                      <th className="px-4 py-3">Référence</th>
-                      <th className="px-4 py-3">Commandée le</th>
-                      <th className="px-4 py-3">Statut</th>
-                      <th className="px-4 py-3 text-right">Total</th>
-                      <th className="px-4 py-3 text-right">Payé</th>
-                      <th className="px-4 py-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
-                    {commandes.map((c) => {
-                      const info = STATUTS_PO[c.status] ?? STATUTS_PO.draft;
-                      return (
-                        <tr key={c.id}>
-                          <td className="px-4 py-3 font-semibold text-[#DFE7E2]">{c.reference}</td>
-                          <td className="px-4 py-3 text-[#A7B7A8]">{new Date(c.ordered_at).toLocaleDateString("fr-FR")}</td>
-                          <td className="px-4 py-3">
-                            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span>
-                          </td>
-                          <td className="px-4 py-3 text-right font-bold text-[#E8ECE8]">{formatMad(Number(c.total_amount))}</td>
-                          <td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(c.paid_amount))}</td>
-                          <td className="px-4 py-3 text-right">
-                            {(c.status === "ordered" || c.status === "partial") && (
-                              <button
-                                type="button"
-                                disabled={traitement === c.id}
-                                onClick={() => void recevoirCommande(c)}
-                                className="btn-or px-2.5 py-1.5 text-xs disabled:opacity-40"
-                              >
-                                {traitement === c.id ? "Réception…" : "Réceptionner"}
-                              </button>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {([["informations","Informations"],["commandes","Bons de commande"],["bl","Bons de livraison"],["receptions","Réceptions"],["factures","Factures"],["retours","Retours & avoirs"],["historique","Historique"],["documents","Documents"]] as const).map(([k,l]) => (
+                <button key={k} type="button" onClick={() => setOngletFiche(k)} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${ongletFiche===k?"bg-[#D4A843]/20 text-[#F2D58A]":"bg-[#344440] text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>{l}</button>
+              ))}
+            </div>
+            {chargementFiche ? (<p className="py-6 text-center text-sm text-[#A7B7A8]">Chargement…</p>) : (
+              <div className="mt-3 space-y-3">
+                {ongletFiche === "informations" && (
+                  <div className="grid gap-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#DFE7E2] sm:grid-cols-2">
+                    <p><span className="text-[#A7B7A8]">Fournisseur :</span> {selection.name}</p>
+                    <p><span className="text-[#A7B7A8]">Contact :</span> {selection.contact_name || "—"}</p>
+                    <p><span className="text-[#A7B7A8]">Téléphone :</span> {selection.phone || "—"}</p>
+                    <p><span className="text-[#A7B7A8]">Email :</span> {selection.email || "—"}</p>
+                    <p><span className="text-[#A7B7A8]">Solde dû :</span> <span className="font-bold text-[#F2D58A]">{formatMad(Number(selection.balance_due ?? 0))}</span></p>
+                  </div>
+                )}
+
+                {ongletFiche === "commandes" && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"Nouveau BC"}</button></div>
+                    {showBcForm && (
+                      <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input className="champ" placeholder="Réf. BC (auto si vide)" value={bcForm.reference} onChange={e=>setBcForm({...bcForm,reference:e.target.value})} />
+                          <input className="champ" type="date" value={bcForm.ordered_at} onChange={e=>setBcForm({...bcForm,ordered_at:e.target.value})} />
+                          <input className="champ" type="date" value={bcForm.expected_at} onChange={e=>setBcForm({...bcForm,expected_at:e.target.value})} />
+                          <input className="champ" placeholder="Notes" value={bcForm.notes} onChange={e=>setBcForm({...bcForm,notes:e.target.value})} />
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[1100px] text-left text-xs">
+                            <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
+                            <tbody>
+                              {bcLines.map((l,idx)=>{ const q=Number(l.quantity||0), pu=Number(l.unit_price||0), rem=Number(l.discount_pct||0); const lineHt=q*pu*(1-rem/100);
+                                const qsearch=(l.search||'').toLowerCase().trim();
+                                const matches = qsearch ? catalogProducts.filter(p => [p.name,p.sku,p.brand,p.barcode].some(v => (v||'').toLowerCase().includes(qsearch))).slice(0,8) : [];
+                                const selected = l.product_id ? catalogProducts.find(p=>p.id===l.product_id) : null;
+                                return (
+                                <tr key={idx} className="align-top">
+                                  <td className="py-1 pr-2">
+                                    <select className="champ" value={l.kind} onChange={e=>{ const kind=e.target.value as 'product'|'service'; setBcLines(bcLines.map((x,i)=>i===idx?{...x,kind, product_id: kind==='service'?null:x.product_id}:x)); }}>
+                                      <option value="product">Produit (stock)</option>
+                                      <option value="service">Service / frais</option>
+                                    </select>
+                                  </td>
+                                  <td className="py-1 pr-2">
+                                    {l.kind==='product' ? (
+                                      <div className="space-y-1">
+                                        <input className="champ" placeholder="Rechercher réf / désignation / marque / code-barres" value={l.search} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,search:e.target.value}:x))} />
+                                        {qsearch && !l.product_id && (
+                                          <div className="max-h-40 overflow-auto rounded border border-[#8FB59B]/20 bg-[#2D3A38]">
+                                            {matches.map(p => (
+                                              <button key={p.id} type="button" className="block w-full px-2 py-1 text-left text-[11px] text-[#DFE7E2] hover:bg-[#3A4A47]" onClick={()=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,product_id:p.id,label:p.name,search:''}:x))}>
+                                                {p.name}{p.sku?` · ${p.sku}`:''}{p.brand?` · ${p.brand}`:''}{p.barcode?` · ${p.barcode}`:''}
+                                              </button>
+                                            ))}
+                                            {!matches.length && <p className="px-2 py-1 text-[11px] text-[#A7B7A8]">Aucun produit catalogue.</p>}
+                                          </div>
+                                        )}
+                                        {selected ? (
+                                          <div className="flex items-center justify-between gap-2 rounded border border-[#8FB59B]/20 bg-[#344440]/40 px-2 py-1 text-[11px]">
+                                            <span className="text-[#7FBF9E]">Lié: {selected.name}{selected.sku?` (${selected.sku})`:''}</span>
+                                            <button type="button" className="text-[#C5716B]" onClick={()=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,product_id:null}:x))}>Retirer</button>
+                                          </div>
+                                        ) : <p className="text-[10px] text-[#C5716B]">Produit catalogue obligatoire (stock).</p>}
+                                        <input className="champ" placeholder="Désignation ligne" value={l.label} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,label:e.target.value}:x))} />
+                                      </div>
+                                    ) : (
+                                      <input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,label:e.target.value, product_id:null}:x))} />
+                                    )}
+                                  </td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 text-[#DFE7E2]">{lineHt.toFixed(2)}</td>
+                                </tr>
+                              );})}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcLines([...bcLines, emptyBcLine()])}>+ Ligne</button>
+                          {(() => { const t=calcBcTotals(bcLines); return <p className="text-xs text-[#DFE7E2]">HT {t.ht.toFixed(2)} · TVA {t.tva.toFixed(2)} · <span className="font-bold text-[#F2D58A]">TTC {t.ttc.toFixed(2)} MAD</span></p>; })()}
+                        </div>
+                        <div><button type="button" disabled={saving} onClick={()=>void creerBonCommande()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Création…":"Créer le bon de commande"}</button></div>
+                      </div>
+                    )}
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[920px] text-left text-sm">
+                        <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BC</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Montant</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Action</th></tr></thead>
+                        <tbody className="divide-y divide-[#8FB59B]/10">
+                          {commandes.map((c)=>{ const info=STATUTS_PO[c.status]??STATUTS_PO.draft; return (<tr key={c.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{c.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{selection.name}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(c.ordered_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span></td><td className="px-4 py-3 text-right font-bold text-[#E8ECE8]">{formatMad(Number(c.total_amount))}</td><td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(c.paid_amount))}</td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-2"><button type="button" onClick={()=>void ouvrirBcDetail(c)} className="btn-sec px-2 py-1 text-xs">Voir/Impr.</button> {(c.status==="ordered"||c.status==="partial"||c.status==="sent"||c.status==="partially_received") && (<button type="button" disabled={traitement===c.id} onClick={()=>void recevoirCommande(c)} className="btn-or px-2.5 py-1.5 text-xs disabled:opacity-40">{traitement===c.id?"Réception…":"Réceptionner"}</button>)}</div></td></tr>); })}
+                        </tbody>
+                      </table>
+                      {!commandes.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune commande.</p>}
+                    </div>
+
+                    {bcDetail && (
+                      <div className="rounded-xl border border-[#D4A843]/20 bg-[#344440]/30 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-[#DFE7E2]">Rapprochement BC {bcDetail.commande.reference}</p>
+                          <div className="flex gap-2">
+                            <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>imprimerBc(bcDetail)}>Imprimer BC</button>
+                            {bcDetail.commande.status === "draft" && (
+                              <button type="button" disabled={traitement===bcDetail.commande.id} className="btn-sec px-3 py-1.5 text-xs" onClick={async()=>{ if(!supabase) return; setTraitement(bcDetail.commande.id); const {error}=await supabase.from('purchase_orders').update({status:'sent'}).eq('id',bcDetail.commande.id).eq('status','draft'); if(error) setError(error.message); else { setNotice('BC marqué comme commandé.'); await ouvrirFiche(selection!); const upd={...bcDetail.commande,status:'sent' as const}; setBcDetail({...bcDetail,commande:upd}); } setTraitement(null); }}>Marquer commandée</button>
                             )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {!commandes.length && (
-                  <p className="p-6 text-center text-sm text-[#A7B7A8]">
-                    Aucune commande — créez-en depuis la page Achats.
-                  </p>
+                            {(bcDetail.commande.status === "draft" || bcDetail.commande.status === "ordered" || bcDetail.commande.status === "sent") && (
+                              <button type="button" disabled={traitement===bcDetail.commande.id} className="btn-sec px-3 py-1.5 text-xs text-[#C5716B]" onClick={()=>void annulerCommande(bcDetail.commande)}>Annuler BC</button>
+                            )}
+                            <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcDetail(null)}>Fermer</button>
+                          </div>
+                        </div>
+                        <div className="mt-3 overflow-x-auto">
+                          <table className="w-full min-w-[760px] text-left text-xs">
+                            <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Produit catalogue</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Déjà reçu</th><th className="px-3 py-2 text-right">Restant</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
+                            <tbody className="divide-y divide-[#8FB59B]/10">
+                              {bcDetail.items.map(it=>{ const q=Number(it.quantity||0), r=Number(it.received_quantity||0), rest=Math.max(0,q-r); const pu=Number(it.unit_price||0); const prod = it.product_id ? catalogProducts.find(p=>p.id===it.product_id) : null; return (<tr key={it.id} className={rest>0?"":"opacity-70"}><td className="px-3 py-2 text-[#DFE7E2]">{it.label}</td><td className="px-3 py-2 text-xs">{prod ? <span className="text-[#7FBF9E]">{prod.name}{prod.sku?` (${prod.sku})`:''}</span> : <span className="text-[#C5716B]">Non lié</span>}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{q}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{r}</td><td className={`px-3 py-2 text-right font-semibold ${rest>0?"text-[#F2D58A]":"text-[#7FBF9E]"}`}>{rest}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{pu.toFixed(2)}</td><td className="px-3 py-2 text-right text-[#DFE7E2]">{(q*pu).toFixed(2)}</td></tr>); })}
+                            </tbody>
+                          </table>
+                          {!bcDetail.items.length && <p className="p-3 text-sm text-[#A7B7A8]">Aucune ligne détaillée.</p>}
+                           {(bcDetail.commande.status === "ordered" || bcDetail.commande.status === "partial" || bcDetail.commande.status === "sent" || bcDetail.commande.status === "partially_received") && (
+                            <div className="mt-3">
+                              <button type="button" className="btn-or px-3 py-1.5 text-xs" onClick={()=>setShowRecepDetail(v=>!v)}>{showRecepDetail?"Fermer réception détaillée":"Réception détaillée (accepté/refusé)"}</button>
+                            </div>
+                          )}
+                          {showRecepDetail && (
+                            <div className="mt-3 space-y-2 rounded-lg border border-[#D4A843]/20 p-3">
+                              <p className="text-xs text-[#A7B7A8]">Saisissez les quantités acceptées/refusées. Seules les quantités acceptées entreront en stock (validation serveur RPC v2). Refus/endommagés ne bougent pas le stock.</p>
+                              <div className="overflow-x-auto">
+                                <table className="w-full min-w-[860px] text-left text-xs">
+                                  <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Commandé</th><th className="py-1 pr-2">Déjà reçu</th><th className="py-1 pr-2">Restant</th><th className="py-1 pr-2">Accepté</th><th className="py-1 pr-2">Refusé</th><th className="py-1 pr-2">Endommagé</th><th className="py-1 pr-2">Commentaire</th></tr></thead>
+                                  <tbody>
+                                    {recepLines.map((l,idx)=>{ const remaining=Math.max(0,l.ordered-l.already); return (
+                                      <tr key={l.purchase_order_item_id}>
+                                        <td className="py-1 pr-2 text-[#DFE7E2]">{l.label}</td>
+                                        <td className="py-1 pr-2 text-[#A7B7A8]">{l.ordered}</td>
+                                        <td className="py-1 pr-2 text-[#A7B7A8]">{l.already}</td>
+                                        <td className="py-1 pr-2 text-[#F2D58A]">{remaining}</td>
+                                        <td className="py-1 pr-2"><input className="champ" value={l.accepted} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,accepted:e.target.value}:x))} /></td>
+                                        <td className="py-1 pr-2"><input className="champ" value={l.refused} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,refused:e.target.value}:x))} /></td>
+                                        <td className="py-1 pr-2"><input className="champ" value={l.damaged} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,damaged:e.target.value}:x))} /></td>
+                                        <td className="py-1 pr-2"><input className="champ" value={l.comment} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,comment:e.target.value}:x))} /></td>
+                                      </tr>
+                                    );})}
+                                  </tbody>
+                                </table>
+                              </div>
+                              <button type="button" disabled={saving || traitement===bcDetail.commande.id} className="btn-or px-4 py-2 text-xs disabled:opacity-40" onClick={()=>void recevoirCommandeDetaillee(bcDetail.commande)}>{traitement===bcDetail.commande.id?"Validation…":"Valider la réception (RPC v2, transactionnelle)"}</button>
+                            </div>
+                          )}
+                          {(() => { const receivedQty = bcDetail.items.reduce((s,it)=>s+Number(it.received_quantity||0),0); const canEdit = receivedQty===0 && (bcDetail.commande.status==="draft"||bcDetail.commande.status==="ordered"||bcDetail.commande.status==="sent"); return canEdit ? (
+                            <div className="mt-3">
+                              <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcEditMode(v=>!v)}>{bcEditMode?"Fermer édition":"Modifier lignes"}</button>
+                            </div>
+                          ) : <p className="mt-2 text-xs text-[#A7B7A8]">Lignes verrouillées (commande partiellement/totalement réceptionnée ou statut non modifiable).</p>; })()}
+                          {bcEditMode && (
+                            <div className="mt-3 space-y-2 rounded-lg border border-[#8FB59B]/10 p-3">
+                              {bcEditLines.map((l,idx)=>(
+                                <div key={idx} className="grid gap-2 sm:grid-cols-4">
+                                  <input className="champ" placeholder="Désignation" value={l.label} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,label:e.target.value}:x))} />
+                                  <input className="champ" placeholder="Qté" value={l.quantity} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} />
+                                  <input className="champ" placeholder="PU HT" value={l.unit_price} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} />
+                                  <button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setBcEditLines(bcEditLines.filter((_,i)=>i!==idx))}>Supprimer</button>
+                                </div>
+                              ))}
+                              <div className="flex gap-2"><button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcEditLines([...bcEditLines,{label:"",quantity:"1",unit_price:"0"}])}>+ Ligne</button><button type="button" disabled={saving} className="btn-or px-3 py-1.5 text-xs disabled:opacity-40" onClick={()=>void sauvegarderLignesBc()}>{saving?"Enregistrement…":"Enregistrer les lignes"}</button></div>
+                            </div>
+                          )}
+                          <p className="mt-2 text-xs text-[#A7B7A8]">Rapprochement BC/BL : livré/accepté/refusé/anomalies détaillés disponibles après migration 0059 (lignes BL). Réception restante validée uniquement via RPC transactionnelle (anti-doublon, livraisons partielles/multiples).</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {ongletFiche === "bl" && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Saisie manuelle BL. Import PDF/photo (référence). Code-barres/QR manuel. OCR = préparation non opérationnelle. Doublon réf. fournisseur bloqué DB.</p><button type="button" onClick={()=>setShowBlForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBlForm?"Fermer":"Nouveau BL"}</button></div>
+                    {showBlForm && (
+                      <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input className="champ" placeholder="Réf. BL fournisseur" value={blForm.supplier_reference} onChange={e=>setBlForm({...blForm,supplier_reference:e.target.value})} />
+                          <input className="champ" type="date" value={blForm.document_date} onChange={e=>setBlForm({...blForm,document_date:e.target.value})} />
+                          <select className="champ" value={blForm.purchase_order_id} onChange={e=>setBlForm({...blForm,purchase_order_id:e.target.value})}><option value="">Associer à un BC (optionnel)</option>{commandes.map(c=>(<option key={c.id} value={c.id}>{c.reference}</option>))}</select>
+                          <div className="flex gap-2">
+                            <input className="champ flex-1" placeholder="Code-barres / QR" value={blForm.barcode} onChange={e=>setBlForm({...blForm,barcode:e.target.value})} />
+                            <button type="button" className="btn-sec px-2 py-1 text-xs" onClick={async()=>{ try { const BD=(window as any).BarcodeDetector; if(!BD){ alert("Scan caméra non disponible sur cet appareil/navigateur. Saisie manuelle requise."); return;} const det=new BD({formats:["qr_code","ean_13","code_128","code_39","ean_8","upc_a"]}); const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}); const video=document.createElement("video"); video.srcObject=stream; await video.play(); await new Promise(r=>setTimeout(r,800)); const canvas=document.createElement("canvas"); canvas.width=video.videoWidth||640; canvas.height=video.videoHeight||480; canvas.getContext("2d")?.drawImage(video,0,0); stream.getTracks().forEach(t=>t.stop()); const codes=await det.detect(canvas); if(codes?.[0]?.rawValue) setBlForm(f=>({...f, barcode: codes[0].rawValue})); else alert("Aucun code détecté. Réessayez ou saisissez manuellement."); } catch { alert("Scan caméra indisponible. Saisie manuelle requise."); } }}>Scan</button>
+                          </div>
+                          <label className="text-xs text-[#A7B7A8] sm:col-span-2">Import PDF/photo (référence document ; OCR préparation, non opérationnel)
+                            <input className="champ mt-1" type="file" accept="application/pdf,image/*" onChange={e=>{ const f=e.target.files?.[0] ?? null; setBlFile(f); setBlForm({...blForm, document_name: f?f.name:""}); }} />
+                            {blForm.document_name && <span className="mt-1 block text-[11px] text-[#DFE7E2]">Document sélectionné : {blForm.document_name} (sera téléversé dans le stockage privé à l'enregistrement).</span>}
+                          </label>
+                          <input className="champ sm:col-span-2" placeholder="Notes / anomalies" value={blForm.notes} onChange={e=>setBlForm({...blForm,notes:e.target.value})} />
+                        </div>
+                        <div className="overflow-x-auto">
+                          <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes BL (détail)</p>
+                          <table className="w-full min-w-[860px] text-left text-xs">
+                            <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit / réf</th><th className="py-1 pr-2">Qté livrée</th><th className="py-1 pr-2">Qté acceptée</th><th className="py-1 pr-2">Qté refusée</th><th className="py-1 pr-2">PU</th><th className="py-1 pr-2">Anomalie</th><th></th></tr></thead>
+                            <tbody>
+                              {blLines.map((l,idx)=>(
+                                <tr key={idx}>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.label} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,label:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_delivered} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,quantity_delivered:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_accepted} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,quantity_accepted:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_refused} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,quantity_refused:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" placeholder="endommagé/incorrect..." value={l.anomaly} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,anomaly:e.target.value}:x))} /></td>
+                                  <td className="py-1"><button type="button" className="text-xs text-[#C5716B]" onClick={()=>setBlLines(blLines.filter((_,i)=>i!==idx))}>X</button></td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <button type="button" className="btn-sec mt-2 px-3 py-1.5 text-xs" onClick={()=>setBlLines([...blLines, emptyBlLine()])}>+ Ligne BL</button>
+                        </div>
+                        <div><button type="button" disabled={saving} onClick={()=>void creerBonLivraison()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le BL"}</button></div>
+                      </div>
+                    )}
+                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BL interne</th><th className="px-4 py-3">Réf. fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Document</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{bls.map((b)=>{ const d = docs.find(x=>x.related_id===b.id && x.document_type==="bon_livraison"); return (<tr key={b.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{b.internal_reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.supplier_reference||"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.document_date?new Date(b.document_date).toLocaleDateString("fr-FR"):"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.purchase_order_id?b.purchase_order_id.slice(0,8):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{b.status}</td><td className="px-4 py-3">{d ? <button type="button" className="text-xs font-semibold text-[#F2D58A] underline decoration-[#D4A843]/40" onClick={()=>void ouvrirDocument(d,"apercu")}>{d.file_name}</button> : <span className="text-[#A7B7A8]">—</span>}</td></tr>); })}</tbody></table>{!bls.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucun BL.</p>}</div>
+                  </div>
+                )}
+
+                {ongletFiche === "receptions" && (
+                  <div className="space-y-3">
+                    <p className="text-xs text-[#A7B7A8]">Rapprochement/validation : quantités commandées/livrées/acceptées/refusées et anomalies gérés par schéma 0059 + RPC. Validation = RPC uniquement, pas d'écriture stock client-side. Livraisons partielles/multiples : supportées.</p>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{receptions.map((r)=>(<tr key={r.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.delivery_note_id?r.delivery_note_id.slice(0,8):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td></tr>))}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune réception (migration 0059 requise).</p>}</div>
+                  </div>
+                )}
+
+                {ongletFiche === "factures" && (
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-xs text-[#A7B7A8]"><p className="font-semibold text-[#DFE7E2]">Rapprochement commande / livraison / réception / facture</p><p className="mt-1">Contrôle quantités facturées vs reçues, prix/remises/TVA, écarts. Liens BC/BL/réception tracés (migration 0059). Factures: supplier_invoices (0020).</p></div>
+                    <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setShowFactureForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showFactureForm?"Fermer":"Nouvelle facture"}</button></div>
+                    {showFactureForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2">
+                      <input className="champ" placeholder="N° facture fournisseur *" value={factureForm.number} onChange={e=>setFactureForm({...factureForm,number:e.target.value})} />
+                      <input className="champ" type="date" value={factureForm.invoice_date} onChange={e=>setFactureForm({...factureForm,invoice_date:e.target.value})} />
+                      <input className="champ" type="date" placeholder="Échéance" value={factureForm.due_date} onChange={e=>setFactureForm({...factureForm,due_date:e.target.value})} />
+                      <input className="champ" placeholder="Total TTC" value={factureForm.total} onChange={e=>setFactureForm({...factureForm,total:e.target.value})} />
+                      <input className="champ" placeholder="Montant payé" value={factureForm.paid_amount} onChange={e=>setFactureForm({...factureForm,paid_amount:e.target.value})} />
+                      <select className="champ" value={factureForm.status} onChange={e=>setFactureForm({...factureForm,status:e.target.value})}><option value="a_payer">À payer</option><option value="partiellement_payee">Partiellement payée</option><option value="payee">Payée</option><option value="contestee">Contestée</option><option value="annulee">Annulée</option></select>
+                      <select className="champ sm:col-span-2" value={factureForm.purchase_order_id} onChange={e=>setFactureForm({...factureForm,purchase_order_id:e.target.value})}><option value="">Associer à un BC (optionnel)</option>{commandes.map(c=>(<option key={c.id} value={c.id}>{c.reference}</option>))}</select>
+                      <div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerFactureFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer la facture"}</button></div>
+                    </div>)}
+                    <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° facture</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3 text-right">Montant TTC</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Reste</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{facturesF.map((f)=>{ const reste=Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)); return (<tr key={f.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{f.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(f.invoice_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{f.purchase_order_id?f.purchase_order_id.slice(0,8):"—"}</td><td className="px-4 py-3 text-right text-[#DFE7E2]">{formatMad(Number(f.total))}</td><td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(f.paid_amount))}</td><td className="px-4 py-3 text-right font-semibold text-[#F2D58A]">{formatMad(reste)}</td><td className="px-4 py-3 text-[#DFE7E2]">{f.status}</td></tr>); })}</tbody></table>{!facturesF.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune facture (migration 0020 si absente).</p>}</div>
+                  </div>
+                )}
+
+                {ongletFiche === "retours" && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setShowRetourForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showRetourForm?"Fermer":"Nouveau retour"}</button><button type="button" onClick={()=>setShowAvoirForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showAvoirForm?"Fermer":"Nouvel avoir"}</button></div>
+                    {showRetourForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="Réf. retour (auto si vide)" value={retourForm.reference} onChange={e=>setRetourForm({...retourForm,reference:e.target.value})} /><input className="champ" placeholder="Montant" value={retourForm.total_amount} onChange={e=>setRetourForm({...retourForm,total_amount:e.target.value})} /><input className="champ sm:col-span-2" placeholder="Motif (produit incorrect/endommagé, qty, réf BL/réception/facture)" value={retourForm.reason} onChange={e=>setRetourForm({...retourForm,reason:e.target.value})} /><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerRetourFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le retour"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Sortie stock uniquement après validation du retour (flux tracé). Aucune sortie stock automatique ici.</p></div></div>)}
+                    {showAvoirForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="N° avoir fournisseur *" value={avoirForm.number} onChange={e=>setAvoirForm({...avoirForm,number:e.target.value})} /><input className="champ" type="date" value={avoirForm.credit_date} onChange={e=>setAvoirForm({...avoirForm,credit_date:e.target.value})} /><input className="champ" placeholder="Montant HT" value={avoirForm.amount_ht} onChange={e=>setAvoirForm({...avoirForm,amount_ht:e.target.value})} /><input className="champ" placeholder="TVA" value={avoirForm.vat_amount} onChange={e=>setAvoirForm({...avoirForm,vat_amount:e.target.value})} /><input className="champ" placeholder="Montant TTC (auto HT+TVA si vide)" value={avoirForm.amount_ttc} onChange={e=>setAvoirForm({...avoirForm,amount_ttc:e.target.value})} /><input className="champ" placeholder="Montant utilisé" value={avoirForm.amount_used} onChange={e=>setAvoirForm({...avoirForm,amount_used:e.target.value})} /><select className="champ" value={avoirForm.status} onChange={e=>setAvoirForm({...avoirForm,status:e.target.value})}><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="valide">Validé</option><option value="conteste">Contesté</option><option value="annule">Annulé</option></select><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerAvoirFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer l'avoir"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Avoir jamais considéré reçu avant confirmation. Solde restant = TTC - utilisé. Anti-doublon numéro (DB).</p></div></div>)}
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Retours</p><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Motif / liens (BL/Réception/Facture)</th><th className="px-4 py-3">Montant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{retoursF.map((r)=>(<tr key={r.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.reason||"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(r.total_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3 text-right">{(r.status!=="valide" && r.status!=="annule") ? <button type="button" disabled={traitement===r.id} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void validerRetour(r.id, r.reference)}>{traitement===r.id?"Validation…":"Valider retour"}</button> : <span className="text-xs text-[#A7B7A8]">—</span>}</td></tr>))}</tbody></table>{!retoursF.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun retour.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Validation retour = RPC serveur <code>validate_supplier_return</code> (transactionnelle, sortie stock uniquement après validation, anti-doublon).</p></div>
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{avoirs.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{a.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#F2D58A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#DFE7E2]">{a.status}</td><td className="px-4 py-3 text-right">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) ? <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a.id, a.number)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button> : <span className="text-xs text-[#A7B7A8]">—</span>}</td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p></div>
+                  </div>
+                )}
+
+                {ongletFiche === "historique" && (
+                  <div className="space-y-4">
+                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
+                      <p className="font-semibold text-[#DFE7E2]">Vue unifiée BC → BL → Réception → Facture</p>
+                      <div className="mt-3 overflow-x-auto">
+                        <table className="w-full min-w-[980px] text-left text-xs">
+                          <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">BC</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">BL liés</th><th className="px-3 py-2">Réceptions</th><th className="px-3 py-2">Factures liées</th><th className="px-3 py-2 text-right">Commandé TTC</th><th className="px-3 py-2 text-right">Facturé TTC</th><th className="px-3 py-2 text-right">Écart</th></tr></thead>
+                          <tbody className="divide-y divide-[#8FB59B]/10">
+                            {commandes.map(c=>{
+                              const blLinked = bls.filter(b=>b.purchase_order_id===c.id);
+                              const recLinked = receptions.filter(r=>blLinked.some(b=>b.id===r.delivery_note_id));
+                              const facLinked = facturesF.filter(f=>f.purchase_order_id===c.id);
+                              const factureTotal = facLinked.reduce((s,f)=>s+Number(f.total||0),0);
+                              const ecart = factureTotal - Number(c.total_amount||0);
+                              return (<tr key={c.id}><td className="px-3 py-2 font-semibold text-[#DFE7E2]">{c.reference}</td><td className="px-3 py-2">{(STATUTS_PO[c.status]??STATUTS_PO.draft).label}</td><td className="px-3 py-2">{blLinked.length ? blLinked.map(b=>b.internal_reference).join(", ") : "—"}</td><td className="px-3 py-2">{recLinked.length}</td><td className="px-3 py-2">{facLinked.length ? facLinked.map(f=>f.number).join(", ") : "—"}</td><td className="px-3 py-2 text-right text-[#DFE7E2]">{formatMad(Number(c.total_amount||0))}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{factureTotal?formatMad(factureTotal):"—"}</td><td className={`px-3 py-2 text-right font-semibold ${Math.abs(ecart)<0.01?"text-[#7FBF9E]":"text-[#F2D58A]"}`}>{factureTotal?formatMad(ecart):"—"}</td></tr>);
+                            })}
+                          </tbody>
+                        </table>
+                        {!commandes.length && <p className="p-3 text-sm">Aucune commande.</p>}
+                      </div>
+                      <p className="mt-3 text-xs">Détail ligne-à-ligne (prix commandé/facturé, remise, TVA, HT/TTC, écarts/anomalies) : disponible via détail BC + lignes BL/réception (0059) et factures (0020). Plusieurs BL/réceptions par BC supportés.</p>
+                    </div>
+                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
+                      <p className="font-semibold text-[#DFE7E2]">Synthèse</p>
+                      <ul className="mt-2 list-disc space-y-1 pl-5">
+                        <li>Commandes (BC) : {commandes.length} — total {formatMad(commandes.reduce((s,c)=>s+Number(c.total_amount||0),0))}</li>
+                        <li>Bons de livraison (BL) : {bls.length}</li>
+                        <li>Réceptions validées : {receptions.length} (traçabilité RPC 0059)</li>
+                        <li>Factures : {facturesF.length} — reste {formatMad(facturesF.reduce((s,f)=>s+Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)),0))}</li>
+                        <li>Retours : {retoursF.length} — Avoirs : {avoirs.length} (solde restant {formatMad(avoirs.reduce((s,a)=>s+Math.max(0,Number(a.amount_ttc||0)-Number(a.amount_used||0)),0))})</li>
+                      </ul>
+                    </div>
+                  </div>
+                )}
+                {ongletFiche === "documents" && (
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                      <p className="font-semibold text-[#DFE7E2]">Documents fournisseur (stockage privé)</p>
+                      <p className="mt-1 text-xs text-[#A7B7A8]">PDF/photos liés aux BL, réceptions, factures, retours/avoirs. Accès par URL signée (établissement isolé). Le bucket n'est jamais public.</p>
+                    </div>
+                    <div className="overflow-x-auto rounded-xl border border-[#8FB59B]/10">
+                      <table className="w-full min-w-[860px] text-left text-sm">
+                        <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Fichier</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Document lié</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Actions</th></tr></thead>
+                        <tbody className="divide-y divide-[#8FB59B]/10">
+                          {docs.map((d) => {
+                            const linked = d.document_type === "bon_livraison" ? bls.find(b=>b.id===d.related_id)?.internal_reference
+                              : d.document_type === "facture" ? facturesF.find(f=>f.id===d.related_id)?.number
+                              : d.document_type === "retour" ? retoursF.find(r=>r.id===d.related_id)?.reference
+                              : d.document_type === "avoir" ? avoirs.find(a=>a.id===d.related_id)?.number
+                              : null;
+                            const busy = docBusy?.startsWith(d.id);
+                            return (
+                              <tr key={d.id}>
+                                <td className="px-4 py-3 text-[#DFE7E2]"><p className="font-semibold">{d.file_name}</p><p className="text-[11px] text-[#A7B7A8]">{d.mime_type || "type inconnu"}{d.size_bytes ? ` · ${Math.round(d.size_bytes/1024)} Ko` : ""}</p></td>
+                                <td className="px-4 py-3 text-[#A7B7A8]">{d.document_type}</td>
+                                <td className="px-4 py-3 text-[#A7B7A8]">{linked || d.related_id?.slice(0,8) || "—"}</td>
+                                <td className="px-4 py-3 text-[#A7B7A8]">{new Date(d.created_at).toLocaleString("fr-FR")}</td>
+                                <td className="px-4 py-3">
+                                  <div className="flex flex-wrap gap-2">
+                                    <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"apercu")}>{docBusy===d.id+"apercu"?"…":"Aperçu"}</button>
+                                    <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"ouvrir")}>{docBusy===d.id+"ouvrir"?"…":"Ouvrir"}</button>
+                                    <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"telecharger")}>{docBusy===d.id+"telecharger"?"…":"Télécharger"}</button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                      {!docs.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucun document. Ajoutez un PDF/photo lors de l'enregistrement d'un BL (stockage privé).</p>}
+                    </div>
+                  </div>
+                )}
+                {docPreview && typeof document !== "undefined" && createPortal(
+                  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Aperçu document" onClick={(e)=>{ if(e.target===e.currentTarget) setDocPreview(null); }}>
+                    <div className="carte my-4 w-full max-w-5xl max-h-[calc(100dvh-2rem)] overflow-auto p-4">
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Aperçu document</p><p className="font-semibold text-[#DFE7E2]">{docPreview.name}</p></div>
+                        <div className="flex gap-2"><a className="btn-sec px-3 py-2 text-xs" href={docPreview.url} target="_blank" rel="noopener noreferrer">Ouvrir / Télécharger</a><button type="button" className="btn-sec px-3 py-2 text-xs" onClick={()=>setDocPreview(null)}>Fermer</button></div>
+                      </div>
+                      {docPreview.mime.startsWith("image/") ? (
+                        <img src={docPreview.url} alt={docPreview.name} className="max-h-[72vh] w-full rounded-lg object-contain bg-[#1E2A28]" />
+                      ) : docPreview.mime === "application/pdf" || docPreview.name.toLowerCase().endsWith('.pdf') ? (
+                        <iframe src={docPreview.url} title={docPreview.name} className="h-[72vh] w-full rounded-lg bg-white" />
+                      ) : (
+                        <div className="rounded-lg border border-[#8FB59B]/15 bg-[#344440]/30 p-6 text-sm text-[#A7B7A8]">Aperçu non disponible pour ce type de fichier. Utilisez « Ouvrir / Télécharger ».</div>
+                      )}
+                      <p className="mt-2 text-[11px] text-[#A7B7A8]">L'URL signée est temporaire. En cas d'expiration, fermez et rouvrez l'aperçu.</p>
+                    </div>
+                  </div>,
+                  document.body
                 )}
               </div>
             )}

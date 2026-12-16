@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase-browser";
 import { ShellApp } from "@/components/shell-app";
 import { ModuleHeader, Chargement, Erreur, Vide } from "@/components/super-admin-page";
@@ -97,6 +98,24 @@ export default function ComptesPage() {
   const [editing, setEditing] = useState<UserRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState<{top:number; left:number} | null>(null);
+
+  useEffect(() => {
+    if (!menuOpenId) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenuOpenId(null); setMenuPos(null); } };
+    const onClose = () => { setMenuOpenId(null); setMenuPos(null); };
+    const onDown = (e: MouseEvent | PointerEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('[data-user-menu="true"]')) return;
+      if (t?.closest?.('[aria-haspopup="menu"]')) return;
+      setMenuOpenId(null); setMenuPos(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', onClose);
+    window.addEventListener('scroll', onClose, true);
+    document.addEventListener('pointerdown', onDown, true);
+    return () => { window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', onClose); window.removeEventListener('scroll', onClose, true); document.removeEventListener('pointerdown', onDown, true); };
+  }, [menuOpenId]);
   const [confirmDelete, setConfirmDelete] = useState<UserRow | null>(null);
   const [formState, setFormState] = useState({ fullName: "", loginId: "", password: "", confirmPassword: "", phone: "", fonction: "" });
   const [editState, setEditState] = useState({ fullName: "", phone: "", fonction: "", code: "" });
@@ -249,7 +268,7 @@ export default function ComptesPage() {
 
   return (
     <ShellApp actif="Paramètres du compte" feature="dashboard" salutation="Comptes et utilisateurs" sousTitre="Gestion des comptes collaborateurs">
-      <div className="apparaitre" onClick={() => menuOpenId && setMenuOpenId(null)}>
+      <div className="apparaitre" onClick={() => { if (menuOpenId) { setMenuOpenId(null); setMenuPos(null); } }}>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <ModuleHeader surtitre="AUTO DYALI · Comptes professionnels" titre="Comptes & utilisateurs" description={`Forfait ${planLabel(quota?.planCode ?? "standard")} — gérez les comptes de votre établissement.`} />
           <div className="flex items-center gap-2 sm:pt-2">
@@ -284,12 +303,15 @@ export default function ComptesPage() {
                         <span className="text-[11px] text-[#A7B7A8]">Réservé Super Admin</span>
                       ) : (
                         <>
-                          <button type="button" aria-label={`Actions pour ${u.full_name}`} onClick={(e) => { e.stopPropagation(); setMenuOpenId((id) => id === u.id ? null : u.id); }} className="rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[#DFE7E2] hover:bg-[#344440]">⋮</button>
-                          {menuOpenId === u.id && (<div className="absolute right-4 z-20 mt-2 w-44 rounded-xl border border-[#8FB59B]/20 bg-[#243230] shadow-xl text-left overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                            <button type="button" onClick={() => openEdit(u)} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">Modifier</button>
-                            <button type="button" onClick={() => void toggleActif(u)} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">{u.is_active ? "Suspendre" : "Réactiver"}</button>
-                            <button type="button" onClick={() => { setMenuOpenId(null); setConfirmDelete(u); }} className="block w-full px-4 py-2.5 text-sm text-[#C5716B] hover:bg-[#3A2A2A]">Supprimer</button>
-                          </div>)}
+                          <button type="button" aria-haspopup="menu" aria-expanded={menuOpenId === u.id} aria-label={`Actions pour ${u.full_name}`} onClick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect(); const menuW = 176; const vw = window.visualViewport?.width ?? document.documentElement.clientWidth ?? window.innerWidth; const vh = window.visualViewport?.height ?? document.documentElement.clientHeight ?? window.innerHeight; const left = Math.max(8, Math.min(vw - menuW - 8, r.right - menuW)); const top = Math.max(8, Math.min(vh - 150, r.bottom + 6)); if (menuOpenId === u.id) { setMenuOpenId(null); setMenuPos(null); } else { setMenuOpenId(u.id); setMenuPos({ top, left }); } }} className="rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[#DFE7E2] hover:bg-[#344440]">⋮</button>
+                          {menuOpenId === u.id && menuPos && typeof document !== "undefined" && createPortal(
+                            <div data-user-menu="true" role="menu" className="fixed z-[70] w-44 rounded-xl border border-[#8FB59B]/20 bg-[#243230] shadow-xl text-left overflow-hidden" style={{ top: menuPos.top, left: menuPos.left }} onClick={(e) => e.stopPropagation()}>
+                              <button type="button" role="menuitem" onClick={() => { setMenuOpenId(null); setMenuPos(null); openEdit(u); }} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">Modifier</button>
+                              <button type="button" role="menuitem" onClick={() => { setMenuOpenId(null); setMenuPos(null); void toggleActif(u); }} className="block w-full px-4 py-2.5 text-sm text-[#E8ECE8] hover:bg-[#344440]">{u.is_active ? "Suspendre" : "Réactiver"}</button>
+                              <button type="button" role="menuitem" onClick={() => { setMenuOpenId(null); setMenuPos(null); setConfirmDelete(u); }} className="block w-full px-4 py-2.5 text-sm text-[#C5716B] hover:bg-[#3A2A2A]">Supprimer</button>
+                            </div>,
+                            document.body
+                          )}
                         </>
                       )}
                     </td>
