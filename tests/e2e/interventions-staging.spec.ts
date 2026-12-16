@@ -67,10 +67,10 @@ test.describe('Scénario garage A/B/C/D (chantier 2)', () => {
     await page.getByRole('link', { name: /\+ Nouvelle intervention/ }).click();
     await expect(page.getByText(/nouvelle intervention/i)).toBeVisible();
     // Sélecteurs à caler sur le DOM réel du formulaire déployé.
-    await page.getByPlaceholder(/matricule|immatriculation/i).first().fill(`TEST-${t.label}-001`);
-    await page.getByPlaceholder(/marque/i).first().fill('TEST-MARQUE');
-    await page.getByPlaceholder(/modèle|modele/i).first().fill('TEST-MODELE');
-    await page.getByPlaceholder(/type d'intervention/i).first().fill(t.type);
+    await page.getByLabel(/Immatriculation|matricule/i).first().fill(`TEST-${t.label}-001`);
+    await page.getByLabel(/Marque/i).first().fill('TEST-MARQUE');
+    await page.getByLabel(/Modèle|modele/i).first().fill('TEST-MODELE');
+    await page.getByLabel(/Type d'intervention/i).first().selectOption(t.type);
     await page.getByRole('button', { name: /créer la fiche intervention|nouvelle intervention/i }).click();
     // Retour attendu au tableau de bord après création.
     await expect(page).toHaveURL(/employe\/interventions(\/)?$/);
