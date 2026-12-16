@@ -67,7 +67,7 @@ export function PosMaquette() {
     setPanier,
   } = usePos();
 
-  const [interventionCtx, setInterventionCtx] = useState<{ id: string; reference: string; total: number } | null>(null);
+  const [interventionCtx, setInterventionCtx] = useState<{ id: string; reference: string; total: number; clientLabel?: string; vehicleLabel?: string; status?: string } | null>(null);
   const [interventionErreur, setInterventionErreur] = useState<string | null>(null);
   const [interventionBusy, setInterventionBusy] = useState(false);
   const [interventionTicket, setInterventionTicket] = useState<TicketTermine | null>(null);
@@ -107,7 +107,22 @@ export function PosMaquette() {
           vehicule: null,
         });
         setReglements([]);
-        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0) });
+        let clientLabel = ''; let vehicleLabel = '';
+        try {
+          const sb: any = (await import('@/lib/supabase-browser')).supabase;
+          if (sb) {
+            if (payload.intervention.client_id) {
+              const { data } = await sb.from('clients').select('full_name,phone').eq('id', payload.intervention.client_id).maybeSingle();
+              if (data) clientLabel = `${data.full_name ?? ''}${data.phone ? ` (${data.phone})` : ''}`.trim();
+            }
+            if (payload.intervention.vehicle_id) {
+              const { data } = await sb.from('vehicles').select('plate,make,model').eq('id', payload.intervention.vehicle_id).maybeSingle();
+              if (data) vehicleLabel = `${data.plate ?? ''}${data.make || data.model ? ` — ${[data.make, data.model].filter(Boolean).join(' ')}` : ''}`.trim();
+            }
+          }
+        } catch {}
+        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0), clientLabel, vehicleLabel, status: String((payload.intervention as any).status ?? '') });
+        setInterventionErreur(null);
       } catch (e: any) {
         setInterventionErreur(e?.message ?? "Impossible de charger l'intervention.");
       }
@@ -662,7 +677,13 @@ export function PosMaquette() {
       {/* ---- Bandeaux d'état -------------------------------------------- */}
       {interventionCtx && (
         <div role="status" className="rounded-xl border border-[#D8B56A]/50 bg-[#D8B56A]/10 px-3 py-2 text-xs text-[#F7F0DA]">
-          Intervention à encaisser: <span className="font-bold">{interventionCtx.reference}</span> · Total {interventionCtx.total.toFixed(2)} DH
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>Intervention à encaisser: <span className="font-bold">{interventionCtx.reference}</span></span>
+            <span className="font-bold">Total {interventionCtx.total.toFixed(2)} DH</span>
+            {interventionCtx.clientLabel ? <span>Client: <span className="font-semibold">{interventionCtx.clientLabel}</span></span> : null}
+            {interventionCtx.vehicleLabel ? <span>Véhicule: <span className="font-semibold">{interventionCtx.vehicleLabel}</span></span> : null}
+          </div>
+          <div className="mt-1 text-[11px] text-[#d7e6d8]">Dossier chargé automatiquement (pièces + main-d'œuvre). Aucune ressaisie.</div>
         </div>
       )}
       {interventionErreur && (
