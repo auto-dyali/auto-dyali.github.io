@@ -13,9 +13,9 @@
  * La main-d'œuvre est une ligne distincte, jamais remisée.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ScanChamp } from "@/components/scan-champ";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
@@ -35,6 +35,10 @@ import {
 } from "@/modules/new-pos/core/categories.ts";
 import { supabase } from "@/lib/supabase-browser";
 import type { ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
+import { getCheckoutPayload, checkoutIntervention } from "@/modules/interventions/services/intervention.service";
+import { panierVide, majClient, majVehicule } from "@/modules/new-pos/core/cart-engine.ts";
+import { chargerReglements } from "@/modules/new-pos/core/panier-persist.ts";
+import type { TicketTermine } from "@/modules/new-pos/hooks/use-pos";
 
 type Confirmation = "vider" | "deconnexion" | null;
 
@@ -50,6 +54,8 @@ const MODES_PAIEMENT: { cle: ModePaiement; label: string; icone: string }[] = [
 
 export function PosMaquette() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const interventionId = searchParams.get("interventionId");
   const {
     estGestionnaire, permPosEdit,
     catalogue, chargementCat, recataloguer,
@@ -58,7 +64,55 @@ export function PosMaquette() {
     fileRetard, syncInfo, validerVenteCourante, erreurBandeau, infoValidation,
     ticketTermine, fermerTicket, documentFinal, factureNumero, factureErreur,
     rechargerClients,
+    setPanier,
   } = usePos();
+
+  const [interventionCtx, setInterventionCtx] = useState<{ id: string; reference: string; total: number } | null>(null);
+  const [interventionErreur, setInterventionErreur] = useState<string | null>(null);
+  const [interventionBusy, setInterventionBusy] = useState(false);
+  const [interventionTicket, setInterventionTicket] = useState<TicketTermine | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      if (!interventionId) return;
+      setInterventionErreur(null);
+      try {
+        const payload = await getCheckoutPayload(interventionId);
+        // do not silently overwrite cart
+        if (panier.lignes.length > 0 && !interventionCtx) {
+          const ok = window.confirm("Le panier contient déjà des articles. Remplacer le panier par l'intervention à encaisser ? (Annuler = conserver le panier actuel)");
+          if (!ok) { setInterventionErreur("Chargement intervention annulé : panier existant conservé."); return; }
+        }
+        // build cart from intervention items
+        const lignes = (payload.items ?? []).map((it, idx) => ({
+          id: `int-${idx}-${it.product_id ?? it.label}`,
+          productId: it.product_id ?? null,
+          serviceId: it.service_id ?? null,
+          libelle: it.label,
+          quantite: Number(it.quantity ?? 1),
+          prixUnitaireCent: Math.round(Number(it.unit_price ?? 0) * 100),
+          remisePourcent: 0,
+          remiseCent: Math.round(Number(it.discount ?? 0) * 100),
+          tauxTva: Number(it.tax_rate ?? 0),
+          unite: "u",
+          stocke: !!it.product_id,
+          mainOeuvre: it.kind === 'main_oeuvre',
+        }));
+        setPanier({
+          ...panierVide(),
+          lignes,
+          remiseGlobale: { pourcent: 0, montantCent: 0 },
+          client: null,
+          vehicule: null,
+        });
+        setReglements([]);
+        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0) });
+      } catch (e: any) {
+        setInterventionErreur(e?.message ?? "Impossible de charger l'intervention.");
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interventionId]);
 
   // ---- filtres catalogue -------------------------------------------------
   const [recherche, setRecherche] = useState("");
@@ -193,7 +247,46 @@ export function PosMaquette() {
   async function valider(document: "ticket" | "facture" = "ticket") {
     if (!peutValider) return;
     setPaiementOuvert(false);
-    await validerVenteCourante(dejaCouvert, reglements, document);
+    if (interventionCtx?.id) {
+      if (document === "facture") {
+        setInterventionErreur("Facture intervention: encaissez d'abord le ticket, puis générez la facture depuis le module facturation.");
+        return;
+      }
+      if (interventionBusy) return;
+      setInterventionBusy(true);
+      setInterventionErreur(null);
+      const ref = `INTPOS-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${Date.now().toString().slice(-6)}`;
+      const paymentsPayload = (reglements.length > 0 ? reglements : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }]).map(r => ({
+        method: r.mode === 'especes' ? 'cash' : r.mode === 'visa' || r.mode === 'mastercard' ? 'card' : r.mode === 'virement' ? 'transfer' : r.mode === 'cheque' ? 'cheque' : r.mode === 'credit' ? 'credit' : r.mode === 'mobile' ? 'mobile' : 'cash',
+        amount: Number((r.montantCent/100).toFixed(2)),
+      }));
+      const ticketSnapshot: TicketTermine = {
+        reference: ref,
+        venteId: undefined,
+        statut: 'paid',
+        date: new Date().toISOString(),
+        lignes: [...panier.lignes],
+        totaux: { ...totaux },
+        reglements: reglements.length > 0 ? [...reglements] : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }],
+        client: panier.client ? { ...panier.client } : null,
+        vehicule: panier.vehicule ? { ...panier.vehicule } : null,
+      };
+      try {
+        const res = await checkoutIntervention(interventionCtx.id, ref, paymentsPayload);
+        if (!res.ok) throw new Error((res as any).message || (res as any).error || 'Encaissement intervention refusé');
+        setInterventionTicket({ ...ticketSnapshot, venteId: res.sale_id ?? undefined, reference: ref, statut: 'paid' });
+        vider();
+        setReglements([]);
+        setInterventionCtx(null);
+        return;
+      } catch (e: any) {
+        setInterventionErreur(e?.message ?? "Erreur encaissement intervention");
+        return;
+      } finally {
+        setInterventionBusy(false);
+      }
+    }
+        await validerVenteCourante(dejaCouvert, reglements, document);
   }
 
   async function seDeconnecter() {
@@ -539,6 +632,16 @@ export function PosMaquette() {
       </header>
 
       {/* ---- Bandeaux d'état -------------------------------------------- */}
+      {interventionCtx && (
+        <div role="status" className="rounded-xl border border-[#D8B56A]/50 bg-[#D8B56A]/10 px-3 py-2 text-xs text-[#F7F0DA]">
+          Intervention à encaisser: <span className="font-bold">{interventionCtx.reference}</span> · Total {interventionCtx.total.toFixed(2)} DH
+        </div>
+      )}
+      {interventionErreur && (
+        <div role="alert" className="rounded-xl border border-[#C66A68]/60 bg-[#C66A68]/15 px-3 py-2 text-xs text-[#F0A8A4]">
+          {interventionErreur}
+        </div>
+      )}
       {erreurBandeau && (
         <div role="alert" className="rounded-xl border border-[#C66A68]/60 bg-[#C66A68]/15 px-3 py-2 text-xs text-[#F0A8A4]">
           {erreurBandeau}
@@ -1111,6 +1214,15 @@ export function PosMaquette() {
           document={documentFinal}
           factureNumero={factureNumero}
           documentErreur={factureErreur}
+        />
+      )}
+      {interventionTicket && !ticketTermine && (
+        <TicketVente
+          ticket={interventionTicket}
+          onFermer={() => { setInterventionTicket(null); router.push('/tableau-de-bord/interventions/a-encaisser/'); }}
+          document="ticket"
+          factureNumero={null}
+          documentErreur={null}
         />
       )}
 
