@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ShellApp } from "@/components/shell-app";
 import { getIntervention, listInterventionItems, listInterventionEvents, cancelIntervention } from "@/modules/interventions/services/intervention.service";
 import type { Intervention, InterventionItem, InterventionEvent } from "@/modules/interventions/types/intervention.types";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
@@ -34,7 +33,6 @@ export default function ManagerInterventionDetailPage() {
   }
 
   return (
-    <ShellApp actif="Interventions" salutation="Détail intervention" sousTitre="Consultation manager">
       <main style={{ minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16, borderRadius:16 }}>
         <div style={{ maxWidth:1000, margin:'0 auto', display:'grid', gap:16 }}>
           <Link href="/tableau-de-bord/interventions/" style={{ color:'#9fb3a5', textDecoration:'none' }}>← Retour interventions</Link>
@@ -89,7 +87,6 @@ export default function ManagerInterventionDetailPage() {
           )}
         </div>
       </main>
-    </ShellApp>
   );
 }
 

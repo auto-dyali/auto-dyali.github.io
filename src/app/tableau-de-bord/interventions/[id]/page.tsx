@@ -1,3 +1,4 @@
+import { ShellApp } from "@/components/shell-app";
 import InterventionDetailClient from "./intervention-detail-client";
 
 export function generateStaticParams() {
@@ -5,5 +6,9 @@ export function generateStaticParams() {
 }
 
 export default function ManagerInterventionDetailPage() {
-  return <InterventionDetailClient />;
+  return (
+    <ShellApp actif="Interventions" salutation="Détail intervention" sousTitre="Consultation manager">
+      <InterventionDetailClient />
+    </ShellApp>
+  );
 }
