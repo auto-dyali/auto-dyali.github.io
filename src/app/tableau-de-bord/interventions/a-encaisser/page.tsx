@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ShellApp } from "@/components/shell-app";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { listInterventionsForEstablishment } from "@/modules/interventions/services/intervention.service";
@@ -29,7 +30,8 @@ export default function AEncaisserPage() {
   }
 
   return (
-    <main style={{ minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16 }}>
+    <ShellApp actif="Interventions" salutation="À encaisser" sousTitre="Interventions prêtes pour encaissement">
+    <main style={{ minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16, borderRadius:16 }}>
       <div style={{ maxWidth:1100, margin:'0 auto' }}>
         <div style={{ display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap' }}>
           <div>
@@ -61,5 +63,6 @@ export default function AEncaisserPage() {
         <p style={{ marginTop:16, color:'#9fb3a5', fontSize:13 }}>L'ouverture POS charge l'intervention. Si le panier POS n'est pas vide, une confirmation est demandée avant remplacement.</p>
       </div>
     </main>
+    </ShellApp>
   );
 }

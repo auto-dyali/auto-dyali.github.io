@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ShellApp } from "@/components/shell-app";
 import { listInterventionsForEstablishment, cancelIntervention } from "@/modules/interventions/services/intervention.service";
 import type { Intervention } from "@/modules/interventions/types/intervention.types";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds } from "@/modules/interventions/utils/intervention-format";
@@ -28,7 +29,8 @@ export default function ManagerInterventionsPage() {
   }
 
   return (
-    <main style={{ minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16 }}>
+    <ShellApp actif="Interventions" salutation="Interventions" sousTitre="Suivi et supervision des interventions">
+    <main style={{ minHeight:'100vh', background:'#0f1a17', color:'#eef3ee', padding:16, borderRadius:16 }}>
       <div style={{ maxWidth:1200, margin:'0 auto' }}>
         <div style={{ display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap' }}>
           <div>
@@ -73,6 +75,7 @@ export default function ManagerInterventionsPage() {
         </div>
       </div>
     </main>
+    </ShellApp>
   );
 }
 const td: React.CSSProperties = { padding:'10px 8px', verticalAlign:'top' };
