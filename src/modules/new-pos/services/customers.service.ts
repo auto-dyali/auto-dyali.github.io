@@ -14,7 +14,7 @@ export async function listerClients(recherche = ""): Promise<{ clients: Client[]
   let req = supabase.from("clients").select("id, code, full_name, phone, email, address, city, notes, balance_due").order("full_name").limit(200);
   if (recherche.trim()) {
     const filtre = `%${recherche.trim()}%`;
-    req = supabase.from("clients").select("id, code, full_name, phone, email, address, city, notes, balance_due").or(`full_name.ilike.${filtre},phone.ilike.${filtre},code.ilike.${filtre}`).limit(50);
+    req = supabase.from("clients").select("id, code, full_name, phone, email, address, city, notes, balance_due").or(`full_name.ilike.${filtre},phone.ilike.${filtre},code.ilike.${filtre},notes.ilike.${filtre}`).limit(50);
   }
   const { data, error } = await req;
   if (error) return { clients: [], erreur: error.message };
