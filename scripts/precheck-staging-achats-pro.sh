@@ -14,10 +14,24 @@ set -euo pipefail
 : "${SUPABASE_ACCESS_TOKEN:?ERREUR: SUPABASE_ACCESS_TOKEN non définie (token CLI Supabase)}"
 
 PROJECT_REF_EXPECTED="yocufscgninxiihwiepa"
+PROJECT_REF_FORBIDDEN="nxmsqqoflskfajqrqddw"
+MIGRATIONS_DIR="supabase/migrations"
 
 echo "=== PRECHECK STAGING ACHATS PRO ==="
 echo "Project ref attendu : $PROJECT_REF_EXPECTED"
+echo "Project ref INTERDIT : $PROJECT_REF_FORBIDDEN (Production)"
 echo ""
+
+# --- Contrôle bloquant 0 : Production refusée ----------------------------------
+if [[ "$SUPABASE_URL" == *"$PROJECT_REF_FORBIDDEN"* ]]; then
+  echo "ERREUR BLOQUANTE: référence PRODUCTION $PROJECT_REF_FORBIDDEN détectée dans SUPABASE_URL. Refus catégorique."
+  exit 1
+fi
+if [[ "$SUPABASE_URL" != *"$PROJECT_REF_EXPECTED"* ]]; then
+  echo "ERREUR BLOQUANTE: SUPABASE_URL ne cible pas le projet STAGING $PROJECT_REF_EXPECTED."
+  exit 1
+fi
+echo "Cible STAGING vérifiée : $PROJECT_REF_EXPECTED"
 
 # --- Vérification de la présence du binaire Supabase CLI ---
 if ! command -v supabase &>/dev/null && [ ! -x "./node_modules/.bin/supabase" ]; then
@@ -73,6 +87,58 @@ echo ""
 echo "Vérification des migrations déjà appliquées sur STAGING..."
 $SUPABASE_BIN migration list --linked 2>/dev/null || true
 
+# --- Vérification des fichiers de migration + SHA256 ----------------------------
+echo ""
+echo "Vérification des fichiers de migration (ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073)..."
+
+MIGRATIONS=(
+  "0059_supplier_receiving_bl_workflow_PREPARED_NOT_APPLIED.sql|30ac4096e100ea104848788a451036ea1da44f808e98c4fad5cb2937d870ea6d"
+  "0060_supplier_docs_storage_credit_usage_PREPARED_NOT_APPLIED.sql|b83c1ac32f232cd2659102cc3da7cfcff945e468d22f70094a8cc31a14e89376"
+  "0063_supplier_reception_partial_multi.sql|fe50010d34e97b7418a007ca025ea319d420599bf68cdeaaa112ca3a5e1b1464"
+  "0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql|a6fdcd611ff5b062f8c2f123a34b755626481f1b48423428f1999988f8906a41"
+  "0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql|16376454d009a8ba6a54141d616a8f6fdc85aea3ef684e708b44c8179d2564e1"
+  "0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql|154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6"
+)
+
+for entree in "${MIGRATIONS[@]}"; do
+  fichier="${entree%%|*}"; sha_attendu="${entree#*|}"
+  chemin="$MIGRATIONS_DIR/$fichier"
+  if [ ! -f "$chemin" ]; then
+    echo "ERREUR BLOQUANTE: fichier de migration introuvable : $chemin"
+    exit 1
+  fi
+  if command -v sha256sum &>/dev/null; then
+    sha_reel=$(sha256sum "$chemin" | cut -d' ' -f1)
+  else
+    sha_reel=$(shasum -a 256 "$chemin" | cut -d' ' -f1)
+  fi
+  if [ "$sha_reel" != "$sha_attendu" ]; then
+    echo "ERREUR BLOQUANTE: SHA256 ne correspond pas pour $fichier"
+    echo "  Attendu: $sha_attendu"
+    echo "  Obtenu:  $sha_reel"
+    exit 1
+  fi
+  echo "  $fichier : présent, SHA256 OK"
+done
+
+# --- Vérification collision de numérotation 0071-0073 ----------------------------
+COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-3]_*.sql 2>/dev/null | grep -vc "supplier" || true)
+if [ "${COLLISION:-0}" -gt 0 ]; then
+  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0073 non-supplier présents."
+  exit 1
+fi
+echo "Collision de numérotation 0071-0073 : aucune"
+
+# --- Vérification anciennes versions supplier 0066-0068 ---------------------------
+for old in 0066_supplier 0067_supplier 0068_supplier; do
+  if ls "$MIGRATIONS_DIR/${old}"* &>/dev/null; then
+    echo "ERREUR BLOQUANTE: ancienne migration supplier $old* subsistante (risque de double application)."
+    exit 1
+  fi
+done
+echo "Anciennes versions supplier 0066-0068 : absentes (OK)"
+
 echo ""
 echo "=== PRECHECK TERMINÉ — Cible STAGING validée ==="
-echo "Vous pouvez maintenant appliquer les migrations 0071, 0072, 0073 avec GO utilisateur."
+echo "Vous pouvez maintenant appliquer les migrations 0059 → 0060 → 0063 → 0071 → 0072 → 0073 avec GO utilisateur."
+echo "Commande : scripts/apply-migrations-achats-pro.sh"

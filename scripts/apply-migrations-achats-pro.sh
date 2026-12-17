@@ -1,66 +1,78 @@
 #!/bin/bash
 # =============================================================================
 # APPLICATION CONTRÔLÉE DES MIGRATIONS — AUTO DYALI / ACHATS PRO / STAGING
-# Applique uniquement les migrations 0071, 0072, 0073 dans l'ordre.
-# NE JAMAIS afficher les secrets dans les logs.
+# Applique dans l'ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073
+#   (0059/0060/0063 sont les dépendances structurelles de 0071/0072/0073)
+#
+# CONTRÔLES BLOQUANTS AVANT TOUTE APPLICATION :
+#   - cible exclusive STAGING yocufscgninxiihwiepa (Production refusée) ;
+#   - présence des 6 fichiers de migration ;
+#   - SHA256 de chaque fichier conforme ;
+#   - aucune collision de numérotation 0071-0073 (fichiers non-supplier) ;
+#   - aucune ancienne version supplier 0066-0068 subsistante (risque double
+#     application) ;
+#   - sonde d'état DB par migration : si les objets clés existent déjà, la
+#     migration est considérée appliquée et sautée ; si l'état est incohérent
+#     (appliquée avec un contenu différent), le script s'ARRÊTE.
+#
+# NE JAMAIS afficher les secrets dans les logs (mot de passe masqué).
 # S'arrête à la première erreur (set -euo pipefail).
-# CIBLE EXCLUSIVE: projet STAGING yocufscgninxiihwiepa
 # =============================================================================
 
 set -euo pipefail
 
-# --- Variables d'environnement requises ---
 : "${SUPABASE_URL:?ERREUR: SUPABASE_URL non définie}"
-: "${SUPABASE_DB_PASSWORD:?ERREUR: SUPABASE_DB_PASSWORD non définie (mot de passe PostgreSQL/service role)}"
-: "${PGPASSWORD:?ERREUR: PGPASSWORD non définie (mot de passe PostgreSQL)}"
 
 PROJECT_REF_EXPECTED="yocufscgninxiihwiepa"
+PROJECT_REF_FORBIDDEN="nxmsqqoflskfajqrqddw"
 MIGRATIONS_DIR="supabase/migrations"
-
-# --- Ordre d'application (dépendances respectées) ---
-MIGRATION_0071="0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql"
-MIGRATION_0072="0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql"
-MIGRATION_0073="0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql"
-
-# --- SHA256 attendus (après renumérotation 0066-0068 → 0071-0073, commentaires mis à jour) ---
-SHA256_0071="a6fdcd611ff5b062f8c2f123a34b755626481f1b48423428f1999988f8906a41"
-SHA256_0072="16376454d009a8ba6a54141d616a8f6fdc85aea3ef684e708b44c8179d2564e1"
-SHA256_0073="154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6"
 
 echo "=== APPLICATION MIGRATIONS ACHATS PRO — STAGING ==="
 echo "Project ref cible : $PROJECT_REF_EXPECTED"
-echo "Ordre : 0071 → 0072 → 0073"
+echo "Ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073"
 echo ""
 
-# --- Vérification de la cible STAGING ---
-if [[ "$SUPABASE_URL" != *"yocufscgninxiihwiepa"* ]]; then
-  echo "ERREUR BLOQUANTE: La cible n'est pas le projet STAGING yocufscgninxiihwiepa."
-  echo "SUPABASE_URL actuel: $SUPABASE_URL"
+# --- Contrôle bloquant 1 : cible STAGING exclusive ---------------------------
+if [[ "$SUPABASE_URL" == *"$PROJECT_REF_FORBIDDEN"* ]]; then
+  echo "ERREUR BLOQUANTE: référence PRODUCTION $PROJECT_REF_FORBIDDEN détectée dans SUPABASE_URL. Refus catégorique."
   exit 1
 fi
-echo "Cible STAGING vérifiée : yocufscgninxiihwiepa"
+if [[ "$SUPABASE_URL" != *"$PROJECT_REF_EXPECTED"* ]]; then
+  echo "ERREUR BLOQUANTE: la cible n'est pas le projet STAGING $PROJECT_REF_EXPECTED."
+  exit 1
+fi
+echo "Cible STAGING vérifiée : $PROJECT_REF_EXPECTED (Production $PROJECT_REF_FORBIDDEN refusée)"
 
-# --- Vérification des fichiers de migration ---
-for f in "$MIGRATION_0071" "$MIGRATION_0072" "$MIGRATION_0073"; do
-  if [ ! -f "$MIGRATIONS_DIR/$f" ]; then
-    echo "ERREUR: Fichier de migration introuvable : $MIGRATIONS_DIR/$f"
+# --- Inventaire des migrations (ordre + SHA256 attendus) ---------------------
+MIGRATIONS=(
+  "0059|0059_supplier_receiving_bl_workflow_PREPARED_NOT_APPLIED.sql|30ac4096e100ea104848788a451036ea1da44f808e98c4fad5cb2937d870ea6d"
+  "0060|0060_supplier_docs_storage_credit_usage_PREPARED_NOT_APPLIED.sql|b83c1ac32f232cd2659102cc3da7cfcff945e468d22f70094a8cc31a14e89376"
+  "0063|0063_supplier_reception_partial_multi.sql|fe50010d34e97b7418a007ca025ea319d420599bf68cdeaaa112ca3a5e1b1464"
+  "0071|0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql|a6fdcd611ff5b062f8c2f123a34b755626481f1b48423428f1999988f8906a41"
+  "0072|0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql|16376454d009a8ba6a54141d616a8f6fdc85aea3ef684e708b44c8179d2564e1"
+  "0073|0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql|154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6"
+)
+
+# --- Contrôle bloquant 2 : présence des fichiers ------------------------------
+for entree in "${MIGRATIONS[@]}"; do
+  fichier="${entree#*|}"; fichier="${fichier%%|*}"
+  if [ ! -f "$MIGRATIONS_DIR/$fichier" ]; then
+    echo "ERREUR BLOQUANTE: fichier de migration introuvable : $MIGRATIONS_DIR/$fichier"
     exit 1
   fi
 done
-echo "Fichiers de migration : OK (0071, 0072, 0073 présents)"
+echo "Fichiers de migration : OK (0059, 0060, 0063, 0071, 0072, 0073 présents)"
 
-# --- Vérification SHA256 ---
+# --- Contrôle bloquant 3 : SHA256 ---------------------------------------------
 verify_sha256() {
-  local file="$1"
-  local expected="$2"
-  local actual
+  local file="$1" expected="$2" actual
   if command -v sha256sum &>/dev/null; then
     actual=$(sha256sum "$MIGRATIONS_DIR/$file" | cut -d' ' -f1)
   elif command -v shasum &>/dev/null; then
     actual=$(shasum -a 256 "$MIGRATIONS_DIR/$file" | cut -d' ' -f1)
   else
-    echo "AVERTISSEMENT: sha256sum/shasum non disponible, vérification SHA256 ignorée."
-    return 0
+    echo "ERREUR BLOQUANTE: sha256sum/shasum indisponible — vérification SHA256 impossible."
+    exit 1
   fi
   if [ "$actual" != "$expected" ]; then
     echo "ERREUR BLOQUANTE: SHA256 ne correspond pas pour $file"
@@ -70,63 +82,159 @@ verify_sha256() {
   fi
   echo "  SHA256 $file : OK"
 }
-
 echo "Vérification SHA256..."
-verify_sha256 "$MIGRATION_0071" "$SHA256_0071"
-verify_sha256 "$MIGRATION_0072" "$SHA256_0072"
-verify_sha256 "$MIGRATION_0073" "$SHA256_0073"
+for entree in "${MIGRATIONS[@]}"; do
+  version="${entree%%|*}"; reste="${entree#*|}"
+  fichier="${reste%%|*}"; sha="${reste#*|}"
+  verify_sha256 "$fichier" "$sha"
+done
 
-# --- Vérification de collision de numérotation ---
-COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-3]_*.sql 2>/dev/null | grep -v "supplier" | wc -l)
-if [ "$COLLISION" -gt 0 ]; then
-  echo "ERREUR BLOQUANTE: Collision de numérotation détectée (0071-0073 non-supplier)."
+# --- Contrôle bloquant 4 : collisions de numérotation --------------------------
+COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-3]_*.sql 2>/dev/null | grep -vc "supplier" || true)
+if [ "${COLLISION:-0}" -gt 0 ]; then
+  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0073 non-supplier présents."
   exit 1
 fi
-echo "Collision de numérotation : Aucune"
+echo "Collision de numérotation 0071-0073 : aucune"
 
-# --- Vérification de l'outil d'exécution SQL ---
-if command -v psql &>/dev/null; then
-  SQL_TOOL="psql"
-elif [ -x "./node_modules/.bin/supabase" ]; then
-  SQL_TOOL="supabase"
-else
-  echo "ERREUR: Aucun outil SQL disponible (ni psql, ni Supabase CLI)."
-  echo "Installez PostgreSQL client (psql) ou Supabase CLI."
+# --- Contrôle bloquant 5 : anciennes versions supplier 0066-0068 ---------------
+for old in 0066_supplier 0067_supplier 0068_supplier; do
+  if ls "$MIGRATIONS_DIR/${old}"* &>/dev/null; then
+    echo "ERREUR BLOQUANTE: ancienne migration supplier $old* subsistante (risque de double application). Renommage en 0071-0073 requis."
+    exit 1
+  fi
+done
+echo "Anciennes versions supplier 0066-0068 : absentes (OK)"
+
+# --- Connexion PostgreSQL (convention scripts/psql-write-staging.sh) ---------
+# Mot de passe lu dans ~/.pgpass (entrée postgres.<ref>) sinon PGPASSWORD.
+# Jamais affiché : toute sortie psql est filtrée par sed pour masquer.
+POOLER_HOST="${SUPABASE_DB_HOST:-aws-0-eu-west-1.pooler.supabase.com}"
+DB_PASSWORD=""
+PGPASSFILE="${PGPASSFILE:-$HOME/.pgpass}"
+if [ -f "$PGPASSFILE" ]; then
+  DB_PASSWORD="$(grep -E "^[^:]*:[^:]*:[^:]*:postgres\.${PROJECT_REF_EXPECTED}:" "$PGPASSFILE" | head -1 | sed -E 's/^[^:]*:[^:]*:[^:]*:[^:]*://')" || true
+fi
+if [ -z "$DB_PASSWORD" ]; then
+  DB_PASSWORD="${PGPASSWORD:-}"
+fi
+if [ -z "$DB_PASSWORD" ]; then
+  echo "ERREUR: aucun mot de passe DB (ni entrée postgres.${PROJECT_REF_EXPECTED} dans $PGPASSFILE, ni PGPASSWORD)."
   exit 1
 fi
-echo "Outil SQL : $SQL_TOOL"
-
-# --- Fonction d'application d'une migration via psql ---
-apply_migration_psql() {
-  local migration_file="$1"
-  local migration_name="$2"
-  echo ""
-  echo ">>> Application de $migration_name ($migration_file)"
-  PGPASSWORD="$PGPASSWORD" psql "$SUPABASE_URL" -v ON_ERROR_STOP=1 -f "$MIGRATIONS_DIR/$migration_file"
-  echo ">>> $migration_name appliquée avec succès."
-}
-
-# --- Fonction d'application d'une migration via Supabase CLI ---
-apply_migration_supabase() {
-  local migration_file="$1"
-  local migration_name="$2"
-  echo ""
-  echo ">>> Application de $migration_name ($migration_file)"
-  ./node_modules/.bin/supabase db push --linked --file "$MIGRATIONS_DIR/$migration_file"
-  echo ">>> $migration_name appliquée avec succès."
-}
-
-# --- Application dans l'ordre ---
-if [ "$SQL_TOOL" = "psql" ]; then
-  apply_migration_psql "$MIGRATION_0071" "0071 (garde-fou surdébit BL)"
-  apply_migration_psql "$MIGRATION_0072" "0072 (lignes facture fournisseur)"
-  apply_migration_psql "$MIGRATION_0073" "0073 (garde-fou quantité retour)"
-else
-  apply_migration_supabase "$MIGRATION_0071" "0071 (garde-fou surdébit BL)"
-  apply_migration_supabase "$MIGRATION_0072" "0072 (lignes facture fournisseur)"
-  apply_migration_supabase "$MIGRATION_0073" "0073 (garde-fou quantité retour)"
+if ! command -v psql &>/dev/null; then
+  echo "ERREUR: psql introuvable. Installez PostgreSQL client."
+  exit 1
 fi
+
+psql_staging() {
+  PGPASSWORD="$DB_PASSWORD" psql \
+    --host="$POOLER_HOST" --port=5432 --dbname=postgres \
+    --username="postgres.${PROJECT_REF_EXPECTED}" --no-password \
+    -v ON_ERROR_STOP=1 "$@" 2>&1 | sed -e "s/${DB_PASSWORD}/***/g"
+}
+psql_q() { psql_staging -t -A -c "$1"; }
+
+echo "Connexion DB : pooler STAGING (mot de passe masqué)"
+
+# --- Sondes d'état DB (déjà appliquée ? contenu identique ?) --------------------
+# Chaque sonde renvoie "present:marker" (1/0). Décision :
+#   "1:1" → déjà appliquée avec marqueur conforme → SAUTER ;
+#   "0:0" → absente → APPLIQUER ;
+#   autre → état incohérent (appliquée avec contenu différent / partiel) → ARRÊT.
+probe_0059() {
+  psql_q "select (select count(*) from pg_tables where schemaname='public' and tablename='supplier_credit_note_usages')
+        || ':' ||
+        (select count(*) from pg_trigger where tgname='trg_supplier_returns_tenant' and not tgisinternal);"
+}
+probe_0060() {
+  psql_q "select (select count(*) from pg_tables where schemaname='public' and tablename='supplier_documents')
+        || ':' ||
+        (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+          where n.nspname='public' and p.proname='apply_supplier_credit_note_usage');"
+}
+probe_0063() {
+  psql_q "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+          where n.nspname='public' and p.proname='receive_purchase_order_v2'
+            and p.prosrc like '%v_dni_already_handled%';"
+}
+probe_0071() {
+  psql_q "select count(*) from pg_trigger where tgname='trg_guard_supplier_bl_item_overdelivery' and not tgisinternal;"
+}
+probe_0072() {
+  psql_q "select count(*) from pg_tables where schemaname='public' and tablename='supplier_invoice_items';"
+}
+probe_0073() {
+  psql_q "select (select count(*) from information_schema.columns
+                  where table_name='supplier_returns' and column_name='linked_bl_id')
+        || ':' ||
+        (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+          where n.nspname='public' and p.proname='validate_supplier_return'
+            and p.prosrc like '%pg_advisory_xact_lock%');"
+}
+
+# --- Application d'une migration + enregistrement --------------------------------
+apply_one() {
+  local version="$1" fichier="$2"
+  echo ""
+  echo ">>> Application de $fichier"
+  psql_staging -f "$MIGRATIONS_DIR/$fichier" >/dev/null
+  # Enregistrement traçable (convention scripts/psql-write-staging.sh)
+  psql_staging -c "insert into supabase_migrations.schema_migrations (version, name, statements)
+                   values ('$version', '$fichier', array[]::text[])
+                   on conflict (version) do nothing;" >/dev/null
+  echo ">>> $fichier appliquée et enregistrée dans supabase_migrations.schema_migrations."
+}
 
 echo ""
-echo "=== MIGRATIONS 0071, 0072, 0073 APPLIQUÉES AVEC SUCCÈS ==="
-echo "Exécutez maintenant le postcheck pour vérifier."
+echo "=== SONDES D'ÉTAT DB ==="
+
+probe_for() {
+  case "$1" in
+    0059) probe_0059 ;;
+    0060) probe_0060 ;;
+    0063) probe_0063 ;;
+    0071) probe_0071 ;;
+    0072) probe_0072 ;;
+    0073) probe_0073 ;;
+    *) echo "ERREUR: version inconnue $1" >&2; exit 1 ;;
+  esac
+}
+
+for entree in "${MIGRATIONS[@]}"; do
+  version="${entree%%|*}"; reste="${entree#*|}"
+  fichier="${reste%%|*}"
+  etat="$(probe_for "$version")"
+  case "$version" in
+    0063|0071|0072)
+      # sonde simple : 1 = marqueur/objet présent, 0 = absent
+      if [ "$etat" = "1" ]; then
+        echo "$version : déjà appliquée (marqueur conforme) — SAUTÉE"
+        continue
+      fi
+      if [ "$etat" = "0" ]; then
+        apply_one "$version" "$fichier"
+        continue
+      fi
+      echo "ERREUR BLOQUANTE: $version état incohérent (sortie sonde: '$etat'). Intervention manuelle requise."
+      exit 1
+      ;;
+    *)
+      # sonde double : "present:marker"
+      if [ "$etat" = "1:1" ]; then
+        echo "$version : déjà appliquée (objets + marqueurs conformes) — SAUTÉE"
+        continue
+      fi
+      if [ "$etat" = "0:0" ]; then
+        apply_one "$version" "$fichier"
+        continue
+      fi
+      echo "ERREUR BLOQUANTE: $version état incohérent (sortie sonde: '$etat') — déjà présente avec un contenu différent ou application partielle. Intervention manuelle requise."
+      exit 1
+      ;;
+  esac
+done
+
+echo ""
+echo "=== MIGRATIONS ACHATS PRO TRAITÉES (0059, 0060, 0063, 0071, 0072, 0073) ==="
+echo "Exécutez maintenant scripts/postcheck-staging-achats-pro.sh pour vérification."

@@ -15,9 +15,35 @@ set -euo pipefail
 
 PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL:-http://localhost:3214}"
 
+PROJECT_REF_EXPECTED="yocufscgninxiihwiepa"
+PROJECT_REF_FORBIDDEN="nxmsqqoflskfajqrqddw"
+
 echo "=== CAMPAGNE E2E ACHATS PRO — STAGING ==="
 echo "Base URL : $PLAYWRIGHT_BASE_URL"
 echo ""
+
+# --- Contrôle bloquant : cible STAGING exclusive ------------------------------
+if [[ "$SUPABASE_URL" == *"$PROJECT_REF_FORBIDDEN"* ]]; then
+  echo "ERREUR BLOQUANTE: référence PRODUCTION $PROJECT_REF_FORBIDDEN détectée dans SUPABASE_URL. Refus catégorique."
+  exit 1
+fi
+if [[ "$SUPABASE_URL" != *"$PROJECT_REF_EXPECTED"* ]]; then
+  echo "ERREUR BLOQUANTE: SUPABASE_URL ne cible pas le projet STAGING $PROJECT_REF_EXPECTED."
+  exit 1
+fi
+echo "Cible STAGING vérifiée : $PROJECT_REF_EXPECTED"
+
+# --- Vérification de la présence des specs E2E ----------------------------------
+for spec in \
+  tests/e2e/achats-staging-continuous.spec.ts \
+  tests/e2e/achats-staging-tail.spec.ts \
+  tests/e2e/achats-staging-full.spec.ts; do
+  if [ ! -f "$spec" ]; then
+    echo "ERREUR BLOQUANTE: spec E2E introuvable : $spec"
+    exit 1
+  fi
+done
+echo "Specs E2E : OK (continuous, tail, full)"
 
 # --- Vérification que le serveur dev est accessible ---
 echo "Vérification du serveur dev ($PLAYWRIGHT_BASE_URL)..."

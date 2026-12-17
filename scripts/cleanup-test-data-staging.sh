@@ -9,22 +9,59 @@
 set -euo pipefail
 
 : "${SUPABASE_URL:?ERREUR: SUPABASE_URL non définie}"
-: "${PGPASSWORD:?ERREUR: PGPASSWORD non définie}"
+
+PROJECT_REF_EXPECTED="yocufscgninxiihwiepa"
+PROJECT_REF_FORBIDDEN="nxmsqqoflskfajqrqddw"
 
 RUN_PREFIX="${RUN_PREFIX:-T_}"
 
 echo "=== NETTOYAGE DONNÉES DE TEST — STAGING ==="
 echo ""
 
+# --- Contrôle bloquant : cible STAGING exclusive ------------------------------
+if [[ "$SUPABASE_URL" == *"$PROJECT_REF_FORBIDDEN"* ]]; then
+  echo "ERREUR BLOQUANTE: référence PRODUCTION $PROJECT_REF_FORBIDDEN détectée. Refus catégorique."
+  exit 1
+fi
+if [[ "$SUPABASE_URL" != *"$PROJECT_REF_EXPECTED"* ]]; then
+  echo "ERREUR BLOQUANTE: la cible n'est pas le projet STAGING $PROJECT_REF_EXPECTED."
+  exit 1
+fi
+echo "Cible STAGING vérifiée : $PROJECT_REF_EXPECTED"
+
 if ! command -v psql &>/dev/null; then
   echo "ERREUR: psql introuvable. Installez PostgreSQL client."
   exit 1
 fi
 
+# --- Connexion PostgreSQL (convention scripts/psql-write-staging.sh) ----------
+# Mot de passe lu dans ~/.pgpass (entrée postgres.<ref>) sinon PGPASSWORD.
+# Jamais affiché : toute sortie psql est filtrée par sed pour masquer.
+POOLER_HOST="${SUPABASE_DB_HOST:-aws-0-eu-west-1.pooler.supabase.com}"
+DB_PASSWORD=""
+PGPASSFILE="${PGPASSFILE:-$HOME/.pgpass}"
+if [ -f "$PGPASSFILE" ]; then
+  DB_PASSWORD="$(grep -E "^[^:]*:[^:]*:[^:]*:postgres\.${PROJECT_REF_EXPECTED}:" "$PGPASSFILE" | head -1 | sed -E 's/^[^:]*:[^:]*:[^:]*:[^:]*://')" || true
+fi
+if [ -z "$DB_PASSWORD" ]; then
+  DB_PASSWORD="${PGPASSWORD:-}"
+fi
+if [ -z "$DB_PASSWORD" ]; then
+  echo "ERREUR: aucun mot de passe DB (ni entrée postgres.${PROJECT_REF_EXPECTED} dans $PGPASSFILE, ni PGPASSWORD)."
+  exit 1
+fi
+
+psql_staging() {
+  PGPASSWORD="$DB_PASSWORD" psql \
+    --host="$POOLER_HOST" --port=5432 --dbname=postgres \
+    --username="postgres.${PROJECT_REF_EXPECTED}" --no-password \
+    -v ON_ERROR_STOP=1 "$@" 2>&1 | sed -e "s/${DB_PASSWORD}/***/g"
+}
+
 echo "Suppression des données de test (préfixe : $RUN_PREFIX)..."
 
 # Supprimer dans l'ordre inverse des dépendances FK
-PGPASSWORD="$PGPASSWORD" psql "$SUPABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+psql_staging <<'SQL'
 -- Documents liés aux fournisseurs de test
 DELETE FROM public.supplier_documents 
 WHERE supplier_id IN (

@@ -74,22 +74,31 @@
 
 ## 4. MIGRATIONS PRÉPARÉES (NON APPLIQUÉES)
 
-**Note de renumérotation (2026-12-17) :** Les migrations Supplier ont été renumérotées de 0066-0068 vers 0071-0073 pour éliminer la collision avec les migrations Intervention (0066_intervention_stock_checks, 0067_permissions_select_grant_fix, 0068_intervention_fiche_structured). Les migrations Supplier n'avaient pas encore été appliquées sur STAGING.
+**Note de renumérotation (2026-12-17) :** Les migrations Supplier ont été renumérotées de 0066-0068 vers 0071-0073 pour éliminer la collision avec les migrations Intervention (0066_intervention_stock_checks, 0067_permissions_select_grant_fix, 0068_intervention_fiche_structured — intégralement préservées). Les migrations Supplier n'avaient pas encore été appliquées sur STAGING.
 
-| Fichier | SHA256 réel | Objet | Dépendances | GO requis |
-|---|---|---|---|---|
-| `0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql` | `a6fdcd611ff5b062f8c2f123a34b755626481f1b48423428f1999988f8906a41` | Trigger anti-surdébit BL (`supplier_delivery_note_items`) | 0059, `purchase_order_items` | Oui |
-| `0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql` | `16376454d009a8ba6a54141d616a8f6fdc85aea3ef684e708b44c8179d2564e1` | Table `supplier_invoice_items` (lignes facture produits) | 0020 (`supplier_invoices`) | Oui (distinct) |
-| `0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql` | `154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6` | Colonnes `linked_bl_id`/`linked_reception_id` + `validate_supplier_return` avec verrou par produit | 0020, 0059, 0063 | Oui (distinct) |
+**Dossier complet — ordre d'application : 0059 → 0060 → 0063 → 0071 → 0072 → 0073**
 
-**Ordre d'application:** 0071 → 0072 → 0073
+0059/0060/0063 sont les dépendances structurelles (tables BL, réceptions, avoirs, documents) sans lesquelles 0071/0072/0073 échoueraient. Aucune n'est appliquée sur STAGING à ce jour (seule la 0065 l'est).
 
-**Scripts de préparation (dans `scripts/`):**
-- `precheck-staging-achats-pro.sh` — contrôle bloquant cible STAGING `yocufscgninxiihwiepa`
-- `apply-migrations-achats-pro.sh` — application 0071→0072→0073 avec vérification SHA256 et collision
-- `postcheck-staging-achats-pro.sh` — vérification post-application
-- `run-e2e-achats-pro-staging.sh` — campagne E2E Playwright
-- `cleanup-test-data-staging.sh` — nettoyage données test
+| Ordre | Fichier | SHA256 | Objet | Dépendances | Risque / précautions |
+|---|---|---|---|---|---|
+| 1 | `0059_supplier_receiving_bl_workflow_PREPARED_NOT_APPLIED.sql` | `30ac4096e100ea104848788a451036ea1da44f808e98c4fad5cb2937d870ea6d` | Tables `supplier_delivery_notes(_items)`, `supplier_receptions(_items)`, `supplier_credit_notes(_usages)` + RPC `receive_purchase_order(_v2)`, `validate_supplier_return` + triggers tenant | 0020 | Faible — additif (`if not exists`), transaction unique |
+| 2 | `0060_supplier_docs_storage_credit_usage_PREPARED_NOT_APPLIED.sql` | `b83c1ac32f232cd2659102cc3da7cfcff945e468d22f70094a8cc31a14e89376` | Table `supplier_documents` + bucket storage `supplier-docs` + politiques storage + RPC `apply_supplier_credit_note_usage` | 0059 (avoirs) | Faible — additif |
+| 3 | `0063_supplier_reception_partial_multi.sql` | `fe50010d34e97b7418a007ca025ea319d420599bf68cdeaaa112ca3a5e1b1464` | Réceptions partielles multiples : retrait contrainte d'unicité BL + `receive_purchase_order_v2` cumulatif | 0059 | Moyen — `DROP CONSTRAINT IF EXISTS` (non destructif si clé absente) |
+| 4 | `0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql` | `a6fdcd611ff5b062f8c2f123a34b755626481f1b48423428f1999988f8906a41` | Trigger anti-surdébit BL (`guard_supplier_bl_item_overdelivery` sur `supplier_delivery_note_items`) | 0059, `purchase_order_items` | Faible — trigger seulement, non destructif |
+| 5 | `0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql` | `16376454d009a8ba6a54141d616a8f6fdc85aea3ef684e708b44c8179d2564e1` | Table `supplier_invoice_items` + RLS `supplier_invoice_items_tenant` + grants | 0020 (`supplier_invoices`), `establishments`, `products` | Faible — création table |
+| 6 | `0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql` | `154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6` | Colonnes `linked_bl_id`/`linked_reception_id` + `validate_supplier_return` avec advisory lock par produit + contrôle retournable | 0020, 0059, 0063 | Moyen — `ALTER TABLE` additif + remplacement fonction |
+
+**Idempotence :** les scripts d'application sondent l'état DB avant chaque migration (objets + marqueurs : `trg_supplier_returns_tenant`, `apply_supplier_credit_note_usage`, `v_dni_already_handled`, `trg_guard_supplier_bl_item_overdelivery`, table `supplier_invoice_items`, `pg_advisory_xact_lock` dans `validate_supplier_return`). Migration déjà présente avec marqueur conforme → sautée. État incohérent (contenu différent / application partielle) → arrêt bloquant.
+
+**Scripts de préparation (dans `scripts/`) — tous avec refus explicite Production `nxmsqqoflskfajqrqddw` :**
+- `precheck-staging-achats-pro.sh` — cible STAGING, présence + SHA256 des 6 fichiers, collisions 0071-0073, anciennes versions 0066-0068 supplier absentes
+- `apply-migrations-achats-pro.sh` — application 0059→0060→0063→0071→0072→0073 avec SHA256, collisions, sondes d'état DB, enregistrement `schema_migrations`, mot de passe masqué
+- `postcheck-staging-achats-pro.sh` — vérification post-application des 6 migrations (objets, marqueurs, RLS, bucket)
+- `run-e2e-achats-pro-staging.sh` — campagne E2E Playwright (refus Production + présence des 3 specs)
+- `cleanup-test-data-staging.sh` — nettoyage données test (refus Production)
+
+**Connexion DB (convention `scripts/psql-write-staging.sh`) :** pooler `aws-0-eu-west-1.pooler.supabase.com:5432`, utilisateur `postgres.yocufscgninxiihwiepa`, mot de passe lu dans `~/.pgpass` (entrée `postgres.yocufscgninxiihwiepa`) sinon `PGPASSWORD`. Hôte surchargeable via `SUPABASE_DB_HOST`. Jamais affiché dans les logs.
 
 ## 5. MEGA PRO RESPONSIVE UI
 
@@ -112,22 +121,40 @@ Fichiers présents dans le worktree (non trackés par git) :
 
 Avant toute exécution sur STAGING `yocufscgninxiihwiepa`, les éléments suivants sont requis :
 
+**Trois catégories de credentials distinctes (aucun secret à fournir dans le chat) :**
+
+1. **Accès SQL (application migrations)** — `~/.pgpass` avec entrée `postgres.yocufscgninxiihwiepa` (recommandé, convention du dépôt) ou `PGPASSWORD` + `SUPABASE_URL`. Optionnel : `SUPABASE_DB_HOST` (défaut `aws-0-eu-west-1.pooler.supabase.com`).
+2. **Clés publiques (tests applicatifs E2E)** — `SUPABASE_URL` (déjà dans `.env.local` : `https://yocufscgninxiihwiepa.supabase.co`), `SUPABASE_ANON_KEY`/`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (déjà dans `.env.local`), `SUPABASE_ACCESS_TOKEN` (token CLI pour precheck uniquement).
+3. **Identifiants Manager de test (Playwright)** — `E2E_MANAGER_EMAIL`, `E2E_MANAGER_PASSWORD` (compte Manager STAGING dédié aux tests).
+
 | Variable | Usage | Statut |
 |---|---|---|
-| `SUPABASE_URL` | Connexion Supabase STAGING | ❌ Manquant |
-| `SUPABASE_ANON_KEY` | Tests E2E via API REST | ❌ Manquant |
-| `SUPABASE_DB_PASSWORD` / `PGPASSWORD` | Application migrations (DDL) | ❌ Manquant |
-| `E2E_MANAGER_EMAIL` | Login Playwright Manager | ❌ Manquant |
-| `E2E_MANAGER_PASSWORD` | Login Playwright Manager | ❌ Manquant |
+| `SUPABASE_URL` | Connexion Supabase STAGING (tous scripts) | ⚠️ À exporter dans le shell d'exécution |
+| `~/.pgpass` (`postgres.yocufscgninxiihwiepa`) ou `PGPASSWORD` | Application migrations (DDL) | ❌ À fournir hors chat |
+| `SUPABASE_ACCESS_TOKEN` | Precheck (listing CLI projets) | ❌ À fournir hors chat |
+| `SUPABASE_ANON_KEY` | Tests E2E via API REST | ⚠️ Disponible via `.env.local` |
+| `E2E_MANAGER_EMAIL` / `E2E_MANAGER_PASSWORD` | Login Playwright Manager | ❌ À fournir hors chat |
 | **GO utilisateur** | Autorisation application migrations | ❌ Non donné |
+
+**Commandes exactes après autorisation (dans l'ordre) :**
+
+```bash
+export SUPABASE_URL="https://yocufscgninxiihwiepa.supabase.co"
+bash scripts/precheck-staging-achats-pro.sh          # 1. précontrôles (cible, SHA256, collisions)
+bash scripts/apply-migrations-achats-pro.sh          # 2. application 0059→0060→0063→0071→0072→0073 (GO requis)
+bash scripts/postcheck-staging-achats-pro.sh         # 3. vérification post-application
+npx next dev --webpack --port 3214                   # 4. serveur dev (terminal séparé)
+bash scripts/run-e2e-achats-pro-staging.sh           # 5. campagne E2E Playwright
+bash scripts/cleanup-test-data-staging.sh            # 6. nettoyage données test
+```
 
 **Aucune migration n'est appliquée. Aucun push. Aucun déploiement. Aucune modification Production.**
 
 ## 8. PROCHAINES TÂCHES (ORDRE DE DÉPENDANCE)
 
-1. **Immédiat (sans credentials):** Documentation mise à jour (ce fichier), vérification TypeScript + build (faits), identification des défauts (fait), renumérotation migrations 0066-0068 → 0071-0073 (fait).
+1. **Immédiat (sans credentials):** Documentation mise à jour (ce fichier), vérification TypeScript + build (faits), identification des défauts (fait), renumérotation migrations 0066-0068 → 0071-0073 (fait), scripts durcis (refus Production, SHA256, sondes d'état, connexion DB corrigée) (fait).
 2. **Dès credentials disponibles:** Exécuter `scripts/precheck-staging-achats-pro.sh` → vérifier cible STAGING.
-3. **Après GO utilisateur:** Exécuter `scripts/apply-migrations-achats-pro.sh` → appliquer 0071, 0072, 0073.
+3. **Après GO utilisateur:** Exécuter `scripts/apply-migrations-achats-pro.sh` → appliquer 0059 → 0060 → 0063 → 0071 → 0072 → 0073.
 4. **Après migrations:** Exécuter `scripts/postcheck-staging-achats-pro.sh` → vérifier application.
 5. **Après postcheck:** Lancer `npx next dev --webpack --port 3214` → serveur dev.
 6. **Ensuite:** Exécuter `scripts/run-e2e-achats-pro-staging.sh` → campagne E2E complète.
@@ -144,8 +171,8 @@ Avant toute exécution sur STAGING `yocufscgninxiihwiepa`, les éléments suivan
 | Bons de livraison | ✅ | ✅ | ❌ | Code OK (bug product_id corrigé) | Tester avec et sans BC |
 | Réceptions | ✅ | ✅ | ❌ | Code OK | Tester partielle/complète, stock |
 | Catalogue STOCK 22 cat. | ✅ | ✅ | ❌ | Code OK | Vérifier cascade tous blocs |
-| Factures | ✅ | ✅ | ❌ | Code OK | Tester lignes produits (0067 requise) |
-| Retours fournisseurs | ✅ | ✅ | ❌ | Code OK | Tester blocage excessif (0068 requise) |
+| Factures | ✅ | ✅ | ❌ | Code OK | Tester lignes produits (0072 requise) |
+| Retours fournisseurs | ✅ | ✅ | ❌ | Code OK | Tester blocage excessif (0073 requise) |
 | Avoirs fournisseurs | ✅ | ✅ | ❌ | Code OK | Tester utilisation/remboursement (0060 requise) |
 | Documents | ✅ | ✅ | ❌ | Code OK | Tester upload, aperçu, téléchargement (0060 requise) |
 | Historique | ✅ | ✅ | ❌ | Code OK | Vérifier vue unifiée |
@@ -153,26 +180,20 @@ Avant toute exécution sur STAGING `yocufscgninxiihwiepa`, les éléments suivan
 
 **Build:** TypeScript PASS (0 erreurs), Next.js build PASS avec vérification TypeScript active.
 
-## 10. MODIFICATIONS LOCALES (NON COMMITTÉES)
+## 10. MODIFICATIONS GIT
 
-| Fichier | Modification | Statut |
-|---|---|---|
-| `src/components/suppliers-module.tsx` | Bug critique BL corrigé (`product_id`), validations ajoutées | Modifié |
-| `src/app/employe/interventions/page.tsx` | Import `listMyInterventions` corrigé | Modifié |
-| `src/app/employe/interventions/nouvelle/page.tsx` | Imports manquants, types explicites, props invalides supprimées | Modifié |
-| `next.config.ts` | `ignoreBuildErrors` retiré | Modifié |
-| `scripts/run-e2e-achats-pro-staging.sh` | Référence fichiers test mise à jour | Modifié |
-| `achats-staging.spec.ts` (racine) | Fichier orphelin supprimé | Supprimé |
-| `docs/missions/AUTO_DYALI_ACHATS_PRO.md` | Mise à jour documentation | Modifié |
+**Commit `cab872e`** (consolidation, local, non poussé) : renumérotation 0066-0068 → 0071-0073, bug critique BL (`product_id`), scripts + documentation, suppression spec orpheline.
 
-**Commit de base:** `b71beb8` — contient la cascade STOCK dans factures/retours, commande directe, migrations 0066-0068 préparées.
+**Modifications non liées laissées intactes dans le worktree (non commitées, hors périmètre ACHATS PRO) :** fichiers `src/app/employe/interventions/*`, `src/modules/interventions/*`, `supabase/scripts/interventions/*` — travail Intervention en cours, préservé.
+
+**Doublons racine (non trackés, signalement) :** `0059_*.sql`, `0060_*.sql`, `0062_*.sql`, `0063_supplier_*.sql`, `0064_*.sql` à la racine du worktree sont des copies IDENTIQUES à celles de `supabase/migrations/`. Les scripts ne lisent que `supabase/migrations/`. À supprimer proprement lors d'une session de ménage (ne pas committer).
 
 ## 11. ÉTAT ENVIRONNEMENTS
 
 | Environnement | Statut | Migrations appliquées |
 |---|---|---|
-| STAGING `yocufscgninxiihwiepa` | 0065 appliquée uniquement | 0065 ✅, 0071/0072/0073 ❌ (renumérotées depuis 0066-0068) |
-| PRODUCTION `nxmsqqoflskfajqrqddw` | Aucun accès | Aucune modification |
+| STAGING `yocufscgninxiihwiepa` | 0065 appliquée uniquement | 0065 ✅ ; 0059/0060/0063/0071/0072/0073 ❌ (préparées, GO requis) |
+| PRODUCTION `nxmsqqoflskfajqrqddw` | Aucun accès | Aucune modification — refusée par tous les scripts ACHATS PRO |
 
 **Conclusion:** `PRÊT POUR EXÉCUTION STAGING` — Le code est complet (TypeScript PASS, Build PASS). Bug critique BL corrigé. Erreurs TypeScript build corrigées. Migrations préparées. Scripts d'exécution prêts. L'exécution sur STAGING nécessite les credentials et le GO utilisateur.
 
