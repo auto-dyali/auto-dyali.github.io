@@ -2,14 +2,14 @@ import type { InterventionStatus } from '../types/intervention.types';
 
 export function formatInterventionStatus(status: InterventionStatus): string {
   const map: Record<InterventionStatus, string> = {
-    brouillon: 'Brouillon',
+    brouillon: 'En attente',
     en_cours: 'En cours',
     en_pause: 'En pause',
     terminee: 'Terminée',
     soumise_manager: 'Soumise manager',
     validee: 'Validée',
     a_encaisser: 'À encaisser',
-    payee: 'Payée',
+    payee: 'Encaissée',
     annulee: 'Annulée',
     refusee: 'Refusée',
   };
@@ -39,4 +39,19 @@ export function interventionStatusColor(status: InterventionStatus): string {
     case 'refusee': return '#b91c1c';
     default: return '#6b7280';
   }
+}
+
+/**
+ * Message utilisateur pour un échec de validation finale / transfert AUTO POS.
+ * La fiche est toujours conservée : le message invite à réessayer en sécurité.
+ */
+export function finalizeErrorMessage(msg?: string | null): string {
+  const m = (msg ?? '').toLowerCase();
+  if (m.includes('intervention_empty')) return "Ajoutez au moins une pièce ou une ligne de main-d'œuvre avant la validation.";
+  if (m.includes('intervention_not_started')) return "L'intervention n'est pas encore démarrée : cliquez sur « Démarrer » puis validez à nouveau.";
+  if (m.includes('invalid_status_for_submit')) return "Statut inattendu pour la validation : rechargez la page puis réessayez.";
+  if (m.includes('timer_refused')) return "Le chronomètre a refusé l'action (conflit avec une intervention active). Réessayez.";
+  if (m.includes('forbidden') || m.includes('employee_record_missing')) return "Action refusée : vérifiez que votre fiche employé est rattachée à l'établissement.";
+  if (m.includes('daily_limit')) return 'Limite quotidienne d\u2019interventions atteinte pour aujourd\u2019hui.';
+  return `Échec du transfert — la fiche est conservée intacte, vous pouvez réessayer en sécurité. (${msg ?? 'erreur inconnue'})`;
 }

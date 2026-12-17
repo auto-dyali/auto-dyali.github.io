@@ -16,7 +16,8 @@ export type NomIcone = | "ca" | "benefice" | "depenses" | "cle" | "commun"
   | "voiture" | "carton" | "client" | "rapport"
   | "resistance" | "pos" | "barcode" | "planning" | "pointage"
   | "historique" | "cloche" | "profil" | "scanner" | "plus" | "oeil" | "deconnexion" | "imprimante"
-  | "dashboard" | "building" | "users" | "card" | "layers" | "shield";
+  | "dashboard" | "building" | "users" | "card" | "layers" | "shield"
+  | "play" | "pause" | "reprendre" | "valider" | "outil" | "corbeille" | "crayon";
 
 const chemins: Record<NomIcone, JSX.Element> = {
   // KPIs
@@ -194,16 +195,49 @@ const chemins: Record<NomIcone, JSX.Element> = {
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
     </>
   ),
+  // Chantier 2 — icônes linéaires supplémentaires (chrono, validation, lignes)
+  play: <path d="M7 4.5 15 10 7 15.5V4.5Z" />,
+  pause: <path d="M7 4.5v11M13 4.5v11" />,
+  reprendre: (
+    <>
+      <path d="M4 5v4h4" />
+      <path d="M4.6 9a6 6 0 1 1 1.6 4.6" />
+    </>
+  ),
+  valider: (
+    <>
+      <circle cx="10" cy="10" r="6.5" />
+      <path d="M7 10.2l2 2 4-4.4" />
+    </>
+  ),
+  outil: (
+    <>
+      <path d="M13.6 6.4a3.5 3.5 0 0 0-4.7 4.4L4 15.7V16h2.3l4.9-4.9a3.5 3.5 0 0 0 4.4-4.7l-2 2-1.9-1.9 2-2Z" />
+    </>
+  ),
+  corbeille: (
+    <>
+      <path d="M4.5 6h11M8 6V4.5h4V6M6.5 6l.7 9.5h5.6L13.5 6M8.5 8.5v4M11.5 8.5v4" />
+    </>
+  ),
+  crayon: (
+    <>
+      <path d="M4 16l1-3.5L13.5 4l2.5 2.5L7.5 15 4 16Z" />
+      <path d="M12 5.5l2.5 2.5" />
+    </>
+  ),
 };
 
 export function Icone({
   nom,
   taille = 20,
   className,
+  couleur,
 }: {
   nom: NomIcone;
   taille?: number;
   className?: string;
+  couleur?: string;
 }) {
   return (
     <svg
@@ -213,7 +247,7 @@ export function Icone({
       aria-hidden
       className={className}
     >
-      <g {...strokes}>{chemins[nom] ?? chemins.commun}</g>
+      <g {...strokes} stroke={couleur ?? strokes.stroke}>{chemins[nom] ?? chemins.commun}</g>
     </svg>
   );
 }

@@ -14,13 +14,34 @@ scripts/psql-readonly.sh --ref="$REF" --file=supabase/scripts/interventions/test
 
 echo
 echo "== PICK TEST ACTOR =="
-read -r PROFILE_ID EMPLOYEE_ID ESTAB_ID < <(PGPASSWORD="$PASSWORD" psql --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 --username="postgres.${REF}" --dbname=postgres -t -A -c "
+# Acteur côté employé : tout profil actif avec fiche employé et SANS intervention
+# active (le pooler Staging peut refuser timer_start si une autre l'est).
+# Un profil 'employee' est préféré (rôle réel du parcours employé).
+read -r PROFILE_ID EMPLOYEE_ID ESTAB_ID < <(PGPASSWORD="$PASSWORD" psql --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 --username="postgres.${REF}" --dbname=postgres -t -A -F' ' -c "
 select p.id, e.id, p.establishment_id
 from public.profiles p
 join public.employees e on e.profile_id=p.id and e.establishment_id=p.establishment_id
-where p.is_active=true and p.role='manager' and p.establishment_id is not null
+where p.is_active=true and p.establishment_id is not null
+  and not exists (select 1 from public.interventions i
+                   where i.employee_id=e.id and i.status in ('en_cours','en_pause'))
+  and exists (select 1 from public.profiles m
+               where m.is_active=true and m.role in ('manager','saas_admin')
+                 and m.establishment_id=p.establishment_id)
+order by case when p.role='employee' then 0 else 1 end, e.created_at
 limit 1;")
 echo "profile=$PROFILE_ID employee=$EMPLOYEE_ID estab=$ESTAB_ID"
+
+echo "== PICK CHECKOUT ACTOR (côté caisse) =="
+# Le caissier Staging n'a pas la permission pos/can_edit (permissions vide,
+# migration 0070 en attente) : les RPC autorisent manager/saas_admin à encaisser.
+CHECKOUT_PROFILE_ID=""
+read -r CHECKOUT_PROFILE_ID < <(PGPASSWORD="$PASSWORD" psql --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 --username="postgres.${REF}" --dbname=postgres -t -A -F' ' -c "
+select p.id
+from public.profiles p
+where p.is_active=true and p.role in ('manager','saas_admin')
+  and p.establishment_id = '$ESTAB_ID'
+limit 1;") || true
+echo "checkout_profile=$CHECKOUT_PROFILE_ID"
 
 echo
 echo "== FUNCTIONAL TEST (ROLLBACK) =="
@@ -63,11 +84,11 @@ SQL
 echo
 echo "== CHECKOUT TEST (ROLLBACK) =="
 # find a product and its price
-read -r PRODUCT_ID PRODUCT_PRICE < <(PGPASSWORD="$PASSWORD" psql --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 --username="postgres.${REF}" --dbname=postgres -t -A -c "
-select id, sale_price from public.products where establishment_id='$ESTAB_ID' and is_active=true and stock > 0 order by created_at desc limit 1;")
+read -r PRODUCT_ID PRODUCT_PRICE < <(PGPASSWORD="$PASSWORD" psql --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 --username="postgres.${REF}" --dbname=postgres -t -A -F' ' -c "
+select id, sale_price from public.products where establishment_id='$ESTAB_ID' and is_active=true and stock > 0 order by id limit 1;")
 echo "product=$PRODUCT_ID price=$PRODUCT_PRICE"
-if [ -n "${PRODUCT_ID:-}" ]; then
-PGPASSWORD="$PASSWORD" "${PSQL[@]}" -v profile_id="$PROFILE_ID" -v estab_id="$ESTAB_ID" -v product_id="$PRODUCT_ID" <<'SQL'
+if [ -n "${PRODUCT_ID:-}" ] && [ -n "${CHECKOUT_PROFILE_ID:-}" ]; then
+PGPASSWORD="$PASSWORD" "${PSQL[@]}" -v profile_id="$PROFILE_ID" -v estab_id="$ESTAB_ID" -v product_id="$PRODUCT_ID" -v checkout_profile_id="$CHECKOUT_PROFILE_ID" <<'SQL'
 \set ON_ERROR_STOP on
 begin;
 select set_config('request.jwt.claim.sub', :'profile_id', true);
@@ -84,6 +105,10 @@ select public.intervention_submit_to_cashier(:'intervention_id'::uuid);
 select grand_total from public.interventions where id=:'intervention_id'::uuid \gset
 \echo grand_total :grand_total
 
+-- Bascule côté caisse : caissier Staging sans permission pos/can_edit (0070 en
+-- attente) ; les RPC permettent à manager/saas_admin d'encaisser.
+select set_config('request.jwt.claim.sub', :'checkout_profile_id', true);
+
 select public.pos_checkout_intervention(:'intervention_id'::uuid, 'TEST-INT-ROLLBACK-001', jsonb_build_array(jsonb_build_object('method','cash','amount', :'grand_total'::numeric))) as checkout;
 -- idempotent
 select public.pos_checkout_intervention(:'intervention_id'::uuid, 'TEST-INT-ROLLBACK-001', jsonb_build_array(jsonb_build_object('method','cash','amount', :'grand_total'::numeric))) as checkout2;
@@ -97,7 +122,7 @@ select count(*) as stock_mv_count from public.stock_movements where reference='T
 rollback;
 SQL
 else
-  echo "SKIP checkout test: no active product with stock found for establishment"
+  echo "SKIP checkout test: no active product with stock or no manager in the same establishment"
 fi
 
 echo

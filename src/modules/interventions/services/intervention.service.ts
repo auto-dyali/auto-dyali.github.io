@@ -196,3 +196,53 @@ export async function managerRefuseIntervention(id: string, reason: string) {
   if (error) throw error;
   return data as any;
 }
+
+export interface FinalizeInterventionResult {
+  ok: boolean;
+  status: string;
+  finished?: boolean;
+  idempotent?: boolean;
+  message?: string;
+}
+
+/**
+ * Validation finale côté employé : termine définitivement l'intervention
+ * (arrête le chronomètre si en_cours/en_pause) puis déclenche le transfert
+ * automatique vers l'AUTO POS existant (statut a_encaisser, file du caissier).
+ *
+ * - Idempotent : re-valider une fiche déjà transférée ne crée aucun doublon
+ *   (RPC intervention_submit_to_cashier renvoie idempotent:true).
+ * - Aucun débit de stock ni vente à cette étape : la vente AUTO POS n'est
+ *   créée que par le caissier via pos_checkout_intervention (transaction
+ *   unique + garde d'idempotence sur sale_id et la référence).
+ * - En cas d'échec, la fiche est conservée intacte : une nouvelle tentative
+ *   est possible sans risque.
+ */
+export async function finalizeIntervention(id: string): Promise<FinalizeInterventionResult> {
+  const current = await getIntervention(id);
+  if (!current) throw new Error('intervention_not_found');
+  if (current.status === 'payee') return { ok: true, status: 'payee', message: 'Intervention déjà encaissée.' };
+  if (current.status === 'annulee') throw new Error('intervention_annulee');
+
+  let finished = false;
+  if (current.status === 'en_cours' || current.status === 'en_pause') {
+    const f = (await timerFinish(id)) as any;
+    if (f && f.ok === false) throw new Error(f.error || f.message || 'timer_finish_refused');
+    finished = true;
+  } else if (current.status !== 'terminee') {
+    // brouillon : le chronomètre doit être démarré avant la validation finale.
+    throw new Error('intervention_not_started');
+  }
+
+  const s = (await submitToCashier(id)) as any;
+  if (s && s.ok === false) throw new Error(s.error || s.message || 'submit_refused');
+  return {
+    ok: true,
+    status: (s?.status as string) ?? 'a_encaisser',
+    finished,
+    idempotent: !!s?.idempotent,
+    message: s?.idempotent
+      ? 'Intervention déjà transférée à AUTO POS.'
+      : 'Intervention validée et transférée à AUTO POS.',
+  };
+}
