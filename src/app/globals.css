@@ -2099,3 +2099,30 @@ a.kpi-card:hover .kpi-card__visual {
   body.ticket-impression-active .ticket-paper__head p { color: #000 !important; }
   @page { size: 80mm auto; margin: 3mm; }
 }
+
+
+/* =====================================================================
+ * Combobox POS — panneau flottant lisible (ne décale jamais les champs
+ * voisins), liste défilante et textes complets sans troncature.
+ * ===================================================================== */
+.combo-panneau {
+  scrollbar-width: thin;
+}
+.combo-liste {
+  scrollbar-width: thin;
+  scrollbar-color: #31ffb0 #0b1f17;
+}
+.combo-liste::-webkit-scrollbar {
+  width: 8px;
+}
+.combo-liste::-webkit-scrollbar-track {
+  background: #0b1f17;
+  border-radius: 9999px;
+}
+.combo-liste::-webkit-scrollbar-thumb {
+  background: rgba(49, 255, 176, 0.45);
+  border-radius: 9999px;
+}
+.combo-liste::-webkit-scrollbar-thumb:hover {
+  background: rgba(49, 255, 176, 0.65);
+}

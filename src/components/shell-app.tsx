@@ -122,6 +122,7 @@ export function ShellApp({
   feature?: FeatureKey;
 }) {
   const [ouvert, setOuvert] = useState(false);
+  const [posVue, setPosVue] = useState<"grille" | "liste">("grille");
   // Le POS (sans en-tête shell sur desktop) peut demander l'ouverture du menu
   // latéral principal sur tablette / smartphone via ce signal.
   useEffect(() => {
@@ -129,6 +130,19 @@ export function ShellApp({
     window.addEventListener("auto-dyali:open-menu", ouvrirMenu);
     return () => window.removeEventListener("auto-dyali:open-menu", ouvrirMenu);
   }, []);
+  // Options d'affichage du POS (grille / liste) synchronisées avec la barre latérale.
+  useEffect(() => {
+    const onEtat = (e: Event) => {
+      const vue = (e as CustomEvent<{ vue?: "grille" | "liste" }>).detail?.vue;
+      if (vue === "grille" || vue === "liste") setPosVue(vue);
+    };
+    window.addEventListener("auto-dyali:pos-state", onEtat);
+    return () => window.removeEventListener("auto-dyali:pos-state", onEtat);
+  }, []);
+  function commandePos(action: "grille" | "liste" | "refresh") {
+    if (action === "grille" || action === "liste") setPosVue(action);
+    window.dispatchEvent(new CustomEvent("auto-dyali:pos-commande", { detail: { action } }));
+  }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("auto-dyali-sidebar") === "collapsed";
@@ -407,6 +421,64 @@ export function ShellApp({
     </div>
   );
 
+  // Options d'affichage du POS (grille / liste + actualiser) dans la barre latérale.
+  const blocAffichagePos = (reduite: boolean) => (
+    <div className={cn("shrink-0 border-b border-[#46524d] pb-3", reduite ? "px-1" : "px-1")}>
+      {!reduite && (
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Affichage</p>
+      )}
+      <div className={cn("grid gap-1.5", reduite ? "grid-cols-1" : "grid-cols-2")} role="group" aria-label="Options d’affichage du point de vente">
+        <button
+          type="button"
+          onClick={() => commandePos("grille")}
+          aria-pressed={posVue === "grille"}
+          title="Mode Grille (catalogue visuel)"
+          aria-label="Mode Grille"
+          className={cn(
+            "flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition",
+            posVue === "grille"
+              ? "border-[#31ffb0]/60 bg-[#31ffb0]/15 text-[#8dffce]"
+              : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA] hover:bg-[#31ffb0]/10",
+            reduite && "px-0",
+          )}
+        >
+          <span aria-hidden className="text-base leading-none">⊞</span>
+          {!reduite && <span>Grille</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => commandePos("liste")}
+          aria-pressed={posVue === "liste"}
+          title="Mode Liste (lignes compactes)"
+          aria-label="Mode Liste"
+          className={cn(
+            "flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition",
+            posVue === "liste"
+              ? "border-[#31ffb0]/60 bg-[#31ffb0]/15 text-[#8dffce]"
+              : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA] hover:bg-[#31ffb0]/10",
+            reduite && "px-0",
+          )}
+        >
+          <span aria-hidden className="text-base leading-none">☰</span>
+          {!reduite && <span>Liste</span>}
+        </button>
+        <button
+          type="button"
+          onClick={() => commandePos("refresh")}
+          title="Actualiser le catalogue (relire le STOCK)"
+          aria-label="Actualiser le catalogue"
+          className={cn(
+            "flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#F2D58A]/40 bg-[#F2D58A]/10 px-2 text-xs font-bold text-[#F2D58A] transition hover:bg-[#F2D58A]/15",
+            reduite ? "px-0" : "col-span-2",
+          )}
+        >
+          <span aria-hidden className="text-base leading-none">↻</span>
+          {!reduite && <span>Actualiser</span>}
+        </button>
+      </div>
+    </div>
+  );
+
   const blocBas = (reduite: boolean) => (
     <div className={cn("shrink-0 border-t border-[#46524d] pt-3", reduite ? "px-1" : "px-1")}>
       <div className={cn("rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5", reduite && "px-1.5")}>
@@ -460,10 +532,16 @@ export function ShellApp({
       <aside
         className={cn(
           "carte app-sidebar hidden shrink-0 rounded-none border-y-0 border-l-0 sticky top-0 h-screen min-h-0 overflow-hidden lg:flex lg:flex-col",
-          sidebarCollapsed ? "is-collapsed p-2" : "p-3"
+          sidebarCollapsed ? "is-collapsed p-2" : "p-3",
+          estPosFixe && "!pt-1.5"
         )}
       >
         {blocHaut(sidebarCollapsed)}
+        {estPosFixe && (
+          <div className="pt-3">
+            {blocAffichagePos(sidebarCollapsed)}
+          </div>
+        )}
         <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
           {nav(sidebarCollapsed)}
         </div>
@@ -491,6 +569,12 @@ export function ShellApp({
                 </button>
               </div>
             </div>
+
+            {estPosFixe && (
+              <div className="pt-3">
+                {blocAffichagePos(false)}
+              </div>
+            )}
 
             <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
               {nav(false)}
@@ -599,7 +683,7 @@ export function ShellApp({
           </p>
         )}
 
-        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-2 sm:p-3" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
+        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-0" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
           {moduleDemande ? (
             <ModuleVerrouille
               feature={feature!}

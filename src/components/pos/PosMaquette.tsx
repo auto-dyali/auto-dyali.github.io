@@ -313,6 +313,21 @@ export function PosMaquette() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Options d'affichage pilotées depuis la barre latérale principale (ShellApp).
+  useEffect(() => {
+    function onCommande(e: Event) {
+      const action = (e as CustomEvent<{ action?: string }>).detail?.action;
+      if (action === "grille" || action === "liste") setVue(action);
+      if (action === "refresh") void recataloguer();
+    }
+    window.addEventListener("auto-dyali:pos-commande", onCommande);
+    return () => window.removeEventListener("auto-dyali:pos-commande", onCommande);
+  }, [recataloguer]);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("auto-dyali:pos-state", { detail: { vue } }));
+  }, [vue]);
+
   function defilerLignes(dy: number) {
     lignesRef.current?.scrollBy({ top: dy, behavior: "smooth" });
   }
@@ -888,10 +903,10 @@ export function PosMaquette() {
   return (
     <section
       aria-label="Point de Vente"
-      className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-2 overflow-x-hidden pb-36 md:h-full md:min-h-0 md:overflow-hidden md:pb-36 xl:pb-0"
+      className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-0 overflow-x-hidden pb-36 md:h-full md:min-h-0 md:overflow-hidden md:pb-36 xl:pb-0"
     >
-      {/* ---- Barre supérieure (logo AUTO DYALI · AUTO POS · slogan) --- */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+      {/* ---- Barre supérieure pleine largeur (touche la sidebar et le haut) --- */}
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-x-0 border-t-0 border-b border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
         {/* Menu principal (tiroir shell) sur tablette / smartphone uniquement.
             Sur desktop, le menu latéral principal reste visible à gauche. */}
         <button
@@ -1003,7 +1018,27 @@ export function PosMaquette() {
         </div>
       </header>
 
-      {/* ---- Bandeaux d'état -------------------------------------------- */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
+        {/* ---- Barre de scan en haut du POS (pleine largeur) ---- */}
+        <div data-testid="pos-scan-bar" className="flex shrink-0 items-center gap-2 rounded-xl border border-[#31ffb0]/25 bg-[#04120c]/75 p-1.5">
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-[#31ffb0]/20 bg-black/30 px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-[#8dffce] sm:flex">
+            <span aria-hidden>📷</span> Scan code-barres
+          </span>
+          <div className="min-w-0 flex-1">
+            <ScanChamp
+              compact
+              onCode={(code) => {
+                const p = catalogue.produits.find(
+                  (x) => x.codeBarres === code || x.reference === code,
+                );
+                if (p) op.ajouterProduit(p);
+                else setRecherche(code);
+              }}
+            />
+          </div>
+        </div>
+
+        {/* ---- Bandeaux d'état -------------------------------------------- */}
       {interventionCtx && (
         <div role="status" className="rounded-xl border border-[#D8B56A]/50 bg-[#D8B56A]/10 px-3 py-2 text-xs text-[#F7F0DA]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1056,10 +1091,11 @@ export function PosMaquette() {
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
           <div className="flex min-h-0 flex-1">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              {/* Filtres en cascade Type / Marque / Modèle + recherche + scan */}
-              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
-                <div className="grid min-w-0 flex-[3_1_21rem] grid-cols-3 gap-1.5">
+              {/* Filtres en cascade Type / Marque / Modèle + recherche (disposition fixe) */}
+              <div className="flex min-w-0 shrink-0 flex-col gap-2">
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
                   <ComboRecherche
+                    panneauSuperpose
                     className="pos-filter-combo"
                     ariaLabel="Étape 1 — Type"
                     placeholder="Tous types"
@@ -1071,6 +1107,7 @@ export function PosMaquette() {
                     ]}
                   />
                   <ComboRecherche
+                    panneauSuperpose
                     className="pos-filter-combo"
                     ariaLabel="Étape 2 — Marque"
                     placeholder="Toutes marques"
@@ -1086,6 +1123,7 @@ export function PosMaquette() {
                     ]}
                   />
                   <ComboRecherche
+                    panneauSuperpose
                     className="pos-filter-combo"
                     ariaLabel="Étape 3 — Modèle ou désignation"
                     placeholder="Tous modèles"
@@ -1098,7 +1136,7 @@ export function PosMaquette() {
                     ]}
                   />
                 </div>
-                <label className="maquette-search flex min-h-11 min-w-[11rem] flex-[2_1_15rem] items-center gap-2 rounded-full px-3">
+                <label className="maquette-search flex min-h-11 w-full min-w-0 items-center gap-2 rounded-full px-3">
                   <span aria-hidden className="text-[#D9F4E7]">⌕</span>
                   <input
                     value={recherche}
@@ -1119,50 +1157,6 @@ export function PosMaquette() {
                     </button>
                   )}
                 </label>
-                <span className="min-w-[9.5rem] flex-[1_1_10rem]">
-                  <ScanChamp
-                    compact
-                    onCode={(code) => {
-                      const p = catalogue.produits.find(
-                        (x) => x.codeBarres === code || x.reference === code,
-                      );
-                      if (p) op.ajouterProduit(p);
-                      else setRecherche(code);
-                    }}
-                  />
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void recataloguer()}
-                  title="Relire le catalogue du STOCK (aucune création depuis la caisse)"
-                  aria-label="Actualiser le catalogue"
-                  className="flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border border-[#F2D58A]/45 bg-[#F2D58A]/10 px-2.5 text-[10px] font-bold text-[#F2D58A]"
-                >
-                  <span aria-hidden>↻</span>
-                  <span className="hidden 2xl:inline">Actualiser</span>
-                </button>
-                <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Mode d'affichage">
-                  <button
-                    type="button"
-                    onClick={() => setVue("grille")}
-                    aria-pressed={vue === "grille"}
-                    title="Mode Grille"
-                    aria-label="Mode Grille"
-                    className={`flex h-10 w-9 items-center justify-center rounded-lg border text-base ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
-                  >
-                    ⊞
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVue("liste")}
-                    aria-pressed={vue === "liste"}
-                    title="Mode Liste"
-                    aria-label="Mode Liste"
-                    className={`flex h-10 w-9 items-center justify-center rounded-lg border text-base ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
-                  >
-                    ☰
-                  </button>
-                </div>
               </div>
 
               {/* Grille produits */}
@@ -1449,6 +1443,7 @@ export function PosMaquette() {
             </section>
           ) : panneauPanier}
         </aside>
+      </div>
       </div>
 
       {/* Panier coulissant tablette / smartphone */}
