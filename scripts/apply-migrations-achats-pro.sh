@@ -1,8 +1,10 @@
 #!/bin/bash
 # =============================================================================
 # APPLICATION CONTRÔLÉE DES MIGRATIONS — AUTO DYALI / ACHATS PRO / STAGING
-# Applique dans l'ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075
-#   (0059/0060/0063 sont les dépendances structurelles de 0071 à 0075)
+# Applique dans l'ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 →
+#   0075 → 0076 → 0077 → 0079 → 0080
+#   (0059/0060/0063 sont les dépendances structurelles ; 0078 n'existe pas —
+#    l'unicité des références BC/CD est déjà garantie par 0001)
 #
 # CONTRÔLES BLOQUANTS AVANT TOUTE APPLICATION :
 #   - cible exclusive STAGING yocufscgninxiihwiepa (Production refusée) ;
@@ -29,7 +31,7 @@ MIGRATIONS_DIR="supabase/migrations"
 
 echo "=== APPLICATION MIGRATIONS ACHATS PRO — STAGING ==="
 echo "Project ref cible : $PROJECT_REF_EXPECTED"
-echo "Ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075"
+echo "Ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075 → 0076 → 0077 → 0079 → 0080"
 echo ""
 
 # --- Contrôle bloquant 1 : cible STAGING exclusive ---------------------------
@@ -53,6 +55,10 @@ MIGRATIONS=(
   "0073|0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql|154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6"
   "0074|0074_supplier_bl_items_tva_PREPARED_NOT_APPLIED.sql|62756f90b017956679c4f7c98b208eb48710e0ae3fef26ddb0d241aaa4204cd0"
   "0075|0075_supplier_invoices_bl_reception_links_PREPARED_NOT_APPLIED.sql|5af9c25b00ace2c7dee9cb07e22122d41743f437675d6e7ef09c2c9ff8f91e82"
+  "0076|0076_supplier_payments_balance_PREPARED_NOT_APPLIED.sql|9f71e87329142312c44d1b2930929e4bfe3850d5ef42bb767ef12c14b9f7f01d"
+  "0077|0077_supplier_invoice_receptions_PREPARED_NOT_APPLIED.sql|52131bad1a29a4c3bbe71de2a9ee26ffd003ebb1312103e8c9c617352db90b35"
+  "0079|0079_supplier_documentary_creation_rpcs_PREPARED_NOT_APPLIED.sql|b61092608b698e994e8645c6de91bd94f20de3f885edde7885ce3a445692b7f9"
+  "0080|0080_reception_validation_manager_only_PREPARED_NOT_APPLIED.sql|41035700b84b1c1eadb0593d50e94f6c3051462bf25ec499f4e1ccb88d630e8f"
 )
 
 # --- Contrôle bloquant 2 : présence des fichiers ------------------------------
@@ -63,7 +69,7 @@ for entree in "${MIGRATIONS[@]}"; do
     exit 1
   fi
 done
-echo "Fichiers de migration : OK (0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075 présents)"
+echo "Fichiers de migration : OK (0059, 0060, 0063, 0071-0077, 0079, 0080 présents)"
 
 # --- Contrôle bloquant 3 : SHA256 ---------------------------------------------
 verify_sha256() {
@@ -92,12 +98,12 @@ for entree in "${MIGRATIONS[@]}"; do
 done
 
 # --- Contrôle bloquant 4 : collisions de numérotation --------------------------
-COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-5]_*.sql 2>/dev/null | grep -vc "supplier" || true)
+COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-9]_*.sql "$MIGRATIONS_DIR"/008[0-9]_*.sql 2>/dev/null | grep -vc "supplier\|reception_validation_manager_only" || true)
 if [ "${COLLISION:-0}" -gt 0 ]; then
-  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0075 non-supplier présents."
+  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0080 non-authorisés présents."
   exit 1
 fi
-echo "Collision de numérotation 0071-0075 : aucune"
+echo "Collision de numérotation 0071-0080 : aucune"
 
 # --- Contrôle bloquant 5 : anciennes versions supplier 0066-0068 ---------------
 for old in 0066_supplier 0067_supplier 0068_supplier; do
@@ -182,6 +188,19 @@ probe_0075() {
   psql_q "select count(*) from information_schema.columns
           where table_name='supplier_invoices' and column_name='delivery_note_id';"
 }
+probe_0076() {
+  psql_q "select count(*) from pg_tables where schemaname='public' and tablename='supplier_payments';"
+}
+probe_0077() {
+  psql_q "select count(*) from pg_tables where schemaname='public' and tablename='supplier_invoice_receptions';"
+}
+probe_0079() {
+  psql_q "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+          where n.nspname='public' and p.proname='creer_commande_directe_depuis_bl';"
+}
+probe_0080() {
+  psql_q "select count(*) from pg_tables where schemaname='public' and tablename='supplier_audit_events';"
+}
 
 # --- Application d'une migration + enregistrement --------------------------------
 apply_one() {
@@ -209,6 +228,10 @@ probe_for() {
     0073) probe_0073 ;;
     0074) probe_0074 ;;
     0075) probe_0075 ;;
+    0076) probe_0076 ;;
+    0077) probe_0077 ;;
+    0079) probe_0079 ;;
+    0080) probe_0080 ;;
     *) echo "ERREUR: version inconnue $1" >&2; exit 1 ;;
   esac
 }
@@ -218,7 +241,7 @@ for entree in "${MIGRATIONS[@]}"; do
   fichier="${reste%%|*}"
   etat="$(probe_for "$version")"
   case "$version" in
-    0063|0071|0072|0074|0075)
+    0063|0071|0072|0074|0075|0076|0077|0079|0080)
       # sonde simple : 1 = marqueur/objet présent, 0 = absent
       if [ "$etat" = "1" ]; then
         echo "$version : déjà appliquée (marqueur conforme) — SAUTÉE"
@@ -248,5 +271,5 @@ for entree in "${MIGRATIONS[@]}"; do
 done
 
 echo ""
-echo "=== MIGRATIONS ACHATS PRO TRAITÉES (0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075) ==="
+echo "=== MIGRATIONS ACHATS PRO TRAITÉES (0059, 0060, 0063, 0071-0077, 0079, 0080) ==="
 echo "Exécutez maintenant scripts/postcheck-staging-achats-pro.sh pour vérification."

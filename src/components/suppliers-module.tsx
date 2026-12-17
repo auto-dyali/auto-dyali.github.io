@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, @next/next/no-img-element, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/purity */
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
@@ -171,6 +171,7 @@ export function FournisseursModule() {
   type FactureLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; typeCat: string; marque: string; modele: string; search: string };
   const emptyFactureLine = (): FactureLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', typeCat: '', marque: '', modele: '', search: '' });
   const [factureLines, setFactureLines] = useState<FactureLine[]>([emptyFactureLine()]);
+  const [factureReceptions, setFactureReceptions] = useState<string[]>([]);
   type RetourLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; typeCat: string; marque: string; modele: string; search: string };
   const emptyRetourLine = (): RetourLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', typeCat: '', marque: '', modele: '', search: '' });
   const [retourLines, setRetourLines] = useState<RetourLine[]>([emptyRetourLine()]);
@@ -373,7 +374,7 @@ export function FournisseursModule() {
     if (!supabase) return;
     setSelection(fournisseur);
     setChargementFiche(true);
-    setCommandes([]); setFacturesF([]); setRetoursF([]); setAvoirs([]); setBls([]); setReceptions([]); setDocs([]); setBcDetail(null); setDocPreview(null); setRecepBl(null);
+    setCommandes([]); setFacturesF([]); setRetoursF([]); setAvoirs([]); setBls([]); setReceptions([]); setDocs([]); setBcDetail(null); setDocPreview(null); setRecepBl(null); setSoldeF(null); setSuiviProduits(null); setBlDetail(null); setRecepDetail(null);
     const [cmdRes, facRes, retRes, avRes, blRes, recRes, docRes] = await Promise.all([
       // order_kind requis (migration 0065) pour distinguer BC officiel et commande directe.
       supabase.from("purchase_orders").select("id, reference, status, ordered_at, expected_at, received_at, total_amount, paid_amount, order_kind").eq("supplier_id", fournisseur.id).order("ordered_at", { ascending: false }).limit(50),
@@ -392,6 +393,7 @@ export function FournisseursModule() {
     if (!recRes.error) setReceptions((recRes.data ?? []) as Reception[]);
     if (!docRes.error) setDocs((docRes.data ?? []) as SupplierDoc[]);
     setChargementFiche(false);
+    void chargerSoldeFournisseur(fournisseur); // best effort (migration 0076)
   }
 
   async function recevoirCommandeDetaillee(commande: Commande) {
@@ -676,15 +678,16 @@ export function FournisseursModule() {
     return { ht, tva, ttc: ht + tva };
   }
 
+  /** True si l'erreur vient d'une RPC absente (migration non appliquée). */
+  function rpcManquante(msg: string, fn: string): boolean {
+    return msg.includes(fn) && (msg.includes("does not exist") || msg.includes("function") || msg.includes("schema cache"));
+  }
+
   async function creerBonCommande() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const { data: profileRows } = await supabase.rpc("get_my_profile");
-      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-      const reference = bcForm.reference.trim() || `BC-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
       const validLines = bcLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
       for (const l of validLines) {
         if (l.kind === 'product' && !l.product_id) {
@@ -695,29 +698,37 @@ export function FournisseursModule() {
         }
       }
       const totals = calcBcTotals(validLines);
-      const totalAmount = bcForm.total_amount ? Number(bcForm.total_amount) : totals.ttc;
-      const { data: po, error } = await supabase.from("purchase_orders").insert({
-        establishment_id: establishmentId,
-        supplier_id: selection.id,
-        reference,
-        status: "draft",
-        ordered_at: bcForm.ordered_at || new Date().toISOString().slice(0,10),
-        expected_at: bcForm.expected_at || null,
-        notes: bcForm.notes || null,
-        total_amount: totalAmount,
-        paid_amount: 0,
-      }).select("id").single();
-      if (error) throw new Error(error.message);
-      if (validLines.length > 0) {
-        const items = validLines.map(l => {
-          const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0);
-          const net = pu * (1 - rem / 100);
-          return { establishment_id: establishmentId, purchase_order_id: (po as {id:string}).id, product_id: l.kind === 'product' ? l.product_id : null, label: l.label.trim(), quantity: q, received_quantity: 0, unit_price: net };
-        });
-        const { error: itemsErr } = await supabase.from("purchase_order_items").insert(items);
-        if (itemsErr) throw new Error(itemsErr.message);
+      // RPC transactionnelle (migration 0079) : entête + lignes réussissent
+      // entièrement ou sont annulées entièrement — aucun document orphelin.
+      const { data, error } = await supabase.rpc("creer_bon_commande", {
+        p_supplier_id: selection.id,
+        p_payload: {
+          reference: bcForm.reference.trim(),
+          ordered_at: bcForm.ordered_at || null,
+          expected_at: bcForm.expected_at || null,
+          notes: bcForm.notes || null,
+          total_amount: bcForm.total_amount ? Number(bcForm.total_amount) : null,
+          lines: validLines.map(l => ({
+            label: l.label.trim(),
+            kind: l.kind,
+            product_id: l.kind === 'product' ? l.product_id : null,
+            quantity: Number(l.quantity || 0),
+            unit_price: Number(l.unit_price || 0),
+            discount_pct: Number(l.discount_pct || 0),
+            tva_pct: Number(l.tva_pct || 0),
+          })),
+        },
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("creer_bon_commande") && (msg.includes("does not exist") || msg.includes("function"))) {
+          throw new Error("Création BC bloquée : RPC creer_bon_commande indisponible (migration 0079 non appliquée). Aucun document créé.");
+        }
+        throw new Error(msg);
       }
-      setNotice(`Bon de commande ${reference} créé (${validLines.length} ligne(s), TTC ${totalAmount.toFixed(2)}).`);
+      const res = data as { ok?: boolean; reference?: string; lines?: number; total?: number } | null;
+      if (!res?.ok) throw new Error("Création BC non confirmée par le serveur. Aucun document créé.");
+      setNotice(`Bon de commande ${res.reference} créé (${res.lines ?? 0} ligne(s), TTC ${Number(res.total ?? totals.ttc).toFixed(2)}).`);
       setBcForm({ reference: "", ordered_at: "", expected_at: "", notes: "", total_amount: "" });
       setBcLines([emptyBcLine()]);
       setShowBcForm(false);
@@ -731,10 +742,6 @@ export function FournisseursModule() {
     if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const { data: profileRows } = await supabase.rpc("get_my_profile");
-      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-      const reference = cdForm.reference.trim() || `CD-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
       const validLines = cdLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
       for (const l of validLines) {
         if (l.kind === 'product' && !l.product_id) {
@@ -745,32 +752,38 @@ export function FournisseursModule() {
         }
       }
       const totals = calcBcTotals(validLines);
-      const totalAmount = cdForm.total_amount ? Number(cdForm.total_amount) : totals.ttc;
-      const { data: po, error } = await supabase.from("purchase_orders").insert({
-        establishment_id: establishmentId,
-        supplier_id: selection.id,
-        reference,
-        status: "draft",
-        order_kind: "commande_directe",
-        source_channel: cdForm.source_channel || "telephone",
-        ordered_by_name: cdForm.ordered_by_name.trim() || null,
-        ordered_at: cdForm.ordered_at || new Date().toISOString().slice(0,10),
-        expected_at: cdForm.expected_at || null,
-        notes: cdForm.notes || null,
-        total_amount: totalAmount,
-        paid_amount: 0,
-      }).select("id").single();
-      if (error) throw new Error(error.message);
-      if (validLines.length > 0) {
-        const items = validLines.map(l => {
-          const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0);
-          const net = pu * (1 - rem / 100);
-          return { establishment_id: establishmentId, purchase_order_id: (po as {id:string}).id, product_id: l.kind === 'product' ? l.product_id : null, label: l.label.trim(), quantity: q, received_quantity: 0, unit_price: net };
-        });
-        const { error: itemsErr } = await supabase.from("purchase_order_items").insert(items);
-        if (itemsErr) throw new Error(itemsErr.message);
+      // RPC transactionnelle (migration 0079) — atomique, traçabilité créée_by.
+      const { data, error } = await supabase.rpc("creer_commande_directe", {
+        p_supplier_id: selection.id,
+        p_payload: {
+          reference: cdForm.reference.trim(),
+          source_channel: cdForm.source_channel || "telephone",
+          ordered_by_name: cdForm.ordered_by_name.trim(),
+          ordered_at: cdForm.ordered_at || null,
+          expected_at: cdForm.expected_at || null,
+          notes: cdForm.notes || null,
+          total_amount: cdForm.total_amount ? Number(cdForm.total_amount) : null,
+          lines: validLines.map(l => ({
+            label: l.label.trim(),
+            kind: l.kind,
+            product_id: l.kind === 'product' ? l.product_id : null,
+            quantity: Number(l.quantity || 0),
+            unit_price: Number(l.unit_price || 0),
+            discount_pct: Number(l.discount_pct || 0),
+            tva_pct: Number(l.tva_pct || 0),
+          })),
+        },
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (rpcManquante(msg, "creer_commande_directe")) {
+          throw new Error("Création bloquée : RPC creer_commande_directe indisponible (migration 0079 non appliquée). Aucun document créé.");
+        }
+        throw new Error(msg);
       }
-      setNotice(`Commande directe ${reference} créée (${validLines.length} ligne(s), TTC ${totalAmount.toFixed(2)}).`);
+      const res = data as { ok?: boolean; reference?: string; lines?: number; total?: number } | null;
+      if (!res?.ok) throw new Error("Création non confirmée par le serveur. Aucun document créé.");
+      setNotice(`Commande directe ${res.reference} créée (${res.lines ?? 0} ligne(s), TTC ${Number(res.total ?? totals.ttc).toFixed(2)}).`);
       setCdForm({ reference: "", ordered_at: "", expected_at: "", source_channel: "telephone", ordered_by_name: "", notes: "", total_amount: "" });
       setCdLines([emptyBcLine()]);
       setShowCdForm(false);
@@ -791,7 +804,8 @@ export function FournisseursModule() {
       const path = `${establishmentId}/docs/${selection.id}/${Date.now()}-${safeName}`;
       const { error: upErr } = await supabase.storage.from("supplier-docs").upload(path, docFile, { upsert: false, contentType: docFile.type || undefined });
       if (upErr) throw new Error(`Téléversement refusé: ${upErr.message}`);
-      const { error: insErr } = await supabase.from("supplier_documents").insert({ establishment_id: establishmentId, supplier_id: selection.id, document_type: docType, related_id: null, file_name: docFile.name, storage_bucket: "supplier-docs", storage_path: path, mime_type: docFile.type || null, size_bytes: docFile.size || null });
+      const { data: userData } = await supabase.auth.getUser();
+      const { error: insErr } = await supabase.from("supplier_documents").insert({ establishment_id: establishmentId, supplier_id: selection.id, document_type: docType, related_id: null, file_name: docFile.name, storage_bucket: "supplier-docs", storage_path: path, mime_type: docFile.type || null, size_bytes: docFile.size || null, uploaded_by: userData.user?.id ?? null });
       if (insErr) throw new Error(insErr.message);
       setNotice("Document ajouté (stockage privé).");
       setDocFile(null);
@@ -830,102 +844,65 @@ export function FournisseursModule() {
     if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const { data: profileRows } = await supabase.rpc("get_my_profile");
-      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-      const internalRef = `BL-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
-      const noteParts = [blForm.notes || "", blForm.barcode ? `Code-barres/QR: ${blForm.barcode}` : "", blForm.document_name ? `Document: ${blForm.document_name}` : ""].filter(Boolean).join(" | ");
-      const { data: blRow, error } = await supabase.from("supplier_delivery_notes").insert({
-        establishment_id: establishmentId,
-        supplier_id: selection.id,
-        purchase_order_id: blForm.purchase_order_id || null,
-        internal_reference: internalRef,
-        supplier_reference: blForm.supplier_reference || null,
-        document_date: blForm.document_date || null,
-        status: "enregistre",
-        notes: noteParts || null,
-        barcode_value: blForm.barcode || null,
-      }).select("id").single();
-      if (error) {
-        const msg = error.message ?? "";
-        if (msg.includes("does not exist") || msg.includes("schema cache")) throw new Error("BL indisponible : migration 0059 non appliquée sur cet environnement.");
-        if (msg.toLowerCase().includes("duplicate") || msg.includes("unique")) throw new Error("Doublon BL : cette référence fournisseur existe déjà pour ce fournisseur.");
-        throw new Error(msg);
-      }
       const valid = blLines.filter(l => l.label.trim());
       for (const l of valid) {
         if (l.kind === 'product' && !l.product_id) throw new Error(`Ligne BL "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`);
         if (l.kind === 'service' && l.product_id) throw new Error(`Ligne BL "${l.label.trim()}" : un service/frais ne doit pas être lié à un produit stockable.`);
       }
-      // Si une commande (BC officiel ou commande directe) est associée, relier
-      // les lignes BL aux lignes de commande : cela active le contrôle serveur
-      // du reliquat (trigger 0071) et trace quantity_ordered par ligne.
-      let poItems: Array<{ id: string; product_id: string | null; label: string; quantity: number; received_quantity: number }> = [];
-      if (blForm.purchase_order_id) {
-        const { data: poiData, error: poiErr } = await supabase
-          .from("purchase_order_items")
-          .select("id, product_id, label, quantity, received_quantity")
-          .eq("purchase_order_id", blForm.purchase_order_id);
-        if (poiErr) {
-          const msg = poiErr.message ?? "";
-          if (!msg.includes("does not exist") && !msg.includes("schema cache")) {
-            throw new Error(`Lignes de la commande associée indisponibles : ${msg}`);
-          }
-        } else {
-          poItems = (poiData ?? []) as Array<{ id: string; product_id: string | null; label: string; quantity: number; received_quantity: number }>;
-        }
-      }
-      const usedPoItemIds = new Set<string>();
-      if (valid.length > 0 && blRow?.id) {
-        const items = valid.map(l => {
-          let poItemId: string | null = l.purchase_order_item_id ?? null;
-          let qtyOrdered = 0;
-          if (!poItemId && blForm.purchase_order_id && l.kind === 'product' && l.product_id) {
-            const match = poItems.find(pi => !usedPoItemIds.has(pi.id) && pi.product_id === l.product_id);
-            if (match) {
-              poItemId = match.id;
-              usedPoItemIds.add(match.id);
-              qtyOrdered = Math.max(0, Number(match.quantity || 0) - Number(match.received_quantity || 0));
-            }
-          }
-          return {
-            establishment_id: establishmentId,
-            delivery_note_id: (blRow as {id:string}).id,
-            purchase_order_item_id: poItemId,
-            product_id: l.kind === 'product' ? l.product_id : null,
+      const noteParts = [blForm.notes || "", blForm.barcode ? `Code-barres/QR: ${blForm.barcode}` : "", blForm.document_name ? `Document: ${blForm.document_name}` : ""].filter(Boolean).join(" | ");
+      // RPC transactionnelle (migration 0079) : entête + lignes + liaisons
+      // commande (reliquat 0071) en une seule transaction — BL orphelin impossible.
+      const { data, error } = await supabase.rpc("creer_bon_livraison", {
+        p_supplier_id: selection.id,
+        p_payload: {
+          supplier_reference: blForm.supplier_reference,
+          document_date: blForm.document_date || null,
+          purchase_order_id: blForm.purchase_order_id || null,
+          notes: noteParts || null,
+          barcode: blForm.barcode || null,
+          lines: valid.map(l => ({
             label: l.label.trim(),
-            quantity_ordered: qtyOrdered,
+            kind: l.kind ?? 'product',
+            product_id: l.kind === 'service' ? null : (l.product_id ?? null),
             quantity_delivered: Number(l.quantity_delivered || 0),
             quantity_accepted: Number(l.quantity_accepted || 0),
-            quantity_rejected: Number(l.quantity_refused || 0),
+            quantity_refused: Number(l.quantity_refused || 0),
             unit_price: Number(l.unit_price || 0),
             tva_pct: Number(l.tva_pct || 0),
-            discrepancy_status: (Number(l.quantity_refused||0) > 0 || l.anomaly.trim()) ? "partiel" : "a_controler",
-            notes: l.anomaly || null,
-          };
-        });
-        const { error: liErr } = await supabase.from("supplier_delivery_note_items").insert(items);
-        if (liErr) {
-          const msg = liErr.message ?? "";
-          if (msg.includes("tva_pct")) throw new Error(`BL ${internalRef} créé, mais TVA des lignes indisponible : colonne tva_pct manquante (migration 0074 non appliquée).`);
-          if (msg.includes("does not exist") || msg.includes("schema cache")) throw new Error(`BL ${internalRef} créé, mais lignes indisponibles (migration 0059 incomplète).`);
-          throw new Error(msg);
+            anomaly: l.anomaly || null,
+          })),
+        },
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (rpcManquante(msg, "creer_bon_livraison")) {
+          throw new Error("Création BL bloquée : RPC creer_bon_livraison indisponible (migrations 0059/0074/0079 non appliquées). Aucun document créé.");
         }
+        throw new Error(msg);
       }
+      const res = data as { ok?: boolean; id?: string; internal_reference?: string; lines?: number } | null;
+      if (!res?.ok || !res.id) throw new Error("Création BL non confirmée par le serveur. Aucun document créé.");
+      // Téléversement du document fournisseur (stockage privé, traçabilité
+      // uploaded_by) — best effort : l'échec n'annule pas le BL créé.
       let docMsg = "";
-      if (blFile && blRow?.id) {
-        const safeName = blFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = `${establishmentId}/bl/${(blRow as {id:string}).id}/${Date.now()}-${safeName}`;
-        const { error: upErr } = await supabase.storage.from("supplier-docs").upload(path, blFile, { upsert: false, contentType: blFile.type || undefined });
-        if (upErr) {
-          docMsg = ` Document NON téléversé (bucket/policy Storage non prêt ou migration 0060 non appliquée): ${upErr.message}`;
-        } else {
-          await supabase.from("supplier_delivery_notes").update({ source_document_url: path }).eq("id", (blRow as {id:string}).id);
-          await supabase.from("supplier_documents").insert({ establishment_id: establishmentId, supplier_id: selection.id, document_type: "bon_livraison", related_id: (blRow as {id:string}).id, file_name: blFile.name, storage_bucket: "supplier-docs", storage_path: path, mime_type: blFile.type || null, size_bytes: blFile.size || null });
-          docMsg = " Document téléversé (Storage).";
+      if (blFile) {
+        const { data: profileRows } = await supabase.rpc("get_my_profile");
+        const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+        const { data: userData } = await supabase.auth.getUser();
+        if (establishmentId) {
+          const safeName = blFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `${establishmentId}/bl/${res.id}/${Date.now()}-${safeName}`;
+          const { error: upErr } = await supabase.storage.from("supplier-docs").upload(path, blFile, { upsert: false, contentType: blFile.type || undefined });
+          if (upErr) {
+            docMsg = ` Document NON téléversé (bucket/policy Storage non prêt ou migration 0060 non appliquée): ${upErr.message}`;
+          } else {
+            await supabase.from("supplier_delivery_notes").update({ source_document_url: path }).eq("id", res.id);
+            await supabase.from("supplier_documents").insert({ establishment_id: establishmentId, supplier_id: selection.id, document_type: "bon_livraison", related_id: res.id, file_name: blFile.name, storage_bucket: "supplier-docs", storage_path: path, mime_type: blFile.type || null, size_bytes: blFile.size || null, uploaded_by: userData.user?.id ?? null });
+            docMsg = " Document téléversé (Storage).";
+          }
         }
       }
-      setNotice(`Bon de livraison ${internalRef} enregistré (${valid.length} ligne(s)).${docMsg}`);
+      setNotice(`Bon de livraison ${res.internal_reference} enregistré (${res.lines ?? valid.length} ligne(s)).${docMsg}`);
       setBlForm({ supplier_reference: "", document_date: "", purchase_order_id: "", notes: "", barcode: "", document_name: "" });
       setBlLines([emptyBlLine()]);
       setBlFile(null);
@@ -943,7 +920,6 @@ export function FournisseursModule() {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
       const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
       if (!establishmentId) throw new Error("Établissement introuvable.");
-      const reference = retourForm.reference.trim() || `RET-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
       const valid = retourLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
       for (const l of valid) {
         if (l.kind === 'product' && !l.product_id) throw new Error(`Ligne retour "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`);
@@ -954,40 +930,50 @@ export function FournisseursModule() {
         if (l.kind === 'product' && l.product_id) {
           const { data: receivedRows } = await supabase.from("supplier_reception_items").select("quantity_received").eq("establishment_id", establishmentId).eq("product_id", l.product_id);
           const received = ((receivedRows ?? []) as Array<{quantity_received?: number|null}>).reduce((s, it) => s + Number(it.quantity_received || 0), 0);
-          const { data: returnedRows } = await supabase.from("supplier_return_items").select("quantity").eq("establishment_id", establishmentId).eq("product_id", l.product_id);
+          const { data: returnedRows } = await supabase.from("supplier_return_items").select("return_id, quantity").eq("establishment_id", establishmentId).eq("product_id", l.product_id);
           const { data: returnsStatus } = await supabase.from("supplier_returns").select("id, status").eq("establishment_id", establishmentId).eq("supplier_id", selection.id);
           const validReturnIds = new Set(((returnsStatus ?? []) as Array<{id:string;status:string}>).filter(r => r.status === 'valide').map(r => r.id));
-          const alreadyReturned = ((returnedRows ?? []) as Array<{id:string;quantity:number}>).filter(r => validReturnIds.has(r.id)).reduce((s, it) => s + Number(it.quantity || 0), 0);
+          const alreadyReturned = ((returnedRows ?? []) as Array<{return_id:string;quantity:number}>).filter(r => validReturnIds.has(r.return_id)).reduce((s, it) => s + Number(it.quantity || 0), 0);
           const returnable = Math.max(0, received - alreadyReturned);
           if (Number(l.quantity || 0) > returnable) {
             throw new Error(`Ligne retour "${l.label.trim()}" : quantité demandée (${l.quantity}) dépasse le retournable (${returnable}) pour ce produit (reçu=${received}, déjà retourné=${alreadyReturned}).`);
           }
         }
       }
-      const total = retourForm.total_amount ? Number(retourForm.total_amount) : valid.reduce((s,l)=>s + Number(l.quantity||0)*Number(l.unit_price||0), 0);
       const linkedBlId = retourForm.linked_document_type === 'bon_livraison' ? retourForm.linked_document_id || null : null;
       const linkedReceptionId = retourForm.linked_document_type === 'reception' ? retourForm.linked_document_id || null : null;
-      const { data: ret, error } = await supabase.from("supplier_returns").insert({
-        establishment_id: establishmentId,
-        supplier_id: selection.id,
-        reference,
-        reason: retourForm.reason || "",
-        total_amount: total,
-        status: retourForm.status || "en_attente",
-        linked_bl_id: linkedBlId,
-        linked_reception_id: linkedReceptionId,
-      }).select("id").single();
+      // RPC transactionnelle (migration 0079) : entête + lignes + total TTC
+      // calculé depuis les lignes — retour orphelin impossible, traçabilité
+      // created_by. Le contrôle retournable reste revalidé serveur (0073).
+      const { data, error } = await supabase.rpc("creer_retour_fournisseur", {
+        p_supplier_id: selection.id,
+        p_payload: {
+          reference: retourForm.reference.trim(),
+          reason: retourForm.reason || "",
+          purchase_order_id: null,
+          linked_bl_id: linkedBlId,
+          linked_reception_id: linkedReceptionId,
+          lines: valid.map(l => ({
+            label: l.label.trim(),
+            kind: l.kind ?? 'product',
+            product_id: l.kind === 'service' ? null : (l.product_id ?? null),
+            quantity: Number(l.quantity || 0),
+            unit_price: Number(l.unit_price || 0),
+            discount_pct: Number(l.discount_pct || 0),
+            tva_pct: Number(l.tva_pct || 0),
+          })),
+        },
+      });
       if (error) {
         const msg = error.message ?? "";
-        if (msg.includes("does not exist")) throw new Error("Retours indisponibles : migration 0020 non appliquée.");
+        if (rpcManquante(msg, "creer_retour_fournisseur")) {
+          throw new Error("Création retour bloquée : RPC creer_retour_fournisseur indisponible (migrations 0020/0073/0079 non appliquées). Aucun document créé.");
+        }
         throw new Error(msg);
       }
-      if (valid.length > 0 && (ret as any)?.id) {
-        const items = valid.map(l => ({ establishment_id: establishmentId, return_id: (ret as any).id, product_id: l.kind==='product' ? l.product_id : null, label: l.label.trim(), quantity: Number(l.quantity||0), unit_price: Number(l.unit_price||0), discount_pct: Number(l.discount_pct||0), tva_pct: Number(l.tva_pct||0) }));
-        const { error: itemsErr } = await supabase.from("supplier_return_items").insert(items);
-        if (itemsErr) throw new Error(itemsErr.message);
-      }
-      setNotice(`Retour ${reference} enregistré (${valid.length} ligne(s)). Aucune sortie stock automatique ; validation via RPC serveur uniquement.`);
+      const res = data as { ok?: boolean; reference?: string; lines?: number; total?: number } | null;
+      if (!res?.ok) throw new Error("Création retour non confirmée par le serveur. Aucun document créé.");
+      setNotice(`Retour ${res.reference} enregistré (${res.lines ?? valid.length} ligne(s), TTC ${Number(res.total ?? 0).toFixed(2)} calculé depuis les lignes). Aucune sortie stock automatique ; validation via RPC serveur uniquement.`);
       setRetourForm({ reference: "", reason: "", total_amount: "", status: "en_attente", linked_document_type: "", linked_document_id: "" }); setRetourLines([emptyRetourLine()]); setShowRetourForm(false);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création retour impossible."); }
@@ -1056,15 +1042,401 @@ export function FournisseursModule() {
     finally { setTraitement(null); }
   }
 
+  // ===========================================================================
+  // Transitions de statut, paiements, rapprochement BL, détails et suivi
+  // (décisions métier 1.1, 1.3, 1.8 et corrections §2)
+  // ===========================================================================
+
+  async function changerStatutBL(bl: BL, statut: "controle" | "valide" | "refuse" | "annule") {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    const autorises = bl.status === "enregistre" ? ["controle", "valide", "refuse", "annule"]
+      : bl.status === "controle" ? ["valide", "refuse", "annule"] : [];
+    if (!autorises.includes(statut)) { setError(`Transition BL interdite : ${bl.status} → ${statut}.`); return; }
+    if (!confirm(`Passer le BL ${bl.internal_reference} en statut « ${statut} » ?`)) return;
+    setTraitement(bl.id); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const depuis = bl.status === "enregistre" ? ["enregistre"] : ["enregistre", "controle"];
+      const { error } = await supabase.from("supplier_delivery_notes").update({ status: statut })
+        .eq("id", bl.id).eq("establishment_id", establishmentId).in("status", depuis);
+      if (error) throw new Error(error.message);
+      setNotice(`BL ${bl.internal_reference} : statut « ${statut} ».`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Transition BL impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  /**
+   * Décision 1.1 : créer une COMMANDE DIRECTE de rapprochement depuis un BL
+   * autonome (achat téléphonique). Aucun faux BC : la RPC 0079 crée une
+   * véritable commande directe (order_kind 'commande_directe', canal
+   * 'telephone', statut 'sent' — l'énumération po_status ne contient pas
+   * 'ordered'), avec les produits STOCK réels du BL, puis relie le BL et ses
+   * lignes. Le stock ne bouge que via la validation de réception (RPC v2,
+   * Manager uniquement — décision 1.2).
+   */
+  async function creerCommandeDirecteDepuisBL(bl: BL) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    if (!confirm(`Créer une COMMANDE DIRECTE de rapprochement depuis le BL ${bl.internal_reference} ?\n\nAucun faux BC ne sera créé : une véritable commande directe (achat téléphonique) sera enregistrée avec les produits STOCK réels du BL, puis reliée au BL. Le stock ne bouge qu'à la validation de la réception physique.`)) return;
+    setTraitement(bl.id); setError(null); setNotice(null);
+    try {
+      const { data, error } = await supabase.rpc("creer_commande_directe_depuis_bl", { p_delivery_note_id: bl.id });
+      if (error) {
+        const msg = error.message ?? "";
+        if (rpcManquante(msg, "creer_commande_directe_depuis_bl")) throw new Error("RPC creer_commande_directe_depuis_bl indisponible (migration 0079 non appliquée).");
+        throw new Error(msg);
+      }
+      const res = data as { ok?: boolean; reference?: string; lines?: number } | null;
+      if (!res?.ok) throw new Error("Création non confirmée par le serveur.");
+      setNotice(`Commande directe ${res.reference} créée depuis le BL ${bl.internal_reference} (${res.lines ?? 0} ligne(s), statut « Commandée »). Utilisez ensuite « Réceptionner via BL ».`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création CD de rapprochement impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  /** Décision 1.3 : enregistrer un paiement (partiel ou total) sur une facture. */
+  async function enregistrerPaiement(f: FactureF) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    const reste = Math.max(0, Number(f.total || 0) - Number(f.paid_amount || 0));
+    const montantStr = prompt(`Paiement sur la facture ${f.number} — solde dû : ${reste.toFixed(2)} MAD.\nMontant du paiement ?`);
+    if (!montantStr) return;
+    const montant = Number(montantStr);
+    if (!montant || montant <= 0) { setError("Montant de paiement invalide."); return; }
+    const mode = prompt("Mode (espece, cheque, virement, carte, traites, autre) ?", "virement") ?? "virement";
+    const refPaiement = prompt("Référence du paiement (n° chèque, virement...) ?", "") || null;
+    setTraitement(f.id); setError(null); setNotice(null);
+    try {
+      const { data, error } = await supabase.rpc("enregistrer_paiement_facture", {
+        p_invoice_id: f.id,
+        p_amount: montant,
+        p_mode: mode,
+        p_payment_date: new Date().toISOString().slice(0, 10),
+        p_reference: refPaiement,
+        p_notes: null,
+      });
+      if (error) {
+        const msg = error.message ?? "";
+        if (rpcManquante(msg, "enregistrer_paiement_facture")) throw new Error("RPC de paiement indisponible (migration 0076 non appliquée). Aucun paiement enregistré.");
+        throw new Error(msg);
+      }
+      const res = data as { ok?: boolean; solde_restant?: number } | null;
+      if (!res?.ok) throw new Error("Paiement non confirmé par le serveur.");
+      setNotice(`Paiement de ${montant.toFixed(2)} MAD enregistré sur ${f.number}. Solde restant : ${Number(res.solde_restant ?? 0).toFixed(2)} MAD.`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Enregistrement du paiement impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  /** Décision 1.8 : gérer les statuts de facture (sans contourner la comptabilité). */
+  async function changerStatutFacture(f: FactureF, statut: string) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    if (statut === "annulee" && Number(f.paid_amount || 0) > 0) {
+      setError("Facture avec paiements enregistrés : annulation refusée (historique comptable conservé). Utilisez un avoir.");
+      return;
+    }
+    if (!confirm(`Passer la facture ${f.number} en statut « ${statut} » ?`)) return;
+    setTraitement(f.id); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const { error } = await supabase.from("supplier_invoices").update({ status: statut, updated_at: new Date().toISOString() })
+        .eq("id", f.id).eq("establishment_id", establishmentId).neq("status", "annulee");
+      if (error) throw new Error(error.message);
+      setNotice(`Facture ${f.number} : statut « ${statut} ».`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Transition facture impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  /** Décision 1.8 : annuler un retour — uniquement si aucune opération incompatible. */
+  async function annulerRetour(r: RetourF) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    if (r.status === "valide" || r.status === "annule") {
+      setError(r.status === "valide" ? "Retour validé : sortie stock déjà effectuée — annulation impossible (contre-passation à étudier, décision 1.4)." : "Retour déjà annulé.");
+      return;
+    }
+    if (!confirm(`Annuler le retour ${r.reference} ? (aucun mouvement de stock n a été effectué tant qu'il n'est pas validé)`)) return;
+    setTraitement(r.id); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      // Garde : aucun avoir actif lié à ce retour.
+      const { data: avoirsLie } = await supabase.from("supplier_credit_notes")
+        .select("id, status").eq("supplier_return_id", r.id).eq("establishment_id", establishmentId)
+        .not("status", "in", "(annule)");
+      const actifs = ((avoirsLie ?? []) as Array<{ id: string; status: string }>).filter(a => a.status !== "annule");
+      if (actifs.length > 0) throw new Error("Annulation refusée : un avoir non annulé est lié à ce retour.");
+      const { error } = await supabase.from("supplier_returns").update({ status: "annule", updated_at: new Date().toISOString() })
+        .eq("id", r.id).eq("establishment_id", establishmentId).in("status", ["en_attente", "expedie"]);
+      if (error) throw new Error(error.message);
+      setNotice(`Retour ${r.reference} annulé (historique conservé).`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Annulation du retour impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  /** Décision 1.8 : annuler/contester un avoir selon son état et son utilisation. */
+  async function changerStatutAvoir(a: Avoir, statut: "conteste" | "annule") {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    if (statut === "annule") {
+      const { data: usages } = await supabase.from("supplier_credit_note_usages")
+        .select("id").eq("credit_note_id", a.id);
+      const nbUsages = ((usages ?? []) as Array<{ id: string }>).length;
+      if (nbUsages > 0) {
+        setError(`Avoir ${a.number} : ${nbUsages} opération(s) d'usage enregistrée(s) — annulation impossible. Utilisez « Contester » (historique comptable conservé).`);
+        return;
+      }
+    }
+    if (!confirm(`Passer l'avoir ${a.number} en statut « ${statut} » ?`)) return;
+    setTraitement(a.id); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const depuis = statut === "annule" ? ["en_attente", "recu", "valide", "utilise_partiellement"] : ["en_attente", "recu", "valide", "utilise_partiellement", "utilise_totalement"];
+      const { error } = await supabase.from("supplier_credit_notes").update({ status: statut })
+        .eq("id", a.id).eq("establishment_id", establishmentId).in("status", depuis);
+      if (error) throw new Error(error.message);
+      setNotice(`Avoir ${a.number} : statut « ${statut} ».`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Transition avoir impossible."); }
+    finally { setTraitement(null); }
+  }
+
+  /** §2.7 : suppression sécurisée d'un document (fichier + référence), avec
+   *  journalisation best-effort dans supplier_audit_events (0080) si présente. */
+  async function supprimerDocument(doc: SupplierDoc) {
+    if (!supabase || !selection) return;
+    if (!confirm(`Supprimer le document « ${doc.file_name} » ?\n\nLe fichier sera effacé du stockage privé ET la référence supprimée. Action irréversible. Ne supprimez pas un document justificatif d'une opération comptable validée.`)) return;
+    setDocBusy(doc.id + "suppr"); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      const { data: userData } = await supabase.auth.getUser();
+      const { error: stErr } = await supabase.storage.from(doc.storage_bucket || "supplier-docs").remove([doc.storage_path]);
+      if (stErr) throw new Error(`Fichier non supprimé : ${stErr.message}`);
+      const { error: dbErr } = await supabase.from("supplier_documents").delete().eq("id", doc.id);
+      if (dbErr) throw new Error(dbErr.message);
+      // Journalisation best-effort (table optionnelle, migration 0080).
+      if (establishmentId) {
+        await supabase.from("supplier_audit_events").insert({
+          establishment_id: establishmentId, supplier_id: selection.id,
+          event_type: "document_supprime", reference: doc.file_name,
+          payload: { document_id: doc.id, storage_bucket: doc.storage_bucket, storage_path: doc.storage_path, document_type: doc.document_type },
+          actor_id: userData.user?.id ?? null,
+        });
+      }
+      setNotice(`Document « ${doc.file_name} » supprimé (fichier + référence, suppression journalisée).`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Suppression du document impossible."); }
+    finally { setDocBusy(null); }
+  }
+
+  // --- Détails dépliables : lignes de réception et lignes BL ------------------
+  type RecepLineDetail = { label: string; recue: number; refusee: number; endommagee: number; anomalie: string | null };
+  const [recepDetail, setRecepDetail] = useState<{ id: string; lignes: RecepLineDetail[] } | null>(null);
+  async function toggleReceptionDetail(r: Reception) {
+    if (!supabase || !selection) return;
+    if (recepDetail?.id === r.id) { setRecepDetail(null); return; }
+    setError(null);
+    try {
+      const { data, error } = await supabase.from("supplier_reception_items")
+        .select("product_id, quantity_received, quantity_refused, quantity_damaged, anomaly_comment")
+        .eq("reception_id", r.id);
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist") || msg.includes("schema cache")) {
+          setNotice("Détail des lignes de réception indisponible (migration 0059 non appliquée).");
+          return;
+        }
+        throw new Error(msg);
+      }
+      const lignes = ((data ?? []) as Array<{ product_id: string | null; quantity_received: number; quantity_refused: number; quantity_damaged: number; anomaly_comment: string | null }>)
+        .map(it => ({
+          label: it.product_id ? (catalogue.find(p => p.id === it.product_id)?.nom ?? "Produit") : "Service / frais",
+          recue: Number(it.quantity_received || 0),
+          refusee: Number(it.quantity_refused || 0),
+          endommagee: Number(it.quantity_damaged || 0),
+          anomalie: it.anomaly_comment ?? null,
+        }));
+      setRecepDetail({ id: r.id, lignes });
+    } catch (e) { setError(e instanceof Error ? e.message : "Détail réception impossible."); }
+  }
+
+  type BlLineDetail = { label: string; livree: number; acceptee: number; refusee: number; ecart: string; tva: number; produit: string | null };
+  const [blDetail, setBlDetail] = useState<{ id: string; lignes: BlLineDetail[] } | null>(null);
+  async function toggleBlDetail(b: BL) {
+    if (!supabase || !selection) return;
+    if (blDetail?.id === b.id) { setBlDetail(null); return; }
+    setError(null);
+    try {
+      const { data, error } = await supabase.from("supplier_delivery_note_items")
+        .select("product_id, label, quantity_delivered, quantity_accepted, quantity_rejected, discrepancy_status, tva_pct")
+        .eq("delivery_note_id", b.id);
+      if (error) {
+        const msg = error.message ?? "";
+        if (msg.includes("does not exist") || msg.includes("schema cache")) {
+          setNotice("Détail des lignes BL indisponible (migration 0059 non appliquée).");
+          return;
+        }
+        throw new Error(msg);
+      }
+      const lignes = ((data ?? []) as Array<{ product_id: string | null; label: string; quantity_delivered: number; quantity_accepted: number; quantity_rejected: number; discrepancy_status: string; tva_pct?: number }>)
+        .map(it => ({
+          label: it.label,
+          livree: Number(it.quantity_delivered || 0),
+          acceptee: Number(it.quantity_accepted || 0),
+          refusee: Number(it.quantity_rejected || 0),
+          ecart: it.discrepancy_status ?? "a_controler",
+          tva: Number(it.tva_pct || 0),
+          produit: it.product_id ? (catalogue.find(p => p.id === it.product_id)?.nom ?? null) : null,
+        }));
+      setBlDetail({ id: b.id, lignes });
+    } catch (e) { setError(e instanceof Error ? e.message : "Détail BL impossible."); }
+  }
+
+  // --- Suivi produits par commande/livré/accepté/réceptionné/facturé/retourné --
+  type SuiviProduit = {
+    product_id: string; nom: string;
+    commande: number; livree: number; acceptee: number; receptionnee: number; facturee: number; retournee: number;
+    pu: number; tva_pct: number; ht: number; tva_montant: number; ttc: number; refs: string[];
+  };
+  const [suiviProduits, setSuiviProduits] = useState<SuiviProduit[] | null>(null);
+  const [suiviChargement, setSuiviChargement] = useState(false);
+  async function chargerSuiviProduits() {
+    if (!supabase || !selection) return;
+    setSuiviChargement(true); setError(null);
+    try {
+      const cmdIds = commandes.map(c => c.id);
+      const blIds = bls.map(b => b.id);
+      const recIds = receptions.map(r => r.id);
+      const facIds = facturesF.map(f => f.id);
+      const retIds = retoursF.map(r => r.id);
+
+      const poRes = cmdIds.length
+        ? await supabase.from("purchase_order_items").select("product_id, quantity, unit_price, purchase_order_id").in("purchase_order_id", cmdIds)
+        : { data: [] as Array<{ product_id: string | null; quantity: number; unit_price: number; purchase_order_id: string }>, error: null };
+      if (poRes.error) throw new Error(poRes.error.message);
+
+      const blRes2 = blIds.length
+        ? await supabase.from("supplier_delivery_note_items").select("product_id, quantity_delivered, quantity_accepted, unit_price, tva_pct, delivery_note_id").in("delivery_note_id", blIds)
+        : { data: [] as Array<{ product_id: string | null; quantity_delivered: number; quantity_accepted: number; unit_price: number; tva_pct: number | null; delivery_note_id: string }>, error: null };
+      if (blRes2.error) {
+        const msg = blRes2.error.message ?? "";
+        if (!msg.includes("does not exist") && !msg.includes("schema cache")) throw new Error(msg);
+      }
+
+      const recRes = recIds.length
+        ? await supabase.from("supplier_reception_items").select("product_id, quantity_received, reception_id").in("reception_id", recIds)
+        : { data: [] as Array<{ product_id: string | null; quantity_received: number; reception_id: string }>, error: null };
+      if (recRes.error) {
+        const msg = recRes.error.message ?? "";
+        if (!msg.includes("does not exist") && !msg.includes("schema cache")) throw new Error(msg);
+      }
+
+      const facRes = facIds.length
+        ? await supabase.from("supplier_invoice_items").select("product_id, quantity, unit_price, discount_pct, tva_amount, ttc_amount, invoice_id").in("invoice_id", facIds)
+        : { data: [] as Array<{ product_id: string | null; quantity: number; unit_price: number; discount_pct: number; tva_amount: number; ttc_amount: number; invoice_id: string }>, error: null };
+      if (facRes.error) {
+        const msg = facRes.error.message ?? "";
+        if (msg.includes("does not exist") || msg.includes("schema cache")) {
+          setNotice("Suivi produits partiel : table supplier_invoice_items manquante (migration 0072 non appliquée).");
+        } else throw new Error(msg);
+      }
+
+      const retRes = retIds.length
+        ? await supabase.from("supplier_return_items").select("product_id, quantity, unit_price, discount_pct, tva_pct, return_id").in("return_id", retIds)
+        : { data: [] as Array<{ product_id: string | null; quantity: number; unit_price: number; discount_pct: number; tva_pct: number | null; return_id: string }>, error: null };
+      if (retRes.error) {
+        const msg = retRes.error.message ?? "";
+        if (!msg.includes("does not exist") && !msg.includes("schema cache")) throw new Error(msg);
+      }
+
+      const map = new Map<string, SuiviProduit>();
+      const assurer = (pid: string): SuiviProduit => {
+        let e = map.get(pid);
+        if (!e) {
+          const p = catalogue.find(x => x.id === pid);
+          e = { product_id: pid, nom: p?.nom ?? pid.slice(0, 8), commande: 0, livree: 0, acceptee: 0, receptionnee: 0, facturee: 0, retournee: 0, pu: 0, tva_pct: 0, ht: 0, tva_montant: 0, ttc: 0, refs: [] };
+          map.set(pid, e);
+        }
+        return e;
+      };
+      const ajouterRef = (e: SuiviProduit, ref: string | null | undefined) => {
+        if (ref && !e.refs.includes(ref)) e.refs.push(ref);
+      };
+
+      for (const it of (poRes.data ?? []) as Array<{ product_id: string | null; quantity: number; unit_price: number; purchase_order_id: string }>) {
+        if (!it.product_id) continue;
+        const e = assurer(it.product_id);
+        e.commande += Number(it.quantity || 0);
+        e.pu = Number(it.unit_price || 0);
+        ajouterRef(e, commandes.find(c => c.id === it.purchase_order_id)?.reference);
+      }
+      for (const it of ((blRes2.data ?? []) ?? []) as Array<{ product_id: string | null; quantity_delivered: number; quantity_accepted: number; unit_price: number; tva_pct: number | null; delivery_note_id: string }>) {
+        if (!it.product_id) continue;
+        const e = assurer(it.product_id);
+        e.livree += Number(it.quantity_delivered || 0);
+        e.acceptee += Number(it.quantity_accepted || 0);
+        e.tva_pct = Number(it.tva_pct || 0);
+        ajouterRef(e, bls.find(b => b.id === it.delivery_note_id)?.internal_reference);
+      }
+      for (const it of ((recRes.data ?? []) ?? []) as Array<{ product_id: string | null; quantity_received: number; reception_id: string }>) {
+        if (!it.product_id) continue;
+        const e = assurer(it.product_id);
+        e.receptionnee += Number(it.quantity_received || 0);
+        ajouterRef(e, `RCP ${receptions.find(r => r.id === it.reception_id)?.received_at?.slice(0, 10) ?? it.reception_id.slice(0, 8)}`);
+      }
+      for (const it of ((facRes.data ?? []) ?? []) as Array<{ product_id: string | null; quantity: number; unit_price: number; discount_pct: number; tva_amount: number; ttc_amount: number; invoice_id: string }>) {
+        if (!it.product_id) continue;
+        const e = assurer(it.product_id);
+        e.facturee += Number(it.quantity || 0);
+        e.ht += Number(it.quantity || 0) * Number(it.unit_price || 0);
+        e.tva_montant += Number(it.tva_amount || 0);
+        e.ttc += Number(it.ttc_amount || 0);
+        ajouterRef(e, facturesF.find(f => f.id === it.invoice_id)?.number);
+      }
+      for (const it of ((retRes.data ?? []) ?? []) as Array<{ product_id: string | null; quantity: number; unit_price: number; discount_pct: number; tva_pct: number | null; return_id: string }>) {
+        if (!it.product_id) continue;
+        const e = assurer(it.product_id);
+        e.retournee += Number(it.quantity || 0);
+        ajouterRef(e, retoursF.find(r => r.id === it.return_id)?.reference);
+      }
+
+      const resultat = Array.from(map.values()).sort((a, b) => a.nom.localeCompare(b.nom));
+      setSuiviProduits(resultat);
+      if (!resultat.length) setNotice("Suivi produits : aucune ligne produit exploitable pour ce fournisseur.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Chargement du suivi produits impossible."); }
+    finally { setSuiviChargement(false); }
+  }
+
+  // --- Solde fournisseur (décision 1.3, RPC 0076) ------------------------------
+  type SoldeF = { total_facture: number; total_paye: number; avoirs_valides: number; avoirs_utilises: number; solde_du: number; solde_fournisseur: number };
+  const [soldeF, setSoldeF] = useState<SoldeF | null>(null);
+  async function chargerSoldeFournisseur(cibleFournisseur?: Fournisseur) {
+    const cible = cibleFournisseur ?? selection;
+    if (!supabase || !cible) return;
+    const { data, error } = await supabase.rpc("get_supplier_balance", { p_supplier_id: cible.id });
+    if (error) { setSoldeF(null); return; } // silencieux : migration 0076 non appliquée
+    const res = (Array.isArray(data) ? data[0] : data) as (SoldeF & { ok?: boolean }) | null;
+    setSoldeF(res?.ok ? res : null);
+  }
+
   async function creerFactureFournisseur() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const { data: profileRows } = await supabase.rpc("get_my_profile");
-      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-      const total = Number(factureForm.total || 0);
       if (!factureForm.number.trim()) throw new Error("Numéro de facture requis.");
       const validLines = factureLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
       for (const l of validLines) {
@@ -1072,46 +1444,45 @@ export function FournisseursModule() {
         if (l.kind === 'service' && l.product_id) throw new Error(`Ligne facture "${l.label.trim()}" : un service/frais ne doit pas être lié à un produit stockable.`);
       }
       const totals = calcBcTotals(validLines);
-      const totalAmount = factureForm.total.trim() ? Number(factureForm.total) : totals.ttc;
-      const { data: invoiceInsert, error } = await supabase.from("supplier_invoices").insert({
-        establishment_id: establishmentId,
-        supplier_id: selection.id,
-        purchase_order_id: factureForm.purchase_order_id || null,
-        delivery_note_id: factureForm.delivery_note_id || null,
-        reception_id: factureForm.reception_id || null,
-        number: factureForm.number.trim(),
-        invoice_date: factureForm.invoice_date || new Date().toISOString().slice(0,10),
-        due_date: factureForm.due_date || null,
-        total: totalAmount,
-        paid_amount: Number(factureForm.paid_amount || 0),
-        status: factureForm.status || "a_payer",
-      }).select("id").single();
+      // RPC transactionnelle (migration 0079) : entête + lignes + liens
+      // BL/réceptions multiples (0077) — facture orpheline impossible.
+      const { data, error } = await supabase.rpc("creer_facture_fournisseur", {
+        p_supplier_id: selection.id,
+        p_payload: {
+          number: factureForm.number.trim(),
+          invoice_date: factureForm.invoice_date || null,
+          due_date: factureForm.due_date || null,
+          total: factureForm.total.trim() ? Number(factureForm.total) : null,
+          paid_amount: Number(factureForm.paid_amount || 0),
+          status: factureForm.status || "a_payer",
+          purchase_order_id: factureForm.purchase_order_id || null,
+          delivery_note_id: factureForm.delivery_note_id || null,
+          reception_ids: factureReceptions,
+          lines: validLines.map(l => ({
+            label: l.label.trim(),
+            kind: l.kind ?? 'product',
+            product_id: l.kind === 'service' ? null : (l.product_id ?? null),
+            quantity: Number(l.quantity || 0),
+            unit_price: Number(l.unit_price || 0),
+            discount_pct: Number(l.discount_pct || 0),
+            tva_pct: Number(l.tva_pct || 0),
+          })),
+        },
+      });
       if (error) {
         const msg = error.message ?? "";
-        if (msg.toLowerCase().includes("duplicate") || msg.includes("unique")) throw new Error("Doublon facture: ce numéro existe déjà.");
-        if (msg.includes("delivery_note_id") || msg.includes("reception_id")) throw new Error("Liens BL/réception indisponibles : colonnes manquantes (migration 0075 non appliquée). La facture n'est pas créée.");
+        if (rpcManquante(msg, "creer_facture_fournisseur")) {
+          throw new Error("Création facture bloquée : RPC creer_facture_fournisseur indisponible (migrations 0020/0072/0075/0077/0079 non appliquées). Aucun document créé.");
+        }
         throw new Error(msg);
       }
-      const invoiceId = (invoiceInsert as {id:string})?.id;
-      if (validLines.length > 0) {
-        const items = validLines.map(l => {
-          const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0);
-          const net = pu * (1 - rem / 100);
-          const tva = net * (Number(l.tva_pct || 0) / 100);
-          return { establishment_id: establishmentId, invoice_id: invoiceId, product_id: l.kind === 'product' ? l.product_id : null, label: l.label.trim(), quantity: q, unit_price: net, discount_pct: rem, tva_amount: tva, ttc_amount: net + tva };
-        });
-        const { error: itemsErr } = await supabase.from("supplier_invoice_items").insert(items);
-        if (itemsErr) {
-          if (itemsErr.message.includes("does not exist") || itemsErr.message.includes("schema cache")) {
-            throw new Error(`Facture ${factureForm.number} créée, mais lignes produits indisponibles : table supplier_invoice_items manquante (migration 0072 non appliquée).`);
-          }
-          throw new Error(itemsErr.message);
-        }
-      }
+      const res = data as { ok?: boolean; number?: string; lines?: number; receptions?: number; total?: number } | null;
+      if (!res?.ok) throw new Error("Création facture non confirmée par le serveur. Aucun document créé.");
       setFactureForm({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "", delivery_note_id: "", reception_id: "" });
+      setFactureReceptions([]);
       setFactureLines([emptyFactureLine()]);
       setShowFactureForm(false);
-      setNotice(`Facture ${factureForm.number} créée (${validLines.length} ligne(s), TTC ${totalAmount.toFixed(2)}).`);
+      setNotice(`Facture ${res.number} créée (${res.lines ?? validLines.length} ligne(s), ${res.receptions ?? 0} réception(s) liée(s), TTC ${Number(res.total ?? totals.ttc).toFixed(2)}).`);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création facture impossible."); }
     finally { setSaving(false); }
@@ -1125,17 +1496,23 @@ export function FournisseursModule() {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
       const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
       if (!establishmentId) throw new Error("Établissement introuvable.");
+      if (!avoirForm.number.trim()) throw new Error("Numéro d'avoir requis.");
       const ht = Number(avoirForm.amount_ht || 0); const tva = Number(avoirForm.vat_amount || 0);
       const ttc = avoirForm.amount_ttc ? Number(avoirForm.amount_ttc) : ht + tva;
+      const { data: userData } = await supabase.auth.getUser();
       const { error } = await supabase.from("supplier_credit_notes").insert({
         establishment_id: establishmentId,
         supplier_id: selection.id,
         number: avoirForm.number.trim(),
         credit_date: avoirForm.credit_date || new Date().toISOString().slice(0,10),
         amount_ht: ht, vat_amount: tva, amount_ttc: ttc,
-        amount_used: Number(avoirForm.amount_used || 0),
+        // amount_used reste à 0 : les utilisations/remboursements passent
+        // exclusivement par la RPC apply_supplier_credit_note_usage (source de
+        // vérité = supplier_credit_note_usages). Aucun contourne possible.
+        amount_used: 0,
         status: avoirForm.status || "en_attente",
         supplier_return_id: avoirForm.supplier_return_id || null,
+        created_by: userData.user?.id ?? null,
       });
       if (error) {
         const msg = error.message ?? "";
@@ -1421,6 +1798,12 @@ export function FournisseursModule() {
                     <p><span className="text-[#A7B7A8]">Téléphone :</span> {selection.phone || "—"}</p>
                     <p><span className="text-[#A7B7A8]">Email :</span> {selection.email || "—"}</p>
                     <p><span className="text-[#A7B7A8]">Solde dû :</span> <span className="font-bold text-[#F2D58A]">{formatMad(Number(selection.balance_due ?? 0))}</span></p>
+                    {soldeF && (<>
+                      <p><span className="text-[#A7B7A8]">Total facturé (annulations exclues) :</span> {formatMad(Number(soldeF.total_facture))}</p>
+                      <p><span className="text-[#A7B7A8]">Total payé (paiements enregistrés) :</span> {formatMad(Number(soldeF.total_paye))}</p>
+                      <p><span className="text-[#A7B7A8]">Avoirs valides / utilisés :</span> {formatMad(Number(soldeF.avoirs_valides))} / {formatMad(Number(soldeF.avoirs_utilises))}</p>
+                      <p><span className="text-[#A7B7A8]">Solde fournisseur (dû − avoirs utilisés) :</span> <span className="font-bold text-[#F2D58A]">{formatMad(Number(soldeF.solde_fournisseur))}</span></p>
+                    </>)}
                   </div>
                 )}
 
@@ -1719,14 +2102,14 @@ export function FournisseursModule() {
                         <div><button type="button" disabled={saving} onClick={()=>void creerBonLivraison()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le BL"}</button></div>
                       </div>
                     )}
-                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BL interne</th><th className="px-4 py-3">Réf. fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Document</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{bls.map((b)=>{ const d = docs.find(x=>x.related_id===b.id && x.document_type==="bon_livraison"); return (<tr key={b.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{b.internal_reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.supplier_reference||"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.document_date?new Date(b.document_date).toLocaleDateString("fr-FR"):"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.purchase_order_id?b.purchase_order_id.slice(0,8):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{b.status}</td><td className="px-4 py-3">{d ? <button type="button" className="text-xs font-semibold text-[#F2D58A] underline decoration-[#D4A843]/40" onClick={()=>void ouvrirDocument(d,"apercu")}>{d.file_name}</button> : <span className="text-[#A7B7A8]">—</span>}</td><td className="px-4 py-3">{b.purchase_order_id ? <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void ouvrirReceptionDepuisBL(b)}>Réceptionner via BL</button> : <span className="text-[11px] text-[#A7B7A8]" title="BL sans commande liée : la réception stock exige une commande (BC ou directe).">Sans commande</span>}</td></tr>); })}</tbody></table>{!bls.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucun BL.</p>}</div>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BL interne</th><th className="px-4 py-3">Réf. fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Document</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{bls.map((b)=>{ const d = docs.find(x=>x.related_id===b.id && x.document_type==="bon_livraison"); const cmdLiee = b.purchase_order_id ? commandes.find(c=>c.id===b.purchase_order_id) : null; const detail = blDetail?.id===b.id ? blDetail : null; return (<Fragment key={b.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{b.internal_reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.supplier_reference||"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.document_date?new Date(b.document_date).toLocaleDateString("fr-FR"):"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{cmdLiee ? <>{cmdLiee.reference}{cmdLiee.order_kind === 'commande_directe' ? ' · CD' : ''}</> : "—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{b.status}</td><td className="px-4 py-3">{d ? <button type="button" className="text-xs font-semibold text-[#F2D58A] underline decoration-[#D4A843]/40" onClick={()=>void ouvrirDocument(d,"apercu")}>{d.file_name}</button> : <span className="text-[#A7B7A8]">—</span>}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleBlDetail(b)}>{detail?"Masquer lignes":"Lignes / écarts"}</button>{b.purchase_order_id ? <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void ouvrirReceptionDepuisBL(b)}>Réceptionner via BL</button> : <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" title="Aucun faux BC : véritable commande directe de rapprochement (décision 1.1). Le stock ne bouge qu'à la validation de réception." onClick={()=>void creerCommandeDirecteDepuisBL(b)}>Créer CD de rapprochement</button>}{(b.status==="enregistre"||b.status==="controle") && <><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"controle")}>Contrôler</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"valide")}>Valider</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"refuse")}>Refuser</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutBL(b,"annule")}>Annuler</button></>}</div></td></tr>{detail && (<tr><td colSpan={7} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes BL — quantités annoncées / acceptées / refusées et écarts :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Livrée</th><th className="py-0.5 pr-2">Acceptée</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">TVA %</th><th className="py-0.5">Écart</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}{l.produit ? ` (${l.produit})` : " · service"}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{l.livree}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{l.acceptee}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{l.tva}</td><td className="py-0.5 text-[#F2D58A]">{l.ecart}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={6} className="py-1 text-[#A7B7A8]">Aucune ligne (BL sans détail).</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!bls.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucun BL.</p>}</div>
                   </div>
                 )}
 
                 {ongletFiche === "receptions" && (
                   <div className="space-y-3">
                     <p className="text-xs text-[#A7B7A8]">Rapprochement/validation : quantités commandées/livrées/acceptées/refusées et anomalies gérés par schéma 0059 + RPC. Validation = RPC uniquement, pas d'écriture stock client-side. Livraisons partielles/multiples : supportées.</p>
-                    <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{receptions.map((r)=>(<tr key={r.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.delivery_note_id?r.delivery_note_id.slice(0,8):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td></tr>))}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune réception (migration 0059 requise).</p>}</div>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{receptions.map((r)=>{ const detail = recepDetail?.id===r.id ? recepDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.delivery_note_id?(bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleReceptionDetail(r)}>{detail?"Masquer lignes":"Détail lignes"}</button></td></tr>{detail && (<tr><td colSpan={5} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes de réception (seules les quantités reçues sont entrées en stock) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Reçue (stock)</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">Endommagée</th><th className="py-0.5">Anomalie</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-[#7FBF9E]">{l.recue}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#F2D58A]">{l.endommagee}</td><td className="py-0.5 text-[#A7B7A8]">{l.anomalie ?? "—"}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7B7A8]">Aucune ligne de réception.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune réception (migration 0059 requise).</p>}</div>
                   </div>
                 )}
 
@@ -1744,7 +2127,18 @@ export function FournisseursModule() {
                         <select className="champ" value={factureForm.status} onChange={e=>setFactureForm({...factureForm,status:e.target.value})}><option value="a_payer">À payer</option><option value="partiellement_payee">Partiellement payée</option><option value="payee">Payée</option><option value="contestee">Contestée</option><option value="annulee">Annulée</option></select>
                         <select className="champ sm:col-span-2" value={factureForm.purchase_order_id} onChange={e=>setFactureForm({...factureForm,purchase_order_id:e.target.value})}><option value="">Associer à une commande (optionnel)</option>{commandes.map(c=>(<option key={c.id} value={c.id}>{c.reference}{c.order_kind === 'commande_directe' ? ' · commande directe' : ''}</option>))}</select>
                         <select className="champ" value={factureForm.delivery_note_id} onChange={e=>setFactureForm({...factureForm,delivery_note_id:e.target.value})}><option value="">BL lié (optionnel)</option>{bls.map(b=>(<option key={b.id} value={b.id}>{b.internal_reference}</option>))}</select>
-                        <select className="champ" value={factureForm.reception_id} onChange={e=>setFactureForm({...factureForm,reception_id:e.target.value})}><option value="">Réception liée (optionnel)</option>{receptions.map(r=>(<option key={r.id} value={r.id}>Réception {new Date(r.received_at).toLocaleDateString("fr-FR")}</option>))}</select>
+                        <div className="champ sm:col-span-2">
+                          <p className="text-xs text-[#A7B7A8]">Réceptions couvertes par cette facture (multiple — décision 1.6) :</p>
+                          {receptions.length === 0 && <p className="mt-1 text-[11px] text-[#A7B7A8]">Aucune réception enregistrée.</p>}
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {receptions.map(r=>(
+                              <label key={r.id} className="flex items-center gap-1 rounded border border-[#8FB59B]/20 px-2 py-1 text-[11px] text-[#DFE7E2]">
+                                <input type="checkbox" checked={factureReceptions.includes(r.id)} onChange={e=>setFactureReceptions(prev=>e.target.checked ? [...prev, r.id] : prev.filter(x=>x!==r.id))} />
+                                Réception {new Date(r.received_at).toLocaleDateString("fr-FR")}{r.delivery_note_id ? ` · BL ${bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)}` : ""}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                       <div className="overflow-x-auto mt-3">
                         <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes facture (produits catalogue STOCK)</p>
@@ -1784,7 +2178,7 @@ export function FournisseursModule() {
                                 <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>handleFactureUnitPriceChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>handleFactureDiscountChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>handleFactureTVAChange(e,idx)} /></td>
-                                <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">—</td>
+                                <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
                                 <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setFactureLines(factureLines.filter((_,i)=>i!==idx))}>X</button></td>
                               </tr>
                             ))}
@@ -1797,7 +2191,7 @@ export function FournisseursModule() {
                       </div>
                       <div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerFactureFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer la facture"}</button></div>
                     </div>)}
-                    <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° facture</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3 text-right">Montant TTC</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Reste</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{facturesF.map((f)=>{ const reste=Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)); return (<tr key={f.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{f.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(f.invoice_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{f.purchase_order_id?f.purchase_order_id.slice(0,8):"—"}</td><td className="px-4 py-3 text-right text-[#DFE7E2]">{formatMad(Number(f.total))}</td><td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(f.paid_amount))}</td><td className="px-4 py-3 text-right font-semibold text-[#F2D58A]">{formatMad(reste)}</td><td className="px-4 py-3 text-[#DFE7E2]">{f.status}</td></tr>); })}</tbody></table>{!facturesF.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune facture (migration 0020 si absente).</p>}</div>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[920px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° facture</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3 text-right">Montant TTC</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Reste</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{facturesF.map((f)=>{ const reste=Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)); const annulable = f.status!=="annulee"; return (<tr key={f.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{f.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(f.invoice_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{f.purchase_order_id?(commandes.find(c=>c.id===f.purchase_order_id)?.reference ?? f.purchase_order_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-right text-[#DFE7E2]">{formatMad(Number(f.total))}</td><td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(f.paid_amount))}</td><td className="px-4 py-3 text-right font-semibold text-[#F2D58A]">{formatMad(reste)}</td><td className="px-4 py-3 text-[#DFE7E2]">{f.status}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1">{reste>0 && annulable && <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void enregistrerPaiement(f)}>Paiement</button>}{annulable && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutFacture(f,"contestee")}>Contester</button>}{annulable && Number(f.paid_amount||0)===0 && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutFacture(f,"annulee")}>Annuler</button>}</div></td></tr>); })}</tbody></table>{!facturesF.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune facture (migration 0020 si absente).</p>}</div>
                   </div>
                 )}
 
@@ -1807,8 +2201,8 @@ export function FournisseursModule() {
                     {showRetourForm && (<div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
                       <div className="grid gap-2 sm:grid-cols-2">
                         <input className="champ" placeholder="Réf. retour (auto si vide)" value={retourForm.reference} onChange={e=>setRetourForm({...retourForm,reference:e.target.value})} />
-                        <input className="champ" placeholder="Montant" value={retourForm.total_amount} onChange={e=>setRetourForm({...retourForm,total_amount:e.target.value})} />
                         <input className="champ sm:col-span-2" placeholder="Motif (produit incorrect/endommagé, qty, réf BL/réception/facture)" value={retourForm.reason} onChange={e=>setRetourForm({...retourForm,reason:e.target.value})} />
+                        <p className="text-[11px] text-[#A7B7A8] sm:col-span-2">Montant total calculé automatiquement depuis les lignes (HT − remise + TVA × qté).</p>
                       </div>
                       <div className="overflow-x-auto mt-3">
                         <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes retour (produits catalogue STOCK)</p>
@@ -1848,7 +2242,7 @@ export function FournisseursModule() {
                                 <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>handleRetourUnitPriceChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>handleRetourDiscountChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>handleRetourTVAChange(e,idx)} /></td>
-                                <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">—</td>
+                                <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
                                 <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setRetourLines(retourLines.filter((_,i)=>i!==idx))}>X</button></td>
                               </tr>
                             ))}
@@ -1861,9 +2255,9 @@ export function FournisseursModule() {
                       </div>
                       <div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerRetourFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le retour"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Sortie stock uniquement après validation du retour (flux tracé). Aucune sortie stock automatique ici.</p></div>
                     </div>)}
-                    {showAvoirForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="N° avoir fournisseur *" value={avoirForm.number} onChange={e=>setAvoirForm({...avoirForm,number:e.target.value})} /><input className="champ" type="date" value={avoirForm.credit_date} onChange={e=>setAvoirForm({...avoirForm,credit_date:e.target.value})} /><input className="champ" placeholder="Montant HT" value={avoirForm.amount_ht} onChange={e=>setAvoirForm({...avoirForm,amount_ht:e.target.value})} /><input className="champ" placeholder="TVA" value={avoirForm.vat_amount} onChange={e=>setAvoirForm({...avoirForm,vat_amount:e.target.value})} /><input className="champ" placeholder="Montant TTC (auto HT+TVA si vide)" value={avoirForm.amount_ttc} onChange={e=>setAvoirForm({...avoirForm,amount_ttc:e.target.value})} /><input className="champ" placeholder="Montant utilisé" value={avoirForm.amount_used} onChange={e=>setAvoirForm({...avoirForm,amount_used:e.target.value})} /><select className="champ" value={avoirForm.status} onChange={e=>setAvoirForm({...avoirForm,status:e.target.value})}><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="valide">Validé</option><option value="conteste">Contesté</option><option value="annule">Annulé</option></select><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerAvoirFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer l'avoir"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Avoir jamais considéré reçu avant confirmation. Solde restant = TTC - utilisé. Anti-doublon numéro (DB).</p></div></div>)}
-                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Retours</p><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Motif / liens (BL/Réception/Facture)</th><th className="px-4 py-3">Montant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{retoursF.map((r)=>(<tr key={r.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.reason||"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(r.total_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3 text-right">{(r.status!=="valide" && r.status!=="annule") ? <button type="button" disabled={traitement===r.id} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void validerRetour(r.id, r.reference)}>{traitement===r.id?"Validation…":"Valider retour"}</button> : <span className="text-xs text-[#A7B7A8]">—</span>}</td></tr>))}</tbody></table>{!retoursF.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun retour.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Validation retour = RPC serveur <code>validate_supplier_return</code> (transactionnelle, sortie stock uniquement après validation, anti-doublon).</p></div>
-                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{avoirs.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{a.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#F2D58A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#DFE7E2]">{a.status}</td><td className="px-4 py-3 text-right">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) ? <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a.id, a.number)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button> : <span className="text-xs text-[#A7B7A8]">—</span>}</td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p></div>
+                    {showAvoirForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="N° avoir fournisseur *" value={avoirForm.number} onChange={e=>setAvoirForm({...avoirForm,number:e.target.value})} /><input className="champ" type="date" value={avoirForm.credit_date} onChange={e=>setAvoirForm({...avoirForm,credit_date:e.target.value})} /><input className="champ" placeholder="Montant HT" value={avoirForm.amount_ht} onChange={e=>setAvoirForm({...avoirForm,amount_ht:e.target.value})} /><input className="champ" placeholder="TVA" value={avoirForm.vat_amount} onChange={e=>setAvoirForm({...avoirForm,vat_amount:e.target.value})} /><input className="champ" placeholder="Montant TTC (auto HT+TVA si vide)" value={avoirForm.amount_ttc} onChange={e=>setAvoirForm({...avoirForm,amount_ttc:e.target.value})} /><select className="champ" value={avoirForm.status} onChange={e=>setAvoirForm({...avoirForm,status:e.target.value})}><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="valide">Validé</option><option value="conteste">Contesté</option><option value="annule">Annulé</option></select><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerAvoirFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer l'avoir"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Avoir jamais considéré reçu avant confirmation. Solde restant = TTC - utilisé. Anti-doublon numéro (DB).</p></div></div>)}
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Retours</p><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Motif / liens (BL/Réception/Facture)</th><th className="px-4 py-3">Montant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{retoursF.map((r)=>(<tr key={r.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.reason||"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(r.total_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1">{(r.status!=="valide" && r.status!=="annule") && <button type="button" disabled={traitement===r.id} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void validerRetour(r.id, r.reference)}>{traitement===r.id?"Validation…":"Valider retour"}</button>}{(r.status==="en_attente"||r.status==="expedie") && <button type="button" disabled={traitement===r.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void annulerRetour(r)}>Annuler</button>}{(r.status==="valide"||r.status==="annule") && <span className="text-xs text-[#A7B7A8]">—</span>}</div></td></tr>))}</tbody></table>{!retoursF.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun retour.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Validation retour = RPC serveur <code>validate_supplier_return</code> (transactionnelle, sortie stock uniquement après validation, anti-doublon).</p></div>
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{avoirs.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{a.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#F2D58A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#DFE7E2]">{a.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a.id, a.number)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button>}{!["conteste","annule"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"conteste")}>Contester</button>}{!["annule","conteste"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"annule")}>Annuler</button>}</div></td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p></div>
                   </div>
                 )}
 
@@ -1898,6 +2292,41 @@ export function FournisseursModule() {
                         <li>Factures : {facturesF.length} — reste {formatMad(facturesF.reduce((s,f)=>s+Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)),0))}</li>
                         <li>Retours : {retoursF.length} — Avoirs : {avoirs.length} (solde restant {formatMad(avoirs.reduce((s,a)=>s+Math.max(0,Number(a.amount_ttc||0)-Number(a.amount_used||0)),0))})</li>
                       </ul>
+                    </div>
+                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-semibold text-[#DFE7E2]">Suivi produits — par produit réel (commandé → livré → accepté → réceptionné → facturé → retourné)</p>
+                        <button type="button" disabled={suiviChargement} className="btn-sec px-3 py-1.5 text-xs disabled:opacity-40" onClick={()=>void chargerSuiviProduits()}>{suiviChargement?"Chargement…":(suiviProduits?"Actualiser":"Charger le suivi produits")}</button>
+                      </div>
+                      <p className="mt-1 text-xs">Sources : lignes commande (BC/CD), lignes BL, lignes de réception, lignes facture (0072), lignes retour. Catalogue STOCK unique de l'établissement — vrais <code>product_id</code>, aucun produit fictif.</p>
+                      {suiviProduits && (suiviProduits.length ? (
+                        <div className="mt-3 overflow-x-auto">
+                          <table className="w-full min-w-[1080px] text-left text-xs">
+                            <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">Produit</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Livré</th><th className="px-3 py-2 text-right">Accepté</th><th className="px-3 py-2 text-right">Réceptionné</th><th className="px-3 py-2 text-right">Facturé</th><th className="px-3 py-2 text-right">Retourné</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">TVA %</th><th className="px-3 py-2 text-right">HT facturé</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">TTC facturé</th><th className="px-3 py-2">Références</th></tr></thead>
+                            <tbody className="divide-y divide-[#8FB59B]/10">
+                              {suiviProduits.map(p=>(
+                                <tr key={p.product_id}>
+                                  <td className="px-3 py-2 font-semibold text-[#DFE7E2]">{p.nom}</td>
+                                  <td className="px-3 py-2 text-right text-[#DFE7E2]">{p.commande}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.livree}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.acceptee}</td>
+                                  <td className="px-3 py-2 text-right text-[#7FBF9E]">{p.receptionnee}</td>
+                                  <td className="px-3 py-2 text-right text-[#F2D58A]">{p.facturee}</td>
+                                  <td className="px-3 py-2 text-right text-[#C5716B]">{p.retournee}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.pu.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.tva_pct}</td>
+                                  <td className="px-3 py-2 text-right text-[#DFE7E2]">{p.ht.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.tva_montant.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right font-semibold text-[#F2D58A]">{p.ttc.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-[11px] text-[#A7B7A8]">{p.refs.length ? p.refs.join(", ") : "—"}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <p className="mt-3 text-xs">Aucun produit exploitable (pas de lignes produit pour ce fournisseur).</p>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -1940,6 +2369,7 @@ export function FournisseursModule() {
                                     <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"apercu")}>{docBusy===d.id+"apercu"?"…":"Aperçu"}</button>
                                     <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"ouvrir")}>{docBusy===d.id+"ouvrir"?"…":"Ouvrir"}</button>
                                     <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"telecharger")}>{docBusy===d.id+"telecharger"?"…":"Télécharger"}</button>
+                                    <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs text-[#C5716B]" title="Suppression irréversible (fichier + référence), journalisée." onClick={()=>void supprimerDocument(d)}>{docBusy===d.id+"suppr"?"…":"Supprimer"}</button>
                                   </div>
                                 </td>
                               </tr>

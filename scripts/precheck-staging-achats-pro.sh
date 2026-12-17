@@ -89,7 +89,7 @@ $SUPABASE_BIN migration list --linked 2>/dev/null || true
 
 # --- Vérification des fichiers de migration + SHA256 ----------------------------
 echo ""
-echo "Vérification des fichiers de migration (ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075)..."
+echo "Vérification des fichiers de migration (ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075 → 0076 → 0077 → 0079 → 0080)..."
 
 MIGRATIONS=(
   "0059_supplier_receiving_bl_workflow_PREPARED_NOT_APPLIED.sql|30ac4096e100ea104848788a451036ea1da44f808e98c4fad5cb2937d870ea6d"
@@ -100,6 +100,10 @@ MIGRATIONS=(
   "0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql|154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6"
   "0074_supplier_bl_items_tva_PREPARED_NOT_APPLIED.sql|62756f90b017956679c4f7c98b208eb48710e0ae3fef26ddb0d241aaa4204cd0"
   "0075_supplier_invoices_bl_reception_links_PREPARED_NOT_APPLIED.sql|5af9c25b00ace2c7dee9cb07e22122d41743f437675d6e7ef09c2c9ff8f91e82"
+  "0076_supplier_payments_balance_PREPARED_NOT_APPLIED.sql|9f71e87329142312c44d1b2930929e4bfe3850d5ef42bb767ef12c14b9f7f01d"
+  "0077_supplier_invoice_receptions_PREPARED_NOT_APPLIED.sql|52131bad1a29a4c3bbe71de2a9ee26ffd003ebb1312103e8c9c617352db90b35"
+  "0079_supplier_documentary_creation_rpcs_PREPARED_NOT_APPLIED.sql|b61092608b698e994e8645c6de91bd94f20de3f885edde7885ce3a445692b7f9"
+  "0080_reception_validation_manager_only_PREPARED_NOT_APPLIED.sql|41035700b84b1c1eadb0593d50e94f6c3051462bf25ec499f4e1ccb88d630e8f"
 )
 
 for entree in "${MIGRATIONS[@]}"; do
@@ -123,13 +127,13 @@ for entree in "${MIGRATIONS[@]}"; do
   echo "  $fichier : présent, SHA256 OK"
 done
 
-# --- Vérification collision de numérotation 0071-0075 ----------------------------
-COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-5]_*.sql 2>/dev/null | grep -vc "supplier" || true)
+# --- Vérification collision de numérotation 0071-0080 ----------------------------
+COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-9]_*.sql "$MIGRATIONS_DIR"/008[0-9]_*.sql 2>/dev/null | grep -vc "supplier\|reception_validation_manager_only" || true)
 if [ "${COLLISION:-0}" -gt 0 ]; then
-  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0075 non-supplier présents."
+  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0080 non-authorisés présents."
   exit 1
 fi
-echo "Collision de numérotation 0071-0075 : aucune"
+echo "Collision de numérotation 0071-0080 : aucune"
 
 # --- Vérification anciennes versions supplier 0066-0068 ---------------------------
 for old in 0066_supplier 0067_supplier 0068_supplier; do
@@ -142,5 +146,5 @@ echo "Anciennes versions supplier 0066-0068 : absentes (OK)"
 
 echo ""
 echo "=== PRECHECK TERMINÉ — Cible STAGING validée ==="
-echo "Vous pouvez maintenant appliquer les migrations 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075 avec GO utilisateur."
+echo "Vous pouvez maintenant appliquer les migrations 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075 → 0076 → 0077 → 0079 → 0080 avec GO utilisateur."
 echo "Commande : scripts/apply-migrations-achats-pro.sh"

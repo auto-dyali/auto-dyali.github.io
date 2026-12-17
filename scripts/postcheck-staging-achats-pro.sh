@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
 # POSTCHECK STAGING — AUTO DYALI / ACHATS PRO
-# Vérifie que les migrations 0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075
-# ont été correctement appliquées sur le projet STAGING yocufscgninxiihwiepa.
+# Vérifie que les migrations 0059, 0060, 0063, 0071-0077, 0079, 0080 ont été
+# correctement appliquées sur le projet STAGING yocufscgninxiihwiepa.
 # La référence PRODUCTION nxmsqqoflskfajqrqddw est refusée sans exception.
 # NE JAMAIS afficher les secrets dans les logs (mot de passe masqué).
 # S'arrête à la première erreur (set -euo pipefail).
@@ -140,6 +140,46 @@ exiger "Colonne supplier_invoices.reception_id" \
   "select count(*) from information_schema.columns where table_name='supplier_invoices' and column_name='reception_id';" "0075"
 echo "  0075 : OK (liens BL/réception présents)"
 
+# --- 0076 : paiements fournisseurs + solde ---------------------------------------
+echo ">>> Vérification 0076 (paiements fournisseurs, solde)..."
+exiger "Table supplier_payments" \
+  "select count(*) from pg_tables where schemaname='public' and tablename='supplier_payments';" "0076"
+exiger "RPC enregistrer_paiement_facture" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='enregistrer_paiement_facture';" "0076"
+exiger "RPC get_supplier_balance" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='get_supplier_balance';" "0076"
+echo "  0076 : OK (table paiements + RPC)"
+
+# --- 0077 : facture ↔ plusieurs réceptions ------------------------------------------
+echo ">>> Vérification 0077 (facture ↔ réceptions multiples)..."
+exiger "Table supplier_invoice_receptions" \
+  "select count(*) from pg_tables where schemaname='public' and tablename='supplier_invoice_receptions';" "0077"
+exiger "RPC attacher_receptions_a_facture" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='attacher_receptions_a_facture';" "0077"
+echo "  0077 : OK (table de jointure + RPC)"
+
+# --- 0079 : RPC de création transactionnelles ------------------------------------------
+echo ">>> Vérification 0079 (RPC création transactionnelles)..."
+for fn in creer_bon_commande creer_commande_directe creer_bon_livraison creer_facture_fournisseur creer_retour_fournisseur creer_commande_directe_depuis_bl; do
+  exiger "RPC $fn" \
+    "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='$fn';" "0079"
+done
+exiger "Colonne purchase_orders.created_by" \
+  "select count(*) from information_schema.columns where table_name='purchase_orders' and column_name='created_by';" "0079"
+exiger "Colonne supplier_return_items.discount_pct" \
+  "select count(*) from information_schema.columns where table_name='supplier_return_items' and column_name='discount_pct';" "0079"
+exiger "Colonne supplier_return_items.tva_pct" \
+  "select count(*) from information_schema.columns where table_name='supplier_return_items' and column_name='tva_pct';" "0079"
+echo "  0079 : OK (6 RPC + colonnes de traçabilité)"
+
+# --- 0080 : réception Manager uniquement + audit --------------------------------------
+echo ">>> Vérification 0080 (réception Manager uniquement, audit)..."
+exiger "Table supplier_audit_events" \
+  "select count(*) from pg_tables where schemaname='public' and tablename='supplier_audit_events';" "0080"
+exiger "Marqueur 'réservée au Manager' dans receive_purchase_order_v2" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='receive_purchase_order_v2' and p.prosrc like '%réservée au Manager%';" "0080"
+echo "  0080 : OK (audit + restriction rôle serveur)"
+
 # --- Traçabilité schema_migrations (informatif) -----------------------------------
 echo ""
 echo ">>> Entrées supabase_migrations.schema_migrations (informatif) :"
@@ -147,4 +187,4 @@ psql_staging -c "select version, name from supabase_migrations.schema_migrations
                  where name like '%supplier%' order by version;" || true
 
 echo ""
-echo "=== POSTCHECK TERMINÉ — Migrations 0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075 appliquées ==="
+echo "=== POSTCHECK TERMINÉ — Migrations 0059, 0060, 0063, 0071-0077, 0079, 0080 appliquées ==="
