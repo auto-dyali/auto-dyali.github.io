@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
 # APPLICATION CONTRÔLÉE DES MIGRATIONS — AUTO DYALI / ACHATS PRO / STAGING
-# Applique dans l'ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073
-#   (0059/0060/0063 sont les dépendances structurelles de 0071/0072/0073)
+# Applique dans l'ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075
+#   (0059/0060/0063 sont les dépendances structurelles de 0071 à 0075)
 #
 # CONTRÔLES BLOQUANTS AVANT TOUTE APPLICATION :
 #   - cible exclusive STAGING yocufscgninxiihwiepa (Production refusée) ;
@@ -29,7 +29,7 @@ MIGRATIONS_DIR="supabase/migrations"
 
 echo "=== APPLICATION MIGRATIONS ACHATS PRO — STAGING ==="
 echo "Project ref cible : $PROJECT_REF_EXPECTED"
-echo "Ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073"
+echo "Ordre : 0059 → 0060 → 0063 → 0071 → 0072 → 0073 → 0074 → 0075"
 echo ""
 
 # --- Contrôle bloquant 1 : cible STAGING exclusive ---------------------------
@@ -51,6 +51,8 @@ MIGRATIONS=(
   "0071|0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql|a6fdcd611ff5b062f8c2f123a34b755626481f1b48423428f1999988f8906a41"
   "0072|0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql|16376454d009a8ba6a54141d616a8f6fdc85aea3ef684e708b44c8179d2564e1"
   "0073|0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql|154f59b5347e1b6847250e114e0ab77ac3df03dd6add11ce218ed22ba1d295d6"
+  "0074|0074_supplier_bl_items_tva_PREPARED_NOT_APPLIED.sql|62756f90b017956679c4f7c98b208eb48710e0ae3fef26ddb0d241aaa4204cd0"
+  "0075|0075_supplier_invoices_bl_reception_links_PREPARED_NOT_APPLIED.sql|5af9c25b00ace2c7dee9cb07e22122d41743f437675d6e7ef09c2c9ff8f91e82"
 )
 
 # --- Contrôle bloquant 2 : présence des fichiers ------------------------------
@@ -61,7 +63,7 @@ for entree in "${MIGRATIONS[@]}"; do
     exit 1
   fi
 done
-echo "Fichiers de migration : OK (0059, 0060, 0063, 0071, 0072, 0073 présents)"
+echo "Fichiers de migration : OK (0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075 présents)"
 
 # --- Contrôle bloquant 3 : SHA256 ---------------------------------------------
 verify_sha256() {
@@ -90,12 +92,12 @@ for entree in "${MIGRATIONS[@]}"; do
 done
 
 # --- Contrôle bloquant 4 : collisions de numérotation --------------------------
-COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-3]_*.sql 2>/dev/null | grep -vc "supplier" || true)
+COLLISION=$(ls "$MIGRATIONS_DIR"/007[1-5]_*.sql 2>/dev/null | grep -vc "supplier" || true)
 if [ "${COLLISION:-0}" -gt 0 ]; then
-  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0073 non-supplier présents."
+  echo "ERREUR BLOQUANTE: collision de numérotation — fichiers 0071-0075 non-supplier présents."
   exit 1
 fi
-echo "Collision de numérotation 0071-0073 : aucune"
+echo "Collision de numérotation 0071-0075 : aucune"
 
 # --- Contrôle bloquant 5 : anciennes versions supplier 0066-0068 ---------------
 for old in 0066_supplier 0067_supplier 0068_supplier; do
@@ -172,6 +174,14 @@ probe_0073() {
           where n.nspname='public' and p.proname='validate_supplier_return'
             and p.prosrc like '%pg_advisory_xact_lock%');"
 }
+probe_0074() {
+  psql_q "select count(*) from information_schema.columns
+          where table_name='supplier_delivery_note_items' and column_name='tva_pct';"
+}
+probe_0075() {
+  psql_q "select count(*) from information_schema.columns
+          where table_name='supplier_invoices' and column_name='delivery_note_id';"
+}
 
 # --- Application d'une migration + enregistrement --------------------------------
 apply_one() {
@@ -197,6 +207,8 @@ probe_for() {
     0071) probe_0071 ;;
     0072) probe_0072 ;;
     0073) probe_0073 ;;
+    0074) probe_0074 ;;
+    0075) probe_0075 ;;
     *) echo "ERREUR: version inconnue $1" >&2; exit 1 ;;
   esac
 }
@@ -206,7 +218,7 @@ for entree in "${MIGRATIONS[@]}"; do
   fichier="${reste%%|*}"
   etat="$(probe_for "$version")"
   case "$version" in
-    0063|0071|0072)
+    0063|0071|0072|0074|0075)
       # sonde simple : 1 = marqueur/objet présent, 0 = absent
       if [ "$etat" = "1" ]; then
         echo "$version : déjà appliquée (marqueur conforme) — SAUTÉE"
@@ -236,5 +248,5 @@ for entree in "${MIGRATIONS[@]}"; do
 done
 
 echo ""
-echo "=== MIGRATIONS ACHATS PRO TRAITÉES (0059, 0060, 0063, 0071, 0072, 0073) ==="
+echo "=== MIGRATIONS ACHATS PRO TRAITÉES (0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075) ==="
 echo "Exécutez maintenant scripts/postcheck-staging-achats-pro.sh pour vérification."

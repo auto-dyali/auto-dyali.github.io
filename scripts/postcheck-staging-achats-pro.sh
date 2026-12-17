@@ -1,8 +1,8 @@
 #!/bin/bash
 # =============================================================================
 # POSTCHECK STAGING — AUTO DYALI / ACHATS PRO
-# Vérifie que les migrations 0059, 0060, 0063, 0071, 0072, 0073 ont été
-# correctement appliquées sur le projet STAGING yocufscgninxiihwiepa.
+# Vérifie que les migrations 0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075
+# ont été correctement appliquées sur le projet STAGING yocufscgninxiihwiepa.
 # La référence PRODUCTION nxmsqqoflskfajqrqddw est refusée sans exception.
 # NE JAMAIS afficher les secrets dans les logs (mot de passe masqué).
 # S'arrête à la première erreur (set -euo pipefail).
@@ -126,6 +126,20 @@ exiger "Marqueur pg_advisory_xact_lock dans validate_supplier_return" \
   "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='validate_supplier_return' and p.prosrc like '%pg_advisory_xact_lock%';" "0073"
 echo "  0073 : OK (colonnes + fonction verrouillée)"
 
+# --- 0074 : TVA des lignes BL -----------------------------------------------------
+echo ">>> Vérification 0074 (TVA lignes BL)..."
+exiger "Colonne supplier_delivery_note_items.tva_pct" \
+  "select count(*) from information_schema.columns where table_name='supplier_delivery_note_items' and column_name='tva_pct';" "0074"
+echo "  0074 : OK (colonne tva_pct présente)"
+
+# --- 0075 : liens BL/réception des factures ------------------------------------------
+echo ">>> Vérification 0075 (liens facture ↔ BL/réception)..."
+exiger "Colonne supplier_invoices.delivery_note_id" \
+  "select count(*) from information_schema.columns where table_name='supplier_invoices' and column_name='delivery_note_id';" "0075"
+exiger "Colonne supplier_invoices.reception_id" \
+  "select count(*) from information_schema.columns where table_name='supplier_invoices' and column_name='reception_id';" "0075"
+echo "  0075 : OK (liens BL/réception présents)"
+
 # --- Traçabilité schema_migrations (informatif) -----------------------------------
 echo ""
 echo ">>> Entrées supabase_migrations.schema_migrations (informatif) :"
@@ -133,4 +147,4 @@ psql_staging -c "select version, name from supabase_migrations.schema_migrations
                  where name like '%supplier%' order by version;" || true
 
 echo ""
-echo "=== POSTCHECK TERMINÉ — Migrations 0059, 0060, 0063, 0071, 0072, 0073 appliquées ==="
+echo "=== POSTCHECK TERMINÉ — Migrations 0059, 0060, 0063, 0071, 0072, 0073, 0074, 0075 appliquées ==="
