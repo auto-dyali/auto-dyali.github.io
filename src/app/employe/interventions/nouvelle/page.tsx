@@ -91,7 +91,25 @@ export default function NouvelleInterventionPage() {
         kilometrage.trim() ? `Kilométrage: ${kilometrage.trim()} km` : "",
         niveauCarburant.trim() ? `Niveau carburant: ${niveauCarburant.trim()}` : "",
       ].filter(Boolean).join("\n");
-      const res = await createIntervention({ client_id: clientId || null, vehicle_id: vehicleId || null, type_intervention: typeIntervention, description: desc || null });
+      const res = await createIntervention({
+        client_id: clientId || null,
+        vehicle_id: vehicleId || null,
+        type_intervention: typeIntervention,
+        description: desc || null,
+        p_arrival_at: null,
+        p_mileage_km: kilometrage.trim() ? Number(kilometrage.trim()) : null,
+        p_fuel_level: niveauCarburant.trim() || null,
+        p_customer_complaint: motif.trim() || null,
+        p_symptoms: symptomes.trim() || null,
+        p_employee_observations: observations.trim() || null,
+        p_diagnosis_text: diagnostic.trim() || null,
+        p_requested_work: travaux.trim() || null,
+        p_performed_work: null,
+        p_vehicle_condition_notes: null,
+        p_accessories_notes: null,
+        p_body_damage_notes: null,
+        p_intervention_category: typeIntervention,
+      });
       router.push(`/employe/interventions/`);
     } catch (err: any) { setError(err?.message ?? "Erreur lors de la création"); }
     finally { setLoading(false); }

@@ -37,6 +37,20 @@ export default function InterventionDetailPage() {
   const [qProduit, setQProduit] = useState("");
   const [tick, setTick] = useState(Date.now());
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicule | null>(null);
+  // Champs structurés (migration 0068)
+  const [arrivalAt, setArrivalAt] = useState("");
+  const [mileageKm, setMileageKm] = useState("");
+  const [fuelLevel, setFuelLevel] = useState("");
+  const [customerComplaint, setCustomerComplaint] = useState("");
+  const [symptoms, setSymptoms] = useState("");
+  const [employeeObservations, setEmployeeObservations] = useState("");
+  const [diagnosisText, setDiagnosisText] = useState("");
+  const [requestedWork, setRequestedWork] = useState("");
+  const [performedWork, setPerformedWork] = useState("");
+  const [vehicleConditionNotes, setVehicleConditionNotes] = useState("");
+  const [accessoriesNotes, setAccessoriesNotes] = useState("");
+  const [bodyDamageNotes, setBodyDamageNotes] = useState("");
+  const [interventionCategory, setInterventionCategory] = useState("");
 
   async function refresh() {
     if (!id) return;
@@ -47,6 +61,19 @@ export default function InterventionDetailPage() {
       setVehicleId(a.vehicle_id ?? "");
       setTypeIntervention(a.type_intervention ?? "");
       setDescription(a.description ?? "");
+      setArrivalAt(a.arrival_at ?? "");
+      setMileageKm(a.mileage_km != null ? String(a.mileage_km) : "");
+      setFuelLevel(a.fuel_level ?? "");
+      setCustomerComplaint(a.customer_complaint ?? "");
+      setSymptoms(a.symptoms ?? "");
+      setEmployeeObservations(a.employee_observations ?? "");
+      setDiagnosisText(a.diagnosis_text ?? "");
+      setRequestedWork(a.requested_work ?? "");
+      setPerformedWork(a.performed_work ?? "");
+      setVehicleConditionNotes(a.vehicle_condition_notes ?? "");
+      setAccessoriesNotes(a.accessories_notes ?? "");
+      setBodyDamageNotes(a.body_damage_notes ?? "");
+      setInterventionCategory(a.intervention_category ?? "");
       const mo = b.find(x => x.kind === 'main_oeuvre');
       if (mo) { setLaborLabel(mo.label); setLaborAmount(String(mo.unit_price)); }
       if (a.vehicle_id) {
@@ -172,6 +199,24 @@ export default function InterventionDetailPage() {
               </div>
             </div>
           )}
+          {it.vehicle_id && (
+            <div style={{ marginTop:16, background:'#101b18', border:'1px solid #223732', borderRadius:10, padding:'10px 12px' }}>
+              <div style={{ display:'grid', gap:8, gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))' }}>
+                <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+                  <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Réception</div>
+                  <div style={{ fontWeight:700, fontSize:13 }}>{it.arrival_at ? new Date(it.arrival_at).toLocaleString('fr-MA') : '—'}</div>
+                </div>
+                <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+                  <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Kilométrage réception</div>
+                  <div style={{ fontWeight:700, fontSize:13 }}>{it.mileage_km ? it.mileage_km + ' km' : '—'}</div>
+                </div>
+                <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+                  <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Niveau carburant</div>
+                  <div style={{ fontWeight:700, fontSize:13 }}>{it.fuel_level || '—'}</div>
+                </div>
+              </div>
+            </div>
+          )}
           <label style={{...label, marginTop:10}}><span>Description / diagnostic structuré</span>
             <textarea value={description} onChange={(e)=>setDescription(e.target.value)} style={input} rows={3} disabled={!canEdit||busy} />
           </label>
@@ -182,7 +227,49 @@ export default function InterventionDetailPage() {
             </div>
           )}
           <div style={{ marginTop:10 }}>
-            <button disabled={!canEdit||busy} style={btn(canEdit)} onClick={() => run(() => updateIntervention(it.id, { client_id: clientId || null, vehicle_id: vehicleId || null, type_intervention: typeIntervention, description }))}>Enregistrer</button>
+            <button disabled={!canEdit||busy} style={btn(canEdit)} onClick={() => run(() => updateIntervention(it.id, { client_id: clientId || null, vehicle_id: vehicleId || null, type_intervention: typeIntervention, description, p_arrival_at: arrivalAt, p_mileage_km: mileageKm ? Number(mileageKm) : null, p_fuel_level: fuelLevel, p_customer_complaint: customerComplaint, p_symptoms: symptoms, p_employee_observations: employeeObservations, p_diagnosis_text: diagnosisText, p_requested_work: requestedWork, p_performed_work: performedWork, p_vehicle_condition_notes: vehicleConditionNotes, p_accessories_notes: accessoriesNotes, p_body_damage_notes: bodyDamageNotes, p_intervention_category: interventionCategory }))}>Enregistrer</button>
+          </div>
+        </section>
+
+        <section style={card}>
+          <h2 style={h2}>Diagnostic et travaux</h2>
+          <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))' }}>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Motif client</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{customerComplaint || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Symptômes</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{symptoms || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Diagnostic</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{diagnosisText || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Travaux demandés</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{requestedWork || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Travaux réalisés</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{performedWork || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>État véhicule</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{vehicleConditionNotes || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Accessoires</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{accessoriesNotes || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Dommages</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{bodyDamageNotes || '—'}</div>
+            </div>
+            <div style={{ background:'#0f1a17', border:'1px solid #223732', borderRadius:8, padding:'8px 10px' }}>
+              <div style={{ color:'#9fb3a5', fontSize:11, textTransform:'uppercase', letterSpacing:'0.05em' }}>Catégorie</div>
+              <div style={{ fontWeight:700, fontSize:13 }}>{interventionCategory || '—'}</div>
+            </div>
           </div>
         </section>
 

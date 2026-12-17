@@ -44,6 +44,20 @@ export interface Intervention {
   created_by: string;
   created_at: string;
   updated_at: string;
+  // Champs structurés ajoutés par la migration 0068
+  arrival_at: string | null;
+  mileage_km: number | null;
+  fuel_level: string | null;
+  customer_complaint: string | null;
+  symptoms: string | null;
+  employee_observations: string | null;
+  diagnosis_text: string | null;
+  requested_work: string | null;
+  performed_work: string | null;
+  vehicle_condition_notes: string | null;
+  accessories_notes: string | null;
+  body_damage_notes: string | null;
+  intervention_category: string | null;
 }
 
 export interface InterventionItem {
