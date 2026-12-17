@@ -306,10 +306,18 @@ declare
   v_uid uuid; v_estab uuid;
   v_rec record;
   v_item record;
+  v_prod record;
   v_mvt record;
   v_stock numeric;
   v_recu_total numeric;
   v_retourne_total numeric;
+  v_retours_attributes numeric;
+  v_net numeric;
+  v_reste numeric;
+  v_q numeric;
+  v_produits uuid[] := '{}'::uuid[];
+  v_nets numeric[] := '{}'::numeric[];
+  v_i int := 1;
   v_mvt_annules int := 0;
   v_qty_restituee numeric := 0;
 begin
@@ -344,68 +352,121 @@ begin
     raise exception 'Contre-passation impossible : mouvements de stock sans liaison directe à une ligne de réception (réception antérieure à la traçabilité 0081). Intervention manuelle requise.';
   end if;
 
-  -- Contrôles d'incohérence AVANT toute contre-passation.
-  for v_item in
-    select sri.id, sri.product_id, sri.quantity_received
+  -- Contrôles d'incohérence AVANT toute contre-passation, avec calcul de la
+  -- QUANTITÉ NETTE par produit :
+  --   net = quantité reçue sur CETTE réception
+  --       − retours validés déjà sortis physiquement du stock et attribués
+  --         à cette réception :
+  --   (a) retours à lien explicite (linked_reception_id = cette réception,
+  --       ou linked_bl_id = un BL de cette réception — liens 0073) ;
+  --   (b) retours validés NON liés créés APRÈS la validation de cette
+  --       réception (attribution conservatrice : la quantité à contre-passer
+  --       est réduite, donc les unités déjà sorties par un retour validé ne
+  --       sont JAMAIS retirées une seconde fois du stock).
+  --   Exemple démontré : réception 10 + retour validé 3 → net = 7 ; la
+  --   contre-passation retire 7 (jamais 10), les 3 unités déjà sorties par
+  --   le retour ne sont pas retirées deux fois.
+  for v_prod in
+    select sri.product_id, sum(sri.quantity_received) as q_recue
       from public.supplier_reception_items sri
-     where sri.reception_id = p_reception_id and sri.quantity_received > 0
+     where sri.reception_id = p_reception_id
+       and sri.quantity_received > 0
+       and sri.product_id is not null
+     group by sri.product_id
      order by sri.product_id
   loop
-    if v_item.product_id is null then continue; end if;
-
     select coalesce(pr.stock,0) into v_stock from public.products pr
-     where pr.id = v_item.product_id and pr.establishment_id = v_estab
+     where pr.id = v_prod.product_id and pr.establishment_id = v_estab
      for update;
     if v_stock is null then
       raise exception 'Produit introuvable pour la contre-passation.';
     end if;
-    if v_stock < v_item.quantity_received then
-      raise exception 'Contre-passation refusée : stock courant (%) insuffisant pour retirer % (produit % — quantité déjà consommée/vendue).',
-        v_stock, v_item.quantity_received, v_item.product_id;
-    end if;
 
+    select coalesce(sum(sri3.quantity),0) into v_retours_attributes
+      from public.supplier_return_items sri3
+      join public.supplier_returns r4 on r4.id = sri3.return_id and r4.status = 'valide'
+     where sri3.product_id = v_prod.product_id
+       and sri3.establishment_id = v_estab
+       and (
+         r4.linked_reception_id = p_reception_id
+         or (r4.linked_bl_id is not null and r4.linked_bl_id in (
+              select distinct sdni.delivery_note_id
+                from public.supplier_reception_items sri_x
+                join public.supplier_delivery_note_items sdni on sdni.id = sri_x.delivery_note_item_id
+               where sri_x.reception_id = p_reception_id
+            ))
+         or (r4.linked_reception_id is null and r4.linked_bl_id is null
+             and coalesce(v_rec.validated_at, v_rec.received_at) is not null
+             and r4.created_at >= coalesce(v_rec.validated_at, v_rec.received_at))
+       );
+
+    -- Garde-fou d'intégrité global : retours validés <= reçus validés
+    -- (invariant garanti à la validation des retours par 0073, re-vérifié ici).
     select coalesce(sum(sri2.quantity_received),0) into v_recu_total
       from public.supplier_reception_items sri2
       join public.supplier_receptions r3 on r3.id = sri2.reception_id and r3.status = 'validee'
       join public.stock_movements sm2 on sm2.reception_item_id = sri2.id and sm2.direction = 'in'
-     where sri2.product_id = v_item.product_id and sri2.establishment_id = v_estab;
+     where sri2.product_id = v_prod.product_id and sri2.establishment_id = v_estab;
 
-    select coalesce(sum(sri3.quantity),0) into v_retourne_total
-      from public.supplier_return_items sri3
-      join public.supplier_returns r4 on r4.id = sri3.return_id and r4.status = 'valide'
-     where sri3.product_id = v_item.product_id and sri3.establishment_id = v_estab;
+    select coalesce(sum(sri4.quantity),0) into v_retourne_total
+      from public.supplier_return_items sri4
+      join public.supplier_returns r5 on r5.id = sri4.return_id and r5.status = 'valide'
+     where sri4.product_id = v_prod.product_id and sri4.establishment_id = v_estab;
 
-    if v_item.quantity_received + v_retourne_total > v_recu_total then
-      raise exception 'Contre-passation refusée : retours validés (%) incompatibles avec les quantités réellement reçues (%) pour le produit %.',
-        v_retourne_total, v_recu_total, v_item.product_id;
+    if v_retourne_total > v_recu_total then
+      raise exception 'Contre-passation refusée : retours validés (% supérieurs aux reçus validés (%) pour le produit % (données incohérentes).',
+        v_retourne_total, v_recu_total, v_prod.product_id;
     end if;
+
+    v_net := greatest(0, v_prod.q_recue - v_retours_attributes);
+    if v_stock < v_net then
+      raise exception 'Contre-passation refusée : stock courant (%) insuffisant pour retirer le net (%) du produit % (reçu sur cette réception : %, déjà sorti par retours attribués : %).',
+        v_stock, v_net, v_prod.product_id, v_prod.q_recue, v_retours_attributes;
+    end if;
+
+    v_produits := v_produits || v_prod.product_id;
+    v_nets := v_nets || v_net;
   end loop;
 
-  -- Contre-passation : mouvements inverses 'out' traçables (originaux conservés).
-  -- Identification EXCLUSIVE via la liaison directe reception_item_id,
-  -- avec verrouillage FOR UPDATE des mouvements originaux.
-  for v_mvt in
-    select sm.id, sm.product_id, sm.quantity, sm.reception_item_id
-      from public.stock_movements sm
-      join public.supplier_reception_items sri2 on sri2.id = sm.reception_item_id
-     where sri2.reception_id = p_reception_id
-       and sm.direction = 'in'
-    for update of sm
-  loop
-    insert into public.stock_movements
-      (establishment_id, product_id, direction, quantity, reference, reception_item_id, actor_id)
-    values (
-      v_estab, v_mvt.product_id, 'out', v_mvt.quantity,
-      (case when v_rec.purchase_order_id is not null
-            then (select po.reference from public.purchase_orders po where po.id = v_rec.purchase_order_id)
-            else 'RECEPTION' end) || '#ANNULATION:' || p_reception_id::text,
-      v_mvt.reception_item_id, v_uid
-    );
-    update public.products
-       set stock = coalesce(stock,0) - v_mvt.quantity
-     where id = v_mvt.product_id and establishment_id = v_estab;
-    v_qty_restituee := v_qty_restituee + v_mvt.quantity;
-    v_mvt_annules := v_mvt_annules + 1;
+  -- Contre-passation : mouvements inverses 'out' traçables (originaux
+  -- JAMAIS supprimés). Quantité NETTE par produit (retours attribués déjà
+  -- déduits) répartie sur les mouvements de cette réception, identifiés
+  -- EXCLUSIVEMENT via la liaison directe reception_item_id, avec
+  -- verrouillage FOR UPDATE des mouvements originaux.
+  while v_i <= coalesce(array_length(v_produits, 1), 0) loop
+    v_reste := v_nets[v_i];
+    if v_reste > 0 then
+      for v_mvt in
+        select sm.id, sm.quantity, sm.reception_item_id
+          from public.stock_movements sm
+          join public.supplier_reception_items sri2 on sri2.id = sm.reception_item_id
+         where sri2.reception_id = p_reception_id
+           and sm.product_id = v_produits[v_i]
+           and sm.direction = 'in'
+         order by sm.id
+         for update of sm
+      loop
+        v_q := least(v_mvt.quantity, v_reste);
+        if v_q > 0 then
+          insert into public.stock_movements
+            (establishment_id, product_id, direction, quantity, reference, reception_item_id, actor_id)
+          values (
+            v_estab, v_produits[v_i], 'out', v_q,
+            (case when v_rec.purchase_order_id is not null
+                  then (select po.reference from public.purchase_orders po where po.id = v_rec.purchase_order_id)
+                  else 'RECEPTION' end) || '#ANNULATION:' || p_reception_id::text,
+            v_mvt.reception_item_id, v_uid
+          );
+          update public.products
+             set stock = coalesce(stock,0) - v_q
+           where id = v_produits[v_i] and establishment_id = v_estab;
+          v_qty_restituee := v_qty_restituee + v_q;
+          v_reste := v_reste - v_q;
+          v_mvt_annules := v_mvt_annules + 1;
+        end if;
+      end loop;
+    end if;
+    v_i := v_i + 1;
   end loop;
 
   -- Restitution des quantités reçues sur les lignes de commande (le reliquat
@@ -422,21 +483,30 @@ begin
     end if;
   end loop;
 
-  -- Statut de la commande recalculé.
+  -- Statut de la commande recalculé CORRECTEMENT pour les réceptions
+  -- multiples : annuler la réception A ne change jamais le traitement de la
+  -- réception B (ses lignes, mouvements et stock restent intacts).
+  --   - toutes lignes à received_quantity = 0        -> 'sent' (Commandée)
+  --   - toutes lignes received_quantity >= quantity   -> 'received' (Reçue)
+  --   - sinon                                         -> 'partially_received'
   if v_rec.purchase_order_id is not null then
     update public.purchase_orders
        set status = case
-         when exists (select 1 from public.purchase_order_items poi
-                       where poi.purchase_order_id = v_rec.purchase_order_id
-                         and coalesce(poi.received_quantity,0) = 0)
+         when not exists (select 1 from public.purchase_order_items poi
+                           where poi.purchase_order_id = v_rec.purchase_order_id
+                             and coalesce(poi.received_quantity,0) > 0)
            then 'sent'::public.po_status
+         when not exists (select 1 from public.purchase_order_items poi
+                           where poi.purchase_order_id = v_rec.purchase_order_id
+                             and coalesce(poi.received_quantity,0) < poi.quantity)
+           then 'received'::public.po_status
          else 'partially_received'::public.po_status
        end,
        received_at = case
          when exists (select 1 from public.purchase_order_items poi
                        where poi.purchase_order_id = v_rec.purchase_order_id
-                         and coalesce(poi.received_quantity,0) = 0)
-           then null else received_at
+                         and coalesce(poi.received_quantity,0) > 0)
+           then received_at else null
        end
      where id = v_rec.purchase_order_id;
   end if;

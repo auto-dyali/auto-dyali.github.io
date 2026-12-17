@@ -50,7 +50,7 @@ type FactureF = { id: string; number: string; invoice_date: string; due_date: st
 type RetourF = { id: string; reference: string; reason: string; total_amount: number; status: string; created_at: string };
 type BL = { id: string; internal_reference: string; supplier_reference: string | null; document_date: string | null; status: string; purchase_order_id: string | null };
 type SupplierDoc = { id: string; document_type: string; related_id: string | null; file_name: string; storage_bucket: string; storage_path: string; mime_type: string | null; size_bytes: number | null; created_at: string; uploaded_by?: string | null; archive_le?: string | null; archive_par?: string | null; archive_motif?: string | null };
-type Reception = { id: string; received_at: string; status: string; delivery_note_id: string | null; received_by: string | null };
+type Reception = { id: string; received_at: string; status: string; delivery_note_id: string | null; received_by: string | null; annulation_de_reception_id?: string | null; motif_annulation?: string | null };
 type Avoir = { id: string; number: string; credit_date: string; amount_ht: number; vat_amount: number; amount_ttc: number; amount_used: number; amount_refunded?: number; status: string; supplier_return_id: string | null; supplier_invoice_id: string | null };
 type BcItem = { id: string; label: string; quantity: number; received_quantity: number; unit_price: number; product_id: string | null };
 
@@ -382,7 +382,7 @@ export function FournisseursModule() {
       supabase.from("supplier_returns").select("id, reference, reason, total_amount, status, created_at").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
       supabase.from("supplier_credit_notes").select("id, number, credit_date, amount_ht, vat_amount, amount_ttc, amount_used, status, supplier_return_id, supplier_invoice_id").eq("supplier_id", fournisseur.id).order("credit_date", { ascending: false }).limit(50),
       supabase.from("supplier_delivery_notes").select("id, internal_reference, supplier_reference, document_date, status, purchase_order_id").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
-      supabase.from("supplier_receptions").select("id, received_at, status, delivery_note_id, received_by").eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50),
+      supabase.from("supplier_receptions").select("id, received_at, status, delivery_note_id, received_by, annulation_de_reception_id, motif_annulation").eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50),
       supabase.from("supplier_documents").select("id, document_type, related_id, file_name, storage_bucket, storage_path, mime_type, size_bytes, created_at, uploaded_by, archive_le, archive_par, archive_motif").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(100),
     ]);
     if (!cmdRes.error) setCommandes((cmdRes.data ?? []) as Commande[]);
@@ -390,7 +390,7 @@ export function FournisseursModule() {
     if (!retRes.error) setRetoursF((retRes.data ?? []) as RetourF[]);
     if (!avRes.error) setAvoirs((avRes.data ?? []) as Avoir[]);
     if (!blRes.error) setBls((blRes.data ?? []) as BL[]);
-    if (!recRes.error) setReceptions((recRes.data ?? []) as Reception[]);
+
     let docsData: unknown = docRes.error ? null : (docRes.data ?? []);
     if (docRes.error && (docRes.error.message ?? "").includes("archive")) {
       // Migration 0082 non appliquée : reprise sans les colonnes d'archivage.
@@ -400,6 +400,15 @@ export function FournisseursModule() {
       if (!retry.error) docsData = retry.data ?? [];
     }
     if (docsData) setDocs(docsData as SupplierDoc[]);
+    let recData: unknown = recRes.error ? null : (recRes.data ?? []);
+    if (recRes.error && (recRes.error.message ?? "").includes("annulation")) {
+      // Migration 0081 non appliquée : reprise sans les colonnes d'annulation.
+      const retry = await supabase.from("supplier_receptions")
+        .select("id, received_at, status, delivery_note_id, received_by")
+        .eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50);
+      if (!retry.error) recData = retry.data ?? [];
+    }
+    if (recData) setReceptions(recData as Reception[]);
     setChargementFiche(false);
     void chargerSoldeFournisseur(fournisseur); // best effort (migration 0076)
     void chargerPaiements(fournisseur);        // best effort (migration 0076)
@@ -1261,6 +1270,33 @@ export function FournisseursModule() {
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Restauration impossible."); }
     finally { setDocBusy(null); }
+  }
+
+  /**
+   * Annulation d'une réception avec contre-passation contrôlée (RPC 0081) :
+   * mouvements inverses traçables (jamais de suppression), quantité NETTE
+   * (retours validés attribués déjà déduits — pas de double retrait),
+   * autres réceptions de la commande intactes, motif + auteur conservés.
+   */
+  async function annulerReception(r: Reception) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    const motif = prompt(`Annuler la réception ${r.id.slice(0, 8)} du ${new Date(r.received_at).toLocaleDateString("fr-FR")} ?\n\nUne contre-passation contrôlée sera créée : mouvements de stock inverses traçables (originaux conservés), stock restant vérifié, retours déjà validés NON retirés une seconde fois, autres réceptions de la commande intactes.\n\nMotif (obligatoire) :`);
+    if (!motif || !motif.trim()) return;
+    setTraitement(r.id); setError(null); setNotice(null);
+    try {
+      const { data, error } = await supabase.rpc("annuler_reception", { p_reception_id: r.id, p_motif: motif.trim() });
+      if (error) {
+        const msg = error.message ?? "";
+        if (rpcManquante(msg, "annuler_reception")) throw new Error("Annulation bloquée : RPC annuler_reception indisponible (migration 0081 non appliquée). Aucun mouvement de stock effectué.");
+        throw new Error(msg);
+      }
+      const res = data as { ok?: boolean; mouvements_inverse?: number; quantite_restituee?: number } | null;
+      if (!res?.ok) throw new Error("Annulation non confirmée par le serveur. Aucun mouvement de stock effectué.");
+      setNotice(`Réception annulée — contre-passation : ${res.mouvements_inverse ?? 0} mouvement(s) inverse(s), ${Number(res.quantite_restituee ?? 0)} unité(s) retracées (mouvements originaux et historique conservés).`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Annulation de réception impossible."); }
+    finally { setTraitement(null); }
   }
 
   // --- Détails dépliables : lignes de réception et lignes BL ------------------
@@ -2228,7 +2264,7 @@ export function FournisseursModule() {
                 {ongletFiche === "receptions" && (
                   <div className="space-y-3">
                     <p className="text-xs text-[#A7B7A8]">Rapprochement/validation : quantités commandées/livrées/acceptées/refusées et anomalies gérés par schéma 0059 + RPC. Validation = RPC uniquement, pas d'écriture stock client-side. Livraisons partielles/multiples : supportées.</p>
-                    <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{receptions.map((r)=>{ const detail = recepDetail?.id===r.id ? recepDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.delivery_note_id?(bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleReceptionDetail(r)}>{detail?"Masquer lignes":"Détail lignes"}</button></td></tr>{detail && (<tr><td colSpan={5} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes de réception (seules les quantités reçues sont entrées en stock) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Reçue (stock)</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">Endommagée</th><th className="py-0.5">Anomalie</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-[#7FBF9E]">{l.recue}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#F2D58A]">{l.endommagee}</td><td className="py-0.5 text-[#A7B7A8]">{l.anomalie ?? "—"}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7B7A8]">Aucune ligne de réception.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune réception (migration 0059 requise).</p>}</div>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{receptions.map((r)=>{ const detail = recepDetail?.id===r.id ? recepDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.delivery_note_id?(bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status==="annulee" ? <span className="rounded-full bg-[#C5716B]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C5716B]">Annulée (contre-passée)</span> : r.status}{r.status==="annulee" && <p className="mt-0.5 text-[10px] text-[#A7B7A8]">{r.annulation_de_reception_id ? `Annulation de la réception ${receptions.find(x=>x.id===r.annulation_de_reception_id) ? receptions.find(x=>x.id===r.annulation_de_reception_id)!.id.slice(0,8) : r.annulation_de_reception_id.slice(0,8)}` : "Réception annulée"}{r.motif_annulation ? ` — motif : ${r.motif_annulation}` : ""}</p>}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleReceptionDetail(r)}>{detail?"Masquer lignes":"Détail lignes"}</button>{r.status==="validee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" title="Contre-passation contrôlée (RPC 0081) : mouvements inverses traçables, autres réceptions intactes." onClick={()=>void annulerReception(r)}>{traitement===r.id?"Annulation…":"Annuler la réception"}</button>}</div></td></tr>{detail && (<tr><td colSpan={5} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes de réception (seules les quantités reçues sont entrées en stock) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Reçue (stock)</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">Endommagée</th><th className="py-0.5">Anomalie</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-[#7FBF9E]">{l.recue}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#F2D58A]">{l.endommagee}</td><td className="py-0.5 text-[#A7B7A8]">{l.anomalie ?? "—"}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7B7A8]">Aucune ligne de réception.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune réception (migration 0059 requise).</p>}</div>
                   </div>
                 )}
 
