@@ -149,21 +149,19 @@ export default function NouvelleInterventionPage() {
     e.preventDefault();
     setLoading(true); setError(null);
     try {
-      const desc = [
-        motif.trim() ? `Motif: ${motif.trim()}` : "",
-        description.trim() ? `Problème signalé (client): ${description.trim()}` : "",
-        symptomes.trim() ? `Symptômes/constat employé: ${symptomes.trim()}` : "",
-        diagnostic.trim() ? `Diagnostic: ${diagnostic.trim()}` : "",
-        travaux.trim() ? `Travaux demandés/réalisés: ${travaux.trim()}` : "",
-        observations.trim() ? `Observations réception: ${observations.trim()}` : "",
-        kilometrage.trim() ? `Kilométrage: ${kilometrage.trim()} km` : "",
-        niveauCarburant.trim() ? `Niveau carburant: ${niveauCarburant.trim()}` : "",
-      ].filter(Boolean).join("\n");
+      const mileageNum = kilometrage.trim() ? Math.round(Number(kilometrage.trim())) : null;
       const res = await createIntervention({
         client_id: clientId || null,
         vehicle_id: vehicleId || null,
         type_intervention: typeIntervention,
-        description: desc || null,
+        description: motif.trim() || null,
+        p_mileage_km: mileageNum !== null && Number.isFinite(mileageNum) && mileageNum >= 0 ? mileageNum : null,
+        p_fuel_level: niveauCarburant.trim() || null,
+        p_customer_complaint: description.trim() || null,
+        p_symptoms: symptomes.trim() || null,
+        p_employee_observations: observations.trim() || null,
+        p_diagnosis_text: diagnostic.trim() || null,
+        p_requested_work: travaux.trim() || null,
       });
       // G3 : les pièces réellement utilisées sont enregistrées avec la fiche,
       // une ligne par pièce via la RPC existante intervention_add_item
