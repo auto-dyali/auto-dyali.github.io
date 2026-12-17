@@ -1,7 +1,7 @@
 #!/bin/bash
 # =============================================================================
 # POSTCHECK STAGING — AUTO DYALI / ACHATS PRO
-# Vérifie que les migrations 0059, 0060, 0063, 0071-0077, 0079, 0080 ont été
+# Vérifie que les migrations 0059, 0060, 0063, 0071-0077, 0079-0082 ont été
 # correctement appliquées sur le projet STAGING yocufscgninxiihwiepa.
 # La référence PRODUCTION nxmsqqoflskfajqrqddw est refusée sans exception.
 # NE JAMAIS afficher les secrets dans les logs (mot de passe masqué).
@@ -148,7 +148,11 @@ exiger "RPC enregistrer_paiement_facture" \
   "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='enregistrer_paiement_facture';" "0076"
 exiger "RPC get_supplier_balance" \
   "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='get_supplier_balance';" "0076"
-echo "  0076 : OK (table paiements + RPC)"
+exiger "RPC contre_ecrir_paiement" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='contre_ecrir_paiement';" "0076"
+exiger "Colonne supplier_payments.contre_ecrit_de" \
+  "select count(*) from information_schema.columns where table_name='supplier_payments' and column_name='contre_ecrit_de';" "0076"
+echo "  0076 : OK (table paiements + contre-écriture + RPC)"
 
 # --- 0077 : facture ↔ plusieurs réceptions ------------------------------------------
 echo ">>> Vérification 0077 (facture ↔ réceptions multiples)..."
@@ -180,6 +184,26 @@ exiger "Marqueur 'réservée au Manager' dans receive_purchase_order_v2" \
   "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='receive_purchase_order_v2' and p.prosrc like '%réservée au Manager%';" "0080"
 echo "  0080 : OK (audit + restriction rôle serveur)"
 
+# --- 0081 : annulation réception + traçabilité directe -----------------------------
+echo ">>> Vérification 0081 (annulation réception, contre-passation)..."
+exiger "Colonne stock_movements.reception_item_id" \
+  "select count(*) from information_schema.columns where table_name='stock_movements' and column_name='reception_item_id';" "0081"
+exiger "Colonne supplier_receptions.annulation_de_reception_id" \
+  "select count(*) from information_schema.columns where table_name='supplier_receptions' and column_name='annulation_de_reception_id';" "0081"
+exiger "RPC annuler_reception" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='annuler_reception';" "0081"
+exiger "Marqueur reception_item_id dans receive_purchase_order_v2 (version 0081)" \
+  "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='receive_purchase_order_v2' and p.prosrc like '%reception_item_id%';" "0081"
+echo "  0081 : OK (liaison directe + annulation contrôlée)"
+
+# --- 0082 : archivage logique des documents ------------------------------------------
+echo ">>> Vérification 0082 (archivage documents)..."
+for col in archive_le archive_par archive_motif; do
+  exiger "Colonne supplier_documents.$col" \
+    "select count(*) from information_schema.columns where table_name='supplier_documents' and column_name='$col';" "0082"
+done
+echo "  0082 : OK (colonnes d'archivage présentes)"
+
 # --- Traçabilité schema_migrations (informatif) -----------------------------------
 echo ""
 echo ">>> Entrées supabase_migrations.schema_migrations (informatif) :"
@@ -187,4 +211,4 @@ psql_staging -c "select version, name from supabase_migrations.schema_migrations
                  where name like '%supplier%' order by version;" || true
 
 echo ""
-echo "=== POSTCHECK TERMINÉ — Migrations 0059, 0060, 0063, 0071-0077, 0079, 0080 appliquées ==="
+echo "=== POSTCHECK TERMINÉ — Migrations 0059, 0060, 0063, 0071-0077, 0079-0082 appliquées ==="

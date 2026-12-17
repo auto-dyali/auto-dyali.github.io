@@ -23,14 +23,22 @@ create table if not exists public.supplier_payments (
   supplier_id uuid not null references public.suppliers(id) on delete restrict,
   invoice_id uuid references public.supplier_invoices(id) on delete restrict,
   payment_date date not null default current_date,
-  amount numeric(12,2) not null check (amount > 0),
+  -- Montant > 0 = paiement ; montant < 0 = contre-écriture (correction tracée,
+  -- jamais de suppression d'un paiement existant — décision 1.C).
+  amount numeric(12,2) not null check (amount <> 0),
   mode text not null default 'virement'
     check (mode in ('espece','cheque','virement','carte','traites','autre')),
   reference text,
   notes text,
+  contre_ecrit_de uuid references public.supplier_payments(id) on delete set null,
+  motif text,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
+
+create index if not exists supplier_payments_contre_ecrit_idx
+  on public.supplier_payments(contre_ecrit_de)
+  where contre_ecrit_de is not null;
 
 create index if not exists supplier_payments_establishment_idx
   on public.supplier_payments(establishment_id);
@@ -50,7 +58,8 @@ create policy supplier_payments_tenant on public.supplier_payments
 revoke all on public.supplier_payments from anon;
 grant select, insert on public.supplier_payments to authenticated;
 -- update/delete volontairement non accordés : un paiement saisi par erreur se
--- corrige par une contre-entrée tracée, jamais par suppression silencieuse.
+-- corrige par une CONTRE-ÉCRITURE tracée (RPC contre_ecrir_paiement : montant
+-- inverse lié par contre_ecrit_de + motif + auteur), jamais par suppression.
 
 -- ---------------------------------------------------------------------------
 -- 2) RPC : enregistrer un paiement (transactionnelle, gardes serveur)
@@ -136,6 +145,88 @@ $$;
 revoke all on function public.enregistrer_paiement_facture(uuid, numeric, text, date, text, text) from public;
 revoke execute on function public.enregistrer_paiement_facture(uuid, numeric, text, date, text, text) from anon;
 grant execute on function public.enregistrer_paiement_facture(uuid, numeric, text, date, text, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 2b) RPC : contre-écriture tracée d'un paiement (correction sans suppression)
+-- ---------------------------------------------------------------------------
+create or replace function public.contre_ecrir_paiement(
+  p_payment_id uuid,
+  p_motif text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_profile record;
+  v_orig record;
+  v_deja_contre_ecrit boolean;
+  v_nouveau_id uuid;
+  v_total_paye numeric;
+begin
+  if v_uid is null then raise exception 'Authentification requise.'; end if;
+  if p_payment_id is null then raise exception 'Paiement requis.'; end if;
+  if btrim(coalesce(p_motif,'')) = '' then raise exception 'Motif de contre-écriture obligatoire.'; end if;
+
+  select p.establishment_id, p.role, p.is_active into v_profile
+    from public.profiles p where p.id = v_uid limit 1;
+  if v_profile is null or v_profile.is_active is not true then
+    raise exception 'Profil inactif ou introuvable.';
+  end if;
+  if v_profile.role not in ('manager','saas_admin') then
+    raise exception 'Rôle non autorisé : correction de paiement réservée au Manager.';
+  end if;
+
+  select * into v_orig from public.supplier_payments
+   where id = p_payment_id and establishment_id = v_profile.establishment_id
+   for update;
+  if v_orig is null then raise exception 'Paiement introuvable.'; end if;
+  if v_orig.amount <= 0 then raise exception 'Seul un paiement positif se contre-écrit.'; end if;
+
+  select exists(
+    select 1 from public.supplier_payments p2 where p2.contre_ecrit_de = p_payment_id
+  ) into v_deja_contre_ecrit;
+  if v_deja_contre_ecrit then
+    raise exception 'Ce paiement a déjà fait l''objet d''une contre-écriture (double correction interdite).';
+  end if;
+
+  insert into public.supplier_payments
+    (establishment_id, supplier_id, invoice_id, payment_date, amount, mode, reference, notes,
+     contre_ecrit_de, motif, created_by)
+  values (
+    v_orig.establishment_id, v_orig.supplier_id, v_orig.invoice_id, current_date,
+    -v_orig.amount, v_orig.mode,
+    'CONTRE-' || coalesce(v_orig.reference, ''),
+    'Contre-écriture du paiement ' || p_payment_id::text,
+    p_payment_id, btrim(p_motif), v_uid
+  ) returning id into v_nouveau_id;
+
+  -- Mise à jour atomique de la facture (jamais de suppression du paiement).
+  if v_orig.invoice_id is not null then
+    update public.supplier_invoices
+       set paid_amount = greatest(0, coalesce(paid_amount,0) - v_orig.amount),
+           status = case
+             when greatest(0, coalesce(paid_amount,0) - v_orig.amount) <= 0 then 'a_payer'
+             when greatest(0, coalesce(paid_amount,0) - v_orig.amount) >= total then 'payee'
+             else 'partiellement_payee'
+           end,
+           updated_at = now()
+     where id = v_orig.invoice_id;
+  end if;
+
+  select coalesce(sum(amount),0) into v_total_paye
+    from public.supplier_payments where invoice_id = v_orig.invoice_id;
+
+  return jsonb_build_object('ok', true, 'contre_ecriture_id', v_nouveau_id,
+    'total_paye_facture', v_total_paye, 'motif', btrim(p_motif));
+end;
+$$;
+
+revoke all on function public.contre_ecrir_paiement(uuid, text) from public;
+revoke execute on function public.contre_ecrir_paiement(uuid, text) from anon;
+grant execute on function public.contre_ecrir_paiement(uuid, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 3) RPC : solde fournisseur (total facturé / payé / avoirs / solde)
