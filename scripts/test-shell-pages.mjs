@@ -105,11 +105,12 @@ test("Le shell n'affiche jamais deux menus latéraux à la fois", () => {
   assert.match(SOURCE_SHELL, /useState\(false\)/, "le tiroir doit être fermé au démarrage");
 });
 
-test("L'entrée « Mon abonnement » est présente dans les 3 listes de navigation", () => {
+test("L'entrée « Mon abonnement » est présente dans les listes de navigation principales", () => {
+  // Le POS réutilise la liste principale complète (plus de 3e liste dédiée).
   const occurrences = SOURCE_SHELL.match(
     /\{ label: "Mon abonnement", icone: "ca", href: "\/tableau-de-bord\/souscription", feature: "dashboard" \}/g,
   ) ?? [];
-  assert.equal(occurrences.length, 3, `attendu 3 occurrences, trouvé ${occurrences.length}`);
+  assert.equal(occurrences.length, 2, `attendu 2 occurrences, trouvé ${occurrences.length}`);
 });
 
 test("Le menu « Mon abonnement » pointe vers la page rendue dans le shell", () => {

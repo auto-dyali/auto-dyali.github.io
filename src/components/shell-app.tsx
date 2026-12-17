@@ -77,24 +77,6 @@ const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; 
   { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
 ];
 
-const modulesMaquettePos: { label: string; icone: NomIcone; href: string; feature: FeatureKey }[] = [
-  { label: "Dashboard", icone: "pos", href: "/tableau-de-bord", feature: "dashboard" },
-  { label: "Point de Vente", icone: "pos", href: "/tableau-de-bord/point-de-vente", feature: "pos" },
-  { label: "Atelier & Interventions", icone: "cle", href: "/tableau-de-bord/atelier", feature: "workshop" },
-  { label: "Clients & Véhicules", icone: "client", href: "/tableau-de-bord/clients", feature: "clients" },
-  { label: "Catalogue", icone: "carton", href: "/tableau-de-bord/catalogue", feature: "catalogue" },
-  { label: "Stock", icone: "carton", href: "/tableau-de-bord/stock", feature: "stock" },
-  { label: "Achats", icone: "carton", href: "/tableau-de-bord/achats", feature: "purchasing" },
-  { label: "Fournisseurs", icone: "client", href: "/tableau-de-bord/fournisseurs", feature: "suppliers" },
-  { label: "Caisse & Trésorerie", icone: "ca", href: "/tableau-de-bord/caisse", feature: "dashboard" },
-  { label: "Comptabilité", icone: "rapport", href: "/tableau-de-bord/facturation", feature: "invoices" },
-  { label: "Rapports", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
-  { label: "RH & Employés", icone: "profil", href: "/tableau-de-bord/employes", feature: "employees" },
-  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
-  { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
-  { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
-];
-
 /** Écran affiché quand le forfait n'inclut pas la fonctionnalité demandée. */
 function ModuleVerrouille({ feature, plan, onUpgrade }: { feature: FeatureKey; plan: string | null; onUpgrade: () => void }) {
   return (
@@ -140,6 +122,13 @@ export function ShellApp({
   feature?: FeatureKey;
 }) {
   const [ouvert, setOuvert] = useState(false);
+  // Le POS (sans en-tête shell sur desktop) peut demander l'ouverture du menu
+  // latéral principal sur tablette / smartphone via ce signal.
+  useEffect(() => {
+    const ouvrirMenu = () => setOuvert(true);
+    window.addEventListener("auto-dyali:open-menu", ouvrirMenu);
+    return () => window.removeEventListener("auto-dyali:open-menu", ouvrirMenu);
+  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("auto-dyali-sidebar") === "collapsed";
@@ -310,7 +299,9 @@ export function ShellApp({
 
   const estMaquette = actif === "Tableau de bord" || actif === "Point de vente";
   const labelActif = estMaquette ? (actif === "Tableau de bord" ? "Dashboard" : "Point de Vente") : actif;
-  const baseModules = estMaquette ? (actif === "Tableau de bord" ? modulesMaquetteDashboard : modulesMaquettePos) : modules;
+  // Le POS réutilise le menu latéral principal complet (toutes les options
+  // autorisées par le forfait et les permissions), pas un second menu.
+  const baseModules = actif === "Tableau de bord" ? modulesMaquetteDashboard : modules;
   const navModules = baseModules.filter((m) => droitAllows(m.feature));
 
   function droitAllows(f: FeatureKey) {
@@ -468,7 +459,7 @@ export function ShellApp({
       {/* Sidebar desktop */}
       <aside
         className={cn(
-          "carte app-sidebar hidden shrink-0 rounded-none border-y-0 border-l-0 lg:flex lg:flex-col sticky top-0 h-screen min-h-0 overflow-hidden",
+          "carte app-sidebar hidden shrink-0 rounded-none border-y-0 border-l-0 sticky top-0 h-screen min-h-0 overflow-hidden lg:flex lg:flex-col",
           sidebarCollapsed ? "is-collapsed p-2" : "p-3"
         )}
       >
@@ -608,7 +599,7 @@ export function ShellApp({
           </p>
         )}
 
-        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-3" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
+        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-2 sm:p-3" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
           {moduleDemande ? (
             <ModuleVerrouille
               feature={feature!}

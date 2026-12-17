@@ -870,7 +870,7 @@ label {
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.36), 0 0 18px rgba(212, 179, 106, 0.18);
 }
 .maquette-pos .pos-pay-btn {
-  min-height: 4rem;
+  min-height: 3rem;
   border-radius: 0.85rem;
   border: 1px solid rgba(49, 255, 176, 0.30);
   background: linear-gradient(160deg, rgba(8, 30, 22, 0.9), rgba(4, 16, 12, 0.92));
@@ -878,10 +878,10 @@ label {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .maquette-pos .pos-pay-btn[aria-pressed="true"] {
-  background: linear-gradient(160deg, rgba(0, 208, 132, 0.38), rgba(0, 208, 132, 0.14));
-  border-color: rgba(49, 255, 176, 0.62);
+  background: linear-gradient(160deg, rgba(0, 208, 132, 0.58), rgba(0, 128, 84, 0.28));
+  border-color: #31ffb0;
   color: #ffffff;
-  box-shadow: 0 0 20px rgba(49, 255, 176, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  box-shadow: 0 0 18px rgba(49, 255, 176, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .maquette-pos .pos-final-btn {
   background: linear-gradient(180deg, #34d399 0%, #10b981 52%, #047857 100%);
@@ -907,7 +907,89 @@ label {
 }
 .pos-ecran .pos-product-grid::-webkit-scrollbar,
 .pos-ecran .pos-lignes::-webkit-scrollbar {
-  display: none;
+  width: 10px;
+  height: 10px;
+}
+.pos-ecran .pos-lignes::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+}
+.pos-ecran .pos-lignes::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #31ffb0, #10b981);
+  border-radius: 8px;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+}
+.pos-ecran .pos-lignes::-webkit-scrollbar-corner {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Panier AUTO POS — compact pour afficher plusieurs articles sans casser
+   les totaux ni les actions fixes. Contrôles tactiles élargis au doigt. */
+.pos-client-combo > .champ {
+  min-height: 2.25rem;
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+  font-size: 0.75rem;
+}
+.pos-filter-combo > .champ {
+  min-height: 2.75rem;
+  padding-left: 0.55rem;
+  padding-right: 0.45rem;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.pos-qty-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  flex-shrink: 0;
+}
+.pos-del-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+}
+@media (pointer: coarse) {
+  .pos-qty-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .pos-del-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+.pos-ecran .pos-cart-line {
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.pos-ecran .pos-cart-line:hover {
+  border-color: rgba(49, 255, 176, 0.28);
+}
+
+/* Flèches de défilement du panier (▲ ▼ ◀ ▶) */
+.pos-fleche {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(49, 255, 176, 0.3);
+  background: rgba(0, 0, 0, 0.4);
+  color: #d9f4e7;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.pos-fleche:hover {
+  background: rgba(49, 255, 176, 0.14);
+  border-color: rgba(49, 255, 176, 0.55);
+}
+.pos-fleche:active {
+  transform: translateY(0.5px);
 }
 .pos-ecran .pos-categories {
   scrollbar-width: thin;
@@ -996,7 +1078,7 @@ label {
     min-height: 9rem;
   }
   .maquette-pos .pos-pay-btn {
-    min-height: 3.5rem;
+    min-height: 3rem;
   }
 }
 

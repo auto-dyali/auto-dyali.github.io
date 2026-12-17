@@ -21,7 +21,10 @@ export function Logo({
 
   useEffect(() => {
     const read = () => {
-      const v = getComputedStyle(document.documentElement).getPropertyValue("--theme-logo-url").trim();
+      const v = getComputedStyle(document.documentElement)
+        .getPropertyValue("--theme-logo-url")
+        .trim()
+        .replace(/^["']|["']$/g, "");
       setThemeLogo(v || null);
     };
     read();

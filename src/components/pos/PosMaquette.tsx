@@ -13,9 +13,11 @@
  * La main-d'œuvre est une ligne distincte, jamais remisée.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Logo } from "@/components/logo";
+import { useProfil } from "@/lib/features";
 import { ScanChamp } from "@/components/scan-champ";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
@@ -159,10 +161,82 @@ export function PosMaquette() {
 
   // ---- écran / modales ---------------------------------------------------
   const [panierOuvert, setPanierOuvert] = useState(false);
+  const [panierReduit, setPanierReduit] = useState(false);
   const [clientFormOuvert, setClientFormOuvert] = useState(false);
   const [avertissementClient, setAvertissementClient] = useState<string | null>(null);
   const [rechClient, setRechClient] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+
+  // ---- maquette : affichage, établissement, notifications, profil --------
+  const profil = useProfil();
+  const [vue, setVue] = useState<"grille" | "liste">("grille");
+  const [menuCompteOuvert, setMenuCompteOuvert] = useState(false);
+  const [nomEtablissement, setNomEtablissement] = useState("");
+  const [nbNotifications, setNbNotifications] = useState<number | null>(null);
+  const lignesRef = useRef<HTMLDivElement | null>(null);
+
+  // Établissement réel connecté (lecture RLS, identique au shell).
+  useEffect(() => {
+    if (!supabase) return;
+    let vivant = true;
+    void (async () => {
+      try {
+        const { data: profile } = await supabase!.rpc("get_my_profile");
+        const row = (profile as Array<{ establishment_id?: string; establishment_name?: string }> | null)?.[0];
+        if (!vivant || !row) return;
+        const direct = (row.establishment_name ?? "").trim();
+        if (direct) { setNomEtablissement(direct); return; }
+        const eid = row.establishment_id;
+        if (eid) {
+          const { data: etab } = await supabase!.from("establishments").select("name").eq("id", eid).maybeSingle();
+          if (!vivant) return;
+          const nom = ((etab as { name?: string } | null)?.name ?? "").trim();
+          if (nom) setNomEtablissement(nom);
+        }
+      } catch {
+        /* pas bloquant : on n'invente pas de nom */
+      }
+    })();
+    return () => { vivant = false; };
+  }, []);
+
+  // Compteur réel de notifications non lues (client_notifications.is_read).
+  useEffect(() => {
+    if (!supabase) return;
+    let vivant = true;
+    void (async () => {
+      try {
+        const { count } = await supabase!
+          .from("client_notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("is_read", false);
+        if (vivant) setNbNotifications(typeof count === "number" ? count : 0);
+      } catch {
+        if (vivant) setNbNotifications(null);
+      }
+    })();
+    return () => { vivant = false; };
+  }, []);
+
+  // Raccourci clavier F10 — « ✓ VALIDER LA VENTE (F10) » (garde métier inchangée).
+  const validerRef = useRef<typeof valider | null>(null);
+  useEffect(() => {
+    validerRef.current = valider;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F10") return;
+      e.preventDefault();
+      const v = validerRef.current;
+      if (v) void v("ticket");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  function defilerLignes(dy: number) {
+    lignesRef.current?.scrollBy({ top: dy, behavior: "smooth" });
+  }
 
   // ---- types / catégories issues du catalogue réel -----------------------
   const categoriesAffichees = useMemo(
@@ -188,6 +262,13 @@ export function PosMaquette() {
     () => filtrerParCategorie(catalogue.produits, { categorie: type, marque, modele, recherche }),
     [catalogue.produits, type, marque, modele, recherche],
   );
+
+  // Photo réelle par produit (cartes catalogue + lignes du panier).
+  const imagesProduits = useMemo(() => {
+    const m = new Map<string, string | null>();
+    for (const p of catalogue.produits) m.set(p.id, p.image ?? null);
+    return m;
+  }, [catalogue.produits]);
 
   const servicesVisibles = useMemo(() => {
     if (type && type !== "main_oeuvre") return [] as Prestation[];
@@ -356,27 +437,31 @@ export function PosMaquette() {
 
   // ---- panneau panier (réutilisé fixe + tiroir) --------------------------
   const panneauPanier = (
-    <section className="pos-cart-panel flex min-h-0 w-full flex-1 flex-col overflow-y-auto p-3">
-      <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-sm font-extrabold text-[#F2F7F3] sm:text-base">
+    <section data-testid="pos-cart" className="pos-cart-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden p-2">
+      {/* En-tête compact : titre, nombre d'articles, total, réduire/agrandir */}
+      <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
+        <h2 className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-[#F2F7F3]">
           <span aria-hidden className="text-[#F2D58A]">🛒</span>
           <span className="truncate">Panier de Vente</span>
-          <span className="shrink-0 text-[11px] font-bold text-[#8dffce]">({nbArticles} article{nbArticles > 1 ? "s" : ""})</span>
+          <span className="shrink-0 rounded-full bg-[#31ffb0]/15 px-1.5 py-0.5 text-[10px] font-black text-[#8dffce]">
+            {nbArticles} article{nbArticles > 1 ? "s" : ""}
+          </span>
+          <span className="pos-price shrink-0 text-sm font-black sm:text-base">{afMAD(totaux.ttcCent)}</span>
         </h2>
         <button
           type="button"
-          onClick={() => setConfirmation("vider")}
-          aria-label="Vider le panier"
-          title="Vider le panier"
-          className="flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border border-[#C66A68]/35 bg-[#C66A68]/10 text-base text-[#F0A8A4]"
+          onClick={() => setPanierReduit((v) => !v)}
+          aria-label={panierReduit ? "Agrandir le panier" : "Réduire le panneau panier"}
+          title={panierReduit ? "Agrandir le panier" : "Réduire le panneau panier"}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#31ffb0]/25 bg-black/30 text-[10px] font-bold text-[#D9F4E7]"
         >
-          🗑
+          {panierReduit ? "◀" : "▶"}
         </button>
       </div>
 
-      <div className="mb-2 flex shrink-0 items-center gap-1.5">
+      <div className="mb-1 flex shrink-0 items-center gap-1.5">
         <ComboRecherche
-          className="min-w-0 flex-1"
+          className="pos-client-combo min-w-0 flex-1"
           options={clients.map((c) => ({
             value: c.id,
             label: c.nomComplet,
@@ -393,7 +478,7 @@ export function PosMaquette() {
           onClick={() => setClientFormOuvert(true)}
           aria-label="Nouveau client"
           title="Nouveau client"
-          className="neon-btn-gold h-10 w-10 shrink-0 px-0 text-base"
+          className="neon-btn-gold h-9 w-9 shrink-0 px-0 text-base"
         >
           ＋
         </button>
@@ -421,71 +506,118 @@ export function PosMaquette() {
           Panier vide — touchez un article du catalogue.
         </p>
       ) : (
-        <ul className="pos-lignes flex flex-col gap-1.5">
-          {panier.lignes.map((l) => {
-            const totalLigne = Math.round(l.quantite * l.prixUnitaireCent);
-            return (
-              <li
-                key={l.id}
-                className={`flex items-start gap-2 rounded-xl border p-2 ${
-                  l.mainOeuvre
-                    ? "border-[#F2D58A]/35 bg-[#F2D58A]/5"
-                    : "border-white/5 bg-black/25"
-                }`}
+        <>
+          {/* Défilement vertical indépendant (barre visible + flèches ▲▼) —
+              les totaux et les boutons restent FIXES quel que soit le nombre de lignes. */}
+          <div className="flex min-h-0 flex-1 gap-1">
+            <div
+              ref={lignesRef}
+              data-testid="cart-items"
+              className="pos-lignes min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1"
+            >
+              <ul className="flex w-full min-w-0 flex-col gap-1">
+                {panier.lignes.map((l) => {
+                  const totalLigne = Math.round(l.quantite * l.prixUnitaireCent);
+                  const image = l.productId ? imagesProduits.get(l.productId) ?? null : null;
+                  return (
+                    <li
+                      key={l.id}
+                      className={`pos-cart-line flex w-full items-center gap-1.5 rounded-lg border px-2 py-1 ${
+                        l.mainOeuvre
+                          ? "border-[#F2D58A]/35 bg-[#F2D58A]/5"
+                          : "border-white/5 bg-black/25"
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#31ffb0]/20 bg-black/40 text-sm"
+                      >
+                        {image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={image}
+                            alt=""
+                            loading="lazy"
+                            onError={(e) => { e.currentTarget.style.display = "none"; }}
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span>{l.mainOeuvre ? "🔧" : "📦"}</span>
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-bold leading-tight text-[#F2F7F3]" title={l.libelle}>{l.libelle}</p>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <span className="shrink-0 text-[9px] font-semibold text-[#A7B7A8]">
+                            {afMAD(l.prixUnitaireCent)}
+                          </span>
+                          {!l.mainOeuvre && (
+                            <span className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  l.quantite <= 1 ? op.supprimerLigne(l.id) : op.majQuantite(l.id, l.quantite - 1)
+                                }
+                                aria-label={`Diminuer ${l.libelle}`}
+                                className="pos-qty-btn flex items-center justify-center rounded-md border border-[#31ffb0]/25 bg-black/40 text-xs font-bold text-[#D9F4E7]"
+                              >
+                                −
+                              </button>
+                              <span className="w-5 text-center text-[11px] font-extrabold text-[#F2F7F3]">{l.quantite}</span>
+                              <button
+                                type="button"
+                                onClick={() => op.majQuantite(l.id, l.quantite + 1)}
+                                aria-label={`Augmenter ${l.libelle}`}
+                                className="pos-qty-btn flex items-center justify-center rounded-md border border-[#31ffb0]/25 bg-black/40 text-xs font-bold text-[#D9F4E7]"
+                              >
+                                +
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-0">
+                        <span className="pos-price text-[11px] font-extrabold leading-tight">{afMAD(totalLigne)}</span>
+                        <button
+                          type="button"
+                          onClick={() => op.supprimerLigne(l.id)}
+                          aria-label={`Retirer ${l.libelle}`}
+                          title={`Retirer ${l.libelle}`}
+                          className="pos-del-btn flex items-center justify-center rounded-full bg-[#C66A68] text-[10px] font-black text-white"
+                        >
+                          −
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <div className="flex shrink-0 flex-col justify-center gap-1" role="group" aria-label="Défilement vertical du panier">
+              <button
+                type="button"
+                onClick={() => defilerLignes(-220)}
+                aria-label="Faire défiler le panier vers le haut"
+                title="Défiler vers le haut"
+                className="pos-fleche"
               >
-                <span
-                  aria-hidden
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#31ffb0]/20 bg-black/40 text-base"
-                >
-                  {l.mainOeuvre ? "🔧" : "📦"}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-[#F2F7F3]" title={l.libelle}>{l.libelle}</p>
-                  <p className="text-[10px] text-[#A7B7A8]">
-                    {l.quantite} × {afMAD(l.prixUnitaireCent)}
-                  </p>
-                  {!l.mainOeuvre && (
-                    <div className="mt-1 flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          l.quantite <= 1 ? op.supprimerLigne(l.id) : op.majQuantite(l.id, l.quantite - 1)
-                        }
-                        aria-label={`Diminuer ${l.libelle}`}
-                        className="flex h-10 w-10 items-center justify-center rounded-md border border-[#31ffb0]/25 bg-black/40 text-sm font-bold text-[#D9F4E7]"
-                      >
-                        −
-                      </button>
-                      <span className="w-7 text-center text-xs font-extrabold text-[#F2F7F3]">{l.quantite}</span>
-                      <button
-                        type="button"
-                        onClick={() => op.majQuantite(l.id, l.quantite + 1)}
-                        aria-label={`Augmenter ${l.libelle}`}
-                        className="flex h-10 w-10 items-center justify-center rounded-md border border-[#31ffb0]/25 bg-black/40 text-sm font-bold text-[#D9F4E7]"
-                      >
-                        +
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="pos-price text-xs font-extrabold">{afMAD(totalLigne)}</span>
-                  <button
-                    type="button"
-                    onClick={() => op.supprimerLigne(l.id)}
-                    aria-label={`Retirer ${l.libelle}`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C66A68] text-sm font-black text-white"
-                  >
-                    −
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                ▲
+              </button>
+              <button
+                type="button"
+                onClick={() => defilerLignes(220)}
+                aria-label="Faire défiler le panier vers le bas"
+                title="Défiler vers le bas"
+                className="pos-fleche"
+              >
+                ▼
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
-      <dl className="mt-2 shrink-0 space-y-1 border-t border-[#31ffb0]/15 pt-2 text-[11px]">
+      <dl data-testid="cart-totals" className="mt-1 shrink-0 space-y-px border-t border-[#31ffb0]/15 pt-1 text-[10px] leading-tight">
         <div className="flex items-center justify-between gap-2 text-[#CDE6DA]">
           <dt>Sous-total HT produits</dt>
           <dd className="font-bold text-[#F2F7F3]">{afMAD(produitsBrutCent)}</dd>
@@ -494,7 +626,7 @@ export function PosMaquette() {
           <dt>Remise</dt>
           <dd className="flex items-center gap-1">
             {totaux.remiseTotalCent > 0 && (
-              <span className="mr-1 font-bold text-[#F2D58A]">−{afMAD(totaux.remiseTotalCent)}</span>
+              <span className="mr-0.5 font-bold text-[#F2D58A]">−{afMAD(totaux.remiseTotalCent)}</span>
             )}
             <input
               type="number"
@@ -505,7 +637,7 @@ export function PosMaquette() {
               value={remisePct}
               onChange={(e) => setRemisePct(e.target.value)}
               aria-label="Remise en pourcentage"
-              className="h-10 w-14 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-right text-[11px] font-bold text-[#F2F7F3] outline-none"
+              className="h-8 w-12 rounded-md border border-[#31ffb0]/25 bg-black/40 px-1.5 text-right text-[10px] font-bold text-[#F2F7F3] outline-none"
             />
             <span>%</span>
             <button
@@ -514,7 +646,7 @@ export function PosMaquette() {
               onClick={() =>
                 op.majRemiseGlobale({ pourcent: Number(remisePct) || 0, montantCent: panier.remiseGlobale.montantCent })
               }
-              className="h-10 rounded-lg border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2 text-[10px] font-bold text-[#D9F4E7] disabled:opacity-40"
+              className="h-8 rounded-md border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2 text-[9px] font-bold text-[#D9F4E7] disabled:opacity-40"
             >
               OK
             </button>
@@ -536,14 +668,25 @@ export function PosMaquette() {
             <dd>{afMAD(totaux.mainOeuvreCent)}</dd>
           </div>
         )}
-        <div className="pos-total-ttc flex items-center justify-between rounded-xl px-3 py-2 text-base">
+        <div className="pos-total-ttc flex items-center justify-between rounded-lg px-2.5 py-1 text-base">
           <dt className="font-extrabold">Total TTC</dt>
           <dd className="font-black">{afMAD(totaux.ttcCent)}</dd>
         </div>
       </dl>
 
-      <div className="mt-2 shrink-0">
-        <div className="grid grid-cols-4 gap-1">
+      <div className="mt-1 shrink-0">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="text-[9px] font-bold uppercase tracking-wide text-[#A7B7A8]">Moyens de paiement</span>
+          {(resteACouvrir > 0 || monnaie > 0) && (
+            <span className="text-[10px] font-bold text-[#A7B7A8]">
+              {monnaie > 0 ? "Monnaie à rendre" : "Reste à payer"} :{" "}
+              <span className={monnaie > 0 ? "text-[#8dffce]" : "text-[#F2D58A]"}>
+                {afMAD(monnaie > 0 ? monnaie : resteACouvrir)}
+              </span>
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Moyens de paiement">
           {MODES_PAIEMENT.map((m) => {
             const actif =
               m.cle === "visa"
@@ -556,11 +699,12 @@ export function PosMaquette() {
                 onClick={() => {
                   if (m.cle === "visa") setModeChoisi(carteType);
                   else setModeChoisi(m.cle);
+                  if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2));
                   setPaiementOuvert(true);
                 }}
                 aria-pressed={actif}
                 title={m.label}
-                className={`flex min-h-11 flex-col items-center justify-center gap-0 rounded-lg border px-1 text-[9px] font-bold leading-tight ${
+                className={`pos-pay-btn flex min-h-[3rem] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[9px] font-bold leading-tight ${
                   actif
                     ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-white"
                     : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"
@@ -573,8 +717,12 @@ export function PosMaquette() {
           })}
           <button
             type="button"
-            onClick={() => setPaiementOuvert(true)}
-            className="flex min-h-11 flex-col items-center justify-center gap-0 rounded-lg border border-[#F2D58A]/35 bg-[#F2D58A]/10 px-1 text-[9px] font-bold leading-tight text-[#F2D58A]"
+            onClick={() => {
+              if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2));
+              setPaiementOuvert(true);
+            }}
+            title="Ajouter un règlement (paiement partiel / mixte)"
+            className="pos-pay-btn flex min-h-[3rem] flex-col items-center justify-center gap-0.5 rounded-xl border-[#F2D58A]/35 bg-[#F2D58A]/10 px-1 text-[9px] font-bold leading-tight text-[#F2D58A]"
           >
             <span aria-hidden className="text-base">＋</span>
             Règlement
@@ -582,7 +730,7 @@ export function PosMaquette() {
         </div>
 
         {reglements.length > 0 && (
-          <ul className="mt-1.5 space-y-1 text-[10px]" aria-label="Règlements ajoutés">
+          <ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-[10px]" aria-label="Règlements ajoutés">
             {reglements.map((r, i) => (
               <li key={`${r.mode}-${i}`} className="flex items-center gap-2 rounded-md bg-black/30 px-2 py-1">
                 <span className="font-bold text-[#F2F7F3]">{r.mode}</span>
@@ -594,7 +742,7 @@ export function PosMaquette() {
                   type="button"
                   onClick={() => setReglements(reglements.filter((_, j) => j !== i))}
                   aria-label="Retirer ce règlement"
-                  className="min-h-10 min-w-10 text-[#F0A8A4]"
+                  className="flex h-8 w-8 items-center justify-center text-[#F0A8A4]"
                 >
                   ✕
                 </button>
@@ -602,44 +750,39 @@ export function PosMaquette() {
             ))}
           </ul>
         )}
-
-        {(resteACouvrir > 0 || monnaie > 0) && (
-          <div className="mt-1 flex justify-between text-[10px] font-bold">
-            <span className="text-[#A7B7A8]">{monnaie > 0 ? "Monnaie à rendre" : "Reste à payer"}</span>
-            <span className={monnaie > 0 ? "text-[#8dffce]" : "text-[#F2D58A]"}>
-              {afMAD(monnaie > 0 ? monnaie : resteACouvrir)}
-            </span>
-          </div>
-        )}
       </div>
 
-      <div className="mt-2 grid shrink-0 grid-cols-3 gap-1.5">
+      <div className="mt-1 grid shrink-0 grid-cols-3 gap-1.5">
         <button
           type="button"
           onClick={() => setConfirmation("vider")}
-          className="flex min-h-11 flex-col items-center justify-center rounded-xl border border-[#31ffb0]/25 bg-black/40 text-[10px] font-bold text-[#CDE6DA]"
+          aria-label="Vider le panier"
+          title="Vider le panier"
+          className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/40 px-1 text-[10px] font-bold text-[#CDE6DA]"
         >
-          <span aria-hidden className="text-base">🗑</span>
+          <span aria-hidden className="text-sm">🗑</span>
           Vider
         </button>
         <button
           type="button"
           disabled={!peutValider}
           onClick={() => void valider("ticket")}
+          aria-label="Imprimer le ticket"
           title={peutValider ? "Valider la vente et imprimer le ticket" : "Encaissez le total ou choisissez un client"}
-          className="flex min-h-11 flex-col items-center justify-center rounded-xl border border-[#3b82f6]/50 bg-[#2563eb] text-[10px] font-bold text-white disabled:opacity-40"
+          className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#3b82f6]/50 bg-[#2563eb] px-1 text-[10px] font-bold text-white disabled:opacity-40"
         >
-          <span aria-hidden className="text-base">🖨</span>
+          <span aria-hidden className="text-sm">🖨</span>
           Ticket
         </button>
         <button
           type="button"
           disabled={!peutValider}
           onClick={() => void valider("facture")}
+          aria-label="Générer la facture"
           title={peutValider ? "Valider la vente et générer la facture" : "Encaissez le total ou choisissez un client"}
-          className="flex min-h-11 flex-col items-center justify-center rounded-xl border border-[#a855f7]/50 bg-[#7c3aed] text-[10px] font-bold text-white disabled:opacity-40"
+          className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#a855f7]/50 bg-[#7c3aed] px-1 text-[10px] font-bold text-white disabled:opacity-40"
         >
-          <span aria-hidden className="text-base">🧾</span>
+          <span aria-hidden className="text-sm">🧾</span>
           Facture
         </button>
       </div>
@@ -648,13 +791,11 @@ export function PosMaquette() {
         type="button"
         disabled={!peutValider}
         onClick={() => void valider("ticket")}
-        className="pos-final-btn mt-2 flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-black"
+        title={`${panier.lignes.length} ligne${panier.lignes.length > 1 ? "s" : ""} · Ticket / facture imprimés après validation`}
+        className="pos-final-btn mt-1 flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-black"
       >
-        <span aria-hidden>✓</span> Valider la Vente <span aria-hidden>›</span>
+        <span aria-hidden>✓</span> VALIDER LA VENTE <span aria-hidden className="text-[#31ffb0]">(F10)</span>
       </button>
-      <p className="mt-1 shrink-0 text-center text-[9px] text-[#8da298]">
-        {panier.lignes.length} ligne{panier.lignes.length > 1 ? "s" : ""} · Ticket / facture imprimés après validation
-      </p>
     </section>
   );
 
@@ -663,15 +804,117 @@ export function PosMaquette() {
       aria-label="Point de Vente"
       className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-2 overflow-x-hidden pb-36 md:h-full md:min-h-0 md:overflow-hidden md:pb-36 xl:pb-0"
     >
-      {/* ---- Barre supérieure compacte (titre + indicateur de cascade) --- */}
-      <header className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl border border-[#31ffb0]/20 bg-[#04120c]/80 px-2.5 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce] sm:text-xs">
-            POS — Vente &amp; Réparation
-          </p>
+      {/* ---- Barre supérieure (logo AUTO DYALI · AUTO POS · slogan) --- */}
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+        {/* Menu principal (tiroir shell) sur tablette / smartphone uniquement.
+            Sur desktop, le menu latéral principal reste visible à gauche. */}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("auto-dyali:open-menu"))}
+          aria-label="Ouvrir le menu principal"
+          title="Ouvrir le menu principal"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-lg text-[#D9F4E7] lg:hidden"
+        >
+          ☰
+        </button>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Logo compact className="shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <p className="flex items-baseline gap-2">
+              <span className="truncate text-sm font-black tracking-wide text-[#F2F7F3]">AUTO DYALI</span>
+              <span className="truncate text-sm font-black tracking-wide text-[#31ffb0]">AUTO POS</span>
+            </p>
+            <p className="truncate text-[9px] uppercase tracking-[0.14em] text-[#A7B7A8]">Votre partenaire automobile de confiance</p>
+          </div>
         </div>
-
-
+        <div className="ml-auto flex items-center gap-1.5">
+          {nomEtablissement && (
+            <span
+              className="hidden min-w-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 py-1.5 text-[11px] font-bold text-[#D9F4E7] sm:flex"
+              title={nomEtablissement}
+            >
+              <span aria-hidden>🏢</span>
+              <span className="max-w-[10rem] truncate">{nomEtablissement}</span>
+            </span>
+          )}
+          <Link
+            href="/tableau-de-bord/notifications"
+            className="relative flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-base"
+            aria-label={nbNotifications ? `Notifications (${nbNotifications} non lue${nbNotifications > 1 ? "s" : ""})` : "Notifications"}
+            title="Notifications"
+          >
+            🔔
+            {nbNotifications !== null && nbNotifications > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C66A68] px-1 text-[9px] font-black text-white">
+                {nbNotifications > 99 ? "99+" : nbNotifications}
+              </span>
+            )}
+          </Link>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuCompteOuvert((v) => !v)}
+              aria-expanded={menuCompteOuvert}
+              aria-haspopup="menu"
+              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 text-[11px] font-bold text-[#F2F7F3]"
+            >
+              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10b981]/25 text-[9px] font-black text-[#8dffce]">
+                {profil?.fullName ? profil.fullName.slice(0, 2).toUpperCase() : "AD"}
+              </span>
+              <span className="hidden max-w-[7rem] truncate sm:inline">{profil?.fullName || "Admin"}</span>
+              <span aria-hidden className="text-[9px] text-[#A7B7A8]">▾</span>
+            </button>
+            {menuCompteOuvert && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMenuCompteOuvert(false)}
+                  aria-hidden
+                />
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-[#31ffb0]/25 bg-[#07180f] p-1.5 shadow-2xl"
+                >
+                  <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+                    {profil?.fullName || "Utilisateur"} — {profil?.role === "saas_admin" ? "Super Admin" : profil?.role === "manager" ? "Manager" : profil?.role === "caissier" ? "Caissier" : "Utilisateur"}
+                  </p>
+                  <Link
+                    role="menuitem"
+                    href="/tableau-de-bord/parametres/compte"
+                    onClick={() => setMenuCompteOuvert(false)}
+                    className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
+                  >
+                    <span aria-hidden>👤</span> Mon compte
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/tableau-de-bord/notifications"
+                    onClick={() => setMenuCompteOuvert(false)}
+                    className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
+                  >
+                    <span aria-hidden>🔔</span> Notifications
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    href="/tableau-de-bord/parametres"
+                    onClick={() => setMenuCompteOuvert(false)}
+                    className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
+                  >
+                    <span aria-hidden>⚙</span> Paramètres
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMenuCompteOuvert(false); setConfirmation("deconnexion"); }}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#F0A8A4] hover:bg-[#C66A68]/10"
+                  >
+                    <span aria-hidden>⏻</span> Déconnexion
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* ---- Bandeaux d'état -------------------------------------------- */}
@@ -722,93 +965,60 @@ export function PosMaquette() {
         </p>
       )}
 
-      {/* ---- Corps : catalogue + panier --------------------------------- */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-[minmax(0,1fr)_23rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+      {/* ---- Corps : catalogue + panier (le menu principal est dans le shell) ---- */}
+      <div className={`grid min-h-0 flex-1 grid-cols-1 gap-2 ${panierReduit ? "xl:grid-cols-[minmax(0,1fr)_4.5rem]" : "xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_32rem]"}`}>
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
-          <div className="flex min-h-0 flex-1 gap-2">
-            {/* ÉTAPE 1 — 22 catégories officielles, colonne verticale à défilement propre */}
-            <aside
-              aria-label="Catégories de produits"
-              className="hidden w-40 shrink-0 flex-col gap-1.5 md:flex xl:w-44"
-            >
-              <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5 pos-categories">
-                <button
-                  type="button"
-                  aria-pressed={!type}
-                  onClick={() => choisirType("")}
-                  data-actif={!type}
-                  className="pos-cat-pill flex min-h-11 items-center gap-1.5 px-2 text-left text-[10px] font-bold sm:text-[11px]"
-                >
-                  <span aria-hidden className="text-base">⊞</span>
-                  <span className="min-w-0 flex-1 truncate">Toutes les catégories</span>
-                  <span className="shrink-0 text-[9px] opacity-70">{catalogue.produits.length}</span>
-                </button>
-                {categoriesAffichees.map((c) => (
-                  <button
-                    key={c.cle}
-                    type="button"
-                    aria-pressed={type === c.cle}
-                    onClick={() => choisirType(c.cle)}
-                    data-actif={type === c.cle}
-                    title={`${c.numero}. ${libelleCategorie(c.cle)}`}
-                    className="pos-cat-pill flex min-h-11 items-center gap-1.5 px-2 text-left text-[10px] font-bold sm:text-[11px]"
-                  >
-                    <span className="w-4 shrink-0 text-right text-[9px] opacity-60">{c.numero}</span>
-                    <span aria-hidden className="text-base">{c.icone}</span>
-                    <span className="min-w-0 flex-1 truncate">{c.label}</span>
-                    {c.nombre > 0 && <span className="shrink-0 text-[9px] opacity-70">{c.nombre}</span>}
-                  </button>
-                ))}
-              </div>
-              <Link
-                href="/tableau-de-bord"
-                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 text-left text-[10px] font-bold text-[#CDE6DA] hover:bg-[#31ffb0]/10 sm:text-[11px]"
-              >
-                <span aria-hidden>←</span>
-                <span className="min-w-0 flex-1 leading-tight">Retour au Menu</span>
-              </Link>
-            </aside>
-
+          <div className="flex min-h-0 flex-1">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              {/* Catégories en bande défilante sous md (la colonne verticale reste sur md+) */}
-              <div className="flex shrink-0 gap-1.5 overflow-x-auto pb-0.5 md:hidden pos-hscroll" aria-label="Catégories de produits">
-                <button
-                  type="button"
-                  aria-pressed={!type}
-                  onClick={() => choisirType("")}
-                  className="pos-cat-pill flex min-h-10 shrink-0 items-center gap-1.5 px-2 text-left text-[10px] font-bold"
-                >
-                  <span aria-hidden>⊞</span><span className="whitespace-nowrap">Toutes</span>
-                </button>
-                {categoriesAffichees.map((c) => (
-                  <button
-                    key={c.cle}
-                    type="button"
-                    aria-pressed={type === c.cle}
-                    onClick={() => choisirType(c.cle)}
-                    className="pos-cat-pill flex min-h-10 shrink-0 items-center gap-1.5 px-2 text-left text-[10px] font-bold"
-                  >
-                    <span className="text-[9px] opacity-60">{c.numero}</span>
-                    <span aria-hidden>{c.icone}</span>
-                    <span className="whitespace-nowrap">{c.label}</span>
-                  </button>
-                ))}
-                <Link
-                  href="/tableau-de-bord"
-                  className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2 text-left text-[10px] font-bold text-[#CDE6DA]"
-                >
-                  <span aria-hidden>←</span> Retour au Menu
-                </Link>
-              </div>
-
-              {/* Recherche + scan */}
-              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">
-                <label className="maquette-search flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
+              {/* Filtres en cascade Type / Marque / Modèle + recherche + scan */}
+              <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-1.5">
+                <div className="grid min-w-0 flex-[3_1_21rem] grid-cols-3 gap-1.5">
+                  <ComboRecherche
+                    className="pos-filter-combo"
+                    ariaLabel="Étape 1 — Type"
+                    placeholder="Tous types"
+                    value={type}
+                    onChange={choisirType}
+                    options={[
+                      { value: "", label: "Tous types" },
+                      ...categoriesAffichees.map((c) => ({ value: c.cle, label: c.label, hint: c.nombre > 0 ? `${c.nombre} produit(s)` : undefined })),
+                    ]}
+                  />
+                  <ComboRecherche
+                    className="pos-filter-combo"
+                    ariaLabel="Étape 2 — Marque"
+                    placeholder="Toutes marques"
+                    value={marque}
+                    onChange={choisirMarque}
+                    options={[
+                      { value: "", label: "Toutes marques" },
+                      ...marques.map((m) => ({
+                        value: m,
+                        label: m,
+                        hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
+                      })),
+                    ]}
+                  />
+                  <ComboRecherche
+                    className="pos-filter-combo"
+                    ariaLabel="Étape 3 — Modèle ou désignation"
+                    placeholder="Tous modèles"
+                    value={modele}
+                    onChange={setModele}
+                    disabled={modeles.length === 0}
+                    options={[
+                      { value: "", label: "Tous modèles" },
+                      ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+                    ]}
+                  />
+                </div>
+                <label className="maquette-search flex min-h-11 min-w-[11rem] flex-[2_1_15rem] items-center gap-2 rounded-full px-3">
                   <span aria-hidden className="text-[#D9F4E7]">⌕</span>
                   <input
                     value={recherche}
                     onChange={(e) => setRecherche(e.target.value)}
-                    placeholder="Rechercher un produit… (nom, marque, référence, code-barres)"
+                    placeholder="Rechercher un produit…"
+                    title="Nom, marque, référence, code-barres"
                     aria-label="Rechercher un produit"
                     className="w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
                   />
@@ -823,7 +1033,7 @@ export function PosMaquette() {
                     </button>
                   )}
                 </label>
-                <span className="min-w-0 sm:min-w-36">
+                <span className="min-w-[9.5rem] flex-[1_1_10rem]">
                   <ScanChamp
                     compact
                     onCode={(code) => {
@@ -839,44 +1049,33 @@ export function PosMaquette() {
                   type="button"
                   onClick={() => void recataloguer()}
                   title="Relire le catalogue du STOCK (aucune création depuis la caisse)"
-                  className="min-h-11 shrink-0 rounded-full border border-[#F2D58A]/45 bg-[#F2D58A]/10 px-3 text-[11px] font-bold text-[#F2D58A]"
+                  aria-label="Actualiser le catalogue"
+                  className="flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border border-[#F2D58A]/45 bg-[#F2D58A]/10 px-2.5 text-[10px] font-bold text-[#F2D58A]"
                 >
-                  ↻ Actualiser
+                  <span aria-hidden>↻</span>
+                  <span className="hidden 2xl:inline">Actualiser</span>
                 </button>
-              </div>
-
-              {/* ÉTAPES 2 et 3 — deux ComboBox à choix unique, recherchables */}
-              <div className="grid shrink-0 gap-2 sm:grid-cols-2">
-                <div className="min-w-0">
-                  <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce]">Marque</p>
-                  <ComboRecherche
-                    ariaLabel="Étape 2 — Marque"
-                    placeholder="Toutes les marques"
-                    value={marque}
-                    onChange={choisirMarque}
-                    options={[
-                      { value: "", label: "Toutes les marques" },
-                      ...marques.map((m) => ({
-                        value: m,
-                        label: m,
-                        hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
-                      })),
-                    ]}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="mb-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#8dffce]">Modèle / désignation</p>
-                  <ComboRecherche
-                    ariaLabel="Étape 3 — Modèle ou désignation"
-                    placeholder="Toutes les désignations"
-                    value={modele}
-                    onChange={setModele}
-                    disabled={modeles.length === 0}
-                    options={[
-                      { value: "", label: "Toutes les désignations" },
-                      ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
-                    ]}
-                  />
+                <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Mode d'affichage">
+                  <button
+                    type="button"
+                    onClick={() => setVue("grille")}
+                    aria-pressed={vue === "grille"}
+                    title="Mode Grille"
+                    aria-label="Mode Grille"
+                    className={`flex h-10 w-9 items-center justify-center rounded-lg border text-base ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+                  >
+                    ⊞
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVue("liste")}
+                    aria-pressed={vue === "liste"}
+                    title="Mode Liste"
+                    aria-label="Mode Liste"
+                    className={`flex h-10 w-9 items-center justify-center rounded-lg border text-base ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+                  >
+                    ☰
+                  </button>
                 </div>
               </div>
 
@@ -884,9 +1083,32 @@ export function PosMaquette() {
               {chargementCat ? (
                 <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement du catalogue…</p>
               ) : (
-                <div className="pos-product-grid pos-hscroll grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-2 overflow-y-auto pb-1 sm:grid-cols-3 2xl:grid-cols-4">
+                <div className={vue === "liste" ? "pos-product-liste pos-hscroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-1" : "pos-product-grid pos-hscroll grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-2 overflow-y-auto pb-1 sm:grid-cols-3 2xl:grid-cols-4"}>
                   {produitsVisibles.map((p) => {
                     const epuise = p.source === "bdd" && p.stock <= 0;
+                    if (vue === "liste") {
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={epuise}
+                          onClick={() => op.ajouterProduit(p)}
+                          title={epuise ? `${p.nom} — stock épuisé` : `Ajouter ${p.nom} au panier`}
+                          className="flex w-full items-center gap-2 rounded-xl border border-white/5 bg-black/25 p-2 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
+                        >
+                          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#31ffb0]/20 bg-black/45 text-lg">{iconeCategorie(p.categorie)}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-bold text-[#F2F7F3]" title={p.nom}>{p.nom}</span>
+                            <span className="block truncate text-[10px] text-[#8da298]">{p.marque?.trim() || "Sans marque"} · {p.reference ?? "Réf. non renseignée"}</span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="pos-price block text-sm font-extrabold">{afMAD(p.prixUnitaireCent)}</span>
+                            <span className={`block text-[9px] font-bold ${p.stock > 0 ? "text-[#8dffce]" : "text-[#F0A8A4]"}`}>Qté : {p.stock}</span>
+                          </span>
+                          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c]">+</span>
+                        </button>
+                      );
+                    }
                     return (
                       <button
                         key={p.id}
@@ -954,8 +1176,30 @@ export function PosMaquette() {
                       <span aria-hidden>🔧</span> Prestations &amp; main-d&apos;œuvre
                     </p>
                   )}
-                  {servicesVisibles.map((service) => (
-                    <button
+                  {servicesVisibles.map((service) => {
+                    if (vue === "liste") {
+                      return (
+                        <button
+                          key={service.id}
+                          type="button"
+                          onClick={() => op.ajouterPrestation(service)}
+                          title={`Ajouter ${service.nom} au panier`}
+                          className="flex w-full items-center gap-2 rounded-xl border border-white/5 bg-black/25 p-2 text-left transition hover:-translate-y-0.5"
+                        >
+                          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#F2D58A]/30 bg-black/45 text-lg">🔧</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-bold text-[#F2F7F3]" title={service.nom}>{service.nom}</span>
+                            <span className="block text-[10px] text-[#F2D58A]">Service</span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="pos-price block text-sm font-extrabold">{afMAD(service.prixUnitaireCent)}</span>
+                          </span>
+                          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F2D58A]/60 bg-[#F2D58A]/20 text-lg font-black text-[#04120c]">+</span>
+                        </button>
+                      );
+                    }
+                    return (
+                      <button
                       key={service.id}
                       type="button"
                       onClick={() => op.ajouterPrestation(service)}
@@ -972,7 +1216,8 @@ export function PosMaquette() {
                         <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c]">+</span>
                       </span>
                     </button>
-                  ))}
+                  );
+                  })}
 
                   {produitsVisibles.length === 0 && servicesVisibles.length === 0 && (
                     <div className="col-span-full py-10 text-center text-sm text-[#A7B7A8]">
@@ -1005,7 +1250,7 @@ export function PosMaquette() {
                   <span className="hidden sm:inline">Main-d&apos;œuvre de réparation</span>
                   <span className="sm:hidden">Main-d&apos;œuvre</span>
                   <span className="ml-1 hidden rounded-full border border-[#F2D58A]/30 bg-[#F2D58A]/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-[#F2D58A] lg:inline">
-                    jamais remisée
+                    JAMAIS REMISÉE
                   </span>
                 </p>
                 <input
@@ -1101,7 +1346,22 @@ export function PosMaquette() {
 
         {/* Panier fixe à droite si la largeur le permet */}
         <aside aria-label="Panier de Vente" className="hidden min-h-0 xl:flex">
-          {panneauPanier}
+          {panierReduit ? (
+            <section data-testid="pos-cart" className="pos-cart-panel flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-hidden p-2">
+              <button
+                type="button"
+                onClick={() => setPanierReduit(false)}
+                aria-label="Agrandir le panier"
+                title="Agrandir le panier"
+                className="flex min-h-10 w-10 items-center justify-center rounded-lg border border-[#31ffb0]/25 bg-black/30 text-sm font-bold text-[#D9F4E7]"
+              >
+                ◀
+              </button>
+              <span aria-hidden className="text-lg text-[#F2D58A]">🛒</span>
+              <span className="rounded-full bg-[#31ffb0]/15 px-1.5 py-0.5 text-[10px] font-black text-[#8dffce]">{nbArticles}</span>
+              <span className="pos-price text-center text-[10px] font-black [writing-mode:vertical-rl] rotate-180">{afMAD(totaux.ttcCent)}</span>
+            </section>
+          ) : panneauPanier}
         </aside>
       </div>
 
@@ -1279,9 +1539,14 @@ export function PosMaquette() {
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#31ffb0]/20 bg-[#04120c]/96 px-2 pt-2 backdrop-blur md:px-3 xl:hidden" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}>
         <div className="mx-auto flex max-w-5xl flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <Link href="/tableau-de-bord" aria-label="Retour au menu principal" className="flex min-h-11 shrink-0 items-center rounded-lg border border-[#31ffb0]/25 bg-black/30 px-2.5 text-[10px] font-bold text-[#CDE6DA] md:hidden">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("auto-dyali:open-menu"))}
+              aria-label="Ouvrir le menu principal"
+              className="flex min-h-11 shrink-0 items-center rounded-lg border border-[#31ffb0]/25 bg-black/30 px-2.5 text-[10px] font-bold text-[#CDE6DA] lg:hidden"
+            >
               ← Menu
-            </Link>
+            </button>
             <div className="min-w-0">
               <p className="font-bold text-[#A7B7A8]">{panier.lignes.length} article{panier.lignes.length > 1 ? "s" : ""}</p>
               <p className="text-[10px] text-[#8da298]">{monnaie > 0 ? `Monnaie : ${afMAD(monnaie)}` : `Reste : ${afMAD(resteACouvrir)}`}</p>
