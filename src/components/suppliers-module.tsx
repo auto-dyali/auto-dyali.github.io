@@ -13,6 +13,9 @@ import {
   normaliserTelephone,
   validerFournisseur,
 } from "@/lib/contact-form";
+import { CATEGORIES_BDD, libelleCategorie } from "@/modules/new-pos/core/categories";
+import { marqueDe, marquesDisponibles, modelesDisponibles } from "@/modules/new-pos/core/catalogue-cascade";
+import type { Produit } from "@/modules/new-pos/types";
 
 /**
  * Fournisseurs — §5 du cahier des charges.
@@ -114,6 +117,7 @@ const STATUTS_PO: Record<string, { label: string; classe: string }> = {
   cancelled: { label: "Annulée", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
 };
 
+
 export function FournisseursModule() {
   const [fournisseurs, setFournisseurs] = useState<Fournisseur[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,14 +146,18 @@ export function FournisseursModule() {
   const [ongletFiche, setOngletFiche] = useState<"informations"|"commandes"|"bl"|"receptions"|"factures"|"retours"|"historique"|"documents">("commandes");
   const [chargementFiche, setChargementFiche] = useState(false);
   const [traitement, setTraitement] = useState<string | null>(null);
-  type BcLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; search: string };
-  const emptyBcLine = (): BcLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', search: '' });
+  type BcLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; search: string; typeCat: string; marque: string; modele: string };
+  const emptyBcLine = (): BcLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', search: '', typeCat: '', marque: '', modele: '' });
   const [bcForm, setBcForm] = useState({ reference: "", ordered_at: "", expected_at: "", notes: "", total_amount: "" });
+  const [cdForm, setCdForm] = useState({ reference: "", ordered_at: "", expected_at: "", source_channel: "telephone", ordered_by_name: "", notes: "", total_amount: "" });
+  const [cdLines, setCdLines] = useState<BcLine[]>([emptyBcLine()]);
+  const [showCdForm, setShowCdForm] = useState(false);
   const [bcLines, setBcLines] = useState<BcLine[]>([emptyBcLine()]);
-  type CatalogProduct = { id: string; name: string; sku: string | null; brand: string | null; barcode: string | null };
+  type CatalogProduct = { id: string; name: string; sku: string | null; brand: string | null; barcode: string | null; category: string; manufacturer_ref: string | null };
+  const enProduit = (p: CatalogProduct): Produit => ({ id:p.id, nom:p.name, marque:p.brand, reference:p.sku, codeBarres:p.barcode, categorie:p.category, modele:p.manufacturer_ref, prixUnitaireCent:0, tauxTva:20, stock:0, familles:[], source:"bdd" as const });
   const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
-  type BlLine = { label: string; quantity_delivered: string; quantity_accepted: string; quantity_refused: string; unit_price: string; anomaly: string };
-  const emptyBlLine = (): BlLine => ({ label: "", quantity_delivered: "1", quantity_accepted: "1", quantity_refused: "0", unit_price: "0", anomaly: "" });
+  type BlLine = { label: string; quantity_delivered: string; quantity_accepted: string; quantity_refused: string; unit_price: string; anomaly: string; product_id?: string | null; purchase_order_item_id?: string | null; kind?: 'product'|'service'; typeCat?: string; marque?: string; modele?: string; search?: string };
+  const emptyBlLine = (): BlLine => ({ label: "", quantity_delivered: "1", quantity_accepted: "1", quantity_refused: "0", unit_price: "0", anomaly: "", product_id: null, purchase_order_item_id: null, kind: 'product', typeCat: '', marque: '', modele: '' });
   const [blForm, setBlForm] = useState({ supplier_reference: "", document_date: "", purchase_order_id: "", notes: "", barcode: "", document_name: "" });
   const [blLines, setBlLines] = useState<BlLine[]>([emptyBlLine()]);
   const [blFile, setBlFile] = useState<File | null>(null);
@@ -160,8 +168,14 @@ export function FournisseursModule() {
   const [showRetourForm, setShowRetourForm] = useState(false);
   const [showFactureForm, setShowFactureForm] = useState(false);
   const [factureForm, setFactureForm] = useState({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "" });
-  const [avoirForm, setAvoirForm] = useState({ number: "", credit_date: "", amount_ht: "", vat_amount: "", amount_ttc: "", amount_used: "0", status: "en_attente", notes: "" });
-  const [retourForm, setRetourForm] = useState({ reference: "", reason: "", total_amount: "", status: "en_attente" });
+  type FactureLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; typeCat: string; marque: string; modele: string; search: string };
+  const emptyFactureLine = (): FactureLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', typeCat: '', marque: '', modele: '', search: '' });
+  const [factureLines, setFactureLines] = useState<FactureLine[]>([emptyFactureLine()]);
+  type RetourLine = { label: string; quantity: string; unit_price: string; product_id: string | null; kind: 'product'|'service'; typeCat: string; marque: string; modele: string };
+  const emptyRetourLine = (): RetourLine => ({ label: "", quantity: "1", unit_price: "0", product_id: null, kind: 'product', typeCat: '', marque: '', modele: '' });
+  const [retourLines, setRetourLines] = useState<RetourLine[]>([emptyRetourLine()]);
+  const [avoirForm, setAvoirForm] = useState({ number: "", credit_date: "", amount_ht: "", vat_amount: "", amount_ttc: "", amount_used: "0", status: "en_attente", notes: "", supplier_return_id: "" });
+  const [retourForm, setRetourForm] = useState({ reference: "", reason: "", total_amount: "", status: "en_attente", linked_document_type: "", linked_document_id: "" });
   const [bcDetail, setBcDetail] = useState<{ commande: Commande; items: BcItem[] } | null>(null);
   const [loadingBc, setLoadingBc] = useState(false);
   const [bcEditMode, setBcEditMode] = useState(false);
@@ -177,7 +191,7 @@ export function FournisseursModule() {
     }
     const [supRes, prodRes] = await Promise.all([
       supabase.from("suppliers").select("id, name, contact_name, phone, email, notes, balance_due").order("name"),
-      supabase.from("products").select("id, name, sku, brand, barcode").order("name").limit(1000),
+      supabase.from("products").select("id, name, sku, brand, barcode, category, manufacturer_ref").eq("is_active", true).order("name").limit(1000),
     ]);
     if (supRes.error && !supRes.error.message.includes("does not exist")) setError(supRes.error.message);
     else setFournisseurs((supRes.data ?? []) as Fournisseur[]);
@@ -354,6 +368,21 @@ export function FournisseursModule() {
     finally { setTraitement(null); }
   }
 
+  async function marquerCommande() {
+    if (!supabase || !bcDetail || !selection) return;
+    if (saving || traitement) return;
+    setTraitement(bcDetail.commande.id); setError(null); setNotice(null);
+    try {
+      const { error } = await supabase.from("purchase_orders").update({ status: "sent" }).eq("id", bcDetail.commande.id).eq("status", "draft");
+      if (error) throw new Error(error.message);
+      setNotice("BC marqué comme commandé.");
+      await ouvrirFiche(selection);
+      const upd = { ...bcDetail.commande, status: "sent" as const };
+      setBcDetail({ ...bcDetail, commande: upd });
+    } catch (e) { setError(e instanceof Error ? e.message : "Marquage impossible."); }
+    finally { setTraitement(null); }
+  }
+
   async function sauvegarderLignesBc() {
     if (!supabase || !bcDetail || !selection) return;
     if (saving || traitement) return;
@@ -478,6 +507,59 @@ export function FournisseursModule() {
       setShowBcForm(false);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création BC impossible."); }
+    finally { setSaving(false); }
+  }
+
+  async function creerCommandeDirecte() {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const reference = cdForm.reference.trim() || `CD-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
+      const validLines = cdLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
+      for (const l of validLines) {
+        if (l.kind === 'product' && !l.product_id) {
+          throw new Error(`Ligne produit "${l.label.trim()}" : sélectionnez un produit du catalogue (obligatoire pour mise à jour stock).`);
+        }
+        if (l.kind === 'service' && l.product_id) {
+          throw new Error(`Ligne service/frais "${l.label.trim()}" : ne doit pas être liée à un produit stockable.`);
+        }
+      }
+      const totals = calcBcTotals(validLines);
+      const totalAmount = cdForm.total_amount ? Number(cdForm.total_amount) : totals.ttc;
+      const { data: po, error } = await supabase.from("purchase_orders").insert({
+        establishment_id: establishmentId,
+        supplier_id: selection.id,
+        reference,
+        status: "draft",
+        order_kind: "commande_directe",
+        source_channel: cdForm.source_channel || "telephone",
+        ordered_by_name: cdForm.ordered_by_name.trim() || null,
+        ordered_at: cdForm.ordered_at || new Date().toISOString().slice(0,10),
+        expected_at: cdForm.expected_at || null,
+        notes: cdForm.notes || null,
+        total_amount: totalAmount,
+        paid_amount: 0,
+      }).select("id").single();
+      if (error) throw new Error(error.message);
+      if (validLines.length > 0) {
+        const items = validLines.map(l => {
+          const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0);
+          const net = pu * (1 - rem / 100);
+          return { establishment_id: establishmentId, purchase_order_id: (po as {id:string}).id, product_id: l.kind === 'product' ? l.product_id : null, label: l.label.trim(), quantity: q, received_quantity: 0, unit_price: net };
+        });
+        const { error: itemsErr } = await supabase.from("purchase_order_items").insert(items);
+        if (itemsErr) throw new Error(itemsErr.message);
+      }
+      setNotice(`Commande directe ${reference} créée (${validLines.length} ligne(s), TTC ${totalAmount.toFixed(2)}).`);
+      setCdForm({ reference: "", ordered_at: "", expected_at: "", source_channel: "telephone", ordered_by_name: "", notes: "", total_amount: "" });
+      setCdLines([emptyBcLine()]);
+      setShowCdForm(false);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Création commande directe impossible."); }
     finally { setSaving(false); }
   }
 
@@ -608,21 +690,51 @@ export function FournisseursModule() {
       const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
       if (!establishmentId) throw new Error("Établissement introuvable.");
       const reference = retourForm.reference.trim() || `RET-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
-      const { error } = await supabase.from("supplier_returns").insert({
+      const valid = retourLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
+      for (const l of valid) {
+        if (l.kind === 'product' && !l.product_id) throw new Error(`Ligne retour "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`);
+        if (l.kind === 'service' && l.product_id) throw new Error(`Ligne retour "${l.label.trim()}" : un service/frais ne doit pas être lié à un produit stockable.`);
+      }
+      // Contrôle serveur des quantités retournables : reçu - déjà retourné (validé)
+      for (const l of valid) {
+        if (l.kind === 'product' && l.product_id) {
+          const { data: receivedRows } = await supabase.from("supplier_reception_items").select("quantity_received").eq("establishment_id", establishmentId).eq("product_id", l.product_id);
+          const received = ((receivedRows ?? []) as Array<{quantity_received?: number|null}>).reduce((s, it) => s + Number(it.quantity_received || 0), 0);
+          const { data: returnedRows } = await supabase.from("supplier_return_items").select("quantity").eq("establishment_id", establishmentId).eq("product_id", l.product_id);
+          const { data: returnsStatus } = await supabase.from("supplier_returns").select("id, status").eq("establishment_id", establishmentId).eq("supplier_id", selection.id);
+          const validReturnIds = new Set(((returnsStatus ?? []) as Array<{id:string;status:string}>).filter(r => r.status === 'valide').map(r => r.id));
+          const alreadyReturned = ((returnedRows ?? []) as Array<{id:string;quantity:number}>).filter(r => validReturnIds.has(r.id)).reduce((s, it) => s + Number(it.quantity || 0), 0);
+          const returnable = Math.max(0, received - alreadyReturned);
+          if (Number(l.quantity || 0) > returnable) {
+            throw new Error(`Ligne retour "${l.label.trim()}" : quantité demandée (${l.quantity}) dépasse le retournable (${returnable}) pour ce produit (reçu=${received}, déjà retourné=${alreadyReturned}).`);
+          }
+        }
+      }
+      const total = retourForm.total_amount ? Number(retourForm.total_amount) : valid.reduce((s,l)=>s + Number(l.quantity||0)*Number(l.unit_price||0), 0);
+      const linkedBlId = retourForm.linked_document_type === 'bon_livraison' ? retourForm.linked_document_id || null : null;
+      const linkedReceptionId = retourForm.linked_document_type === 'reception' ? retourForm.linked_document_id || null : null;
+      const { data: ret, error } = await supabase.from("supplier_returns").insert({
         establishment_id: establishmentId,
         supplier_id: selection.id,
         reference,
         reason: retourForm.reason || "",
-        total_amount: Number(retourForm.total_amount || 0),
+        total_amount: total,
         status: retourForm.status || "en_attente",
-      });
+        linked_bl_id: linkedBlId,
+        linked_reception_id: linkedReceptionId,
+      }).select("id").single();
       if (error) {
         const msg = error.message ?? "";
         if (msg.includes("does not exist")) throw new Error("Retours indisponibles : migration 0020 non appliquée.");
         throw new Error(msg);
       }
-      setNotice(`Retour ${reference} enregistré (aucune sortie stock automatique ; sortie stock uniquement après validation via flux tracé).`);
-      setRetourForm({ reference: "", reason: "", total_amount: "", status: "en_attente" }); setShowRetourForm(false);
+      if (valid.length > 0 && (ret as any)?.id) {
+        const items = valid.map(l => ({ establishment_id: establishmentId, return_id: (ret as any).id, product_id: l.kind==='product' ? l.product_id : null, label: l.label.trim(), quantity: Number(l.quantity||0), unit_price: Number(l.unit_price||0) }));
+        const { error: itemsErr } = await supabase.from("supplier_return_items").insert(items);
+        if (itemsErr) throw new Error(itemsErr.message);
+      }
+      setNotice(`Retour ${reference} enregistré (${valid.length} ligne(s)). Aucune sortie stock automatique ; validation via RPC serveur uniquement.`);
+      setRetourForm({ reference: "", reason: "", total_amount: "", status: "en_attente", linked_document_type: "", linked_document_id: "" }); setRetourLines([emptyRetourLine()]); setShowRetourForm(false);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création retour impossible."); }
     finally { setSaving(false); }
@@ -673,6 +785,23 @@ export function FournisseursModule() {
     finally { setTraitement(null); }
   }
 
+  async function validerAvoir(avoirId: string, numero: string) {
+    if (!supabase || !selection) return;
+    if (saving || traitement) return;
+    if (!confirm(`Valider l'avoir ${numero} ? Il deviendra utilisable pour paiement/remboursement.`)) return;
+    setTraitement(avoirId); setError(null); setNotice(null);
+    try {
+      const { data: profileRows } = await supabase.rpc("get_my_profile");
+      const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+      if (!establishmentId) throw new Error("Établissement introuvable.");
+      const { error } = await supabase.from("supplier_credit_notes").update({ status: "valide" }).eq("id", avoirId).eq("establishment_id", establishmentId).in("status", ["en_attente","recu"]);
+      if (error) throw new Error(error.message);
+      setNotice(`Avoir ${numero} validé.`);
+      await ouvrirFiche(selection);
+    } catch (e) { setError(e instanceof Error ? e.message : "Validation avoir impossible."); }
+    finally { setTraitement(null); }
+  }
+
   async function creerFactureFournisseur() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
@@ -682,26 +811,50 @@ export function FournisseursModule() {
       const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
       if (!establishmentId) throw new Error("Établissement introuvable.");
       const total = Number(factureForm.total || 0);
-      if (!factureForm.number.trim() || !(total > 0)) throw new Error("Numéro et montant TTC requis.");
-      const { error } = await supabase.from("supplier_invoices").insert({
+      if (!factureForm.number.trim()) throw new Error("Numéro de facture requis.");
+      const validLines = factureLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
+      for (const l of validLines) {
+        if (l.kind === 'product' && !l.product_id) throw new Error(`Ligne facture "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`);
+        if (l.kind === 'service' && l.product_id) throw new Error(`Ligne facture "${l.label.trim()}" : un service/frais ne doit pas être lié à un produit stockable.`);
+      }
+      const totals = calcBcTotals(validLines);
+      const totalAmount = factureForm.total.trim() ? Number(factureForm.total) : totals.ttc;
+      const { data: invoiceInsert, error } = await supabase.from("supplier_invoices").insert({
         establishment_id: establishmentId,
         supplier_id: selection.id,
         purchase_order_id: factureForm.purchase_order_id || null,
         number: factureForm.number.trim(),
         invoice_date: factureForm.invoice_date || new Date().toISOString().slice(0,10),
         due_date: factureForm.due_date || null,
-        total,
+        total: totalAmount,
         paid_amount: Number(factureForm.paid_amount || 0),
-        status: factureForm.status || "en_attente",
-      });
+        status: factureForm.status || "a_payer",
+      }).select("id").single();
       if (error) {
         const msg = error.message ?? "";
         if (msg.toLowerCase().includes("duplicate") || msg.includes("unique")) throw new Error("Doublon facture: ce numéro existe déjà.");
         throw new Error(msg);
       }
+      const invoiceId = (invoiceInsert as {id:string})?.id;
+      if (validLines.length > 0) {
+        const items = validLines.map(l => {
+          const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0);
+          const net = pu * (1 - rem / 100);
+          const tva = net * (Number(l.tva_pct || 0) / 100);
+          return { establishment_id: establishmentId, invoice_id: invoiceId, product_id: l.kind === 'product' ? l.product_id : null, label: l.label.trim(), quantity: q, unit_price: net, tva_amount: tva, ttc_amount: net + tva };
+        });
+        const { error: itemsErr } = await supabase.from("supplier_invoice_items").insert(items);
+        if (itemsErr) {
+          if (itemsErr.message.includes("does not exist") || itemsErr.message.includes("schema cache")) {
+            throw new Error(`Facture ${factureForm.number} créée, mais lignes produits indisponibles : table supplier_invoice_items manquante (migration 0067 non appliquée).`);
+          }
+          throw new Error(itemsErr.message);
+        }
+      }
       setFactureForm({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "" });
+      setFactureLines([emptyFactureLine()]);
       setShowFactureForm(false);
-      setNotice("Facture créée.");
+      setNotice(`Facture ${factureForm.number} créée (${validLines.length} ligne(s), TTC ${totalAmount.toFixed(2)}).`);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création facture impossible."); }
     finally { setSaving(false); }
@@ -725,6 +878,7 @@ export function FournisseursModule() {
         amount_ht: ht, vat_amount: tva, amount_ttc: ttc,
         amount_used: Number(avoirForm.amount_used || 0),
         status: avoirForm.status || "en_attente",
+        supplier_return_id: avoirForm.supplier_return_id || null,
       });
       if (error) {
         const msg = error.message ?? "";
@@ -733,7 +887,7 @@ export function FournisseursModule() {
         throw new Error(msg);
       }
       setNotice(`Avoir ${avoirForm.number} enregistré (statut ${avoirForm.status}). Avoir non considéré reçu avant confirmation.`);
-      setAvoirForm({ number: "", credit_date: "", amount_ht: "", vat_amount: "", amount_ttc: "", amount_used: "0", status: "en_attente", notes: "" }); setShowAvoirForm(false);
+      setAvoirForm({ number: "", credit_date: "", amount_ht: "", vat_amount: "", amount_ttc: "", amount_used: "0", status: "en_attente", notes: "", supplier_return_id: "" }); setShowAvoirForm(false);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Création avoir impossible."); }
     finally { setSaving(false); }
@@ -1015,7 +1169,7 @@ export function FournisseursModule() {
 
                 {ongletFiche === "commandes" && (
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"+ Nouveau bon de commande"}</button></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"+ Nouveau bon de commande"}</button><button type="button" onClick={()=>setShowCdForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showCdForm?"Fermer":"+ Nouvelle commande directe"}</button></div>
                     {showBcForm && (
                       <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
                         <div className="grid gap-2 sm:grid-cols-2">
@@ -1083,6 +1237,73 @@ export function FournisseursModule() {
                         <div><button type="button" disabled={saving} onClick={()=>void creerBonCommande()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Création…":"Créer le bon de commande"}</button></div>
                       </div>
                     )}
+                    {showCdForm && (
+                      <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input className="champ" placeholder="Réf. CD (auto si vide)" value={cdForm.reference} onChange={e=>setCdForm({...cdForm,reference:e.target.value})} />
+                          <input className="champ" type="date" value={cdForm.ordered_at} onChange={e=>setCdForm({...cdForm,ordered_at:e.target.value})} />
+                          <select className="champ" value={cdForm.source_channel} onChange={e=>setCdForm({...cdForm,source_channel:e.target.value})}><option value="telephone">Téléphone</option><option value="email">Email</option><option value="comptoir">Comptoir</option><option value="autre">Autre</option></select>
+                          <input className="champ" placeholder="Responsable (nom)" value={cdForm.ordered_by_name} onChange={e=>setCdForm({...cdForm,ordered_by_name:e.target.value})} />
+                          <input className="champ" placeholder="Date livraison prévue" value={cdForm.expected_at || ""} onChange={e=>setCdForm({...cdForm,expected_at:e.target.value})} type="date" />
+                          <input className="champ" placeholder="Notes / commentaire" value={cdForm.notes} onChange={e=>setCdForm({...cdForm,notes:e.target.value})} />
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[1100px] text-left text-xs">
+                            <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
+                            <tbody>
+                              {cdLines.map((l,idx)=>{ const q=Number(l.quantity||0), pu=Number(l.unit_price||0), rem=Number(l.discount_pct||0); const lineHt=q*pu*(1-rem/100);
+                                const qsearch=(l.search||'').toLowerCase().trim();
+                                const matches = qsearch ? catalogProducts.filter(p => [p.name,p.sku,p.brand,p.barcode].some(v => (v||'').toLowerCase().includes(qsearch))).slice(0,8) : [];
+                                const selected = l.product_id ? catalogProducts.find(p=>p.id===l.product_id) : null;
+                                return (
+                                <tr key={idx} className="align-top">
+                                  <td className="py-1 pr-2">
+                                    <select className="champ" value={l.kind} onChange={e=>{ const kind=e.target.value as 'product'|'service'; setCdLines(cdLines.map((x,i)=>i===idx?{...x,kind, product_id: kind==='service'?null:x.product_id}:x)); }}>
+                                      <option value="product">Produit (stock)</option>
+                                      <option value="service">Service / frais</option>
+                                    </select>
+                                    {l.kind==='product' ? (
+                                      <div className="space-y-1">
+                                        <input className="champ" placeholder="Rechercher réf / désignation / marque / code-barres" value={l.search} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,search:e.target.value}:x))} />
+                                        {selected ? (
+                                          <div className="flex items-center justify-between gap-2 rounded border border-[#8FB59B]/20 bg-[#344440]/40 px-2 py-1 text-[11px]">
+                                            <span className="text-[#7FBF9E]">Lié: {selected.name}{selected.sku?` (${selected.sku})`:''}</span>
+                                            <button type="button" className="text-[#C5716B]" onClick={()=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,product_id:null}:x))}>Retirer</button>
+                                          </div>
+                                        ) : <p className="text-[10px] text-[#C5716B]">Produit catalogue obligatoire (stock).</p>}
+                                        <div className="max-h-40 overflow-auto rounded border border-[#8FB59B]/20 bg-[#2D3A38]">
+                                          {matches.map(p => (
+                                            <button key={p.id} type="button" className="block w-full px-2 py-1 text-left text-[11px] text-[#DFE7E2] hover:bg-[#3A4A47]" onClick={()=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,product_id:p.id,label:p.name,search:''}:x))}>
+                                              {p.name}{p.sku?` · ${p.sku}`:''}{p.brand?` · ${p.brand}`:''}{p.barcode?` · ${p.barcode}`:''}
+                                            </button>
+                                          ))}
+                                          {!matches.length && qsearch && <p className="px-2 py-1 text-[11px] text-[#A7B7A8]">Aucun produit catalogue.</p>}
+                                        </div>
+                                        <input className="champ" placeholder="Désignation ligne" value={l.label} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,label:e.target.value}:x))} />
+                                      </div>
+                                    ) : (
+                                      <input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,label:e.target.value, product_id:null}:x))} />
+                                    )}
+                                  </td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{lineHt.toFixed(2)}</td>
+                                  <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setCdLines(cdLines.filter((_,i)=>i!==idx))}>X</button></td>
+                                </tr>
+                                );})}
+                              {!cdLines.length && <tr><td className="px-3 py-2 text-center text-[#A7B7A8]">Aucune ligne.</td></tr>}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setCdLines([...cdLines, emptyBcLine()])}>+ Ligne</button>
+                          {(() => { const t=calcBcTotals(cdLines); return <p className="text-xs text-[#DFE7E2]">HT {t.ht.toFixed(2)} · TVA {t.tva.toFixed(2)} · <span className="font-bold text-[#F2D58A]">TTC {t.ttc.toFixed(2)} MAD</span></p>; })()}
+                        </div>
+                        <div><button type="button" disabled={saving} onClick={()=>void creerCommandeDirecte()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Création…":"Créer la commande directe"}</button></div>
+                      </div>
+                    )}
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[920px] text-left text-sm">
                         <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BC</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Montant</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Action</th></tr></thead>
@@ -1100,7 +1321,7 @@ export function FournisseursModule() {
                           <div className="flex gap-2">
                             <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>imprimerBc(bcDetail)}>Imprimer BC</button>
                             {bcDetail.commande.status === "draft" && (
-                              <button type="button" disabled={traitement===bcDetail.commande.id} className="btn-sec px-3 py-1.5 text-xs" onClick={async()=>{ if(!supabase) return; setTraitement(bcDetail.commande.id); const {error}=await supabase.from('purchase_orders').update({status:'sent'}).eq('id',bcDetail.commande.id).eq('status','draft'); if(error) setError(error.message); else { setNotice('BC marqué comme commandé.'); await ouvrirFiche(selection!); const upd={...bcDetail.commande,status:'sent' as const}; setBcDetail({...bcDetail,commande:upd}); } setTraitement(null); }}>Marquer commandée</button>
+                              <button type="button" disabled={traitement===bcDetail.commande.id} className="btn-sec px-3 py-1.5 text-xs" onClick={marquerCommande} data-testid="mark-ordered-btn">Marquer commandée</button>
                             )}
                             {(bcDetail.commande.status === "draft" || bcDetail.commande.status === "ordered" || bcDetail.commande.status === "sent") && (
                               <button type="button" disabled={traitement===bcDetail.commande.id} className="btn-sec px-3 py-1.5 text-xs text-[#C5716B]" onClick={()=>void annulerCommande(bcDetail.commande)}>Annuler BC</button>
@@ -1125,7 +1346,7 @@ export function FournisseursModule() {
                             <div className="mt-3 space-y-2 rounded-lg border border-[#D4A843]/20 p-3">
                               <p className="text-xs text-[#A7B7A8]">Saisissez les quantités acceptées/refusées. Seules les quantités acceptées entreront en stock (validation serveur RPC v2). Refus/endommagés ne bougent pas le stock.</p>
                               <div className="overflow-x-auto">
-                                <table className="w-full min-w-[860px] text-left text-xs">
+                                <table data-testid="reception-table" className="w-full min-w-[860px] text-left text-xs">
                                   <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Commandé</th><th className="py-1 pr-2">Déjà reçu</th><th className="py-1 pr-2">Restant</th><th className="py-1 pr-2">Accepté</th><th className="py-1 pr-2">Refusé</th><th className="py-1 pr-2">Endommagé</th><th className="py-1 pr-2">Commentaire</th></tr></thead>
                                   <tbody>
                                     {recepLines.map((l,idx)=>{ const remaining=Math.max(0,l.ordered-l.already); return (
@@ -1143,7 +1364,7 @@ export function FournisseursModule() {
                                   </tbody>
                                 </table>
                               </div>
-                              <button type="button" disabled={saving || traitement===bcDetail.commande.id} className="btn-or px-4 py-2 text-xs disabled:opacity-40" onClick={()=>void recevoirCommandeDetaillee(bcDetail.commande)}>{traitement===bcDetail.commande.id?"Validation…":"Valider la réception (RPC v2, transactionnelle)"}</button>
+                              <button type="button" disabled={saving || traitement===bcDetail.commande.id} className="btn-or px-4 py-2 text-xs disabled:opacity-40" onClick={()=>void recevoirCommandeDetaillee(bcDetail.commande)} data-testid="validate-reception-btn">{traitement===bcDetail.commande.id?"Validation…":"Valider la réception (RPC v2, transactionnelle)"}</button>
                             </div>
                           )}
                           {(() => { const receivedQty = bcDetail.items.reduce((s,it)=>s+Number(it.received_quantity||0),0); const canEdit = receivedQty===0 && (bcDetail.commande.status==="draft"||bcDetail.commande.status==="ordered"||bcDetail.commande.status==="sent"); return canEdit ? (
@@ -1192,18 +1413,64 @@ export function FournisseursModule() {
                         </div>
                         <div className="overflow-x-auto">
                           <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes BL (détail)</p>
-                          <table className="w-full min-w-[860px] text-left text-xs">
+                                                                                  <table className="w-full min-w-[860px] text-left text-xs">
                             <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit / réf</th><th className="py-1 pr-2">Qté livrée</th><th className="py-1 pr-2">Qté acceptée</th><th className="py-1 pr-2">Qté refusée</th><th className="py-1 pr-2">PU</th><th className="py-1 pr-2">Anomalie</th><th></th></tr></thead>
                             <tbody>
-                              {blLines.map((l,idx)=>(
+                              {blLines.map((l, idx) => (
                                 <tr key={idx}>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.label} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,label:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_delivered} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,quantity_delivered:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_accepted} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,quantity_accepted:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_refused} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,quantity_refused:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" placeholder="endommagé/incorrect..." value={l.anomaly} onChange={e=>setBlLines(blLines.map((x,i)=>i===idx?{...x,anomaly:e.target.value}:x))} /></td>
-                                  <td className="py-1"><button type="button" className="text-xs text-[#C5716B]" onClick={()=>setBlLines(blLines.filter((_,i)=>i!==idx))}>X</button></td>
+                                  <td className="py-1 pr-2">
+                                    <select className="champ" value={l.kind || "product"} onChange={e => {
+                                      const kind = e.target.value as 'product' | 'service';
+                                      setBlLines(blLines.map((x, i) => i === idx ? { ...x, kind,
+                                        product_id: kind === 'service' ? null : x.product_id,
+                                        typeCat: kind === 'service' ? '' : l.typeCat,
+                                        marque: kind === 'service' ? '' : l.marque,
+                                        modele: kind === 'service' ? '' : l.modele } : x));
+                                    }}>
+                                      <option value="product">Produit (stock)</option>
+                                      <option value="service">Service / frais</option>
+                                    </select>
+                                    {l.kind === 'product' ? (
+                                      <div className="space-y-1">
+                                        <input className="champ" placeholder="Rechercher réf / désignation / marque / code-barres" value={l.search || ''} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, search: e.target.value } : x))} />
+                                        {l.product_id ? (
+                                          <p className="text-[10px] text-[#7FBF9E]">Lié: {catalogProducts.find(p => p.id === l.product_id)?.name}</p>
+                                        ) : (
+                                          <div className="grid gap-1">
+                                            <select className="champ" value={l.typeCat || ''} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, typeCat: e.target.value, marque: '', modele: '', product_id: null } : x))}>
+                                              <option value="">TYPE (catégorie STOCK)</option>
+                                              {CATEGORIES_BDD.map(c => <option key={c} value={c}>{libelleCategorie(c)}</option>)}
+                                            </select>
+                                            {l.typeCat ? (
+                                              <>
+                                                <select className="champ" value={l.marque || ''} disabled={!l.typeCat} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, marque: e.target.value, modele: '', product_id: null } : x))}>
+                                                  <option value="">MARQUE</option>
+                                                  {marquesDisponibles(catalogProducts.map(enProduit).filter(p => !l.typeCat || p.categorie === l.typeCat), 'tout').map(m => <option key={m} value={m}>{m}</option>)}
+                                                </select>
+                                                <select className="champ" value={l.modele || ''} disabled={!l.marque} onChange={e => {
+                                                  const modele = e.target.value;
+                                                  const found = catalogProducts.find(p => (!l.typeCat || p.category === l.typeCat) && marqueDe({ marque: p.brand }) === l.marque && p.name === modele);
+                                                  setBlLines(blLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.name ?? x.label } : x));
+                                                }}>
+                                                  <option value="">MODÈLE / DÉSIGNATION</option>
+                                                  {modelesDisponibles(catalogProducts.map(enProduit).filter(p => !l.typeCat || p.categorie === l.typeCat), 'tout', l.marque || '').map(m => <option key={m} value={m}>{m}</option>)}
+                                                </select>
+                                              </>
+                                            ) : null}
+                                          </div>
+                                        )}
+                                        <input className="champ" placeholder="Désignation ligne" value={l.label} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, label: e.target.value } : x))} />
+                                      </div>
+                                    ) : (
+                                      <input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, label: e.target.value, product_id: null } : x))} />
+                                    )}
+                                  </td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_delivered} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_delivered: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_accepted} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_accepted: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_refused} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_refused: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, unit_price: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input className="champ" placeholder="endommagé/incorrect..." value={l.anomaly} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, anomaly: e.target.value } : x))} /></td>
+                                  <td className="py-1"><button type="button" className="text-xs text-[#C5716B]" onClick={() => setBlLines(blLines.filter((_, i) => i !== idx))}>X</button></td>
                                 </tr>
                               ))}
                             </tbody>
