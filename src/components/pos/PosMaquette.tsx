@@ -313,21 +313,6 @@ export function PosMaquette() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Options d'affichage pilotées depuis la barre latérale principale (ShellApp).
-  useEffect(() => {
-    function onCommande(e: Event) {
-      const action = (e as CustomEvent<{ action?: string }>).detail?.action;
-      if (action === "grille" || action === "liste") setVue(action);
-      if (action === "refresh") void recataloguer();
-    }
-    window.addEventListener("auto-dyali:pos-commande", onCommande);
-    return () => window.removeEventListener("auto-dyali:pos-commande", onCommande);
-  }, [recataloguer]);
-
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("auto-dyali:pos-state", { detail: { vue } }));
-  }, [vue]);
-
   function defilerLignes(dy: number) {
     lignesRef.current?.scrollBy({ top: dy, behavior: "smooth" });
   }
@@ -1019,25 +1004,6 @@ export function PosMaquette() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
-        {/* ---- Barre de scan en haut du POS (pleine largeur) ---- */}
-        <div data-testid="pos-scan-bar" className="flex shrink-0 items-center gap-2 rounded-xl border border-[#31ffb0]/25 bg-[#04120c]/75 p-1.5">
-          <span className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-[#31ffb0]/20 bg-black/30 px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-[#8dffce] sm:flex">
-            <span aria-hidden>📷</span> Scan code-barres
-          </span>
-          <div className="min-w-0 flex-1">
-            <ScanChamp
-              compact
-              onCode={(code) => {
-                const p = catalogue.produits.find(
-                  (x) => x.codeBarres === code || x.reference === code,
-                );
-                if (p) op.ajouterProduit(p);
-                else setRecherche(code);
-              }}
-            />
-          </div>
-        </div>
-
         {/* ---- Bandeaux d'état -------------------------------------------- */}
       {interventionCtx && (
         <div role="status" className="rounded-xl border border-[#D8B56A]/50 bg-[#D8B56A]/10 px-3 py-2 text-xs text-[#F7F0DA]">
@@ -1136,27 +1102,62 @@ export function PosMaquette() {
                     ]}
                   />
                 </div>
-                <label className="maquette-search flex min-h-11 w-full min-w-0 items-center gap-2 rounded-full px-3">
-                  <span aria-hidden className="text-[#D9F4E7]">⌕</span>
-                  <input
-                    value={recherche}
-                    onChange={(e) => setRecherche(e.target.value)}
-                    placeholder="Rechercher un produit…"
-                    title="Nom, marque, référence, code-barres"
-                    aria-label="Rechercher un produit"
-                    className="w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-                  />
-                  {recherche && (
+                <div className="flex min-w-0 items-center gap-2">
+                  <label className="maquette-search flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
+                    <span aria-hidden className="text-[#D9F4E7]">⌕</span>
+                    <input
+                      value={recherche}
+                      onChange={(e) => setRecherche(e.target.value)}
+                      placeholder="Rechercher un produit…"
+                      title="Nom, marque, référence, code-barres"
+                      aria-label="Rechercher un produit"
+                      className="w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+                    />
+                    {recherche && (
+                      <button
+                        type="button"
+                        onClick={() => setRecherche("")}
+                        aria-label="Effacer la recherche"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-[#F2F7F3]"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </label>
+                  <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Mode d’affichage">
                     <button
                       type="button"
-                      onClick={() => setRecherche("")}
-                      aria-label="Effacer la recherche"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-[#F2F7F3]"
+                      onClick={() => setVue("grille")}
+                      aria-pressed={vue === "grille"}
+                      title="Mode KPI (grille produits)"
+                      aria-label="Mode KPI"
+                      className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
                     >
-                      ✕
+                      <span aria-hidden className="text-base leading-none">⊞</span>
+                      <span className="hidden sm:inline">KPI</span>
                     </button>
-                  )}
-                </label>
+                    <button
+                      type="button"
+                      onClick={() => setVue("liste")}
+                      aria-pressed={vue === "liste"}
+                      title="Mode Liste (lignes compactes)"
+                      aria-label="Mode Liste"
+                      className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+                    >
+                      <span aria-hidden className="text-base leading-none">☰</span>
+                      <span className="hidden sm:inline">Liste</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void recataloguer()}
+                      title="Actualiser le catalogue (relire le STOCK)"
+                      aria-label="Actualiser le catalogue"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D58A]/45 bg-[#F2D58A]/10 text-sm font-bold text-[#F2D58A]"
+                    >
+                      ↻
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Grille produits */}
@@ -1321,7 +1322,7 @@ export function PosMaquette() {
           {/* Main-d'œuvre — jamais une remise, ligne distincte du panier */}
           <section
             aria-label="Main-d'œuvre de réparation"
-            className="relative shrink-0 rounded-2xl border border-[#31ffb0]/30 bg-[#04120c]/85 p-2 shadow-[0_10px_28px_rgba(0,0,0,0.32)]"
+            className="relative ml-auto w-full max-w-2xl shrink-0 rounded-2xl border border-[#31ffb0]/30 bg-[#04120c]/85 p-2 shadow-[0_10px_28px_rgba(0,0,0,0.32)]"
           >
             <div className="flex flex-wrap items-center gap-1.5">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
@@ -1424,8 +1425,31 @@ export function PosMaquette() {
           </section>
         </div>
 
-        {/* Panier fixe à droite si la largeur le permet */}
-        <aside aria-label="Panier de Vente" className="hidden min-h-0 xl:flex">
+        {/* Colonne droite : scan (même largeur que le panier) au-dessus du panier.
+            Sur mobile/tablette cette colonne passe en premier (scan en haut),
+            le panier fixe n'existant qu'à partir de xl. */}
+        <div className="order-first flex min-h-0 min-w-0 flex-col gap-2 xl:order-none">
+          <div
+            data-testid="pos-scan-bar"
+            className={`${panierReduit ? "hidden" : "flex"} shrink-0 items-center gap-2 rounded-xl border border-[#31ffb0]/25 bg-[#04120c]/75 p-1.5`}
+          >
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-lg border border-[#31ffb0]/20 bg-black/30 px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-[#8dffce] sm:flex">
+              <span aria-hidden>📷</span> Scan
+            </span>
+            <div className="min-w-0 flex-1">
+              <ScanChamp
+                compact
+                onCode={(code) => {
+                  const p = catalogue.produits.find(
+                    (x) => x.codeBarres === code || x.reference === code,
+                  );
+                  if (p) op.ajouterProduit(p);
+                  else setRecherche(code);
+                }}
+              />
+            </div>
+          </div>
+          <aside aria-label="Panier de Vente" className="hidden min-h-0 flex-1 xl:flex">
           {panierReduit ? (
             <section data-testid="pos-cart" className="pos-cart-panel flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-hidden p-2">
               <button
@@ -1442,7 +1466,8 @@ export function PosMaquette() {
               <span className="pos-price text-center text-[10px] font-black [writing-mode:vertical-rl] rotate-180">{afMAD(totaux.ttcCent)}</span>
             </section>
           ) : panneauPanier}
-        </aside>
+          </aside>
+        </div>
       </div>
       </div>
 
