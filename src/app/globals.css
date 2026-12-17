@@ -809,6 +809,9 @@ label {
   border-color: rgba(49, 255, 176, 0.55);
   box-shadow: 0 0 18px rgba(49, 255, 176, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
+.maquette-pos .pos-product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+}
 .maquette-pos .pos-product-card {
   position: relative;
   overflow: hidden;

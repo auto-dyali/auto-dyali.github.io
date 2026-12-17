@@ -716,7 +716,7 @@ export function PosMaquette() {
               value={remisePct}
               onChange={(e) => setRemisePct(e.target.value)}
               aria-label="Remise en pourcentage"
-              className="h-8 w-12 rounded-md border border-[#31ffb0]/25 bg-black/40 px-1.5 text-right text-[10px] font-bold text-[#F2F7F3] outline-none"
+              className="h-10 w-24 rounded-lg border border-[#31ffb0]/30 bg-black/40 px-2 text-right text-[11px] font-extrabold text-[#F2F7F3] outline-none"
             />
             <span>%</span>
             <button
@@ -725,7 +725,7 @@ export function PosMaquette() {
               onClick={() =>
                 op.majRemiseGlobale({ pourcent: Number(remisePct) || 0, montantCent: panier.remiseGlobale.montantCent })
               }
-              className="h-8 rounded-md border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2 text-[9px] font-bold text-[#D9F4E7] disabled:opacity-40"
+              className="h-10 rounded-lg border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2.5 text-[10px] font-bold text-[#D9F4E7] disabled:opacity-40"
             >
               OK
             </button>
@@ -1164,7 +1164,7 @@ export function PosMaquette() {
               {chargementCat ? (
                 <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement du catalogue…</p>
               ) : (
-                <div className={vue === "liste" ? "pos-product-liste pos-hscroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-1" : "pos-product-grid pos-hscroll grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-2 overflow-y-auto pb-1 sm:grid-cols-3 2xl:grid-cols-4"}>
+                <div className={vue === "liste" ? "pos-product-liste pos-hscroll grid min-h-0 flex-1 auto-rows-min grid-cols-1 content-start gap-1.5 overflow-y-auto pb-1 sm:grid-cols-2 xl:grid-cols-3" : "pos-product-grid pos-hscroll grid min-h-0 flex-1 auto-rows-min content-start gap-2 overflow-y-auto pb-1"}>
                   {produitsVisibles.map((p) => {
                     const epuise = p.source === "bdd" && p.stock <= 0;
                     if (vue === "liste") {
@@ -1175,18 +1175,18 @@ export function PosMaquette() {
                           disabled={epuise}
                           onClick={() => op.ajouterProduit(p)}
                           title={epuise ? `${p.nom} — stock épuisé` : `Ajouter ${p.nom} au panier`}
-                          className="flex w-full items-center gap-2 rounded-xl border border-white/5 bg-black/25 p-2 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
+                          className="flex w-full items-center gap-1.5 rounded-xl border border-white/5 bg-black/25 p-1.5 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
                         >
-                          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#31ffb0]/20 bg-black/45 text-lg">{iconeCategorie(p.categorie)}</span>
+                          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#31ffb0]/20 bg-black/45 text-base">{iconeCategorie(p.categorie)}</span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-bold text-[#F2F7F3]" title={p.nom}>{p.nom}</span>
-                            <span className="block truncate text-[10px] text-[#8da298]">{p.marque?.trim() || "Sans marque"} · {p.reference ?? "Réf. non renseignée"}</span>
+                            <span className="line-clamp-2 text-[11px] font-bold leading-tight text-[#F2F7F3]" title={p.nom}>{p.nom}</span>
+                            <span className="mt-0.5 block truncate text-[9px] text-[#8da298]">{p.marque?.trim() || "Sans marque"} · {p.reference ?? "Réf. non renseignée"}</span>
+                            <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                              <span className="pos-price truncate text-xs font-extrabold">{afMAD(p.prixUnitaireCent)}</span>
+                              <span className={`shrink-0 text-[9px] font-bold ${p.stock > 0 ? "text-[#8dffce]" : "text-[#F0A8A4]"}`}>Qté {p.stock}</span>
+                            </span>
                           </span>
-                          <span className="shrink-0 text-right">
-                            <span className="pos-price block text-sm font-extrabold">{afMAD(p.prixUnitaireCent)}</span>
-                            <span className={`block text-[9px] font-bold ${p.stock > 0 ? "text-[#8dffce]" : "text-[#F0A8A4]"}`}>Qté : {p.stock}</span>
-                          </span>
-                          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c]">+</span>
+                          <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-sm font-black text-[#04120c]">+</span>
                         </button>
                       );
                     }
@@ -1201,7 +1201,7 @@ export function PosMaquette() {
                             ? `${p.nom} — stock épuisé`
                             : `Ajouter ${p.nom} au panier`
                         }
-                        className="pos-product-card group flex min-h-[10.5rem] flex-col p-2 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
+                        className="pos-product-card group flex min-h-[9.5rem] flex-col items-center p-2 text-center transition hover:-translate-y-0.5 disabled:opacity-40"
                       >
                         <span className="pos-product-media relative flex h-20 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#31ffb0]/15 bg-black/45" aria-hidden>
                           <span className="text-3xl">{iconeCategorie(p.categorie)}</span>
@@ -1224,26 +1224,26 @@ export function PosMaquette() {
                             </span>
                           )}
                         </span>
-                        <span className="mt-1 line-clamp-2 min-h-[2.2rem] text-[12px] font-bold leading-snug text-[#F2F7F3]" title={p.nom}>
+                        <span className="mt-1 line-clamp-2 min-h-[2.2rem] w-full text-center text-[12px] font-bold leading-snug text-[#F2F7F3]" title={p.nom}>
                           {p.nom}
                         </span>
-                        <span className="truncate text-[10px] font-bold uppercase tracking-wide text-[#8dffce]">
+                        <span className="w-full truncate text-center text-[10px] font-bold uppercase tracking-wide text-[#8dffce]">
                           {p.marque?.trim() || "Sans marque"}
                         </span>
-                        <span className="truncate text-[9px] text-[#8da298]">
+                        <span className="w-full truncate text-center text-[9px] text-[#8da298]">
                           {p.reference ? `Réf. ${p.reference}` : "Réf. non renseignée"}
                           {p.codeBarres ? ` · ${p.codeBarres}` : ""}
                         </span>
-                        <span className="mt-auto flex items-center justify-between gap-1 pt-1">
-                          <span className="min-w-0">
+                        <span className="mt-auto flex w-full items-center justify-center gap-2 pt-1">
+                          <span className="min-w-0 text-center">
                             <span className="pos-price block truncate text-sm font-extrabold">{afMAD(p.prixUnitaireCent)}</span>
                             <span className={`block text-[9px] font-bold ${p.stock > 0 ? "text-[#8dffce]" : "text-[#F0A8A4]"}`}>
-                              Qté disponible : {p.stock}
+                              Qté : {p.stock}
                             </span>
                           </span>
                           <span
                             aria-hidden
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c] shadow-[0_0_12px_rgba(49,255,176,0.35)]"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c] shadow-[0_0_12px_rgba(49,255,176,0.35)]"
                           >
                             +
                           </span>
@@ -1265,17 +1265,17 @@ export function PosMaquette() {
                           type="button"
                           onClick={() => op.ajouterPrestation(service)}
                           title={`Ajouter ${service.nom} au panier`}
-                          className="flex w-full items-center gap-2 rounded-xl border border-white/5 bg-black/25 p-2 text-left transition hover:-translate-y-0.5"
+                          className="flex w-full items-center gap-1.5 rounded-xl border border-white/5 bg-black/25 p-1.5 text-left transition hover:-translate-y-0.5"
                         >
-                          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#F2D58A]/30 bg-black/45 text-lg">🔧</span>
+                          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#F2D58A]/30 bg-black/45 text-base">🔧</span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-bold text-[#F2F7F3]" title={service.nom}>{service.nom}</span>
-                            <span className="block text-[10px] text-[#F2D58A]">Service</span>
+                            <span className="line-clamp-2 text-[11px] font-bold leading-tight text-[#F2F7F3]" title={service.nom}>{service.nom}</span>
+                            <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                              <span className="pos-price truncate text-xs font-extrabold">{afMAD(service.prixUnitaireCent)}</span>
+                              <span className="shrink-0 text-[9px] font-bold uppercase text-[#F2D58A]">Service</span>
+                            </span>
                           </span>
-                          <span className="shrink-0 text-right">
-                            <span className="pos-price block text-sm font-extrabold">{afMAD(service.prixUnitaireCent)}</span>
-                          </span>
-                          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F2D58A]/60 bg-[#F2D58A]/20 text-lg font-black text-[#04120c]">+</span>
+                          <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#F2D58A]/60 bg-[#F2D58A]/20 text-sm font-black text-[#04120c]">+</span>
                         </button>
                       );
                     }
@@ -1285,16 +1285,16 @@ export function PosMaquette() {
                       type="button"
                       onClick={() => op.ajouterPrestation(service)}
                       title={`Ajouter ${service.nom} au panier`}
-                      className="pos-product-card group flex min-h-[10.5rem] flex-col p-2 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
+                      className="pos-product-card group flex min-h-[9.5rem] flex-col items-center p-2 text-center transition hover:-translate-y-0.5 disabled:opacity-40"
                     >
                       <span className="flex h-20 w-full shrink-0 items-center justify-center rounded-xl border border-[#F2D58A]/20 bg-black/45 text-3xl" aria-hidden>🔧</span>
-                      <span className="mt-1 line-clamp-2 min-h-[2.2rem] text-[12px] font-bold leading-snug text-[#F2F7F3]" title={service.nom}>
+                      <span className="mt-1 line-clamp-2 min-h-[2.2rem] w-full text-center text-[12px] font-bold leading-snug text-[#F2F7F3]" title={service.nom}>
                         {service.nom}
                       </span>
-                      <span className="text-[10px] font-bold uppercase tracking-wide text-[#F2D58A]">Service</span>
-                      <span className="mt-auto flex items-center justify-between gap-1 pt-1">
+                      <span className="w-full text-center text-[10px] font-bold uppercase tracking-wide text-[#F2D58A]">Service</span>
+                      <span className="mt-auto flex w-full items-center justify-center gap-2 pt-1">
                         <span className="pos-price min-w-0 truncate text-sm font-extrabold">{afMAD(service.prixUnitaireCent)}</span>
-                        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c]">+</span>
+                        <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#8dffce]/60 bg-[#10b981] text-lg font-black text-[#04120c]">+</span>
                       </span>
                     </button>
                   );
