@@ -1,4 +1,4 @@
--- 0066_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql
+-- 0071_supplier_bl_overdelivery_guard_PREPARED_NOT_APPLIED.sql
 -- ACHATS PRO: garde-fou serveur anti-dépassement BL (PREPARED / NOT APPLIÉ)
 -- Objectif: bloquer côté DB les dépassements de quantité acceptée sur une ligne de commande
 -- (BC ou commande directe), même en cas de validation concurrente.

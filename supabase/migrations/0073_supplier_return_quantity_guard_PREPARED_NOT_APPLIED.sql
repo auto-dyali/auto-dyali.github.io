@@ -1,4 +1,4 @@
--- 0068_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql
+-- 0073_supplier_return_quantity_guard_PREPARED_NOT_APPLIED.sql
 -- Contrôle serveur des quantités retournables + liens documentaires dans validate_supplier_return.
 -- PREPARED ONLY. Ne pas appliquer sans GO explicite.
 --

@@ -75,4 +75,4 @@ $SUPABASE_BIN migration list --linked 2>/dev/null || true
 
 echo ""
 echo "=== PRECHECK TERMINÉ — Cible STAGING validée ==="
-echo "Vous pouvez maintenant appliquer les migrations 0066, 0067, 0068 avec GO utilisateur."
+echo "Vous pouvez maintenant appliquer les migrations 0071, 0072, 0073 avec GO utilisateur."

@@ -39,7 +39,7 @@ export E2E_MANAGER_PASSWORD
 npx playwright test \
   tests/e2e/achats-staging-continuous.spec.ts \
   tests/e2e/achats-staging-tail.spec.ts \
-  tests/e2e/achats-staging.spec.ts \
+  tests/e2e/achats-staging-full.spec.ts \
   --reporter=list \
   --timeout=300000
 

@@ -1,4 +1,4 @@
--- 0067_supplier_invoice_items_PREPARED_NOT_APPLIED.sql
+-- 0072_supplier_invoice_items_PREPARED_NOT_APPLIED.sql
 -- Lignes produits des factures fournisseurs (catalogue STOCK unique).
 -- PREPARED ONLY. Ne pas appliquer sans GO explicite.
 -- Dépend de : 0020 (supplier_invoices).

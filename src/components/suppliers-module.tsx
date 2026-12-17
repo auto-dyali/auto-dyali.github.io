@@ -726,11 +726,15 @@ export function FournisseursModule() {
         throw new Error(msg);
       }
       const valid = blLines.filter(l => l.label.trim());
+      for (const l of valid) {
+        if (l.kind === 'product' && !l.product_id) throw new Error(`Ligne BL "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`);
+        if (l.kind === 'service' && l.product_id) throw new Error(`Ligne BL "${l.label.trim()}" : un service/frais ne doit pas être lié à un produit stockable.`);
+      }
       if (valid.length > 0 && blRow?.id) {
         const items = valid.map(l => ({
           establishment_id: establishmentId,
           delivery_note_id: (blRow as {id:string}).id,
-          product_id: null,
+          product_id: l.kind === 'product' ? l.product_id : null,
           label: l.label.trim(),
           quantity_ordered: 0,
           quantity_delivered: Number(l.quantity_delivered || 0),
