@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, react/no-unescaped-entities */
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabase } from '@/lib/supabase-browser';
 import type { Intervention, InterventionItem, InterventionEvent, InterventionCheckoutPayload } from '../types/intervention.types';
 

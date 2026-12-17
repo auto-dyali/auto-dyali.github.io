@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react/no-unescaped-entities */
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";

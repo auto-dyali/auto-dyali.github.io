@@ -190,7 +190,7 @@ export function PosMaquette() {
         setReglements([]);
         let clientLabel = ''; let vehicleLabel = '';
         try {
-          const sb: any = (await import('@/lib/supabase-browser')).supabase;
+          const sb = (await import('@/lib/supabase-browser')).supabase;
           if (sb) {
             if (payload.intervention.client_id) {
               const { data } = await sb.from('clients').select('full_name,phone').eq('id', payload.intervention.client_id).maybeSingle();
@@ -202,10 +202,10 @@ export function PosMaquette() {
             }
           }
         } catch {}
-        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0), clientLabel, vehicleLabel, status: String((payload.intervention as any).status ?? '') });
+        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0), clientLabel, vehicleLabel, status: String((payload.intervention as { status?: string }).status ?? '') });
         setInterventionErreur(null);
-      } catch (e: any) {
-        setInterventionErreur(e?.message ?? "Impossible de charger l'intervention.");
+      } catch (e: unknown) {
+        setInterventionErreur(e instanceof Error ? e.message : "Impossible de charger l'intervention.");
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -460,7 +460,7 @@ export function PosMaquette() {
       };
       try {
         const res = await checkoutIntervention(interventionCtx.id, ref, paymentsPayload);
-        if (!res.ok) throw new Error((res as any).message || (res as any).error || 'Encaissement intervention refusé');
+        if (!res.ok) throw new Error((res as { message?: string; error?: string }).message || (res as { message?: string; error?: string }).error || 'Encaissement intervention refusé');
         let factureNumero: string | null = null;
         let factureErreur: string | null = null;
         if (document === 'facture' && res.sale_id) {
@@ -473,7 +473,7 @@ export function PosMaquette() {
               factureNumero = existingInv.number as string;
             } else {
               const { data: profilData } = await supabase.rpc('get_my_profile');
-              const estId = (profilData as any)?.[0]?.establishment_id;
+              const estId = (profilData as Array<{ establishment_id?: string }> | null)?.[0]?.establishment_id;
               if (!estId) {
                 factureErreur = "Facture non créée: établissement introuvable.";
               } else {
@@ -497,8 +497,8 @@ export function PosMaquette() {
         setReglements([]);
         setInterventionCtx(null);
         return;
-      } catch (e: any) {
-        setInterventionErreur(e?.message ?? "Erreur encaissement intervention");
+      } catch (e: unknown) {
+        setInterventionErreur(e instanceof Error ? e.message : "Erreur encaissement intervention");
         return;
       } finally {
         setInterventionBusy(false);
@@ -1047,7 +1047,7 @@ export function PosMaquette() {
             {interventionCtx.clientLabel ? <span>Client: <span className="font-semibold">{interventionCtx.clientLabel}</span></span> : null}
             {interventionCtx.vehicleLabel ? <span>Véhicule: <span className="font-semibold">{interventionCtx.vehicleLabel}</span></span> : null}
           </div>
-          <div className="mt-1 text-[11px] text-[#d7e6d8]">Dossier chargé automatiquement (pièces + main-d'œuvre). Aucune ressaisie.</div>
+          <div className="mt-1 text-[11px] text-[#d7e6d8]">Dossier chargé automatiquement (pièces + main-d&apos;œuvre). Aucune ressaisie.</div>
         </div>
       )}
       {interventionErreur && (
