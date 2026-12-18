@@ -1,0 +1,15 @@
+# CHANTIER 2 AUTO DYALI — SHA256 des migrations (ordre d'application EXACT)
+# Généré le 2026-12-18 depuis le worktree chantier-2-recovery, branche
+# chantier-2/recovery-20261217, HEAD 13a62009ee08727118f2629320df42e0ce5d5fde.
+# Vérification : shasum -a 256 -c SHA256SUMS.txt (depuis supabase/migrations/)
+#
+# ORDRE (manifeste explicite — NE PAS appliquer par glob alphabétique :
+# 0068_data_migrate trie AVANT 0068_intervention_fiche_structured, ce qui
+# casserait la migration de données car les colonnes n'existeraient pas) :
+
+62603a4ccdaff9fc382f78aa1c985ee4fa6e0a6ebaac84d10b700723344b317a  0070_add_caissier_to_user_role.sql
+4a1ff2cc8c85b831fb66548a97bab0ae2445ed1ecf2de24bf0e2aea4b8cd7830  0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql
+42b13464ffda389693f46abb3bd3d0109c6790059ae25ded0bf0b59764de7168  0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql
+394b56610d5317a44c3a5a457f275795595607e0ee4c32279944ddfb5ab9b278  0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql
+a914b31698b1ac795aeaaafc9a7a86774dca6a98b3edbafa9969f5acb7a7eb6f  0068_data_migrate_notes_to_columns_PREPARED_NOT_APPLIED.sql
+638ee5c1e1b5d7a6d42e334dabc501c94df77b99aa032eddc7f7636b38f693fd  0069_intervention_multi_timer_PREPARED_NOT_APPLIED.sql
