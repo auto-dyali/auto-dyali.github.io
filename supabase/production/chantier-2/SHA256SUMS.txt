@@ -1,0 +1,17 @@
+# CHANTIER 2 AUTO DYALI — PAQUET PRODUCTION — SHA256 (ordre d'application EXACT)
+# État : PRÉPARÉ — NON APPLIQUÉ EN PRODUCTION.
+# Cible : PRODUCTION nxmsqqoflskfajqrqddw (aucune écriture sans GO final distinct).
+# Vérification depuis la racine du dépôt : shasum -a 256 -c supabase/production/chantier-2/SHA256SUMS.txt
+# ORDRE IMPOSÉ (manifeste explicite — NE JAMAIS appliquer par glob alphabétique :
+# 0068_data_migrate trie AVANT 0068_intervention_fiche_structured et casserait
+# la migration de données car les colonnes n'existeraient pas encore) :
+#   0070 → 0066 → 0067 → 0068_fiche → 0068_data → 0069
+# 0065 reste EXCLUE du paquet C2.
+# 0054 ne doit JAMAIS être appliquée avec 0070 (0070 est canonique).
+
+62603a4ccdaff9fc382f78aa1c985ee4fa6e0a6ebaac84d10b700723344b317a  supabase/migrations/0070_add_caissier_to_user_role.sql
+4a1ff2cc8c85b831fb66548a97bab0ae2445ed1ecf2de24bf0e2aea4b8cd7830  supabase/migrations/0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql
+42b13464ffda389693f46abb3bd3d0109c6790059ae25ded0bf0b59764de7168  supabase/migrations/0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql
+394b56610d5317a44c3a5a457f275795595607e0ee4c32279944ddfb5ab9b278  supabase/migrations/0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql
+a914b31698b1ac795aeaaafc9a7a86774dca6a98b3edbafa9969f5acb7a7eb6f  supabase/migrations/0068_data_migrate_notes_to_columns_PREPARED_NOT_APPLIED.sql
+638ee5c1e1b5d7a6d42e334dabc501c94df77b99aa032eddc7f7636b38f693fd  supabase/migrations/0069_intervention_multi_timer_PREPARED_NOT_APPLIED.sql
