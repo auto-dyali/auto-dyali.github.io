@@ -100,7 +100,73 @@ encaissement unique, idempotence et non-duplication (vente + stock).
 | `test-interventions-timer-concurrency.sh` | **COMMIT** : idem — écriture persistante sur Staging. Autorisation explicite requise. |
 | Application des migrations 0066–0070 | GO explicite non donné (conformément à la consigne). `c2-apply.sh --go` prêt, SHA256 revérifiés à l'exécution. |
 
-## 6. Preuves d'intégrité (protections respectées)
+## 6. APPLICATION STAGING RÉELLE — GO explicite du 2026-12-18 ✅
+
+**Projet cible : STAGING `yocufscgninxiihwiepa` uniquement** (connection
+username `postgres.yocufscgninxiihwiepa`, mot de passe via ~/.pgpass, jamais
+affiché). Production refusée par les scripts. HEAD au moment de l'application :
+`e8916d7`.
+
+### Migrations appliquées (ordre du manifeste, SHA256 revérifiés par c2-apply.sh)
+
+| Ordre | Fichier | SHA256 | Résultat |
+|---|---|---|---|
+| — | `0070_add_caissier_to_user_role.sql` | `62603a4c…` | **Non réappliquée** (enum `caissier` déjà présent — consigne respectée) |
+| 1 | `0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql` | `4a1ff2cc…` | ✅ APPLY OK |
+| — | `0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql` | `42b13464…` | **Non réappliquée** (GRANT déjà en place — consigne respectée) |
+| 2 | `0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql` | `394b5661…` | ✅ APPLY OK |
+| 3 | `0068_data_migrate_notes_to_columns_PREPARED_NOT_APPLIED.sql` | `a914b316…` | ✅ APPLY OK |
+| 4 | `0069_intervention_multi_timer_PREPARED_NOT_APPLIED.sql` | `638ee5c1…` | ✅ APPLY OK |
+
+Aucune erreur de migration : **rien à corriger**.
+
+### Postcheck — 9/9 contrôles OK
+
+```
+controle_0070_enum_caissier                 OK
+controle_0066_add_item_stock                OK
+controle_0066_update_item_stock             OK
+controle_0067_grant_select                  OK
+controle_0068_colonnes_manquantes           (0 ligne — toutes présentes)
+controle_0068_create_17_args                OK
+controle_0068_ancienne_signature_supprimee  OK
+lignes_0068_data_restantes                  0
+controle_0069_multi_timer                   OK
+controle_0065_absent                        OK : flux direct a_encaisser (0061/0062)
+```
+
+### Tests fonctionnels Staging POST-application (transactionnels, ROLLBACK)
+
+- `test-interventions-validation-finale-staging.sh` : **7/7 PASS** (mêmes 7
+  scénarios qu'avant application — non-régression).
+- `run-interventions-staging-tests.sh` : schema + functional + checkout OK ;
+  re-checkout même référence → **même `sale_id` + `idempotent:true`** (preuve
+  d'anti-doublon vente), ROLLBACK.
+
+### Vérification des NOUVELLES fonctions (transaction ROLLBACK, aucune donnée persistante)
+
+```
+OK 0068 : colonnes structurées persistées (7 champs + arrival_at)
+OK 0066 : insufficient_stock déclenché (demandé 14.00, stock disponible 9.00)
+OK 0069 : deux chronomètres actifs simultanés (multi-ticket)
+ROLLBACK
+```
+
+### Playwright — exécution locale sur la build exportée (out/, port 3111)
+
+```
+Running 10 tests using 2 workers
+7 skipped   (flux authentifiés — PLAYWRIGHT_TEST_EMAIL/PASSWORD et comptes
+             EMP/MGR absents ; test.skip par conception, aucun échec)
+3 passed    (routes → connexion sans session ; a-encaisser répond <500 ;
+             POS accepte interventionId)   (11.1s)
+```
+
+Cible : build local `out/` (serveur statique 127.0.0.1) — aucune cible externe,
+aucune écriture. Les 7 tests authentifiés restent à jouer sur Staging dès
+fourniture des identifiants applicatifs.
+
+## 7. Preuves d'intégrité (protections respectées)
 
 - Worktree original `swift-orchid` : intact (HEAD `a231f84`, stash `2dabd4b`
   préservé, statut inchangé).
