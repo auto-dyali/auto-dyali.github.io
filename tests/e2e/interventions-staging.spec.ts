@@ -43,39 +43,80 @@ test.describe('Interventions (chantier 2)', () => {
  * Aucun paiement réel. Aucun compte réel modifié.
  */
 test.describe('Scénario garage A/B/C/D (chantier 2)', () => {
-  const TICKETS = [
-    { label: 'A', type: 'Changement d\'embrayage' },
-    { label: 'B', type: 'Vidange et filtres' },
-    { label: 'C', type: 'Diagnostic moteur' },
-    { label: 'D', type: 'Remplacement de pneus' },
-  ];
+  test.describe.configure({ mode: 'serial' });
 
-  async function login(page: any) {
-    test.skip(!process.env.PLAYWRIGHT_TEST_EMAIL || !process.env.PLAYWRIGHT_TEST_PASSWORD, 'PLAYWRIGHT_TEST_EMAIL/PASSWORD requis');
+  const TICKETS = [
+    { label: 'A', type: 'Mécanique' },
+    { label: 'B', type: 'Entretien / Vidange' },
+    { label: 'C', type: 'Diagnostic' },
+    { label: 'D', type: 'Pneus' },
+  ] as const;
+  type TicketLabel = (typeof TICKETS)[number]['label'];
+
+  const RUN = Date.now().toString().slice(-6);
+  const MOTIFS: Record<TicketLabel, string> = {
+    A: `Motif A ${RUN}`,
+    B: `Motif B ${RUN}`,
+    C: `Motif C ${RUN}`,
+    D: `Motif D ${RUN}`,
+  };
+  const MO_D = `Main-d'œuvre E2E D ${RUN}`;
+  const REFS: Partial<Record<TicketLabel, string>> = {};
+  const IDS: Partial<Record<TicketLabel, string>> = {};
+
+  const EMP_EMAIL = process.env.PLAYWRIGHT_TEST_EMAIL ?? '';
+  const EMP_PASS = process.env.PLAYWRIGHT_TEST_PASSWORD ?? '';
+  const MGR_EMAIL = process.env.E2E_MANAGER_EMAIL ?? '';
+  const MGR_PASS = process.env.E2E_MANAGER_PASSWORD ?? '';
+
+  function cardFor(page: any, label: TicketLabel) {
+    return page.locator('.iv-card', { hasText: MOTIFS[label] }).first();
+  }
+
+  async function login(page: any, email = EMP_EMAIL, password = EMP_PASS) {
+    test.skip(!EMP_EMAIL || !EMP_PASS, 'PLAYWRIGHT_TEST_EMAIL/PASSWORD requis');
     await page.goto('/connexion/');
-    await page.getByLabel(/email|identifiant/i).first().fill(process.env.PLAYWRIGHT_TEST_EMAIL!);
-    await page.getByLabel(/mot de passe|password/i).first().fill(process.env.PLAYWRIGHT_TEST_PASSWORD!);
-    await page.getByRole('button', { name: /connexion|se connecter/i }).click();
-    await expect(page).not.toHaveURL(/connexion/);
+    await page.getByPlaceholder(/identifiant ou email/i).fill(email);
+    await page.getByPlaceholder(/mot de passe/i).fill(password);
+    await page.getByRole('button', { name: /se connecter/i }).click();
+    await page.waitForURL((u: URL) => !u.pathname.startsWith('/connexion'), { timeout: 60_000 });
   }
 
   async function openDashboard(page: any) {
     await page.goto('/employe/interventions/');
-    await expect(page.getByText(/Bonjour|Tickets d\'intervention|Nouvelle intervention/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Bonjour/ })).toBeVisible();
   }
 
-  async function createTicket(page: any, t: typeof TICKETS[number]) {
-    await page.getByRole('link', { name: /\+ Nouvelle intervention/ }).click();
-    await expect(page.getByText(/nouvelle intervention/i)).toBeVisible();
-    // Sélecteurs à caler sur le DOM réel du formulaire déployé.
-    await page.getByLabel(/Immatriculation|matricule/i).first().fill(`TEST-${t.label}-001`);
-    await page.getByLabel(/Marque/i).first().fill('TEST-MARQUE');
-    await page.getByLabel(/Modèle|modele/i).first().fill('TEST-MODELE');
-    await page.getByLabel(/Type d'intervention/i).first().selectOption(t.type);
-    await page.getByRole('button', { name: /créer la fiche intervention|nouvelle intervention/i }).click();
-    // Retour attendu au tableau de bord après création.
-    await expect(page).toHaveURL(/employe\/interventions(\/)?$/);
-    await expect(page.getByText(new RegExp(`TEST-${t.label}-001`))).toBeVisible();
+  async function openDetail(page: any, label: TicketLabel): Promise<string> {
+    await cardFor(page, label).getByRole('link', { name: /ouvrir|reprendre|voir/i }).click();
+    await page.waitForURL(/\/employe\/interventions\/detail/, { timeout: 60_000 });
+    const id = new URL(page.url()).searchParams.get('id');
+    expect(id, `id de la fiche ${label}`).toBeTruthy();
+    return id!;
+  }
+
+  async function createTicket(page: any, t: (typeof TICKETS)[number]) {
+    await page.locator('header').getByRole('link', { name: /nouvelle intervention/i }).click();
+    await expect(page.getByRole('heading', { name: 'Nouvelle intervention' })).toBeVisible({ timeout: 30_000 });
+
+    await page.getByLabel(/Type d'intervention/i).selectOption(t.type);
+    await page.getByLabel(/Motif de visite/i).fill(MOTIFS[t.label]);
+    await page.getByLabel(/Kilométrage actuel/i).fill('120000');
+    await page.getByLabel(/Problème signalé par le client/i).fill(`Plainte ${t.label}`);
+    await page.getByLabel(/Symptômes \/ constat employé/i).fill(`Constat ${t.label}`);
+    await page.getByLabel(/Diagnostic \(mécanicien\)/i).fill(`Diagnostic ${t.label}`);
+    await page.getByLabel(/Travaux demandés \/ à effectuer/i).fill(`Travaux ${t.label}`);
+    await page.getByRole('button', { name: /Créer la fiche intervention/i }).click();
+    await page.waitForURL(/\/employe\/interventions\/?$/, { timeout: 60_000 });
+
+    const card = cardFor(page, t.label);
+    await expect(card, `carte ${t.label} présente au tableau de bord`).toBeVisible({ timeout: 30_000 });
+    await expect(card, `fiche ${t.label} en attente, jamais transférée à la caisse`).toContainText('En attente');
+    REFS[t.label] = (await card.locator('.iv-ref').innerText()).trim();
+    const href = await card.getByRole('link', { name: /ouvrir|reprendre|voir/i }).getAttribute('href');
+    IDS[t.label] = new URL(href!, page.url()).searchParams.get('id')!;
+    expect(REFS[t.label]).toMatch(/INT-\d{8}-\d{2}/);
+    expect(IDS[t.label], `id de la fiche ${t.label}`).toBeTruthy();
   }
 
   test.beforeEach(async ({ page }) => {
@@ -84,61 +125,111 @@ test.describe('Scénario garage A/B/C/D (chantier 2)', () => {
   });
 
   test('crée 4 tickets A/B/C/D, retour board, cartes compactes, sans nom client sur les cartes', async ({ page }) => {
+    test.setTimeout(360_000);
     for (const t of TICKETS) {
       await createTicket(page, t);
     }
-    // 4 cartes présentes
     for (const t of TICKETS) {
-      await expect(page.getByText(`TEST-${t.label}-001`)).toBeVisible();
+      await expect(cardFor(page, t.label), `4 cartes présentes : ${t.label}`).toBeVisible();
+      // Les cartes n'exposent ni le nom du client ni le mot « Client ».
+      await expect(cardFor(page, t.label).getByText('Client', { exact: true })).toHaveCount(0);
     }
-    // Aucun nom/prénom client sur les cartes (les cartes n'affichent que réf/immat/marque/chrono/statut).
-    // Vérifier que le texte "Client" n'apparaît pas en tant que libellé de carte.
-    await expect(page.getByText('Client', { exact: true })).not.toBeVisible();
+    expect(new Set(Object.values(REFS)).size).toBe(4);
+    expect(new Set(Object.values(IDS)).size).toBe(4);
   });
 
   test('chronomètres indépendants : pause de C n\'interrompt pas A/B/D', async ({ page }) => {
-    // Prérequis : 4 tickets créés. Ici on suppose le board déjà rempli (test précédent ou données existantes).
-    // Démarrer A, B, C, D puis mettre C en pause.
-    // Sélecteurs à caler sur le DOM réel (bouton Démarrer par ticket).
+    test.setTimeout(240_000);
     for (const t of TICKETS) {
-      const row = page.locator(`text=TEST-${t.label}-001`).locator('xpath=..');
-      await row.getByRole('button', { name: /démarrer|start/i }).first().click();
+      await openDetail(page, t.label);
+      await page.getByRole('button', { name: 'Démarrer', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled({ timeout: 30_000 });
+      await openDashboard(page);
     }
-    // A, B, D affichent un chrono > 0 ; C en pause
-    await expect(page.getByRole('button', { name: /pause/i }).first()).toBeVisible();
-    // Mettre C en pause
-    const cRow = page.locator(`text=TEST-C-001`).locator('xpath=..');
-    await cRow.getByRole('button', { name: /pause/i }).first().click();
-    await expect(cRow.getByRole('button', { name: /reprise|resume/i }).first()).toBeVisible();
-    // A, B, D restent en cours (leur bouton reste "Pause" / chrono tourne)
-    await expect(page.locator(`text=TEST-A-001`).locator('xpath=..').getByRole('button', { name: /pause/i }).first()).toBeVisible();
-    await expect(page.locator(`text=TEST-B-001`).locator('xpath=..').getByRole('button', { name: /pause/i }).first()).toBeVisible();
-    await expect(page.locator(`text=TEST-D-001`).locator('xpath=..').getByRole('button', { name: /pause/i }).first()).toBeVisible();
+
+    await openDetail(page, 'C');
+    await page.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Reprendre', exact: true })).toBeEnabled({ timeout: 30_000 });
+    await openDashboard(page);
+
+    for (const label of ['A', 'B', 'D'] as const) {
+      await expect(cardFor(page, label).locator('.iv-badge')).toHaveText('En cours', { timeout: 15_000 });
+    }
+    await expect(cardFor(page, 'C').locator('.iv-badge')).toHaveText('En pause', { timeout: 15_000 });
   });
 
   test('validation individuelle : finir D uniquement, A/B/C inchangés', async ({ page }) => {
-    const cRow = page.getByText('TEST-C-001', { exact: true }).locator('xpath=..');
-    // Finir D
-    const dRow = page.getByText('TEST-D-001', { exact: true }).locator('xpath=..');
-    await dRow.getByRole('button', { name: /terminer|valider|caisse/i }).first().click();
-    await expect(dRow.getByText(/terminée|transmise|caisse/i)).toBeVisible();
-    // A et B restent actifs, C reste en pause
-    await expect(page.getByText('TEST-A-001', { exact: true }).locator('xpath=..').getByRole('button', { name: /pause|reprise/i }).first()).toBeVisible();
-    await expect(page.getByText('TEST-B-001', { exact: true }).locator('xpath=..').getByRole('button', { name: /pause|reprise/i }).first()).toBeVisible();
-    await expect(cRow.getByRole('button', { name: /reprise|resume/i }).first()).toBeVisible();
-    // D apparaît dans la file caisse
-    await page.goto('/tableau-de-bord/interventions/a-encaisser/');
-    await expect(page.getByText('TEST-D-001', { exact: true })).toBeVisible();
+    test.setTimeout(240_000);
+    await openDetail(page, 'D');
+    await page.getByPlaceholder(/libellé/i).fill(MO_D);
+    await page.getByPlaceholder(/montant dh/i).fill('150');
+    await page.getByRole('button', { name: /enregistrer mo/i }).click();
+    await expect(page.getByText(MO_D).first(), 'ligne MO D enregistrée').toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole('button', { name: /valider et terminer l'intervention/i }).click();
+    const dialog = page.getByRole('dialog', { name: /confirmation de validation finale/i });
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
+    await expect(dialog).toContainText(REFS.D!);
+    await dialog.getByRole('button', { name: /confirmer la validation et le transfert/i }).click();
+    await expect(page.getByText(/Transférée à AUTO POS/i).first(), 'D transférée seule à AUTO POS').toBeVisible({ timeout: 60_000 });
+
+    await openDashboard(page);
+    await expect(cardFor(page, 'D'), 'D sort du board actif après transfert').toHaveCount(0, { timeout: 30_000 });
+    for (const label of ['A', 'B'] as const) {
+      await expect(cardFor(page, label).locator('.iv-badge')).toHaveText('En cours', { timeout: 15_000 });
+    }
+    await expect(cardFor(page, 'C').locator('.iv-badge')).toHaveText('En pause', { timeout: 15_000 });
   });
 
-  test('AUTO POS reçoit le ticket D individuellement (idempotent, pas de double vente)', async ({ page }) => {
-    await page.goto('/tableau-de-bord/interventions/a-encaisser/');
-    await page.getByRole('link', { name: /ouvrir dans auto pos|auto pos/i }).first().click();
-    await expect(page.getByText(`TEST-D-001`)).toBeVisible();
-    // Le POS affiche les pièces, MO, TVA, total (sélecteurs à caler).
-    await expect(page.getByText(/montant|total|TVA|main-d'œuvre|main-d'œuvre/i).first()).toBeVisible();
-    // Double validation de D ne crée pas deux ventes : recharger, le statut reste transmis/payé sans nouvelle ligne.
-    await page.reload();
-    await expect(page.getByText(`TEST-D-001`)).toBeVisible();
+  test('AUTO POS reçoit le ticket D individuellement (idempotent, pas de double vente)', async ({ page, browser }) => {
+    test.setTimeout(360_000);
+    test.skip(!MGR_EMAIL || !MGR_PASS, 'E2E_MANAGER_EMAIL/PASSWORD requis');
+    const mgrCtx = await browser.newContext();
+    const mgrPage = await mgrCtx.newPage();
+    mgrPage.on('dialog', (d) => { void d.accept(); });
+    await login(mgrPage, MGR_EMAIL, MGR_PASS);
+
+    await mgrPage.goto('/tableau-de-bord/interventions/a-encaisser/');
+    await expect(mgrPage.getByText(REFS.D!).first(), 'D est la seule fiche A/B/C/D en caisse').toBeVisible({ timeout: 30_000 });
+    for (const label of ['A', 'B', 'C'] as const) {
+      await expect(mgrPage.getByText(REFS[label]!), `fiche ${label} jamais transférée`).toHaveCount(0);
+    }
+    await mgrPage.getByRole('button', { name: /ouvrir dans auto pos/i }).click();
+    await mgrPage.waitForURL(/\/tableau-de-bord\/point-de-vente/, { timeout: 120_000 });
+    await expect(mgrPage.getByText(REFS.D!).first(), 'référence D dans le bandeau AUTO POS').toBeVisible({ timeout: 30_000 });
+    await expect(mgrPage.getByText(MO_D).first(), 'ligne MO D distincte dans AUTO POS').toBeVisible({ timeout: 15_000 });
+    await expect(mgrPage.getByText(MO_D), 'une seule ligne MO D transférée').toHaveCount(1);
+    await expect(mgrPage.getByText(/150,00 MAD/).first(), 'total D transmis').toBeVisible({ timeout: 15_000 });
+
+    await mgrPage.getByRole('button', { name: '150', exact: true }).click();
+    await expect(mgrPage.getByText(/mise à jour/i).first(), 'MO manuelle POS réactive sans doublon').toBeVisible({ timeout: 15_000 });
+    await expect(mgrPage.getByText(/150,00 MAD/).first(), 'total inchangé après mise à jour MO').toBeVisible({ timeout: 15_000 });
+    // La mise à jour manuelle peut reformuler le libellé de la ligne MO existante ;
+    // l'absence de doublon est prouvée par le total inchangé et, en base, par
+    // exactement UNE ligne main-d'œuvre dans sale_items après encaissement.
+
+    await mgrPage.getByRole('button', { name: /espèces/i }).first().click();
+    const dialog = mgrPage.getByRole('dialog', { name: /fenêtre de paiement/i });
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
+    await dialog.getByRole('button', { name: /tout le reste/i }).click();
+    await expect(dialog.getByLabel('Montant du règlement')).not.toHaveValue('', { timeout: 10_000 });
+    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(dialog.getByLabel('Règlements ajoutés')).toBeVisible({ timeout: 20_000 });
+    await dialog.getByRole('button', { name: /finaliser la vente/i }).click();
+    await mgrPage.waitForTimeout(6_000);
+    const alerts = mgrPage.getByRole('alert');
+    for (let i = 0; i < await alerts.count(); i++) {
+      const text = (await alerts.nth(i).innerText().catch(() => '')).trim();
+      if (text) throw new Error(`Encaissement POS refusé : ${text}`);
+    }
+
+    await mgrPage.goto('/tableau-de-bord/interventions/a-encaisser/');
+    await expect(mgrPage.getByText(REFS.D!), 'D sort de la file après encaissement').toHaveCount(0, { timeout: 30_000 });
+    await mgrPage.goto(`/tableau-de-bord/point-de-vente/?interventionId=${IDS.D}`);
+    await expect(
+      mgrPage.getByText(/invalid_status_for_checkout|impossible de charger/i).first(),
+      'recharger D après encaissement ne crée pas de seconde vente',
+    ).toBeVisible({ timeout: 30_000 });
+    await mgrCtx.close();
   });
 });

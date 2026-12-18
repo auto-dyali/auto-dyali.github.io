@@ -128,7 +128,10 @@ test.describe('Interventions — validation finale → AUTO POS (Staging)', () =
     // G5 : KPI cliquables → filtrage réel des cartes ; re-clic → retour vue complète.
     const kpiEnCours = page.getByRole('button', { name: 'Filtrer : En cours' });
     await kpiEnCours.click();
-    await expect(page.getByText('Aucune intervention').first(), 'KPI « En cours » filtre les cartes').toBeVisible({ timeout: 15_000 });
+    // Le compte E2E peut conserver d'autres tickets actifs (scénario A/B/C/D) :
+    // l'assertion porte sur LA fiche en brouillon créée par ce test, qui doit
+    // disparaître du filtre « En cours ».
+    await expect(page.locator('.iv-card', { hasText: ref }).first(), 'KPI « En cours » filtre la fiche en brouillon').toHaveCount(0, { timeout: 15_000 });
     await kpiEnCours.click();
     await expect(page.locator('.iv-card', { hasText: ref }).first(), 'retour à la vue complète').toBeVisible({ timeout: 15_000 });
 

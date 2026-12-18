@@ -1,0 +1,14 @@
+
+Running 10 tests using 1 worker
+
+[1/10] tests/e2e/interventions-staging.spec.ts:11:3 › Interventions (chantier 2) › routes interventions redirigent vers connexion sans session
+[2/10] tests/e2e/interventions-staging.spec.ts:16:3 › Interventions (chantier 2) › route caisse interventions répond
+[3/10] tests/e2e/interventions-staging.spec.ts:21:3 › Interventions (chantier 2) › POS accepte param interventionId (smoke)
+[4/10] tests/e2e/interventions-staging.spec.ts:26:3 › Interventions (chantier 2) › parcours authentifié intervention -> caisse -> POS (guarded)
+[5/10] tests/e2e/interventions-staging.spec.ts:126:3 › Scénario garage A/B/C/D (chantier 2) › crée 4 tickets A/B/C/D, retour board, cartes compactes, sans nom client sur les cartes
+[6/10] tests/e2e/interventions-staging.spec.ts:140:3 › Scénario garage A/B/C/D (chantier 2) › chronomètres indépendants : pause de C n'interrompt pas A/B/D
+[7/10] tests/e2e/interventions-staging.spec.ts:160:3 › Scénario garage A/B/C/D (chantier 2) › validation individuelle : finir D uniquement, A/B/C inchangés
+[8/10] tests/e2e/interventions-staging.spec.ts:183:3 › Scénario garage A/B/C/D (chantier 2) › AUTO POS reçoit le ticket D individuellement (idempotent, pas de double vente)
+[9/10] tests/e2e/interventions-transfer-staging.spec.ts:96:3 › Interventions — validation finale → AUTO POS (Staging) › 1 — création « En attente » → rien en caisse → validation avec confirmation → transfert → encaissement AUTO POS → protection doublons
+[10/10] tests/e2e/interventions-transfer-staging.spec.ts:213:3 › Interventions — validation finale → AUTO POS (Staging) › 2 — dashboard Employé : « Valider et terminer » déclenche réellement le transfert (confirmation native)
+  10 passed (1.8m)

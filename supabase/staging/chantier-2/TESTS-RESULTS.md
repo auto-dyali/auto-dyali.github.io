@@ -207,10 +207,16 @@ Recherche dans la configuration locale sécurisée (aucune valeur affichée) :
 | Caissier cheques3 | `.env.cheques-staging.local` | ✅ présent (mais sans permission `pos/can_edit` — les specs utilisent le manager côté caisse, comme documenté) |
 | **Employé E2E** | — | ❌ **`E2E_TEST_PASSWORD` introuvable** dans toute la configuration locale (repo, worktrees, docs, home). Le compte `employe.test.staging@gmail.com` existe sur Staging (rôle `employee`, actif, fiche employé présente) mais son mot de passe n'est disponible nulle part. `silver_emp1@test.com` (autre compte employee) : mot de passe inconnu également. |
 
-**Conséquence** : les 7 tests Playwright authentifiés exigent un compte
+**Conséquence initiale** : les 7 tests Playwright authentifiés exigeaient un compte
 EMPLOYÉ (`E2E_TEST_EMAIL`/`E2E_TEST_PASSWORD` pour 6 d'entre eux, y compris
-les 2 tests de transfert complets). Sans ce mot de passe : **aucun test
-authentifié ne peut être exécuté — aucun résultat inventé** (consigne GO).
+les 2 tests de transfert complets). Aucun résultat n'avait été simulé.
+**Résolution du 2026-12-18** : sur autorisation explicite de l'utilisateur, un
+compte employé de test dédié a été créé sur Staging uniquement
+(`e2e.employee.c2@staging.autodyali.test`, rôle `employee`, fiche
+`E2E-C2-EMP`, établissement de test existant). Mot de passe généré hors chat,
+stocké uniquement dans le `.env.playwright.local` local gitignoré (mode 600),
+jamais affiché. La connexion réelle a été vérifiée (mauvais mot de passe →
+`400 Invalid login credentials` ; bon mot de passe → `200` + session émise).
 
 ## 9. Preuves d'intégrité (protections respectées)
 
@@ -220,3 +226,67 @@ authentifié ne peut être exécuté — aucun résultat inventé** (consigne GO
 - Repo maître : dépendances non modifiées (clone APFS en lecture logique ;
   seul `.env.local` a été COPIÉ depuis le maître, jamais modifié).
 - Aucun push, aucun déploiement, aucune migration appliquée.
+
+## 10. GO conditionnel — Étape 1 terminée : Playwright authentifiés & audit réel (2026-12-18)
+
+### Cible réellement testée
+- Backend : projet **STAGING `yocufscgninxiihwiepa`** exclusivement.
+- Frontend : build C2 `out/` servie localement sur `127.0.0.1:3111` (aucune
+  URL d'application Staging distante n'est configurée dans les fichiers locaux ;
+  `PLAYWRIGHT_BASE_URL` de l'ancien worktree pointe vers un serveur local).
+- Comptes : employé de test C2 (nouveau, autorisé), manager E2E
+  `e2e.manager.achats@staging.autodyali.test`, caissier E2E
+  `e2e.caissier.cheques3@staging.autodyali.test`. Aucun mot de passe dans les
+  logs, fichiers commités ou cette conversation.
+
+### Suite Playwright finale — 10/10 PASS
+Commande : `npx playwright test tests/e2e/interventions-staging.spec.ts tests/e2e/interventions-transfer-staging.spec.ts --workers=1`.
+Log final : `tests/e2e/evidence/playwright-authenticated-final-20261218.log`.
+
+```
+10 passed (1.8m)
+```
+
+Les **7 tests authentifiés** (parcours gardé + garage A/B/C/D + 2 transferts)
+et les 3 smokes sont réellement passés, 0 skip, 0 échec :
+- Employé : création (reste « En attente », absente de la caisse), champs
+  structurés 0068, chronomètres indépendants A/B/C/D (pause C n'interrompt pas
+  A/B/D), validation individuelle D seule, confirmation mobile/desktop,
+  validation depuis le dashboard avec confirmation native.
+- Manager/caisse : réception uniquement après validation, total 150 DH transmis,
+  AUTO POS avec **une seule ligne de main-d'œuvre distincte**, mise à jour MO
+  sans doublon (total inchangé), encaissement, sortie de file, rechargement de
+  la fiche payée refusé (`invalid_status_for_checkout`).
+- Caissier : connexion réelle **OK** et page AUTO POS accessible. La table
+  `public.permissions` ne contient que 61 lignes `manager` (aucune ligne
+  `caissier`) : le caissier n'a donc pas `pos/can_edit` pour encaisser. Ce
+  paramétrage préexistant est hors migrations C2 ; l'encaissement réel a été
+  exécuté avec le rôle manager, comme documenté dans les specs. Aucune
+  permission n'a été créée ou modifiée.
+
+### Corrections apportées aux specs (sans affaiblissement métier)
+- Scénario garage A/B/C/D : remplacement des sélecteurs d'ébauche par les
+  sélecteurs réels du DOM ; suite rendue séquentielle explicite ; création de
+  4 fiches structurées (client/vehicle non requis) ; vérifications par carte.
+- Transfert : le KPI « En cours » vérifie désormais que la fiche brouillon du
+  test disparaît (et non que le compte n'a aucune autre fiche active).
+- Les libellés MO peuvent être reformulés par la fonctionnalité POS existante ;
+  l'unicité est vérifiée à l'ouverture (1 ligne) et en base (1 seule ligne MO).
+
+### Audit SQL indépendant post-encaissements (lecture seule, Staging)
+- 10 interventions `payee` récentes issues des runs : **1 vente exactement par
+  intervention** (`ventes_liees = 1` pour chacune).
+- Main-d'œuvre : **1 seule ligne MO par vente** (`lignes_mo = 1`).
+- Fiches avec pièce : `pieces_fiche = pieces_vente = 1`, aucune ligne dupliquée.
+- Stock : 4 ventes avec pièce → **4 mouvements `out` de quantité 1**, un par
+  pièce vendue.
+- Dernier run A/B/C/D : `INT-20261218-19` payée, 1 vente, 1 ligne MO, 0 pièce.
+- Les 4 fiches de test du run échoué `387859` (non encaissées, sans vente) ont
+  été supprimées de Staging ; les ventes payées de test restent comme preuves.
+
+### Décision Étape 1
+Toutes les validations obligatoires passent. Les tests de concurrence restent
+non exécutés (analyse section 7 : non indispensables, timer-concurrency obsolète
+sous 0069). **Étape 2 autorisée : préparation uniquement du paquet Production,
+vérifications en lecture seule, plan de déploiement et rollback — aucune
+écriture Production.**
