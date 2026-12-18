@@ -12,21 +12,22 @@
 #     Sans ces deux arguments, rien n'est lu ni écrit ;
 #   • exécute d'abord c2-prod-precheck.sh (LECTURE SEULE) et refuse si le
 #     pré-contrôle n'est pas OK ;
-#   • vérifie le SHA256 du manifeste et de CHACUN des 6 fichiers, juste avant
+#   • vérifie le SHA256 du manifeste et de CHACUN des 7 fichiers, juste avant
 #     application, dans l'ordre imposé (jamais de glob) :
-#       0070 → 0066 → 0067 → 0068_fiche → 0068_data → 0069 ;
+#       0070 → 0071 → 0066 → 0067 → 0068_fiche → 0068_data → 0069 ;
 #   • capture une empreinte locale (fichier temporaire mode 600) de l'état
 #     métier AVANT écriture, puis la compare en post-contrôle (LECTURE SEULE) ;
-#   • une transaction par fichier (les 6 migrations contiennent déjà
+#   • une transaction par fichier (les 7 migrations contiennent déjà
 #     BEGIN/COMMIT et sont exécutées via psql --set=ON_ERROR_STOP=1) : au
 #     premier échec, aucune migration suivante n'est appliquée ;
 #   • mot de passe lu dans ~/.pgpass, jamais affiché ni journalisé ;
-#   • n'applique JAMAIS 0054 ni 0065 (hors manifeste ; 0065 reste exclue).
+#   • n'applique JAMAIS 0054 ni 0065 (hors manifeste) ; 0071 rétablit le flux
+#     direct Employé → Caisse validé en Staging.
 #
 # ⚠ PRÉREQUIS HUMAINS (voir PLAN-DEPLOIEMENT.md) :
 #   • sauvegarde/PITR vérifiée et horodatée avant le GO final ;
-#   • décision explicite sur la divergence 0065 préexistante en Production ;
-#   • fenêtre de maintenance sans écriture applicative concurrente.
+#   • fenêtre de maintenance sans écriture applicative concurrente ;
+#   • décision sur les permissions caissier (addendum séparé, hors paquet).
 #
 # Usage :
 #   supabase/production/chantier-2/c2-prod-apply.sh --go \
@@ -42,10 +43,11 @@ PROD_REF="nxmsqqoflskfajqrqddw"   # PRODUCTION — non modifiable
 PACKAGE_DIR="supabase/production/chantier-2"
 SHA_FILE="$PACKAGE_DIR/SHA256SUMS.txt"
 # SHA256 du fichier SHA256SUMS.txt lui-même (protège la liste des hashes).
-EXPECTED_PACKAGE_SHA256="46eb129e3807aaee4c02fe1111eac8f3e184bccbc76a56759d160544b360f8d1"
+EXPECTED_PACKAGE_SHA256="a0f9849fa4337091fd0bd9aa16bde2357703d0e22ff40d9abc9b8ef622e9c3bf"
 
 declare -a PAQUET=(
   "0070_add_caissier_to_user_role.sql"
+  "0071_restore_direct_submit_to_cashier_PREPARED_NOT_APPLIED.sql"
   "0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql"
   "0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql"
   "0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql"
@@ -54,6 +56,7 @@ declare -a PAQUET=(
 )
 declare -a EXPECTED_FILES=(
   "supabase/migrations/0070_add_caissier_to_user_role.sql"
+  "supabase/migrations/0071_restore_direct_submit_to_cashier_PREPARED_NOT_APPLIED.sql"
   "supabase/migrations/0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql"
   "supabase/migrations/0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql"
   "supabase/migrations/0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql"
@@ -91,8 +94,8 @@ echo "HEAD : $(git rev-parse HEAD 2>/dev/null || echo '?')"
 echo "date : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo
 
-# ── 1) Intégrité du manifeste et des 6 fichiers (avant toute connexion) ───────
-echo "-- 1) Intégrité du paquet (manifeste + 6 fichiers, ordre imposé)"
+# ── 1) Intégrité du manifeste et des 7 fichiers (avant toute connexion) ───────
+echo "-- 1) Intégrité du paquet (manifeste + 7 fichiers, ordre imposé)"
 if [ ! -f "$SHA_FILE" ]; then
   echo "REFUS : manifeste SHA256 introuvable : $SHA_FILE" >&2
   exit 2

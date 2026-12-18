@@ -11,7 +11,9 @@
 #          et surcharges inattendues absentes, données valides, RLS active,
 #          aucun résidu de migration notes/description ;
 #   0069 → multi_timer dans timer_start et timer_resume + ACL ;
-#   invariants → 0065 préexistant et fonctions hors paquet inchangées ;
+#   0071 → flux direct rétabli (md5 prosrc identique Staging) + ACL ;
+#   0065 → RPC manager conservées mais neutralisées par le flux direct ;
+#   invariants → fonctions hors paquet inchangées ;
 #   données    → comparaison optionnelle avec l'empreinte AVANT écriture
 #                (--baseline=<fichier>) : comptages + empreinte stock.
 #
@@ -262,19 +264,24 @@ with checks as (
                    and not has_function_privilege('anon','public.intervention_timer_resume(uuid)','EXECUTE')
               then 'OK' else 'ECHEC' end
 
-  union all select 32, 'INVARIANT_0065_workflow_inchange',
+  union all select 32, '0071_submit_direct_restaure',
          case when exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
                           where n.nspname='public' and p.proname='intervention_submit_to_cashier'
-                            and md5(p.prosrc) = 'bade2b6e119197a9f8b715e06eceb615')
-                   and exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-                              where n.nspname='public' and p.proname='intervention_manager_validate'
-                                and md5(p.prosrc) = '4f036f922e475b0baf29ed4c89aa2588')
-                   and exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-                              where n.nspname='public' and p.proname='intervention_manager_refuse'
-                                and md5(p.prosrc) = '77b30618ba036ae2abd35c20c4e868c6')
+                            and md5(p.prosrc) = 'c75bf921b26acae9d76b063f680b3ed8')
               then 'OK' else 'ECHEC' end
 
-  union all select 33, 'INVARIANT_fonctions_hors_paquet_inchangees',
+  union all select 33, '0071_acl_submit_direct',
+         case when has_function_privilege('authenticated','public.intervention_submit_to_cashier(uuid)','EXECUTE')
+                   and not has_function_privilege('anon','public.intervention_submit_to_cashier(uuid)','EXECUTE')
+              then 'OK' else 'ECHEC' end
+
+  union all select 34, '0065_rpcs_manager_conservees',
+         case when (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+                    where n.nspname='public'
+                      and p.proname in ('intervention_manager_validate','intervention_manager_refuse')) = 2
+              then 'OK' else 'ECHEC' end
+
+  union all select 35, 'INVARIANT_fonctions_hors_paquet_inchangees',
          case when (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
                     where n.nspname='public' and (
                       (p.proname='_intervention_actor_context' and md5(p.prosrc)='cab972454d12119486f17694afa840d9') or
@@ -285,9 +292,6 @@ with checks as (
                       (p.proname='intervention_timer_finish' and md5(p.prosrc)='f3a873f6ea38baca9d4b7351a31a9155')
                     )) = 6
               then 'OK' else 'ECHEC' end
-
-  union all select 34, '0065_workflow_preexistant',
-         'INFO_SOUMISE_MANAGER_0065'
 ),
 resultats as (
   select ord, controle, resultat from checks
@@ -323,9 +327,9 @@ if ! printf '%s\n' "$OUT" | grep -qE 'GLOBAL[[:space:]]*\|[[:space:]]*OK'; then
 fi
 echo
 echo "-- Contrôles structurels : OK"
-echo "   NOTE : 0065 est PRÉEXISTANT en Production (soumise_manager) et reste"
-echo "   inchangé par le paquet C2 ; la validation manager reste requise"
-echo "   avant 'a_encaisser'. Divergence assumée à confirmer au GO final."
+echo "   NOTE : 0071 a rétabli le flux direct Employé → Caisse (terminee →"
+echo "   a_encaisser). Les RPC manager 0065 restent présentes mais ne sont plus"
+echo "   déclenchées par le parcours normal. Aucune suppression destructrice."
 echo
 
 # ── Comparaison optionnelle avec l'empreinte AVANT écriture ──────────────────

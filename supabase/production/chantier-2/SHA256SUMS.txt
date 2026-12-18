@@ -5,11 +5,15 @@
 # ORDRE IMPOSÉ (manifeste explicite — NE JAMAIS appliquer par glob alphabétique :
 # 0068_data_migrate trie AVANT 0068_intervention_fiche_structured et casserait
 # la migration de données car les colonnes n'existeraient pas encore) :
-#   0070 → 0066 → 0067 → 0068_fiche → 0068_data → 0069
-# 0065 reste EXCLUE du paquet C2.
-# 0054 ne doit JAMAIS être appliquée avec 0070 (0070 est canonique).
+#   0070 → 0071 → 0066 → 0067 → 0068_fiche → 0068_data → 0069
+# 0071 rétablit le flux direct Employé → Caisse (terminee → a_encaisser) en
+# remplaçant intervention_submit_to_cashier en Production (0065 y était déjà
+# appliquée par le passé). Aucune suppression de statut ni de RPC.
+# 0065 n'est PAS appliquée par ce paquet ; 0054 ne doit JAMAIS être appliquée
+# avec 0070 (0070 est canonique).
 
 62603a4ccdaff9fc382f78aa1c985ee4fa6e0a6ebaac84d10b700723344b317a  supabase/migrations/0070_add_caissier_to_user_role.sql
+2b51b0445a1cd1baa2e3b9654d3d4fcc4c843385b2d11c832c04d45d8b0f1f30  supabase/migrations/0071_restore_direct_submit_to_cashier_PREPARED_NOT_APPLIED.sql
 4a1ff2cc8c85b831fb66548a97bab0ae2445ed1ecf2de24bf0e2aea4b8cd7830  supabase/migrations/0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql
 42b13464ffda389693f46abb3bd3d0109c6790059ae25ded0bf0b59764de7168  supabase/migrations/0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql
 394b56610d5317a44c3a5a457f275795595607e0ee4c32279944ddfb5ab9b278  supabase/migrations/0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql

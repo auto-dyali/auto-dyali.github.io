@@ -3,8 +3,8 @@
 # CHANTIER 2 AUTO DYALI — PRÉ-CONTRÔLE PRODUCTION (LECTURE SEULE STRICTE)
 #
 # Ce script :
-#   1. vérifie l'intégrité du manifeste SHA256 et des 6 fichiers du paquet
-#      dans l'ordre imposé 0070 → 0066 → 0067 → 0068_fiche → 0068_data → 0069 ;
+#   1. vérifie l'intégrité du manifeste SHA256 et des 7 fichiers du paquet
+#      dans l'ordre imposé 0070 → 0071 → 0066 → 0067 → 0068_fiche → 0068_data → 0069 ;
 #   2. interroge la PRODUCTION (nxmsqqoflskfajqrqddw) EXCLUSIVEMENT en
 #      lecture seule via scripts/psql-readonly.sh --allow-production
 #      (transaction BEGIN READ ONLY : aucune écriture possible) ;
@@ -14,7 +14,8 @@
 #      - 0066/0067/0068/0069 déjà présents (idempotence) ou à appliquer ;
 #      - impact réel de 0068_data (nombre de lignes à mettre à jour) ;
 #      - RLS, GRANT permissions, ACL des RPC ;
-#      - divergence préexistante 0065 (soumise_manager), hors paquet C2.
+#      - 0071 : flux actuel de intervention_submit_to_cashier et absence de
+#        fiches en statut soumise_manager/validee (garde de migration).
 #
 # Ce script n'écrit JAMAIS en Production et n'ouvre aucune transaction
 # d'écriture. Il ne constitue pas le GO final : celui-ci reste distinct.
@@ -30,10 +31,11 @@ PROD_REF="nxmsqqoflskfajqrqddw"
 PACKAGE_DIR="supabase/production/chantier-2"
 SHA_FILE="$PACKAGE_DIR/SHA256SUMS.txt"
 # SHA256 du fichier SHA256SUMS.txt lui-même (protège la liste des hashes).
-EXPECTED_PACKAGE_SHA256="46eb129e3807aaee4c02fe1111eac8f3e184bccbc76a56759d160544b360f8d1"
+EXPECTED_PACKAGE_SHA256="a0f9849fa4337091fd0bd9aa16bde2357703d0e22ff40d9abc9b8ef622e9c3bf"
 
 declare -a EXPECTED_FILES=(
   "supabase/migrations/0070_add_caissier_to_user_role.sql"
+  "supabase/migrations/0071_restore_direct_submit_to_cashier_PREPARED_NOT_APPLIED.sql"
   "supabase/migrations/0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql"
   "supabase/migrations/0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql"
   "supabase/migrations/0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql"
@@ -53,7 +55,7 @@ echo "cible   : PRODUCTION ($PROD_REF)"
 echo "date    : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo
 
-echo "-- 1) Intégrité du paquet (manifeste + 6 fichiers, ordre imposé)"
+echo "-- 1) Intégrité du paquet (manifeste + 7 fichiers, ordre imposé)"
 if [ ! -f "$SHA_FILE" ]; then
   echo "REFUS : manifeste SHA256 introuvable : $SHA_FILE" >&2
   exit 2
@@ -321,23 +323,31 @@ select '0069|timer_resume_multi_timer' as controle,
                           and pg_get_functiondef(p.oid) like '%multi_timer%')
             then 'OUI' else 'NON' end as valeur;
 
-select '0065|submit_to_cashier_flux' as controle,
+select '0065|manager_rpcs_presents' as controle,
+       (select count(*)::text from pg_proc p
+        join pg_namespace n on n.oid=p.pronamespace
+        where n.nspname='public'
+          and p.proname in ('intervention_manager_validate','intervention_manager_refuse')) as valeur;
+select '0071|submit_prosrc_md5' as controle,
+       coalesce((select md5(p.prosrc) from pg_proc p
+                 join pg_namespace n on n.oid=p.pronamespace
+                 where n.nspname='public' and p.proname='intervention_submit_to_cashier'
+                 limit 1), 'ABSENTE') as valeur;
+select '0071|submit_flux_actuel' as controle,
        case when exists(select 1 from pg_proc p
                         join pg_namespace n on n.oid=p.pronamespace
                         where n.nspname='public' and p.proname='intervention_submit_to_cashier'
+                          and md5(p.prosrc) = 'c75bf921b26acae9d76b063f680b3ed8')
+            then 'direct a_encaisser (conforme)'
+            when exists(select 1 from pg_proc p
+                        join pg_namespace n on n.oid=p.pronamespace
+                        where n.nspname='public' and p.proname='intervention_submit_to_cashier'
                           and pg_get_functiondef(p.oid) like '%soumise_manager%')
-            then 'soumise_manager (0065 préexistant — hors paquet C2)'
-            else 'direct a_encaisser' end as valeur;
-select '0065|manager_validate_present' as controle,
-       case when exists(select 1 from pg_proc p
-                        join pg_namespace n on n.oid=p.pronamespace
-                        where n.nspname='public' and p.proname='intervention_manager_validate')
-            then 'OUI' else 'NON' end as valeur;
-select '0065|manager_refuse_present' as controle,
-       case when exists(select 1 from pg_proc p
-                        join pg_namespace n on n.oid=p.pronamespace
-                        where n.nspname='public' and p.proname='intervention_manager_refuse')
-            then 'OUI' else 'NON' end as valeur;
+            then 'soumise_manager (0065 préexistant — 0071 à appliquer)'
+            else 'INCONNU' end as valeur;
+select '0071|fiches_statut_0065_a_migrer' as controle,
+       (select count(*)::text from public.interventions
+        where status in ('soumise_manager','validee')) as valeur;
 
 select 'PERMISSIONS|lignes_par_role' as controle,
        coalesce((select string_agg(role::text || ':' || nb, ', ' order by role::text)
@@ -421,6 +431,8 @@ select 'PRECHECK_GLOBAL' as controle,
                        nullif(upper(regexp_replace(coalesce(plate,''), '[^A-Za-z0-9]', '', 'g')), '') as p
                 from public.vehicles group by establishment_id, 2 having count(*) > 1
               ) x where x.p is not null) = 0
+         and (select count(*) from public.interventions
+              where status in ('soumise_manager','validee')) = 0
        then 'OK' else 'ECHEC' end as statut;
 "
 
@@ -439,9 +451,10 @@ fi
 echo
 if printf '%s\n' "$OUT" | grep -qE 'PRECHECK_GLOBAL[[:space:]]*\|[[:space:]]*OK'; then
   echo "== PRÉ-CONTRÔLE OK — état de Production compatible avec le paquet (AUCUNE écriture). =="
-  echo "Rappels non bloquants à lire dans MANIFEST.md / PLAN-DEPLOIEMENT.md :"
-  echo "  - 0065 préexistant (soumise_manager) : divergence assumée à confirmer au GO final ;"
-  echo "  - permissions caissier absentes (paramétrage hors migrations C2)."
+  echo "Rappels à lire dans MANIFEST.md / PLAN-DEPLOIEMENT.md :"
+  echo "  - 0071 rétablit le flux direct Employé → Caisse (terminee → a_encaisser) ;"
+  echo "    0065 préexistant en Production est neutralisé sans suppression de statut/RPC ;"
+  echo "  - permissions caissier absentes (addendum séparé, hors migrations C2)."
   exit 0
 else
   echo "== PRÉ-CONTRÔLE ÉCHEC — ne pas appliquer le paquet. ==" >&2

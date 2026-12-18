@@ -60,7 +60,7 @@ export default function AEncaisserPage() {
           <div>
             <Link href="/tableau-de-bord/interventions/" style={{ color:'#9fb3a5', textDecoration:'none' }}>← Interventions</Link>
             <h1 style={{ margin:'8px 0 0', fontSize:28 }}>Interventions à encaisser</h1>
-            <p style={{ color:'#9fb3a5', marginTop:6 }}>Transfert automatique après validation manager. Aucune ressaisie.</p>
+            <p style={{ color:'#9fb3a5', marginTop:6 }}>Transfert automatique après validation de l’intervention par l’employé. Aucune ressaisie.</p>
           </div>
           <button onClick={refresh} style={{ background:'#22352f', color:'#eef3ee', border:'1px solid #355147', padding:'10px 14px', borderRadius:10 }}>Actualiser</button>
         </div>

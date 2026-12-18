@@ -1,0 +1,5 @@
+
+Running 1 test using 1 worker
+
+[1/1] tests/e2e/interventions-caissier-staging.spec.ts:39:3 › Interventions — Employé → AUTO POS avec CAISSIER réel (Staging) › Employé crée et transfère → caissier encaisse dans AUTO POS (1 vente, 1 MO, sans doublon)
+  1 passed (34.4s)

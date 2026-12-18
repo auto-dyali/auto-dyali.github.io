@@ -290,3 +290,75 @@ non exécutés (analyse section 7 : non indispensables, timer-concurrency obsol�
 sous 0069). **Étape 2 autorisée : préparation uniquement du paquet Production,
 vérifications en lecture seule, plan de déploiement et rollback — aucune
 écriture Production.**
+
+## 11. Validation réelle du parcours CAISSIER (Staging, 2026-12-18) ✅
+
+### Setup Staging uniquement (compte caissier dédié + permission `pos`)
+
+- Script contrôlé : `supabase/staging/chantier-2/e2e-caissier-setup.sh --go`
+  (référence Staging codée en dur `yocufscgninxiihwiepa`, Production refusée).
+- Compte dédié : `e2e.caissier.c2@staging.autodyali.test`, profil
+  `1484bc91-c92a-4fd5-9387-a12572e794d6`, rôle `caissier`, actif, établissement
+  de test `c4d48b05-4bba-4529-a14b-7ada05e14313`. Mot de passe généré
+  localement, stocké uniquement dans `.env.playwright.local` (gitignoré, mode
+  600), jamais affiché ni journalisé.
+- Permission insérée **sur Staging uniquement** :
+  `public.permissions(establishment_id=c4d48b05-…, role='caissier',
+  module='pos', can_view=true, can_create=true, can_edit=true,
+  can_delete=false)`. Aucune autre ligne/permission modifiée.
+- Note : la validation précédente (§10) avait utilisé le rôle manager pour
+  l'encaissement faute de permission caissier ; le présent test couvre
+  désormais un **caissier authentifié réel** dans AUTO POS.
+- Aucune permission `caissier` n'est ajoutée en Production par le paquet C2 :
+  un addendum séparé préparé/non appliqué est fourni dans
+  `supabase/production/chantier-2/ADDENDUM-PERMISSIONS-CAISSIER.md`.
+
+### Playwright caissier réel — 1/1 PASS
+
+Commande : `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3111 npx playwright test
+tests/e2e/interventions-caissier-staging.spec.ts --workers=1`.
+Build locale reconstruite après correction du libellé UI : `BUILD_EXIT=0`
+(77 pages statiques). Log :
+`tests/e2e/evidence/playwright-caissier-20261218.log`.
+
+```
+Running 1 test using 1 worker
+1 passed (34.4s)
+```
+
+Parcours prouvé de bout en bout :
+- Employé réel : création fiche « En attente » → chronomètre → pièce catalogue
+  → main-d'œuvre 150 DH → confirmation de validation finale → transfert direct
+  vers AUTO POS (`a_encaisser`).
+- Caissier réel (`role=caissier`) : connexion réelle → file « Interventions à
+  encaisser » (fiche visible, total 150,00 DH) → « Ouvrir dans AUTO POS » →
+  bandeau intervention + **une seule ligne main-d'œuvre distincte** → mise à
+  jour MO sans doublon (total inchangé 150,00 MAD) → encaissement espèces →
+  sortie de la file → rechargement de la fiche payée refusé
+  (`invalid_status_for_checkout`, aucune seconde vente).
+- Libellé UI corrigé dans `src/app/tableau-de-bord/interventions/a-encaisser/`
+  (« Transfert automatique après validation de l'intervention par l'employé »,
+  au lieu de « validation manager »).
+
+Captures responsive (desktop 1280×720, tablette 820×1180, mobile 390×844)
+dans `tests/e2e/evidence/interventions-caissier/` :
+`01-file-caisse-desktop.png`, `02-file-caisse-tablette.png`,
+`03-file-caisse-mobile.png`, `04-auto-pos-desktop.png`,
+`05-auto-pos-tablette.png`, `06-auto-pos-mobile.png`,
+`07-file-caisse-apres-encaissement.png`,
+`08-protection-double-encaissement.png`.
+
+### Audit SQL lecture seule post-encaissement (Staging) — aucun doublon
+
+Fiche `INT-20261218-22` (`4cafa1a7-a5c2-4fe1-b1dc-f7382bafa5f2`) :
+
+| Contrôle | Constat |
+|---|---|
+| Statut intervention | `payee`, total 150,00 DH (`parts_total=0, labor_total=150`) |
+| Vente liée | **1 seule** : `b53c7dfd-e086-4ad2-a11f-83676a6f2aad`, référence `INTPOS-20261218-014418`, statut `paid`, total/encaisse 150,00 |
+| Lignes `intervention_items` | 1 pièce (qté 1, 0 DH) + **1 seule** ligne `main_oeuvre` 150,00 DH |
+| Lignes `sale_items` | **1 seule** ligne MO (`Main-d'œuvre E2E Caissier 993916`, qté 1, 150,00) + 1 pièce (qté 1, 0,00) — aucune duplication |
+| Mouvements de stock | **1 seul** mouvement `out` qté 1 sur la pièce, référence `INTPOS-20261218-014418`, acteur = profil caissier `1484bc91-…` |
+
+Aucune seconde vente, aucune ligne MO dupliquée, aucun mouvement de stock
+dupliqué ; le rechargement de la fiche payée a été refusé côté UI/backend.
