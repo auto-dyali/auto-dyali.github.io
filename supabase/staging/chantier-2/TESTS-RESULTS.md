@@ -166,7 +166,53 @@ Cible : build local `out/` (serveur statique 127.0.0.1) — aucune cible externe
 aucune écriture. Les 7 tests authentifiés restent à jouer sur Staging dès
 fourniture des identifiants applicatifs.
 
-## 7. Preuves d'intégrité (protections respectées)
+## 7. Tests de concurrence — analyse et décision (GO conditionnel, étape 1.6)
+
+### `test-interventions-numbering-concurrency.sh` — NON INDISPENSABLE
+- Ce qu'il prouve : deux créations parallèles même établissement/jour →
+  numéros distincts (atomicité `intervention_daily_counters`).
+- Décision : **non indispensable avant livraison**, car :
+  1. la logique de compteur dans `intervention_create` réécrit par 0068 est
+     identique à celle de 0061 (ON CONFLICT DO UPDATE, garde < 50) ;
+  2. une vérification **rollback-safe** équivalente a été exécutée sur Staging
+     réel le 2026-12-18 : 3 créations séquentielles → `daily_number`
+     incrémenté (1→2→3), 3 `reference_code` distincts `INT-AAAAMMJJ-NN`,
+     ROLLBACK (aucune donnée persistante) — **OK** ;
+  3. la vraie contention parallèle (deux transactions COMMIT simultanées)
+     repose sur le verrou de ligne de l'upsert — code inchangé depuis 0061.
+- Le script COMMIT deux fiches de test (auto-nettoyées ensuite) : à jouer
+  uniquement sur autorisation supplémentaire.
+
+### `test-interventions-timer-concurrency.sh` — OBSOLETE sous 0069, NON INDISPENSABLE
+- Son en-tête vise l'ancienne sémantique 0061 (« only one timer can be active
+  per employee ») — **0069 change volontairement ce comportement** (un timer
+  par ticket, plusieurs timers actifs par employé).
+- Le nouveau comportement multi-timers a été vérifié sur Staging réel en
+  transaction ROLLBACK : deux `intervention_timer_start` simultanés →
+  `ok:true, en_cours` × 2 — **OK 0069**.
+- Décision : **non indispensable** ; le script doit être réécrit pour la
+  sémantique 0069 avant de redevoir une quelconque valeur (suivi hors périmètre
+  C2). Le jouer en l'état induirait en erreur (il « échouerait » sur le
+  nouveau comportement voulu).
+
+## 8. Identifiants Staging — état factuel (2026-12-18, GO conditionnel étape 1.1)
+
+Recherche dans la configuration locale sécurisée (aucune valeur affichée) :
+
+| Paramètre | Source | État |
+|---|---|---|
+| URL Supabase Staging | `.env.local` (worktree) | ✅ `https://yocufscgninxiihwiepa.supabase.co` — la build locale pointe bien sur STAGING |
+| Manager E2E | `.env.playwright.local` (swift-orchid) | ✅ `E2E_MANAGER_EMAIL`/`E2E_MANAGER_PASSWORD` présents (compte `e2e.manager.achats@staging.autodyali.test`, actif, établissement) |
+| Manager cheques3 | `.env.cheques-staging.local` (swift-orchid) | ✅ `E2E_MANAGER_LOGIN`/`E2E_MANAGER_PASSWORD` (`e2e.manager.cheques3@staging.autodyali.test`, actif) |
+| Caissier cheques3 | `.env.cheques-staging.local` | ✅ présent (mais sans permission `pos/can_edit` — les specs utilisent le manager côté caisse, comme documenté) |
+| **Employé E2E** | — | ❌ **`E2E_TEST_PASSWORD` introuvable** dans toute la configuration locale (repo, worktrees, docs, home). Le compte `employe.test.staging@gmail.com` existe sur Staging (rôle `employee`, actif, fiche employé présente) mais son mot de passe n'est disponible nulle part. `silver_emp1@test.com` (autre compte employee) : mot de passe inconnu également. |
+
+**Conséquence** : les 7 tests Playwright authentifiés exigent un compte
+EMPLOYÉ (`E2E_TEST_EMAIL`/`E2E_TEST_PASSWORD` pour 6 d'entre eux, y compris
+les 2 tests de transfert complets). Sans ce mot de passe : **aucun test
+authentifié ne peut être exécuté — aucun résultat inventé** (consigne GO).
+
+## 9. Preuves d'intégrité (protections respectées)
 
 - Worktree original `swift-orchid` : intact (HEAD `a231f84`, stash `2dabd4b`
   préservé, statut inchangé).
