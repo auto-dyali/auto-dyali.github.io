@@ -24,6 +24,7 @@ import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
 import { TicketVente } from "@/modules/new-pos/components/ticket";
 import { usePos } from "@/modules/new-pos/hooks/use-pos";
 import { afMAD, versCentimes } from "@/modules/new-pos/core/money.ts";
+import { calculerTicket } from "@/modules/new-pos/core/pricing-engine.ts";
 import {
   filtrerParCategorie,
   marquesParCategorie,
@@ -36,10 +37,11 @@ import {
   libelleCategorie,
 } from "@/modules/new-pos/core/categories.ts";
 import { supabase } from "@/lib/supabase-browser";
-import type { ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
+import type { Client, ModePaiement, Prestation, Reglement, Vehicule } from "@/modules/new-pos/types";
+import { MODE_BDD } from "@/modules/new-pos/core/payment-engine.ts";
 import { getCheckoutPayload, checkoutIntervention } from "@/modules/interventions/services/intervention.service";
-import { panierVide, majClient, majVehicule } from "@/modules/new-pos/core/cart-engine.ts";
-import { chargerReglements } from "@/modules/new-pos/core/panier-persist.ts";
+import { panierVide } from "@/modules/new-pos/core/cart-engine.ts";
+import { creerFacture } from "@/modules/new-pos/services/invoices.service.ts";
 import type { TicketTermine } from "@/modules/new-pos/hooks/use-pos";
 
 type Confirmation = "vider" | "deconnexion" | null;
@@ -151,6 +153,8 @@ export function PosMaquette() {
   const [interventionCtx, setInterventionCtx] = useState<{ id: string; reference: string; total: number; clientLabel?: string; vehicleLabel?: string; status?: string } | null>(null);
   const [interventionErreur, setInterventionErreur] = useState<string | null>(null);
   const [interventionBusy, setInterventionBusy] = useState(false);
+  // Verrou synchrone anti double-clic : l'état React est asynchrone.
+  const interventionBusyRef = useRef(false);
   const [interventionTicket, setInterventionTicket] = useState<TicketTermine | null>(null);
   const [interventionFacture, setInterventionFacture] = useState<{ numero: string | null; erreur: string | null } | null>(null);
 
@@ -180,28 +184,61 @@ export function PosMaquette() {
           stocke: !!it.product_id,
           mainOeuvre: it.kind === 'main_oeuvre',
         }));
+        // Charge le vrai client / véhicule (types POS) pour que le panier soit
+        // cohérent (crédit client, véhicule lié, ticket aligné sur la vente).
+        let clientObj: Client | null = null;
+        let vehiculeObj: Vehicule | null = null;
+        let clientLabel = ''; let vehicleLabel = '';
+        try {
+          if (supabase) {
+            if (payload.intervention.client_id) {
+              const { data } = await supabase.from('clients').select('id,code,full_name,phone,email,address,city,notes,balance_due').eq('id', payload.intervention.client_id).maybeSingle();
+              if (data) {
+                clientObj = {
+                  id: String(data.id),
+                  code: (data.code as string | null) ?? null,
+                  nomComplet: String(data.full_name ?? ''),
+                  telephone: (data.phone as string | null) ?? null,
+                  email: (data.email as string | null) ?? null,
+                  soldeDuCent: Math.round(Number(data.balance_due ?? 0) * 100),
+                  address: (data.address as string | null) ?? null,
+                  city: (data.city as string | null) ?? null,
+                  notes: (data.notes as string | null) ?? null,
+                };
+                clientLabel = `${clientObj.nomComplet}${clientObj.telephone ? ` (${clientObj.telephone})` : ''}`.trim();
+              }
+            }
+            if (payload.intervention.vehicle_id) {
+              const { data } = await supabase.from('vehicles').select('id,client_id,plate,brand,model,year,mileage,vin,fuel_type').eq('id', payload.intervention.vehicle_id).maybeSingle();
+              if (data) {
+                vehiculeObj = {
+                  id: String(data.id),
+                  clientId: String(data.client_id ?? payload.intervention.client_id ?? ''),
+                  plaque: String(data.plate ?? ''),
+                  marque: String(data.brand ?? ''),
+                  modele: String(data.model ?? ''),
+                  annee: data.year ? Number(data.year) : null,
+                  kilometrage: data.mileage ? Number(data.mileage) : null,
+                  vin: (data.vin as string | null) ?? undefined,
+                  motorisation: (data.fuel_type as string | null) ?? undefined,
+                };
+                vehicleLabel = `${vehiculeObj.plaque}${vehiculeObj.marque || vehiculeObj.modele ? ` — ${[vehiculeObj.marque, vehiculeObj.modele].filter(Boolean).join(' ')}` : ''}`.trim();
+              }
+            }
+          }
+        } catch { /* le panier reste utilisable; le bandeau affiche ce qui est disponible */ }
         setPanier({
           ...panierVide(),
           lignes,
           remiseGlobale: { pourcent: 0, montantCent: 0 },
-          client: null,
-          vehicule: null,
+          client: clientObj,
+          vehicule: vehiculeObj,
         });
         setReglements([]);
-        let clientLabel = ''; let vehicleLabel = '';
-        try {
-          const sb = (await import('@/lib/supabase-browser')).supabase;
-          if (sb) {
-            if (payload.intervention.client_id) {
-              const { data } = await sb.from('clients').select('full_name,phone').eq('id', payload.intervention.client_id).maybeSingle();
-              if (data) clientLabel = `${data.full_name ?? ''}${data.phone ? ` (${data.phone})` : ''}`.trim();
-            }
-            if (payload.intervention.vehicle_id) {
-              const { data } = await sb.from('vehicles').select('plate,make,model').eq('id', payload.intervention.vehicle_id).maybeSingle();
-              if (data) vehicleLabel = `${data.plate ?? ''}${data.make || data.model ? ` — ${[data.make, data.model].filter(Boolean).join(' ')}` : ''}`.trim();
-            }
-          }
-        } catch {}
+        if (clientObj) {
+          await choisirClient(clientObj);
+          if (vehiculeObj) op.majVehicule(vehiculeObj);
+        }
         setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0), clientLabel, vehicleLabel, status: String((payload.intervention as { status?: string }).status ?? '') });
         setInterventionErreur(null);
       } catch (e: unknown) {
@@ -424,32 +461,62 @@ export function PosMaquette() {
     if (!peutValider) return;
     setPaiementOuvert(false);
     if (interventionCtx?.id) {
-      if (interventionBusy) return;
+      if (interventionBusyRef.current || interventionBusy) return;
+      interventionBusyRef.current = true;
       setInterventionBusy(true);
       setInterventionErreur(null);
       const ref = `INTPOS-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${Date.now().toString().slice(-6)}`;
-      const paymentsPayload = (reglements.length > 0 ? reglements : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }]).map(r => ({
-        method: r.mode === 'especes' ? 'cash' : r.mode === 'visa' || r.mode === 'mastercard' ? 'card' : r.mode === 'virement' ? 'transfer' : r.mode === 'cheque' ? 'cheque' : r.mode === 'credit' ? 'credit' : r.mode === 'mobile' ? 'mobile' : 'cash',
-        amount: Number((r.montantCent/100).toFixed(2)),
+      // Aucun règlement par défaut inventé : on transmet ce que l'utilisateur a
+      // réellement saisi (0 règlement = vente à crédit / à régler, soumise au
+      // serveur ; encaissement complet exigé par pos_checkout_intervention).
+      const regsEnvoyes = reglements.filter((r) => r.montantCent > 0);
+      const paymentsPayload = regsEnvoyes.map((r) => ({
+        method: MODE_BDD[r.mode],
+        amount: Number((r.montantCent / 100).toFixed(2)),
+        ...(r.mode === 'cheque'
+          ? {
+              status: (r.cheque?.statut ?? 'en_attente') as 'en_attente' | 'encaisse',
+              ...(r.cheque ? { cheque: { ...r.cheque } } : {}),
+            }
+          : {}),
       }));
-      const ticketSnapshot: TicketTermine = {
-        reference: ref,
-        venteId: undefined,
-        statut: 'paid',
-        date: new Date().toISOString(),
-        lignes: [...panier.lignes],
-        totaux: { ...totaux },
-        reglements: reglements.length > 0 ? [...reglements] : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }],
-        client: panier.client ? { ...panier.client } : null,
-        vehicule: panier.vehicule ? { ...panier.vehicule } : null,
-      };
+      // Photographie du ticket construite après la réponse serveur (totaux/statut réels).
       try {
         const res = await checkoutIntervention(interventionCtx.id, ref, paymentsPayload);
-        if (!res.ok) throw new Error((res as { message?: string; error?: string }).message || (res as { message?: string; error?: string }).error || 'Encaissement intervention refusé');
+        if (!res.ok) throw new Error(res.message || res.error || 'Encaissement intervention refusé');
+
+        // Totaux et statut RÉELS de la vente créée par le serveur (jamais le total client).
+        let saleTotalCent = typeof res.sale_total === 'number' ? Math.round(res.sale_total * 100) : totaux.ttcCent;
+        let saleStatus = String(res.sale_status ?? res.status ?? 'paid');
+        if (supabase && res.sale_id) {
+          const { data: vente } = await supabase
+            .from('sales')
+            .select('total, status')
+            .eq('id', res.sale_id)
+            .maybeSingle();
+          if (vente) {
+            if (vente.total != null) saleTotalCent = Math.round(Number(vente.total) * 100);
+            if (vente.status) saleStatus = String(vente.status);
+          }
+        }
+
+        const totauxTicket = calculerTicket(panier.lignes, panier.remiseGlobale, dejaCouvert);
+        const ticketSnapshot: TicketTermine = {
+          reference: ref,
+          venteId: res.sale_id,
+          statut: saleStatus,
+          date: new Date().toISOString(),
+          lignes: [...panier.lignes],
+          totaux: { ...totauxTicket, ttcCent: saleTotalCent },
+          reglements: [...regsEnvoyes],
+          client: panier.client ? { ...panier.client } : null,
+          vehicule: panier.vehicule ? { ...panier.vehicule } : null,
+        };
+
         let factureNumero: string | null = null;
         let factureErreur: string | null = null;
         if (document === 'facture' && res.sale_id) {
-          // Safe: invoice only, no sale/stock/payment mutation. Reuse existing sale.
+          // Facture rattachée à la vente réelle, au total serveur. Aucun doublon.
           if (!supabase) {
             factureErreur = "Facture non créée: Supabase non configuré.";
           } else {
@@ -457,22 +524,13 @@ export function PosMaquette() {
             if (existingInv?.number) {
               factureNumero = existingInv.number as string;
             } else {
-              const { data: profilData } = await supabase.rpc('get_my_profile');
-              const estId = (profilData as Array<{ establishment_id?: string }> | null)?.[0]?.establishment_id;
-              if (!estId) {
-                factureErreur = "Facture non créée: établissement introuvable.";
-              } else {
-                const auj = new Date();
-                const seq = Date.now().toString(36).slice(-5).toUpperCase();
-                const numero = `FAC-${auj.getFullYear()}${String(auj.getMonth() + 1).padStart(2, '0')}-${seq}`;
-                const { error: invErr } = await supabase.from('invoices').insert({ establishment_id: estId, sale_id: res.sale_id, number: numero, total: totaux.ttcCent / 100 });
-                if (invErr) factureErreur = invErr.message.includes('duplicate') ? 'Numéro de facture déjà utilisé, réessayez.' : invErr.message;
-                else factureNumero = numero;
-              }
+              const facture = await creerFacture(res.sale_id, saleTotalCent);
+              factureNumero = facture.numero;
+              factureErreur = facture.erreur;
             }
           }
         }
-        setInterventionTicket({ ...ticketSnapshot, venteId: res.sale_id ?? undefined, reference: ref, statut: 'paid' });
+        setInterventionTicket(ticketSnapshot);
         if (document === 'facture') {
           setInterventionFacture({ numero: factureNumero, erreur: factureErreur });
         } else {
@@ -483,9 +541,15 @@ export function PosMaquette() {
         setInterventionCtx(null);
         return;
       } catch (e: unknown) {
-        setInterventionErreur(e instanceof Error ? e.message : "Erreur encaissement intervention");
+        const raw = e instanceof Error ? e.message : "Erreur encaissement intervention";
+        setInterventionErreur(
+          /intervention_payment_incomplete/i.test(raw)
+            ? "Encaissement refusé : règlement incomplet. La fiche et la vente n'ont pas été clôturées (aucun mouvement enregistré). Vérifiez les règlements (chèque encaissé, espèces exactes, crédit client)."
+            : raw,
+        );
         return;
       } finally {
+        interventionBusyRef.current = false;
         setInterventionBusy(false);
       }
     }

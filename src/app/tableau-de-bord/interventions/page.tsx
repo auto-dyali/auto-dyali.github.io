@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect */
 "use client";
 
 import { useCallback } from "react";
@@ -15,7 +14,7 @@ export default function ManagerInterventionsPage() {
 
   const onOpen = useCallback(
     (it: { id: string }) => {
-      router.push(`/tableau-de-bord/interventions/${encodeURIComponent(it.id)}/`);
+      router.push(`/tableau-de-bord/interventions/detail/?id=${encodeURIComponent(it.id)}`);
     },
     [router],
   );

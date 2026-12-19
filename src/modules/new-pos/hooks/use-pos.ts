@@ -87,16 +87,41 @@ export function usePos() {
   }, [panier, reglements]);
 
   // ---- droits (permissions serveur, complément de RLS) --------------------
-  const [permPosEdit, setPermPosEdit] = useState(true);
+  // Fermé par défaut : tant que la permission n'est pas confirmée par le
+  // serveur, on n'autorise aucune action sensible (évite la fuite de droits
+  // pendant la fenêtre entre le rendu et la réponse Supabase).
+  const [permPosEdit, setPermPosEdit] = useState(false);
   useEffect(() => {
-    if (estGestionnaire || profil.role === null) return; // manager = tout
+    if (profil.role === null) return;
     let vivant = true;
-    void supabase?.from("permissions").select("module, can_edit")
-      .eq("role", profil.role).then(({ data }) => {
-        if (!vivant) return;
-        setPermPosEdit((data ?? []).some((r) => r.module === "pos" && r.can_edit));
-      });
-    return () => { vivant = false; };
+    // Différé (comme le reste du hook) : aucun setState synchrone dans l'effet.
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        if (estGestionnaire) { if (vivant) setPermPosEdit(true); return; } // manager / saas_admin = tout
+        if (!supabase) {
+          if (vivant) setPermPosEdit(false);
+          return;
+        }
+        try {
+          const { data: prof } = await supabase.rpc("get_my_profile");
+          const establishmentId = (prof as Array<{ establishment_id?: string }> | null)?.[0]?.establishment_id;
+          if (!establishmentId) {
+            if (vivant) setPermPosEdit(false);
+            return;
+          }
+          const { data } = await supabase
+            .from("permissions")
+            .select("module, can_edit")
+            .eq("establishment_id", establishmentId)
+            .eq("role", profil.role);
+          if (!vivant) return;
+          setPermPosEdit((data ?? []).some((r) => r.module === "pos" && r.can_edit));
+        } catch {
+          if (vivant) setPermPosEdit(false);
+        }
+      })();
+    }, 0);
+    return () => { vivant = false; window.clearTimeout(timer); };
   }, [profil.role, estGestionnaire]);
 
   // ---- clients / véhicules ----------------------------------------------

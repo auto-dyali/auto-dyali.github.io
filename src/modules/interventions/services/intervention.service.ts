@@ -175,14 +175,38 @@ export async function getCheckoutPayload(id: string): Promise<InterventionChecko
   return data as InterventionCheckoutPayload;
 }
 
-export async function checkoutIntervention(id: string, reference: string, payments: Array<{ method: string; amount: number; status?: string }>) {
+export type InterventionCheckoutPayment = {
+  method: string;
+  amount: number;
+  /** Statut du règlement (ex. 'en_attente' pour un chèque non encaissé). */
+  status?: 'en_attente' | 'encaisse';
+  /** Métadonnées du chèque (informatives ; non persistées par la RPC). */
+  cheque?: { numero: string; banque: string; date: string; echeance: string; statut: 'en_attente' | 'encaisse' };
+};
+
+export type InterventionCheckoutResult = {
+  ok: boolean;
+  sale_id?: string;
+  idempotent?: boolean;
+  /** 'payee' côté intervention ; le vrai statut de la vente est `sale_status`. */
+  status?: string;
+  /** Statut réel de la vente créée par `create_pos_sale_v2` (0072+). */
+  sale_status?: string;
+  /** Total TTC réel de la vente côté serveur (MAD). */
+  sale_total?: number;
+  paid_total?: number;
+  error?: string;
+  message?: string;
+};
+
+export async function checkoutIntervention(id: string, reference: string, payments: InterventionCheckoutPayment[]): Promise<InterventionCheckoutResult> {
   const { data, error } = await sb().rpc('pos_checkout_intervention', {
     p_intervention_id: id,
     p_reference: reference,
     p_payments: payments,
   });
   if (error) throw error;
-  return data as { ok: boolean; sale_id?: string; idempotent?: boolean; status?: string; error?: string; message?: string };
+  return data as InterventionCheckoutResult;
 }
 
 export async function managerValidateIntervention(id: string) {

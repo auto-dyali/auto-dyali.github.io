@@ -1157,7 +1157,7 @@ export function InterventionsDashboard({
               const detailHref =
                 mode === "employe"
                   ? `/employe/interventions/detail/?id=${encodeURIComponent(it.id)}`
-                  : `/tableau-de-bord/interventions/${encodeURIComponent(it.id)}/`;
+                  : `/tableau-de-bord/interventions/detail/?id=${encodeURIComponent(it.id)}`;
 
               return (
                 <article

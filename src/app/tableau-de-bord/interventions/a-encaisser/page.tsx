@@ -31,13 +31,13 @@ export default function AEncaisserPage() {
         const employeeIds = Array.from(new Set(pending.map(r => r.employee_id).filter(Boolean))) as string[];
         const [cRes, vRes, eRes] = await Promise.all([
           clientIds.length ? supabase.from('clients').select('id,full_name,phone').in('id', clientIds) : Promise.resolve({ data: [] as any[] }),
-          vehicleIds.length ? supabase.from('vehicles').select('id,plate,make,model').in('id', vehicleIds) : Promise.resolve({ data: [] as any[] }),
+          vehicleIds.length ? supabase.from('vehicles').select('id,plate,brand,model').in('id', vehicleIds) : Promise.resolve({ data: [] as any[] }),
           employeeIds.length ? supabase.from('employees').select('id,full_name,code').in('id', employeeIds) : Promise.resolve({ data: [] as any[] }),
         ]);
         const clients: Record<string,string> = {};
         for (const c of (cRes.data ?? []) as any[]) clients[c.id] = `${c.full_name}${c.phone ? ` (${c.phone})` : ''}`;
         const vehicles: Record<string,string> = {};
-        for (const v of (vRes.data ?? []) as any[]) vehicles[v.id] = `${v.plate ?? ''}${v.make || v.model ? ` — ${[v.make, v.model].filter(Boolean).join(' ')}` : ''}`.trim();
+        for (const v of (vRes.data ?? []) as any[]) vehicles[v.id] = `${v.plate ?? ''}${v.brand || v.model ? ` — ${[v.brand, v.model].filter(Boolean).join(' ')}` : ''}`.trim();
         const employees: Record<string,string> = {};
         for (const e of (eRes.data ?? []) as any[]) employees[e.id] = e.full_name || e.code || e.id;
         setRefs({ clients, vehicles, employees });
@@ -49,7 +49,7 @@ export default function AEncaisserPage() {
   useEffect(() => { refresh(); }, []);
 
   function ouvrirDansPos(id: string) {
-    router.push(`/tableau-de-bord/point-de-vente?interventionId=${encodeURIComponent(id)}`);
+    router.push(`/tableau-de-bord/point-de-vente/?interventionId=${encodeURIComponent(id)}`);
   }
 
   return (
