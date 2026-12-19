@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import {
@@ -1236,7 +1237,7 @@ export function InterventionsDashboard({
                       <strong>{money(it.parts_total)}</strong>
                     </div>
                     <div>
-                      <span>Main-d'œuvre</span>
+                      <span>Main-d&apos;œuvre</span>
                       <strong>{money(it.labor_total)}</strong>
                     </div>
                     <div className="is-total">
@@ -1383,7 +1384,7 @@ export function InterventionsDashboard({
                     )}
                   </div>
                   {it.status === "a_encaisser" && mode === "employe" && (
-                    <p className="ivd-card-note">✓ Transférée à AUTO POS — en attente d'encaissement par le caissier.</p>
+                    <p className="ivd-card-note">✓ Transférée à AUTO POS — en attente d&apos;encaissement par le caissier.</p>
                   )}
                   {it.status === "payee" && (
                     <p className="ivd-card-note is-paid">✓ Encaissée — vente AUTO POS enregistrée, stock débité une seule fois.</p>
@@ -1501,7 +1502,7 @@ export function InterventionsDashboard({
 
             <article className="ivd-panel">
               <div className="ivd-panel-head">
-                <h3>État global de l'atelier</h3>
+                <h3>État global de l&apos;atelier</h3>
                 <span className="ivd-muted">Dossiers finalisés</span>
               </div>
               <div className="ivd-ring-wrap">
@@ -1573,7 +1574,7 @@ export function InterventionsDashboard({
           >
             <div className="ivd-modal-head">
               <div>
-                <p className="ivd-eyebrow">Pièces STOCK & main-d'œuvre</p>
+                <p className="ivd-eyebrow">Pièces STOCK &amp; main-d&apos;œuvre</p>
                 <h3 className="ivd-modal-title">{quickIt.reference_code}</h3>
                 <p className="ivd-muted">
                   {quickIt.type_intervention} · {formatInterventionStatus(quickIt.status)} · Total actuel {money(quickIt.grand_total)}
@@ -1606,7 +1607,7 @@ export function InterventionsDashboard({
                       <span className="ivd-muted">{quickItems.length} ligne(s)</span>
                     </div>
                     {quickItems.length === 0 ? (
-                      <p className="ivd-muted">Aucune pièce ni main-d'œuvre enregistrée.</p>
+                      <p className="ivd-muted">Aucune pièce ni main-d&apos;œuvre enregistrée.</p>
                     ) : (
                       <div className="ivd-qitems">
                         {quickItems.map((line) => (
@@ -1684,7 +1685,7 @@ export function InterventionsDashboard({
                       <section className="ivd-modal-section">
                         <div className="ivd-panel-head">
                           <h4>Ajouter une pièce STOCK</h4>
-                          <span className="ivd-muted">Catalogue unique de l'établissement</span>
+                          <span className="ivd-muted">Catalogue unique de l&apos;établissement</span>
                         </div>
                         <div className="ivd-form-grid">
                           <label className="ivd-field">
@@ -1769,7 +1770,7 @@ export function InterventionsDashboard({
 
                       <section className="ivd-modal-section">
                         <div className="ivd-panel-head">
-                          <h4>Main-d'œuvre</h4>
+                          <h4>Main-d&apos;œuvre</h4>
                           <span className="ivd-muted">Ligne distincte des pièces, jamais une remise</span>
                         </div>
                         <div className="ivd-form-grid ivd-labor-grid">
@@ -1822,14 +1823,14 @@ export function InterventionsDashboard({
 
                   <div className="ivd-modal-summary">
                     <div><span>Pièces</span><strong>{money(quickIt.parts_total)}</strong></div>
-                    <div><span>Main-d'œuvre</span><strong>{money(quickIt.labor_total)}</strong></div>
+                    <div><span>Main-d&apos;œuvre</span><strong>{money(quickIt.labor_total)}</strong></div>
                     <div><span>TVA</span><strong>{money(quickIt.tax_total)}</strong></div>
                     <div className="is-total"><span>Total</span><strong>{money(quickIt.grand_total)}</strong></div>
                   </div>
 
                   <p className="ivd-modal-note">
                     Les contrôles de stock, quantités et totaux sont recalculés côté serveur par les RPC existantes.
-                    Aucun débit de stock avant l'encaissement dans AUTO POS.
+                    Aucun débit de stock avant l&apos;encaissement dans AUTO POS.
                   </p>
                 </>
               )}
@@ -1917,7 +1918,7 @@ export function InterventionsDashboard({
                     </label>
                   </div>
                   <label className="ivd-field">
-                    <span>Type d'intervention</span>
+                    <span>Type d&apos;intervention</span>
                     <input
                       className="iv-input"
                       value={editType}

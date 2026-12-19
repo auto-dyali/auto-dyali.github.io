@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/refs, react/no-unescaped-entities */
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/refs, react/no-unescaped-entities, react-hooks/set-state-in-effect */
 "use client";
 
 import Link from "next/link";

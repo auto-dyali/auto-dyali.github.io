@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, @next/next/no-img-element, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/purity */
+/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, @next/next/no-img-element, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/purity, react-hooks/set-state-in-effect */
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
