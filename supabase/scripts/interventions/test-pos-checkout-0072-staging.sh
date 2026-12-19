@@ -64,7 +64,8 @@ PSQL=(psql --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 --username="po
 EMP_PROFILE="153f7245-a918-4d6e-9b71-116717c46f3b"  # employe.test.staging@gmail.com
 MGR_PROFILE="21db4bf7-f66b-45d5-8120-6ca36d6c8b47"  # e2e.manager.cheques3@staging.autodyali.test
 ESTAB="c4d48b05-4bba-4529-a14b-7ada05e14313"
-PRODUCT="09260c21-61ea-4701-ba24-c53f159aed9c"      # produit actif avec stock>0
+# Produit de test choisi DANS la transaction parmi les produits actifs avec
+# stock >= 1 (le stock réel bouge avec les ventes E2E : jamais de hardcoded).
 
 TS="$(date +%s)"
 SALE_REF="E2E-INT72-${TS}"
@@ -79,7 +80,6 @@ PGPASSWORD="$PASSWORD" "${PSQL[@]}" \
   -v emp_profile="$EMP_PROFILE" \
   -v mgr_profile="$MGR_PROFILE" \
   -v estab="$ESTAB" \
-  -v product="$PRODUCT" \
   -v sale_ref="$SALE_REF" \
   -v coll_ref="$COLL_REF" \
   -v client_code="$CLIENT_CODE" \
@@ -121,7 +121,22 @@ select public.intervention_create(:'client_id', :'vehicle_id', 'Diagnostic E2E 0
   'test durcissement checkout (rollback)') as created \gset
 select (:'created'::jsonb)->>'id' as iv \gset
 
-select public.intervention_add_item(:'iv'::uuid, :'product'::uuid, 2) as added_item \gset
+-- Produit de test réel : choisi dans la transaction parmi les produits actifs
+-- avec stock >= 1 (le stock réel évolue avec les ventes E2E ; jamais de valeur
+-- figée). Quantité plafonnée au stock disponible ; total attendu = pièce + MO.
+select count(*) as nb_prod from public.products
+where establishment_id = :'estab' and is_active = true and coalesce(stock, 0) >= 1 \gset
+select _assert(:nb_prod >= 1, 'prep: aucun produit actif avec stock >= 1 en Staging');
+select id as product, stock as product_stock, coalesce(sale_price, 0) as product_price
+from public.products
+where establishment_id = :'estab' and is_active = true and coalesce(stock, 0) >= 1
+order by stock desc limit 1 \gset
+select least(2, floor(:'product_stock'::numeric)::int) as qty,
+       round((least(2, floor(:'product_stock'::numeric)::int) * :'product_price'::numeric)::numeric, 2) + 150 as expected_total \gset
+\echo produit= :product stock= :product_stock qty= :qty expected_total= :expected_total
+select set_config('e2e.expected_total', :'expected_total'::text, true);
+
+select public.intervention_add_item(:'iv'::uuid, :'product'::uuid, :'qty') as added_item \gset
 select _assert((:'added_item'::jsonb)->>'ok' = 'true', 'prep: ajout piece refuse');
 select public.intervention_set_labor(:'iv'::uuid, 'Main-d''oeuvre E2E 0072', 150.00, 0) as added_labor \gset
 select _assert((:'added_labor'::jsonb)->>'ok' = 'true', 'prep: ajout main-oeuvre refuse');
@@ -148,7 +163,7 @@ begin
   begin
     perform public.pos_checkout_intervention(
       current_setting('e2e.iv')::uuid, current_setting('e2e.sale_ref'),
-      jsonb_build_array(jsonb_build_object('method','cash','amount',50.00)));
+      jsonb_build_array(jsonb_build_object('method','cash','amount',(current_setting('e2e.expected_total')::numeric - 100))));
     raise exception 'ASSERT_FAILED: T1 paiement partiel aurait du etre refuse';
   exception when others then
     err := sqlerrm;
@@ -182,7 +197,7 @@ begin
   begin
     perform public.pos_checkout_intervention(
       current_setting('e2e.iv')::uuid, current_setting('e2e.coll_ref'),
-      jsonb_build_array(jsonb_build_object('method','cash','amount',150.00)));
+      jsonb_build_array(jsonb_build_object('method','cash','amount',current_setting('e2e.expected_total')::numeric)));
     raise exception 'ASSERT_FAILED: T2 reference collision aurait du etre refusee';
   exception when others then
     err := sqlerrm;
@@ -208,7 +223,7 @@ begin
     perform public.pos_checkout_intervention(
       current_setting('e2e.iv')::uuid, current_setting('e2e.sale_ref'),
       jsonb_build_array(jsonb_build_object(
-        'method','cheque','amount',150.00,'status','en_attente',
+        'method','cheque','amount',current_setting('e2e.expected_total')::numeric,'status','en_attente',
         'cheque', jsonb_build_object('numero','CHQ-72','banque','BMCE',
           'date', to_char(current_date,'YYYY-MM-DD'),
           'echeance', to_char(current_date + 30,'YYYY-MM-DD'),
@@ -234,12 +249,12 @@ select count(*) as mv_before from public.stock_movements where reference = :'sal
 select _assert(:mv_before = 0, 'T4: mouvements de stock preexistants sur cette ref');
 select public.pos_checkout_intervention(
   :'iv'::uuid, :'sale_ref',
-  jsonb_build_array(jsonb_build_object('method','cash','amount',150.00))) as checkout \gset
+  jsonb_build_array(jsonb_build_object('method','cash','amount',(:'expected_total'::numeric)))) as checkout \gset
 select _assert((:'checkout'::jsonb)->>'ok' = 'true', 'T4: checkout refuse');
 select _assert((:'checkout'::jsonb)->>'status' = 'payee', 'T4: statut fiche doit etre payee');
 select _assert((:'checkout'::jsonb)->>'sale_status' = 'paid', 'T4: sale_status doit etre paid');
-select _assert((( :'checkout'::jsonb)->>'sale_total')::numeric = 150, 'T4: sale_total doit etre 150');
-select _assert((( :'checkout'::jsonb)->>'paid_total')::numeric = 150, 'T4: paid_total doit etre 150');
+select _assert((( :'checkout'::jsonb)->>'sale_total')::numeric = :'expected_total'::numeric, 'T4: sale_total doit etre le total attendu');
+select _assert((( :'checkout'::jsonb)->>'paid_total')::numeric = :'expected_total'::numeric, 'T4: paid_total doit etre le total attendu');
 select _assert(
   (select status = 'payee' and sale_id is not null and paid_at is not null
      from public.interventions where id = :'iv'::uuid),
@@ -254,21 +269,21 @@ select _assert(
   (select count(*) from public.payments
     where establishment_id = :'estab'
       and sale_id = (select sale_id from public.interventions where id = :'iv'::uuid)
-      and method = 'cash' and amount = 150.00) = 1,
+      and method = 'cash' and amount = :'expected_total'::numeric) = 1,
   'T4: reglement cash 150 absent ou duplique');
 \echo 'PASS T4 - checkout complet : vente paid, fiche payee, sale_total/sale_status exacts'
 
 -- T5 : re-checkout idempotent → même vente, stock inchangé, totaux exacts.
 select public.pos_checkout_intervention(
   :'iv'::uuid, :'sale_ref',
-  jsonb_build_array(jsonb_build_object('method','cash','amount',150.00))) as checkout2 \gset
+  jsonb_build_array(jsonb_build_object('method','cash','amount',(:'expected_total'::numeric)))) as checkout2 \gset
 select _assert((:'checkout2'::jsonb)->>'idempotent' = 'true', 'T5: re-checkout doit etre idempotent');
 select _assert(
   (:'checkout2'::jsonb)->>'sale_id'
     = (select sale_id::text from public.interventions where id = :'iv'::uuid),
   'T5: re-checkout a retourne une autre vente');
 select _assert((:'checkout2'::jsonb)->>'sale_status' = 'paid', 'T5: sale_status idempotent doit etre paid');
-select _assert((( :'checkout2'::jsonb)->>'sale_total')::numeric = 150, 'T5: sale_total idempotent doit etre 150');
+select _assert((( :'checkout2'::jsonb)->>'sale_total')::numeric = :'expected_total'::numeric, 'T5: sale_total idempotent doit etre le total attendu');
 select _assert(
   (select count(*) from public.sales
     where establishment_id = :'estab' and reference = :'sale_ref') = 1

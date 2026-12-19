@@ -1,0 +1,119 @@
+# SCÉNARIO PRODUCTION — Création d'un compte CAISSIER autorisé (PRÉPARÉ, NON EXÉCUTÉ)
+
+**État : SCÉNARIO PRÉPARÉ UNIQUEMENT — AUCUN COMPTE CRÉÉ, AUCUNE PERMISSION MODIFIÉE,
+AUCUNE ÉCRITURE PRODUCTION À CE JOUR.** Chaque étape exige un **GO distinct et
+explicite** ; les étapes 2 à 4 ne s'exécutent qu'après GO + sauvegarde/PITR vérifiée.
+
+- Cible unique : **PRODUCTION `nxmsqqoflskfajqrqddw`**. Staging sert de référence
+  (compte caissier E2E créé par `supabase/staging/chantier-2/e2e-caissier-setup.sh`).
+- Constat Production (audit lecture seule 2026-12-19, toujours valable) :
+  `public.profiles` = 3 manager (2 actifs) + 2 employee + 1 saas_admin, **aucun
+  caissier** ; `public.permissions` = 21 lignes `manager` uniquement ;
+  `interventions` = 0. Le paquet C2 (0070 enum + 0071 flux direct) est **déjà
+  appliqué** en Production : le rôle `caissier` existe en enum et le flux direct
+  Employé → Caisse est actif, mais aucun compte/permission caissier n'existe.
+
+## 1. Permissions strictement nécessaires (rôle `caissier`)
+
+| Objet | Valeur | Justification |
+|---|---|---|
+| `permissions(module='pos')` | `can_view=true, can_create=true, can_edit=true, can_delete=false` | `pos_checkout_intervention` et `intervention_get_checkout_payload` exigent `pos.can_edit` pour un rôle non-manager ; la policy RLS `interventions_select` n'autorise un caissier à lire que les fiches `a_encaisser` **si** `pos.can_edit` ; le shell laisse entrer le rôle `caissier`. |
+| Autres modules (`stock`, `atelier`, `clients`, …) | **aucune ligne** | hors besoin du parcours caisse ; le moindre privilège reste la règle. |
+
+Aucune autre table n'exige de ligne : `employees` n'est **pas** requis (le rôle
+caissier n'a pas de fiche employé ; `_intervention_actor_context` l'autorise),
+`cash_sessions`/`permissions` autres modules inchangés.
+
+## 2. Contrôle RLS / RPC (lecture seule, à rejouer avant et après GO)
+
+```sql
+-- 1. enum caissier présent (0070 appliqué)
+select exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+  where t.typname = 'user_role' and e.enumlabel = 'caissier') as enum_ok;
+
+-- 2. ACL des RPC du parcours caisse (doivent rester : authenticated OUI, anon/public NON)
+select p.proname,
+       'authenticated' = any (select a.mode from aclexplode(p.proacl) a) as acl_ok
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('pos_checkout_intervention','intervention_get_checkout_payload',
+                    'intervention_submit_to_cashier','_intervention_actor_context');
+
+-- 3. policy RLS caissier : seules les fiches a_encaisser + pos.can_edit
+select pg_get_policydef('public', 'interventions_select') like '%a_encaisser%' as rls_ok;
+
+-- 4. aucune ligne caissier avant GO (constat)
+select count(*) as caissiers_avant from public.profiles where role = 'caissier';
+select count(*) as perms_caissier_avant from public.permissions where role = 'caissier';
+```
+
+## 3. Déroulé après GO distinct (non exécuté)
+
+1. **Compte d'authentification** — créer l'utilisateur dans Supabase
+   (dashboard Authentication → *Add user*, ou Admin API avec `service_role`) :
+   e-mail professionnel + mot de passe temporaire, **jamais** consignés dans le
+   dépôt ni les journaux. L'identifiant `auth.users.id` récupéré sert à l'étape 2.
+2. **Profil** — SQL gardé et idempotent (refuse si le profil existe déjà avec un
+   autre rôle ; refuse si l'établissement est absent/inactif) :
+
+   ```sql
+   -- -v user_id='<UUID auth.users>' -v estab='<UUID establishment>' -v nom='<NOM COMPLET>'
+   do $$
+   declare v_user uuid := :'user_id'; v_estab uuid := :'estab'; v_nom text := :'nom';
+   begin
+     if not exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+                    where t.typname = 'user_role' and e.enumlabel = 'caissier') then
+       raise exception 'enum_caissier_absent';
+     end if;
+     if not exists (select 1 from public.establishments e
+                    where e.id = v_estab and coalesce(e.is_active, true)) then
+       raise exception 'etablissement_absent_ou_inactif';
+     end if;
+     if exists (select 1 from public.profiles where id = v_user and role <> 'caissier') then
+       raise exception 'profil_existant_autre_role';
+     end if;
+     insert into public.profiles (id, role, establishment_id, full_name, is_active)
+     values (v_user, 'caissier', v_estab, v_nom, true)
+     on conflict (id) do update
+       set role = 'caissier',
+           establishment_id = excluded.establishment_id,
+           full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+           is_active = true;
+   end $$;
+   ```
+
+3. **Permission** — appliquer l'addendum déjà préparé
+   (`ADDENDUM-PERMISSIONS-CAISSIER-PREPARED_NOT_APPLIED.sql`,
+   `-v establishment_id='<UUID establishment>'`) : une seule ligne
+   `(établissement, caissier, pos)`, idemponte, hors paquet C2.
+4. **Vérification lecture seule** — rejouer les contrôles §2 ; attendre
+   `caissiers_avant → 1`, `perms_caissier_avant → 1`.
+5. **Test fonctionnel autorisé** (données de l'établissement choisi uniquement) :
+   connexion du compte → `/tableau-de-bord/interventions/a-encaisser/` (file
+   visible si des fiches `a_encaisser` existent) → « Ouvrir dans AUTO POS » →
+   encaissement espèces complet → sortie de file. Aucun scénario de test n'est
+   simulé ni forcé en Production.
+
+## 4. Retour arrière (décision explicite uniquement)
+
+Préférer la **désactivation** à la suppression :
+
+```sql
+update public.profiles set is_active = false where id = :'user_id';
+update public.permissions set can_view = false, can_create = false,
+       can_edit = false, can_delete = false
+ where establishment_id = :'estab' and role = 'caissier' and module = 'pos';
+```
+
+La suppression définitive (ligne `profiles` + ligne `permissions` + compte Auth)
+n'est envisageable que sur décision écrite du propriétaire ; aucune donnée
+commerciale n'est créée par ce scénario, donc aucun retour arrière de données
+n'est nécessaire.
+
+## 5. Rappels de périmètre
+
+- Ne pas toucher : GV5-97, dossier privé GV5, `dar-maroc`, PHARMA+, tarifs /
+  abonnements, autres modules.
+- Aucune dépense / mise à niveau Supabase ; aucun `git reset --hard` / `git clean`.
+- Ce scénario ne remplace pas le GO de la migration `0072` (durcissement serveur
+  `pos_checkout_intervention`) : les deux GO restent distincts.

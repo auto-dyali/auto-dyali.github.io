@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/purity, react-hooks/refs, react/no-unescaped-entities, react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import Link from "next/link";
@@ -115,7 +115,9 @@ export default function EmployeInterventionsPage() {
             icon="historique"
             label="Historique"
           />
-          <NavLink href="/employe/" icon="profil" label="Profil" />
+          <NavLink href="/employe/scanner/" icon="barcode" label="Scanner" />
+          <NavLink href="/employe/plus/" icon="pointage" label="Pointage" />
+          <NavLink href="/employe/#profil" icon="profil" label="Profil" />
           <button type="button" className="iv-navlink" onClick={() => void onLogout()}>
             <Icone nom="deconnexion" taille={18} /> Déconnexion
           </button>
