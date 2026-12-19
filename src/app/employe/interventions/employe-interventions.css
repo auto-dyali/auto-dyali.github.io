@@ -197,7 +197,7 @@ select.iv-input { cursor: pointer; }
   transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
 }
 .iv-card:hover {
-  transform: perspective(1000px) rotateX(1.2deg) rotateY(-0.8deg) translateY(-4px);
+  transform: translateY(-3px);
   border-color: rgba(215,183,111,0.56);
   box-shadow: 0 24px 48px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.05);
 }
@@ -290,7 +290,7 @@ select.iv-input { cursor: pointer; }
 .iv-muted { color: var(--iv-muted); }
 .iv-small { font-size: 12px; line-height: 1.5; }
 
-@keyframes iv-card-in { from { opacity: 0; transform: perspective(900px) rotateX(-7deg) translateY(20px); } to { opacity: 1; transform: perspective(900px) rotateX(0) translateY(0); } }
+@keyframes iv-card-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes iv-modal-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes iv-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes iv-spin { to { transform: rotate(360deg); } }
