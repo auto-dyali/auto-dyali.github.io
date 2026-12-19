@@ -1,0 +1,55 @@
+== POST-CONTRÔLE CHANTIER 2 — PRODUCTION (LECTURE SEULE) ==
+cible : PRODUCTION (nxmsqqoflskfajqrqddw)
+date  : 2026-12-19T17:14:55Z
+
+BEGIN
+                    controle                    | resultat 
+------------------------------------------------+----------
+ 0070_enum_caissier                             | OK
+ 0066_add_item_controle_stock                   | OK
+ 0066_update_item_controle_stock                | OK
+ 0066_acl_authenticated_sans_anon               | OK
+ 0067_select_permissions_authenticated          | OK
+ 0068_colonnes_24_presentes                     | OK
+ 0068_contraintes_presentes                     | OK
+ 0068_index_presents                            | OK
+ 0068_normalize_plate_presente                  | OK
+ 0068_create_17_args                            | OK
+ 0068_update_18_args                            | OK
+ 0068_anciennes_signatures_absentes             | OK
+ 0068_overloads_inattendus_absents              | OK
+ 0068_client_type_valides                       | OK
+ 0068_vehicle_type_valides                      | OK
+ 0068_plaques_sans_doublon_normalise            | OK
+ 0068_acl_authenticated_sans_anon               | OK
+ 0068_rls_activees_tables_c2                    | OK
+ 0068_data_clients_ice_residuels                | OK
+ 0068_data_clients_tel2_residuels               | OK
+ 0068_data_clients_type_manquants               | OK
+ 0068_data_interventions_motif_residuels        | OK
+ 0068_data_interventions_symptomes_residuels    | OK
+ 0068_data_interventions_diagnostic_residuels   | OK
+ 0068_data_interventions_travaux_residuels      | OK
+ 0068_data_interventions_observations_residuels | OK
+ 0068_data_interventions_km_residuels           | OK
+ 0068_data_interventions_carburant_residuels    | OK
+ 0069_timer_start_multi_timer                   | OK
+ 0069_timer_resume_multi_timer                  | OK
+ 0069_acl_authenticated_sans_anon               | OK
+ 0071_submit_direct_restaure                    | OK
+ 0071_acl_submit_direct                         | OK
+ 0065_rpcs_manager_conservees                   | OK
+ INVARIANT_fonctions_hors_paquet_inchangees     | OK
+ GLOBAL                                         | OK
+(36 rows)
+
+COMMIT
+
+-- Contrôles structurels : OK
+   NOTE : 0071 a rétabli le flux direct Employé → Caisse (terminee →
+   a_encaisser). Les RPC manager 0065 restent présentes mais ne sont plus
+   déclenchées par le parcours normal. Aucune suppression destructrice.
+
+-- Empreinte avant/après : OK (comptages et empreinte stock inchangés)
+
+== POST-CONTRÔLE PRODUCTION TERMINÉ : OK ==

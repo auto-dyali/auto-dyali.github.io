@@ -1,0 +1,16 @@
+DATA|clients|1
+DATA|employees|2
+DATA|establishments|5
+DATA|intervention_items|0
+DATA|intervention_time_events|0
+DATA|interventions|0
+DATA|payments|8
+DATA|permissions|21
+DATA|products|17
+DATA|profiles|6
+DATA|sale_items|11
+DATA|sales|7
+DATA|stock_fingerprint|f38da2683d57d760b6f8fd81920b072f
+DATA|stock_movements|13
+DATA|stock_total|150
+DATA|vehicles|0

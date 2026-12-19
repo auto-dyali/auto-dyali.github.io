@@ -1,0 +1,265 @@
+== PRÉ-CONTRÔLE CHANTIER 2 — PRODUCTION (LECTURE SEULE STRICTE) ==
+repo    : /Users/hind/Documents/Default Project/auto-plus/worktrees/chantier-2-recovery
+branche : chantier-2/recovery-20261217
+HEAD    : cff32e10388f3795bbce256b2e12e1a01eb8fa1a
+cible   : PRODUCTION (nxmsqqoflskfajqrqddw)
+date    : 2026-12-19T17:07:52Z
+
+-- 1) Intégrité du paquet (manifeste + 7 fichiers, ordre imposé)
+  OK       SHA256SUMS.txt (a0f9849fa4337091fd0bd9aa16bde2357703d0e22ff40d9abc9b8ef622e9c3bf)
+  OK       supabase/migrations/0070_add_caissier_to_user_role.sql (62603a4ccdaff9fc…)
+  OK       supabase/migrations/0071_restore_direct_submit_to_cashier_PREPARED_NOT_APPLIED.sql (2b51b0445a1cd1ba…)
+  OK       supabase/migrations/0066_intervention_stock_checks_PREPARED_NOT_APPLIED.sql (4a1ff2cc8c85b831…)
+  OK       supabase/migrations/0067_permissions_select_grant_fix_PREPARED_NOT_APPLIED.sql (42b13464ffda3896…)
+  OK       supabase/migrations/0068_intervention_fiche_structured_PREPARED_NOT_APPLIED.sql (394b56610d5317a4…)
+  OK       supabase/migrations/0068_data_migrate_notes_to_columns_PREPARED_NOT_APPLIED.sql (a914b31698b1ac79…)
+  OK       supabase/migrations/0069_intervention_multi_timer_PREPARED_NOT_APPLIED.sql (638ee5c1e1b5d7a6…)
+
+-- 2) État Production (LECTURE SEULE — BEGIN READ ONLY)
+BEGIN
+        controle        | valeur 
+------------------------+--------
+ BASE|tables_manquantes | 
+(1 row)
+
+         controle          | valeur 
+---------------------------+--------
+ BASE|fonctions_manquantes | 
+(1 row)
+
+         controle         | valeur  
+--------------------------+---------
+ BASE|products_stock_type | integer
+(1 row)
+
+      controle       |               valeur               
+---------------------+------------------------------------
+ 0070|enum_user_role | saas_admin,manager,employee,client
+(1 row)
+
+       controle        | valeur 
+-----------------------+--------
+ 0070|caissier_present | NON
+(1 row)
+
+               controle                | valeur 
+---------------------------------------+--------
+ 0070|actor_context_reference_caissier | OUI
+(1 row)
+
+                  controle                   | valeur 
+---------------------------------------------+--------
+ 0067|grant_select_permissions_authenticated | OUI
+(1 row)
+
+      controle       | valeur 
+---------------------+--------
+ RLS|tables_sans_rls | 
+(1 row)
+
+             controle             | valeur 
+----------------------------------+--------
+ 0066|add_item_insufficient_stock | OUI
+(1 row)
+
+              controle               | valeur 
+-------------------------------------+--------
+ 0066|update_item_insufficient_stock | OUI
+(1 row)
+
+        controle         | valeur 
+-------------------------+--------
+ 0068|colonnes_presentes | 24/24
+(1 row)
+
+          controle           | valeur 
+-----------------------------+--------
+ 0068|contraintes_manquantes | 
+(1 row)
+
+       controle       | valeur 
+----------------------+--------
+ 0068|index_manquants | 
+(1 row)
+
+           controle            | valeur 
+-------------------------------+--------
+ 0068|normalize_plate_presente | OUI
+(1 row)
+
+       controle        | valeur 
+-----------------------+--------
+ 0068|create_arg_count | 17
+(1 row)
+
+       controle        | valeur 
+-----------------------+--------
+ 0068|update_arg_count | 18
+(1 row)
+
+                controle                 | valeur 
+-----------------------------------------+--------
+ 0068|ancienne_signature_create_presente | NON
+(1 row)
+
+                controle                 | valeur 
+-----------------------------------------+--------
+ 0068|ancienne_signature_update_presente | NON
+(1 row)
+
+                controle                 | valeur 
+-----------------------------------------+--------
+ 0068|overloads_inattendus_create_update | 
+(1 row)
+
+          controle          | valeur 
+----------------------------+--------
+ 0068|client_type_invalides | 0
+(1 row)
+
+          controle           | valeur 
+-----------------------------+--------
+ 0068|vehicle_type_invalides | 0
+(1 row)
+
+            controle             | valeur 
+---------------------------------+--------
+ 0068|plaque_doublons_normalises | 0
+(1 row)
+
+            controle            | valeur 
+--------------------------------+--------
+ 0068_data|clients_ice_a_migrer | 0
+(1 row)
+
+            controle             | valeur 
+---------------------------------+--------
+ 0068_data|clients_tel2_a_migrer | 0
+(1 row)
+
+              controle               | valeur 
+-------------------------------------+--------
+ 0068_data|clients_pro_type_a_migrer | 0
+(1 row)
+
+                controle                | valeur 
+----------------------------------------+--------
+ 0068_data|clients_type_defaut_a_migrer | 0
+(1 row)
+
+                controle                | valeur 
+----------------------------------------+--------
+ 0068_data|interventions_motif_a_migrer | 0
+(1 row)
+
+                  controle                  | valeur 
+--------------------------------------------+--------
+ 0068_data|interventions_symptomes_a_migrer | 0
+(1 row)
+
+                  controle                   | valeur 
+---------------------------------------------+--------
+ 0068_data|interventions_diagnostic_a_migrer | 0
+(1 row)
+
+                 controle                 | valeur 
+------------------------------------------+--------
+ 0068_data|interventions_travaux_a_migrer | 0
+(1 row)
+
+                   controle                    | valeur 
+-----------------------------------------------+--------
+ 0068_data|interventions_observations_a_migrer | 0
+(1 row)
+
+              controle               | valeur 
+-------------------------------------+--------
+ 0068_data|interventions_km_a_migrer | 0
+(1 row)
+
+                  controle                  | valeur 
+--------------------------------------------+--------
+ 0068_data|interventions_carburant_a_migrer | 0
+(1 row)
+
+           controle           | valeur 
+------------------------------+--------
+ 0069|timer_start_multi_timer | OUI
+(1 row)
+
+           controle            | valeur 
+-------------------------------+--------
+ 0069|timer_resume_multi_timer | OUI
+(1 row)
+
+          controle          | valeur 
+----------------------------+--------
+ 0065|manager_rpcs_presents | 2
+(1 row)
+
+        controle        |              valeur              
+------------------------+----------------------------------
+ 0071|submit_prosrc_md5 | bade2b6e119197a9f8b715e06eceb615
+(1 row)
+
+        controle         |                        valeur                         
+-------------------------+-------------------------------------------------------
+ 0071|submit_flux_actuel | soumise_manager (0065 préexistant — 0071 à appliquer)
+(1 row)
+
+             controle             | valeur 
+----------------------------------+--------
+ 0071|fiches_statut_0065_a_migrer | 0
+(1 row)
+
+          controle           |   valeur   
+-----------------------------+------------
+ PERMISSIONS|lignes_par_role | manager:21
+(1 row)
+
+             controle              |  valeur   
+-----------------------------------+-----------
+ PERMISSIONS|pos_can_edit_par_role | manager:2
+(1 row)
+
+              controle               | valeur 
+-------------------------------------+--------
+ ACL|anon_peut_executer_fonctions_c2 | 
+(1 row)
+
+                  controle                   | valeur 
+---------------------------------------------+--------
+ ACL|authenticated_sans_execute_fonctions_c2 | 
+(1 row)
+
+               controle                |                                                                                                                                                                                                                valeur                                                                                                                                                                                                                 
+---------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ INVARIANT|fonctions_non_modifiees_md5 | _intervention_actor_context=cab972454d12119486f17694afa840d9, _intervention_recalc=2648829912e27e453ae80999d78c11c1, create_pos_sale_v2=12138d1d41282d25d7e32879159aad68, intervention_get_checkout_payload=7f8392fb6a7cfa564316c9fcce460e55, intervention_submit_to_cashier=bade2b6e119197a9f8b715e06eceb615, intervention_timer_finish=f3a873f6ea38baca9d4b7351a31a9155, pos_checkout_intervention=ecd36d6b1fb2606a94c6e3a6f0aa849c
+(1 row)
+
+           controle            |              valeur              
+-------------------------------+----------------------------------
+ DATA|interventions            | 0
+ DATA|intervention_items       | 0
+ DATA|intervention_time_events | 0
+ DATA|clients                  | 1
+ DATA|vehicles                 | 0
+ DATA|products                 | 17
+ DATA|stock_total              | 150
+ DATA|stock_fingerprint        | f38da2683d57d760b6f8fd81920b072f
+ DATA|sales                    | 7
+ DATA|permissions              | 21
+(10 rows)
+
+    controle     | statut 
+-----------------+--------
+ PRECHECK_GLOBAL | OK
+(1 row)
+
+COMMIT
+
+== PRÉ-CONTRÔLE OK — état de Production compatible avec le paquet (AUCUNE écriture). ==
+Rappels à lire dans MANIFEST.md / PLAN-DEPLOIEMENT.md :
+  - 0071 rétablit le flux direct Employé → Caisse (terminee → a_encaisser) ;
+    0065 préexistant en Production est neutralisé sans suppression de statut/RPC ;
+  - permissions caissier absentes (addendum séparé, hors migrations C2).
