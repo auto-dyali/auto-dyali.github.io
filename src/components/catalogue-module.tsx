@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ScanChamp } from "@/components/scan-champ";
 import { formatMad } from "@/lib/catalogue-test";
+import { ENERGIES, statistiquesCatalogue } from "@/lib/catalogue-auto";
 
 /**
  * Catalogue automobile centralisé — §7 du cahier des charges.
@@ -39,6 +40,97 @@ type Compat = {
 
 const FUEL_LABEL: Record<string, string> = { essence: "Essence", diesel: "Diesel", hybride: "Hybride", electrique: "Électrique", gpl: "GPL" };
 const TYPE_LABEL: Record<string, string> = { voiture: "Voiture", utilitaire: "Utilitaire", camion: "Camion", bus: "Bus", remorque: "Remorque", moto: "Moto", agricole: "Agricole", engin: "Engin" };
+
+/**
+ * Couverture RÉELLE du catalogue automobile international (données présentes,
+ * aucune estimation). Les lacunes sont affichées telles quelles : le catalogue
+ * n'est jamais présenté comme « mondialement complet » sans preuve.
+ */
+function CouvertureCatalogue() {
+  const stats = useMemo(() => statistiquesCatalogue(), []);
+  const anneeCourante = new Date().getFullYear();
+  const energies = useMemo(
+    () =>
+      ENERGIES.map((e) => ({ ...e, nombre: stats.repartitionEnergies[e.valeur] ?? 0 })).filter((e) => e.nombre > 0),
+    [stats],
+  );
+  const pays = useMemo(
+    () =>
+      Object.entries(stats.marquesParPays)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"))
+        .slice(0, 10),
+    [stats],
+  );
+  const cellules: { label: string; valeur: string; ton?: string }[] = [
+    { label: "Marques", valeur: String(stats.marques) },
+    { label: "Modèles", valeur: String(stats.modeles) },
+    { label: "Générations", valeur: String(stats.generations) },
+    { label: "Motorisations", valeur: String(stats.motorisations) },
+    { label: "Années couvertes", valeur: `${stats.anneeMin}–${stats.anneeMax}` },
+    { label: "Modèles 2010–2026", valeur: String(stats.modelesCouverts2010_2026), ton: "gold" },
+    { label: "Modèles sans génération", valeur: String(stats.modelesSansGeneration), ton: "amber" },
+    { label: "Marques sans modèle", valeur: String(stats.marquesSansModele.length), ton: "amber" },
+  ];
+  return (
+    <section className="carte p-5" aria-label="Couverture réelle du catalogue automobile">
+      <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Couverture du catalogue (données réelles)</p>
+      <h2 className="titre-or mt-1 text-xl font-extrabold">Ce que le catalogue couvre aujourd&apos;hui</h2>
+      <p className="mt-2 max-w-3xl text-sm text-[#A7B7A8]">
+        Chiffres calculés sur les données présentes (base AUTO DYALI + dataset
+        gor3a/vehicle-makes-models v1.0.3, ODbL, attribution autoevolution.com). Aucune valeur
+        inventée : les lacunes sont affichées telles quelles.
+      </p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {cellules.map((c) => (
+          <div key={c.label} className="rounded-xl border border-[#8FB59B]/15 bg-[#2C3735]/60 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">{c.label}</p>
+            <p
+              className={`mt-1 text-xl font-extrabold ${
+                c.ton === "gold" ? "text-[#D7B76F]" : c.ton === "amber" ? "text-[#F0B65B]" : "text-[#E8ECE8]"
+              }`}
+            >
+              {c.valeur}
+            </p>
+          </div>
+        ))}
+      </div>
+      {stats.marquesSansModele.length > 0 && (
+        <p className="mt-3 text-xs text-[#A7B7A8]">
+          Marques sans modèle documenté : {stats.marquesSansModele.join(", ")}.
+        </p>
+      )}
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">Motorisations par énergie</p>
+          <ul className="mt-2 grid gap-1 text-sm text-[#DFE7E2]">
+            {energies.map((e) => (
+              <li key={e.valeur} className="flex items-center justify-between gap-3">
+                <span>{e.libelle}</span>
+                <strong>{e.nombre}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">Marques par pays (10 premiers)</p>
+          <ul className="mt-2 grid gap-1 text-sm text-[#DFE7E2]">
+            {pays.map(([p, n]) => (
+              <li key={p} className="flex items-center justify-between gap-3">
+                <span>{p}</span>
+                <strong>{n}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="mt-3 text-[11px] text-[#A7B7A8]">
+        Période obligatoire couverts : 2010–{anneeCourante}. Le dataset ne fournit ni version/finition
+        commerciale, ni marché de vente par motorisation : ces informations restent saisies par
+        l&apos;utilisateur (jamais inventées).
+      </p>
+    </section>
+  );
+}
 
 export function CatalogueModule() {
   const [produits, setProduits] = useState<Produit[]>([]);
@@ -220,6 +312,8 @@ export function CatalogueModule() {
     <section className="space-y-6">
       {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
+
+      <CouvertureCatalogue />
 
       {/* Recherche par véhicule */}
       <section className="carte p-5">

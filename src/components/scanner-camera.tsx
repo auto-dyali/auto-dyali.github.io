@@ -22,6 +22,13 @@ export function ScannerCamera({ onCode, fermer }: { onCode: (code: string) => vo
   const [erreur, setErreur] = useState<string | null>(null);
   const zoneRef = useRef<HTMLDivElement | null>(null);
   const traite = useRef(false);
+  // Le décodeur démarre une seule fois (montage) : `onCode` est conservé dans
+  // une référence pour appeler toujours le gestionnaire courant sans relancer
+  // la caméra à chaque rendu du parent (sinon la lecture est interrompue).
+  const onCodeRef = useRef(onCode);
+  useEffect(() => {
+    onCodeRef.current = onCode;
+  });
 
   useEffect(() => {
     let vivant = true;
@@ -56,7 +63,7 @@ export function ScannerCamera({ onCode, fermer }: { onCode: (code: string) => vo
             // On garde le contenu tel quel si le strippage viderait la chaîne.
             const chiffresLettres = texte.replace(/[^\dA-Za-z]/g, "");
             const code = chiffresLettres || texte.trim();
-            if (code) onCode(code);
+            if (code) onCodeRef.current(code);
             else traite.current = false;
           },
           () => { /* frame sans code : ignorer */ },
@@ -79,7 +86,9 @@ export function ScannerCamera({ onCode, fermer }: { onCode: (code: string) => vo
         } catch { /* déjà arrêté */ }
       }
     };
-  }, [onCode]);
+    // Dépendance vide : la caméra ne doit PAS être relancée à chaque rendu du
+    // parent — le gestionnaire courant est lu via `onCodeRef`.
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 p-5">

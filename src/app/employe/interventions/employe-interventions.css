@@ -125,7 +125,8 @@
 .iv-btn-success { color: #0c2418; background: linear-gradient(180deg, #7be3ab, #4ebd82); border-color: rgba(123,227,171,0.6); }
 .iv-btn-violet { color: #e2d7ff; background: rgba(124, 90, 190, 0.16); border-color: rgba(182,160,245,0.45); }
 .iv-btn-lg { min-height: 52px; padding: 14px 20px; font-size: 15px; border-radius: 14px; }
-.iv-btn-sm { min-height: 40px; padding: 8px 11px; font-size: 12px; border-radius: 10px; }
+/* Cible tactile minimale 44 px (smartphone / tablette, portrait et paysage). */
+.iv-btn-sm { min-height: 44px; padding: 8px 11px; font-size: 12px; border-radius: 10px; }
 .iv-btn-block { width: 100%; }
 
 /* KPI */
@@ -258,7 +259,7 @@ select.iv-input { cursor: pointer; }
 .iv-line-meta { margin-top: 4px; color: var(--iv-muted); font-size: 11px; line-height: 1.45; }
 .iv-line-side { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .iv-line-amount { color: var(--iv-gold-strong); font-size: 14px; font-weight: 850; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.iv-qty { width: 84px; min-height: 40px; padding: 8px 10px; }
+.iv-qty { width: 84px; min-height: 44px; padding: 8px 10px; }
 .iv-fin-summary { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--iv-border); }
 .iv-fin-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #c6d6ca; font-size: 13px; }
 .iv-fin-row strong { color: var(--iv-text); font-variant-numeric: tabular-nums; }

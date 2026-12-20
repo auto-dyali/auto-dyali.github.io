@@ -45,6 +45,14 @@ export function ScanChamp({
 }) {
   const champRef = useRef<HTMLInputElement>(null);
   const dernierCodeRef = useRef<{ code: string; t: number } | null>(null);
+  // L'écouteur HID global est enregistré une seule fois (montage) : il doit
+  // toujours appeler le `onCode` COURANT, sinon une lecture réalisée avant la
+  // fin du chargement du catalogue utiliserait un gestionnaire obsolète
+  // (produits vides → code « inconnu » à tort).
+  const onCodeRef = useRef(onCode);
+  useEffect(() => {
+    onCodeRef.current = onCode;
+  });
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [camOuverte, setCamOuverte] = useState(false);
@@ -79,7 +87,7 @@ export function ScanChamp({
     setErreur(null);
     setInfo(source === "camera" ? "Code lu par caméra." : source === "douchette" ? "Code lu par douchette." : "Code pris en compte.");
     afficherCode(propre);
-    onCode(propre);
+    onCodeRef.current(propre);
     bip("ok");
     champRef.current?.focus();
     champRef.current?.select();

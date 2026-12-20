@@ -179,3 +179,123 @@ export function rechercherCatalogue(
 export function rechercherVehicules(requete: string, limite = 20): { marque: Marque; modele: Modele }[] {
   return rechercherCatalogue(requete, { limite }).map(({ marque, modele }) => ({ marque, modele }));
 }
+
+// ------------------------------------------------------------- statistiques
+/**
+ * Statistiques RÉELLES du catalogue (aucune estimation : chaque valeur est
+ * comptée sur les données présentes). Sert de preuve de couverture et permet
+ * d'annoncer honnêtement les lacunes (marques sans modèle, modèles sans
+ * génération ou sans motorisation) au lieu de prétendre « mondialement
+ * complet » sans preuves.
+ */
+export interface StatistiquesCatalogue {
+  marques: number;
+  modeles: number;
+  generations: number;
+  motorisations: number;
+  /** Plage d'années réelle des générations présentes. */
+  anneeMin: number;
+  anneeMax: number;
+  marquesSansModele: string[];
+  modelesAvecGeneration: number;
+  modelesSansGeneration: number;
+  modelesAvecMotorisation: number;
+  modelesSansMotorisation: number;
+  /** Modèles avec au moins une génération active sur la période obligatoire. */
+  modelesCouverts2010_2026: number;
+  /** Nombre de modèles couverts par année, de 2010 à l'année courante. */
+  couvertureParAnnee: { annee: number; modeles: number }[];
+  /** Motorisations par énergie (toutes générations confondues). */
+  repartitionEnergies: Record<string, number>;
+  /** Marques par pays d'origine. */
+  marquesParPays: Record<string, number>;
+  /** Modèles par pays d'origine de la marque. */
+  modelesParPays: Record<string, number>;
+  /** Génération(s) actives par pays : modèles couverts sur 2010–année courante. */
+  modelesParPaysCouverts: Record<string, number>;
+}
+
+const ANNEE_COUVERTURE_DEBUT = 2010;
+
+let statisticsCache: StatistiquesCatalogue | null = null;
+
+export function statistiquesCatalogue(): StatistiquesCatalogue {
+  if (statisticsCache) return statisticsCache;
+  const modelesParMarqueId = modelesParMarque();
+  const marquesAvecModele = new Set(MODELES.map((m) => m.marqueId));
+  const marquesSansModele = MARQUES.filter((m) => !marquesAvecModele.has(m.id)).map((m) => m.nom);
+
+  let modelesAvecGeneration = 0;
+  let modelesAvecMotorisation = 0;
+  let modelesCouverts2010_2026 = 0;
+  const anneeCourante = CATALOGUE_ANNEE_COURANTE;
+  const couverture = new Array<{ annee: number; modeles: number }>();
+  for (let annee = ANNEE_COUVERTURE_DEBUT; annee <= anneeCourante; annee += 1) {
+    couverture.push({ annee, modeles: 0 });
+  }
+
+  const repartitionEnergies: Record<string, number> = {};
+  for (const mot of MOTORISATIONS) {
+    repartitionEnergies[mot.energie] = (repartitionEnergies[mot.energie] ?? 0) + 1;
+  }
+
+  const marquesParPays: Record<string, number> = {};
+  const modelesParPays: Record<string, number> = {};
+  const modelesParPaysCouverts: Record<string, number> = {};
+  for (const marque of MARQUES) {
+    marquesParPays[marque.pays] = (marquesParPays[marque.pays] ?? 0) + 1;
+    const modeles = modelesParMarqueId.get(marque.id) ?? [];
+    modelesParPays[marque.pays] = (modelesParPays[marque.pays] ?? 0) + modeles.length;
+  }
+
+  for (const modele of MODELES) {
+    const generations = generationsParModele().get(modele.id) ?? [];
+    if (generations.length > 0) modelesAvecGeneration += 1;
+    if ((motorisationsParModele().get(modele.id) ?? []).length > 0) modelesAvecMotorisation += 1;
+    const couverte = generations.some(
+      (g) =>
+        g.anneeDebut <= anneeCourante &&
+        (g.anneeFin === null || g.anneeFin >= ANNEE_COUVERTURE_DEBUT),
+    );
+    if (couverte) modelesCouverts2010_2026 += 1;
+    const marque = marqueIndex().get(modele.marqueId);
+    if (marque && couverte) {
+      modelesParPaysCouverts[marque.pays] = (modelesParPaysCouverts[marque.pays] ?? 0) + 1;
+    }
+    for (const entree of couverture) {
+      const annee = entree.annee;
+      if (
+        generations.some(
+          (g) => g.anneeDebut <= annee && (g.anneeFin === null || g.anneeFin >= annee),
+        )
+      ) {
+        entree.modeles += 1;
+      }
+    }
+  }
+
+  const annees = GENERATIONS.map((g) => g.anneeDebut).concat(
+    GENERATIONS.map((g) => g.anneeFin ?? g.anneeDebut),
+  );
+
+  statisticsCache = {
+    marques: MARQUES.length,
+    modeles: MODELES.length,
+    generations: GENERATIONS.length,
+    motorisations: MOTORISATIONS.length,
+    anneeMin: Math.min(...annees),
+    anneeMax: Math.max(...annees),
+    marquesSansModele,
+    modelesAvecGeneration,
+    modelesSansGeneration: MODELES.length - modelesAvecGeneration,
+    modelesAvecMotorisation,
+    modelesSansMotorisation: MODELES.length - modelesAvecMotorisation,
+    modelesCouverts2010_2026,
+    couvertureParAnnee: couverture,
+    repartitionEnergies,
+    marquesParPays,
+    modelesParPays,
+    modelesParPaysCouverts,
+  };
+  return statisticsCache;
+}

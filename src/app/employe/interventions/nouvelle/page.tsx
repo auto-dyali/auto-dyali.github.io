@@ -6,7 +6,9 @@ import Link from "next/link";
 import { createIntervention, addInterventionItem } from "@/modules/interventions/services/intervention.service";
 import { listerClients, listerVehicules, creerClient, creerVehicule } from "@/modules/new-pos/services/customers.service";
 import { marquesParCategorie, modelesParCategorie, filtrerParCategorie, OptionModele } from "@/modules/new-pos/core/catalogue-cascade";
-import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
+import { chargerCatalogue, rechercherProduits } from "@/modules/new-pos/services/products.service";
+import { CATEGORIES_BDD, LIBELLES_CATEGORIES, ICONES_CATEGORIES } from "@/modules/new-pos/core/categories";
+import { ScanChamp } from "@/components/scan-champ";
 import { SelectionVehicule, VEHICULE_VIDE, verifierValeurVehicule, type ValeurVehicule } from "@/components/selection-vehicule";
 import type { TypeVehicule } from "@/lib/catalogue-auto";
 import type { Client, Vehicule, Produit } from "@/modules/new-pos/types";
@@ -71,18 +73,46 @@ export default function NouvelleInterventionPage() {
   const [nvVehObs, setNvVehObs] = useState(""); const [nvSaving, setNvSaving] = useState(false);
 
   const [produits, setProduits] = useState<Produit[]>([]);
+  /** Catalogue STOCK chargé : évite qu'une lecture trop rapide soit traitée
+   *  contre un catalogue encore vide (message « inconnu » à tort). */
+  const [catalogueCharge, setCatalogueCharge] = useState(false);
   const [catType, setCatType] = useState("");
   const [catMarque, setCatMarque] = useState("");
   const [catModele, setCatModele] = useState("");
   const [qProduit, setQProduit] = useState("");
   const [productId, setProductId] = useState("");
   const [qty, setQty] = useState("1");
-  const [pieces, setPieces] = useState<{ id: string; label: string; quantity: number; unit_price: number; line_total: number }[]>([]);
+  /** Fiche du produit identifié (scan ou sélection manuelle). */
+  const [fiche, setFiche] = useState<Produit | null>(null);
+  const [scanInfo, setScanInfo] = useState<string | null>(null);
+  const [scanErreur, setScanErreur] = useState<string | null>(null);
+  type PieceLigne = {
+    id: string;
+    label: string;
+    reference: string;
+    categorie: string;
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+  };
+  const [pieces, setPieces] = useState<PieceLigne[]>([]);
 
   async function loadClients() { const r = await listerClients(""); setClients(r.clients ?? []); }
   useEffect(() => { (async () => { try { await loadClients(); } catch (e:any) { setError(e?.message ?? "Erreur chargement clients"); } finally { setLoadingData(false); } })(); }, []);
   useEffect(() => { (async () => { if (!clientId) { setVehicules([]); setVehicleId(""); return; } try { const r = await listerVehicules(clientId); setVehicules(r.vehicules ?? []); } catch { setVehicules([]); } })(); }, [clientId]);
-  useEffect(() => { (async () => { try { const r = await chargerCatalogue(); setProduits(r.produits ?? []); } catch (e: any) { console.warn("Erreur chargement catalogue", e); } })(); }, []);
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await chargerCatalogue();
+        setProduits(r.produits ?? []);
+        if (r.erreur) setError(`Catalogue STOCK indisponible : ${r.erreur}`);
+      } catch (e: any) {
+        setError(`Catalogue STOCK indisponible : ${e?.message ?? "erreur inconnue"}`);
+      } finally {
+        setCatalogueCharge(true);
+      }
+    })();
+  }, []);
 
   const filteredClients = useMemo(() => {
     const q = qClient.trim().toLowerCase();
@@ -99,15 +129,28 @@ export default function NouvelleInterventionPage() {
     ].filter(Boolean).join(" ").toLowerCase().includes(q));
   }, [vehicules, qVehicule]);
 
-  const catTypes = useMemo(() => Array.from(new Set(produits.map(p => p.categorie).filter(Boolean))), [produits]);
+  // Les 22 catégories officielles du STOCK (source unique migration 0021) :
+  // aucune catégorie parallèle, aucun libellé inventé.
   const catMarques = useMemo(() => catType ? marquesParCategorie(produits, catType) : [], [produits, catType]);
   const catModeles = useMemo(() => catType && catMarque ? modelesParCategorie(produits, catType, catMarque) : [] as OptionModele[], [produits, catType, catMarque]);
   const produitsFiltres = useMemo(() => {
-    let base = catType ? filtrerParCategorie(produits, { categorie: catType, marque: catMarque || undefined, modele: catModele || undefined } as any) : produits;
-    const q = qProduit.trim().toLowerCase();
-    if (q) base = base.filter(p => [p.nom, p.reference, p.marque, p.modele, p.categorie].filter(Boolean).join(" ").toLowerCase().includes(q));
-    return base;
+    // `filtrerParCategorie` attend une chaîne `recherche` (jamais `undefined`) :
+    // la recherche texte est ensuite appliquée par `rechercherProduits`, la
+    // source unique de recherche du catalogue STOCK.
+    const base = catType
+      ? filtrerParCategorie(produits, {
+          categorie: catType,
+          marque: catMarque,
+          modele: catModele,
+          recherche: "",
+        })
+      : produits;
+    return rechercherProduits(base, qProduit);
   }, [produits, catType, catMarque, catModele, qProduit]);
+  const ligneExistante = useMemo(() => {
+    if (!fiche) return null;
+    return pieces.find((l) => l.id === fiche.id) ?? null;
+  }, [pieces, fiche]);
 
   async function onCreateClient() {
     setNcSaving(true); setError(null);
@@ -170,32 +213,141 @@ export default function NouvelleInterventionPage() {
     } catch (e:any) { setError(e?.message ?? "Erreur création véhicule"); } finally { setNvSaving(false); }
   }
 
-  async function addPiece() {
-    if (!productId) return;
-    const p = produits.find(x => x.id === productId);
-    if (!p) return;
-    const q = Math.max(1, Number(qty || 1));
-    if (Number(p.stock ?? 0) < q) {
-      setError(`Stock insuffisant pour "${p.nom}" (disponible: ${Number(p.stock ?? 0)}).`);
-      return;
+  /** Quantité entière positive contrôlée (aucune valeur invalide acceptée). */
+  function quantiteValidee(valeur: string): number | null {
+    const n = Number(String(valeur ?? "").trim());
+    if (!Number.isInteger(n) || n < 1) return null;
+    return n;
+  }
+
+  function stockProduit(p: Produit): number {
+    return Number(p.stock ?? 0);
+  }
+
+  /**
+   * Ajout contrôlé d'une pièce au brouillon de l'intervention.
+   * - produit déjà présent → la quantité est PORTÉE (aucune seconde ligne) ;
+   * - stock disponible contrôlé (stock réel − déjà ajouté) ;
+   * - aucune écriture STOCK ici : la déduction n'existe qu'à l'encaissement
+   *   AUTO POS, et les montants sont recalculés côté serveur.
+   */
+  function ajouterPiece(produit: Produit, quantiteDemandee: number): boolean {
+    const stock = stockProduit(produit);
+    const deja = pieces.find((l) => l.id === produit.id)?.quantity ?? 0;
+    if (deja + quantiteDemandee > stock) {
+      setScanErreur(
+        `Stock insuffisant pour « ${produit.nom} » : ${deja} déjà dans l'intervention + ${quantiteDemandee} demandée(s) > ${stock} disponible(s). Aucun stock n'est modifié.`,
+      );
+      return false;
     }
-    setPieces(prev => [...prev, {
-      id: p.id,
-      label: p.nom,
-      quantity: q,
-      unit_price: Number(p.prixUnitaireCent),
-      line_total: q * Number(p.prixUnitaireCent),
-    }]);
+    setPieces((prev) => {
+      const existante = prev.find((l) => l.id === produit.id);
+      if (existante) {
+        const nouvelle = existante.quantity + quantiteDemandee;
+        return prev.map((l) =>
+          l.id === produit.id
+            ? { ...l, quantity: nouvelle, line_total: nouvelle * l.unit_price }
+            : l,
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: produit.id,
+          label: produit.nom,
+          reference: produit.reference ?? "",
+          categorie: produit.categorie,
+          quantity: quantiteDemandee,
+          unit_price: Number(produit.prixUnitaireCent),
+          line_total: quantiteDemandee * Number(produit.prixUnitaireCent),
+        },
+      ];
+    });
+    setScanErreur(null);
+    setScanInfo(
+      deja > 0
+        ? `« ${produit.nom} » : quantité portée à ${deja + quantiteDemandee} (aucune seconde ligne créée).`
+        : `« ${produit.nom} » ajouté à l'intervention (qté ${quantiteDemandee}).`,
+    );
+    setFiche(null);
     setProductId("");
     setQty("1");
+    return true;
   }
 
-  async function updateItemQty(index: number, newQty: number) {
-    setPieces(prev => prev.map((item, i) => i === index ? { ...item, quantity: Math.max(1, newQty), line_total: Math.max(1, newQty) * item.unit_price } : item));
+  /**
+   * Traitement d'un code scanné (caméra, douchette HID ou saisie manuelle).
+   * Recherche EXACTE d'abord (code-barres, référence, référence OEM), puis
+   * recherche libre. Un code inconnu ne crée JAMAIS de produit et n'écrit
+   * aucune donnée : message explicite + recherche manuelle proposée.
+   */
+  function traiterCodeScan(code: string) {
+    const propre = code.trim();
+    if (!propre) return;
+    if (!catalogueCharge) {
+      setScanErreur(null);
+      setScanInfo("Catalogue STOCK en cours de chargement — patientez une seconde puis relancez la lecture.");
+      return;
+    }
+    const exact = produits.find(
+      (p) =>
+        (p.codeBarres ?? "").trim() === propre ||
+        (p.reference ?? "").trim() === propre ||
+        (p.referenceOem ?? "").trim() === propre,
+    );
+    if (exact) {
+      setFiche(exact);
+      setProductId(exact.id);
+      setQty("1");
+      setScanErreur(null);
+      setScanInfo(`Produit identifié : ${exact.nom}. Vérifiez la quantité puis confirmez l'ajout.`);
+      return;
+    }
+    const approx = rechercherProduits(produits, propre);
+    if (approx.length === 1) {
+      setFiche(approx[0]);
+      setProductId(approx[0].id);
+      setQty("1");
+      setScanErreur(null);
+      setScanInfo(`Produit identifié (correspondance unique) : ${approx[0].nom}.`);
+      return;
+    }
+    setFiche(null);
+    setScanErreur(
+      `Code « ${propre} » inconnu : aucun produit du STOCK de cet établissement ne correspond. Aucun produit n'a été créé — utilisez la recherche ou les catégories.`,
+    );
+    setScanInfo(null);
   }
 
-  async function removePiece(index: number) {
-    setPieces(prev => prev.filter((_, i) => i !== index));
+  function updateItemQty(index: number, nouvelleQuantite: number) {
+    const q = quantiteValidee(String(nouvelleQuantite));
+    if (q === null) {
+      setScanErreur("Quantité invalide : saisissez un entier positif (ex. 1, 2, 3).");
+      return;
+    }
+    setPieces((prev) =>
+      prev.map((item, i) => {
+        if (i !== index) return item;
+        const produit = produits.find((p) => p.id === item.id);
+        const autres = prev
+          .filter((l, j) => j !== index && l.id === item.id)
+          .reduce((somme, l) => somme + l.quantity, 0);
+        const stock = produit ? stockProduit(produit) : Number.MAX_SAFE_INTEGER;
+        if (autres + q > stock) {
+          setScanErreur(
+            `Stock insuffisant pour « ${item.label} » : ${stock} disponible(s), ${autres + q} demandés.`,
+          );
+          return item;
+        }
+        return { ...item, quantity: q, line_total: q * item.unit_price };
+      }),
+    );
+  }
+
+  function removePiece(index: number) {
+    setPieces((prev) => prev.filter((_, i) => i !== index));
+    setScanInfo(null);
+    setScanErreur(null);
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -347,66 +499,215 @@ export default function NouvelleInterventionPage() {
             </div>
           </Section>
 
-          <Section title="4. Pièces / fournitures (catalogue STOCK)" subtitle="Sélectionnez les pièces consommées lors de l'intervention.">
+          <Section
+            title="4. Pièces / fournitures — Scanner ou rechercher un produit"
+            subtitle="Catalogue STOCK unique de l'établissement : scan (caméra arrière smartphone/tablette, douchette USB/Bluetooth, saisie manuelle), 22 catégories officielles, quantité contrôlée. Aucun stock décrémenté avant encaissement."
+          >
+            {/* ---- Scanner : caméra arrière + douchette HID + saisie manuelle ---- */}
+            <div className="iv-field" style={{ gap: 8 }}>
+              <span style={{ fontWeight: 700, fontSize: 13 }}>Scanner un produit (EAN-13, EAN-8, UPC, Code 128, QR)</span>
+              <ScanChamp
+                onCode={traiterCodeScan}
+                placeholder="Scanner (caméra / douchette) ou saisir un code-barres / QR…"
+              />
+              {!catalogueCharge && (
+                <p role="status" className="iv-meta" style={{ marginTop: 0 }}>
+                  Chargement du catalogue STOCK de l&apos;établissement…
+                </p>
+              )}
+              {scanInfo && (
+                <p role="status" className="iv-meta" style={{ marginTop: 0 }}>{scanInfo}</p>
+              )}
+              {scanErreur && (
+                <p role="alert" className="iv-alert iv-alert-error" style={{ marginTop: 0 }}>{scanErreur}</p>
+              )}
+            </div>
+
+            {/* ---- Fiche du produit lu / sélectionné ---- */}
+            {fiche && (() => {
+              const stock = stockProduit(fiche);
+              const q = quantiteValidee(qty) ?? 1;
+              const deja = ligneExistante?.quantity ?? 0;
+              const insuffisant = deja + q > stock;
+              return (
+                <div className="iv-subbox" aria-label="Fiche du produit identifié">
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <span aria-hidden style={{ fontSize: 18 }}>{ICONES_CATEGORIES[fiche.categorie] ?? "📦"}</span>
+                    <strong style={{ fontSize: 15 }}>{fiche.nom}</strong>
+                    <span className="iv-meta" style={{ marginTop: 0 }}>
+                      {LIBELLES_CATEGORIES[fiche.categorie] ?? fiche.categorie}
+                    </span>
+                  </div>
+                  <div className="iv-meta" style={{ marginTop: 0 }}>
+                    Référence : {fiche.reference || "—"}
+                    {fiche.referenceOem ? ` · OEM : ${fiche.referenceOem}` : ""}
+                    {fiche.codeBarres ? ` · Code-barres : ${fiche.codeBarres}` : ""}
+                    {fiche.marque ? ` · Marque : ${fiche.marque}` : ""}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <span style={{ fontWeight: 800 }}>{(Number(fiche.prixUnitaireCent) / 100).toFixed(2)} DH</span>
+                    <span
+                      className="iv-meta"
+                      style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--iv-green)" : "var(--iv-red)" }}
+                    >
+                      {stock > 0 ? `En stock : ${stock}` : "Rupture de stock"}
+                    </span>
+                    {deja > 0 && (
+                      <span className="iv-meta" style={{ marginTop: 0, fontWeight: 700 }}>
+                        Déjà dans l&apos;intervention : qté {deja}
+                      </span>
+                    )}
+                  </div>
+                  <div className="iv-form-grid" style={{ alignItems: "end" }}>
+                    <label className="iv-field">
+                      <span>Quantité</span>
+                      <input
+                        className="iv-input"
+                        value={qty}
+                        onChange={(e) => setQty(e.target.value.replace(/[^\d]/g, ""))}
+                        inputMode="numeric"
+                        min="1"
+                        step="1"
+                        aria-label="Quantité à ajouter"
+                        disabled={!canEdit || busy}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="iv-btn iv-btn-primary"
+                      disabled={!canEdit || busy || stock <= 0 || insuffisant || quantiteValidee(qty) === null}
+                      onClick={() => {
+                        const q2 = quantiteValidee(qty);
+                        if (q2 !== null) ajouterPiece(fiche, q2);
+                      }}
+                    >
+                      {deja > 0
+                        ? `Augmenter la quantité (${deja} → ${deja + q})`
+                        : `Ajouter à l'intervention (qté ${q})`}
+                    </button>
+                    <button
+                      type="button"
+                      className="iv-btn iv-btn-ghost"
+                      disabled={busy}
+                      onClick={() => { setFiche(null); setScanErreur(null); setScanInfo(null); }}
+                    >
+                      Fermer la fiche
+                    </button>
+                  </div>
+                  {insuffisant && (
+                    <p role="alert" className="iv-alert iv-alert-error" style={{ marginTop: 0 }}>
+                      Stock insuffisant : {deja} déjà dans l&apos;intervention + {q} demandée(s) &gt; {stock} disponible(s). Le serveur refusera l&apos;ajout.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* ---- Catégories officielles du STOCK (22, source unique) ---- */}
             <div className="iv-form-grid">
-              <label className="iv-field"><span>Type</span>
-                <select className="iv-input" value={catType} onChange={(e)=>{ setCatType(e.target.value); setCatMarque(''); setCatModele(''); setProductId(''); }} disabled={!canEdit||busy}>
-                  <option value="">Tous types</option>
-                  {catTypes.map(t => <option key={t} value={t}>{t}</option>)}
+              <label className="iv-field"><span>Catégorie</span>
+                <select
+                  className="iv-input"
+                  value={catType}
+                  onChange={(e)=>{ setCatType(e.target.value); setCatMarque(''); setCatModele(''); setProductId(''); }}
+                  disabled={!canEdit||busy}
+                  aria-label="Catégorie du catalogue STOCK"
+                >
+                  <option value="">Toutes les catégories ({produits.length})</option>
+                  {CATEGORIES_BDD.map((c) => (
+                    <option key={c} value={c}>
+                      {ICONES_CATEGORIES[c] ?? ""} {LIBELLES_CATEGORIES[c] ?? c}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="iv-field"><span>Marque</span>
-                <select className="iv-input" value={catMarque} onChange={(e)=>{ setCatMarque(e.target.value); setCatModele(''); setProductId(''); }} disabled={!canEdit||busy || !catType}>
+                <select className="iv-input" value={catMarque} onChange={(e)=>{ setCatMarque(e.target.value); setCatModele(''); setProductId(''); }} disabled={!canEdit||busy}>
                   <option value="">Toutes marques</option>
                   {catMarques.map((m: string) => <option key={m} value={m}>{m === SANS_MARQUE ? 'Sans marque' : m}</option>)}
                 </select>
               </label>
               <label className="iv-field"><span>Modèle / désignation</span>
-                <select className="iv-input" value={catModele} onChange={(e)=>{ setCatModele(e.target.value); setProductId(''); }} disabled={!canEdit||busy || !catType}>
+                <select className="iv-input" value={catModele} onChange={(e)=>{ setCatModele(e.target.value); setProductId(''); }} disabled={!canEdit||busy}>
                   <option value="">Tous modèles</option>
                   {catModeles.map((m: { value: string; label: string; hint?: string }) => <option key={m.value} value={m.value}>{m.label}</option>)}
                 </select>
               </label>
             </div>
             <label className="iv-field"><span>Recherche produit</span>
-              <input className="iv-input" value={qProduit} onChange={(e)=>setQProduit(e.target.value)} placeholder="Nom, référence, marque..." disabled={!canEdit||busy} />
+              <input className="iv-input" value={qProduit} onChange={(e)=>setQProduit(e.target.value)} placeholder="Désignation, référence, code-barres, marque…" disabled={!canEdit||busy} aria-label="Rechercher un produit du catalogue STOCK" />
             </label>
+
+            {/* ---- Résultats (désignation, référence, catégorie, prix, dispo) ---- */}
+            <div role="list" aria-label="Produits du catalogue STOCK" style={{ display: "grid", gap: 6, maxHeight: 320, overflowY: "auto" }}>
+              {produitsFiltres.length === 0 && (
+                <p className="iv-meta" style={{ marginTop: 0 }}>Aucun produit ne correspond à ce filtre.</p>
+              )}
+              {produitsFiltres.slice(0, 30).map((p) => {
+                const stock = stockProduit(p);
+                const deja = pieces.find((l) => l.id === p.id)?.quantity ?? 0;
+                return (
+                  <div
+                    key={p.id}
+                    role="listitem"
+                    style={{
+                      display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
+                      border: "1px solid var(--iv-border)", borderRadius: 12,
+                      padding: "10px 12px", background: "rgba(18,35,29,0.6)",
+                    }}
+                  >
+                    <span aria-hidden style={{ fontSize: 16 }}>{ICONES_CATEGORIES[p.categorie] ?? "📦"}</span>
+                    <div style={{ minWidth: 0, flex: "1 1 180px" }}>
+                      <div style={{ fontWeight: 700, fontSize: 13 }}>{p.nom}</div>
+                      <div className="iv-meta" style={{ marginTop: 0 }}>
+                        Réf {p.reference || "—"} · {LIBELLES_CATEGORIES[p.categorie] ?? p.categorie} · {(Number(p.prixUnitaireCent) / 100).toFixed(2)} DH
+                        {deja > 0 ? ` · déjà ${deja} en intervention` : ""}
+                      </div>
+                    </div>
+                    <span className="iv-meta" style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--iv-green)" : "var(--iv-red)" }}>
+                      {stock > 0 ? `stock ${stock}` : "rupture"}
+                    </span>
+                    <button
+                      type="button"
+                      className="iv-btn iv-btn-sm"
+                      disabled={!canEdit || busy || stock <= 0}
+                      onClick={() => { setFiche(p); setProductId(p.id); setQty("1"); setScanErreur(null); setScanInfo(null); }}
+                    >
+                      Sélectionner
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* ---- Ajout classique (sélect + quantité) — règles serveur inchangées ---- */}
             <div className="iv-form-grid" style={{ alignItems: 'end' }}>
-              <label className="iv-field"><span>Produit</span>
-                <select className="iv-input" value={productId} onChange={(e)=>setProductId(e.target.value)} disabled={!canEdit||busy}>
+              <label className="iv-field"><span>Produit catalogue</span>
+                <select className="iv-input" value={productId} onChange={(e)=>{ setProductId(e.target.value); const p = produits.find(x => x.id === e.target.value); setFiche(p ?? null); }} disabled={!canEdit||busy}>
                   <option value="">— Sélectionner un produit —</option>
                   {produitsFiltres.map((p: Produit) => {
-                    const stock = Number(p.stock ?? 0);
-                    const dispo = stock > 0;
-                    return <option key={p.id} value={p.id}>{p.nom}{p.reference ? ` [${p.reference}]` : ''}{p.marque ? ` · ${p.marque}` : ''} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH · Stock {stock}{!dispo ? ' (rupture)' : ''}</option>;
+                    const stock = stockProduit(p);
+                    return <option key={p.id} value={p.id}>{p.nom}{p.reference ? ` [${p.reference}]` : ''}{p.marque ? ` · ${p.marque}` : ''} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH · Stock {stock}{stock <= 0 ? ' (rupture)' : ''}</option>;
                   })}
                 </select>
               </label>
               <label className="iv-field"><span>Quantité</span>
-                <input className="iv-input" value={qty} onChange={(e)=>setQty(e.target.value)} type="number" min="1" step="1" disabled={!canEdit||busy} />
+                <input className="iv-input" value={qty} onChange={(e)=>setQty(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" min="1" step="1" aria-label="Quantité" disabled={!canEdit||busy} />
               </label>
-              <button type="button" className="iv-btn iv-btn-primary" disabled={!canEdit||busy || !productId} onClick={addPiece}>Ajouter la pièce</button>
+              <button
+                type="button"
+                className="iv-btn iv-btn-primary"
+                disabled={!canEdit||busy || !productId || quantiteValidee(qty) === null}
+                onClick={() => {
+                  const p = produits.find(x => x.id === productId);
+                  const q2 = quantiteValidee(qty);
+                  if (p && q2 !== null) ajouterPiece(p, q2);
+                }}
+              >
+                Ajouter la pièce
+              </button>
             </div>
-            {(() => {
-              const p = produits.find(x => x.id === productId);
-              if (!p) return null;
-              const stock = Number(p.stock ?? 0);
-              const q = Math.max(1, Number(qty||1));
-              const insuffisant = stock < q;
-              return (
-                <div className={`iv-alert ${insuffisant ? 'iv-alert-error' : 'iv-alert-success'}`}>
-                  <div>
-                    <div style={{ fontWeight:700 }}>{p.nom}</div>
-                    <div className="iv-small iv-muted" style={{ marginTop:4 }}>
-                      Réf: {p.reference || '—'} · Marque: {p.marque || '—'} · Prix: {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH · Unité: {p.unite || 'u'}
-                    </div>
-                    <div style={{ marginTop:4, fontWeight:700 }}>
-                      Stock disponible: {stock} {stock <= 0 ? '— rupture' : insuffisant ? '— quantité insuffisante' : '— disponible'}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
+
             {pieces.length > 0 && (
               <div className="iv-lines">
                 <div className="iv-metric-label">
@@ -416,7 +717,9 @@ export default function NouvelleInterventionPage() {
                   <div key={`${p.id}-${i}`} className="iv-line">
                     <div>
                       <div className="iv-line-title">{p.label}</div>
-                      <div className="iv-line-meta">PU {p.unit_price.toFixed(2)} DH · Sous-total {p.line_total.toFixed(2)} DH</div>
+                      <div className="iv-line-meta">
+                        {p.reference ? `Réf ${p.reference} · ` : ''}{LIBELLES_CATEGORIES[p.categorie] ?? p.categorie} · PU {p.unit_price.toFixed(2)} DH · Sous-total {p.line_total.toFixed(2)} DH
+                      </div>
                     </div>
                     <div className="iv-line-side">
                       <label className="iv-field">
@@ -424,6 +727,7 @@ export default function NouvelleInterventionPage() {
                         <input
                           className="iv-input iv-qty"
                           type="number" min="1" step="1" value={p.quantity}
+                          aria-label={`Quantité de ${p.label}`}
                           onChange={(e) => updateItemQty(i, Number(e.target.value || 1))}
                         />
                       </label>
@@ -433,7 +737,10 @@ export default function NouvelleInterventionPage() {
                 ))}
               </div>
             )}
-            <p className="iv-meta iv-small">Prix issus du catalogue. Aucun stock décrémenté avant encaissement.</p>
+            <p className="iv-meta iv-small">
+              Prix issus du catalogue STOCK et recalculés côté serveur à l&apos;enregistrement.
+              Aucun stock décrémenté à cette étape : la déduction n&apos;existe qu&apos;à l&apos;encaissement AUTO POS.
+            </p>
           </Section>
 
           {error && <div className="iv-alert iv-alert-error">{error}</div>}

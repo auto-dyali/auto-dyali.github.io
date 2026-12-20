@@ -195,7 +195,11 @@ export default function EmployePage() {
             reload={reload}
             onOpen={onOpen}
             initialFilter={initialFilter}
-            newHref="/employe/interventions/nouvelle/"
+            // Pas de `newHref` ici : le bouton « Nouvelle intervention » du
+            // tableau de bord dupliquerait le CTA de l'en-tête (même page,
+            // même destination). L'accès à la création reste disponible via le
+            // CTA de l'en-tête et le lien de navigation — aucun accès utile
+            // supprimé, seul le doublon confirmé est retiré.
           />
         )}
 

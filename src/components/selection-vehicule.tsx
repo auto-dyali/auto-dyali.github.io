@@ -481,6 +481,18 @@ export function SelectionVehicule({
               placeholder={`${bornes.debut}–${bornes.fin}`}
               aria-label="Année du véhicule"
             />
+            {/* La source sous licence ne fournit qu'une plage de production par
+                génération (`yearStart`–`yearEnd`) : ni année de présentation, ni
+                année-modèle, ni année de commercialisation distincte. Aucune de
+                ces distinctions n'est inventée — l'année saisie est contrôlée
+                contre la plage de production de la génération choisie. */}
+            <span className="text-[11px] text-[#A7B7A8]">
+              Contrôlée sur la plage de production de la génération
+              {generationActive
+                ? ` (${generationActive.anneeDebut}–${generationActive.anneeFin ?? "…"})`
+                : " (choisissez une génération pour la vérifier)"}
+              . Année de présentation / commercialisation non distinguées par la source.
+            </span>
           </label>
 
           {/* ------------------------------------------------ Motorisation */}

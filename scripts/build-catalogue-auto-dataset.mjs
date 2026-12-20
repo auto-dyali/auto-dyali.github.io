@@ -4,7 +4,8 @@
 // attribution autoevolution.com). Le script ne fabrique aucune donnée : il
 // reprend uniquement les générations et motorisations présentes dans le
 // dataset, les rattache aux modèles AUTO DYALI existants, déduplique et
-// conserve au plus les deux générations les plus récentes par modèle.
+// couvre toutes les générations actives sur la période 2010–2026 (pas de
+// limite aux deux plus récentes).
 //
 // Usage :
 //   node --experimental-strip-types scripts/build-catalogue-auto-dataset.mjs \
@@ -298,34 +299,81 @@ for (const modele of [...MODELES].sort((a, b) => a.id.localeCompare(b.id))) {
   if (!ficheDataset) continue;
   stats.modelesMappes += 1;
 
-  // Générations utilisables : années valides et présence d'au moins un moteur.
-  const generationsSource = (ficheDataset.generations ?? [])
-    .filter((g) => Number.isFinite(Number(g?.yearStart)) && (g?.engines?.length ?? 0) > 0)
-    .map((g) => ({
-      nom: String(g.name ?? "").trim() || `${modele.nom} (${g.yearStart})`,
-      anneeDebut: Math.max(1950, Number(g.yearStart)),
-      anneeFin: g.yearEnd ? Number(g.yearEnd) : null,
-      engines: g.engines ?? [],
-    }))
-    .filter((g) => g.anneeDebut <= 2027 && (g.anneeFin === null || g.anneeFin >= g.anneeDebut))
-    .sort((a, b) => b.anneeDebut - a.anneeDebut || (b.anneeFin ?? 9999) - (a.anneeFin ?? 9999));
-  const recentes = generationsSource.slice(0, 2);
-  if (recentes.length === 0) continue;
+  // Générations utilisables : années valides, moteurs présents et période
+  // couverte obligatoire 2010–2026 (une génération commencée avant 2010 mais
+  // encore produite après 2010 est conservée). Aucune donnée inventée : seules
+  // les générations réellement présentes dans le dataset sont retenues.
+  const PERIODE_DEBUT = 2010;
+  const PERIODE_FIN = 2026;
+  const brutSource = (ficheDataset.generations ?? []).filter((g) => {
+    const debut = Number(g?.yearStart);
+    if (!Number.isFinite(debut) || debut > PERIODE_FIN) return false;
+    const finBrute = g?.yearEnd;
+    if (finBrute !== null && finBrute !== undefined) {
+      const fin = Number(finBrute);
+      if (!Number.isFinite(fin) || fin < PERIODE_DEBUT || fin < debut) return false;
+    }
+    return (g?.engines?.length ?? 0) > 0;
+  });
+  // Détection et fusion des doublons de générations : même nom et même année
+  // de début = même génération (la source peut la décliner plusieurs fois avec
+  // une année de fin divergente). On fusionne les moteurs réels et on retient
+  // la plage la plus large (une fin absente = « toujours en production »).
+  const parCleGeneration = new Map();
+  for (const g of brutSource) {
+    const anneeDebut = Math.max(1950, Number(g.yearStart));
+    const anneeFin = g.yearEnd === null || g.yearEnd === undefined ? null : Number(g.yearEnd);
+    const nom = String(g.name ?? "").trim() || `${modele.nom} (${anneeDebut})`;
+    const cle = `${norm(nom)}|${anneeDebut}`;
+    const existante = parCleGeneration.get(cle);
+    if (existante) {
+      existante.engines.push(...(g.engines ?? []));
+      // Plage la plus large : une année de fin absente signifie « en production ».
+      if (anneeFin === null || existante.anneeFin === null) existante.anneeFin = null;
+      else existante.anneeFin = Math.max(existante.anneeFin, anneeFin);
+      continue;
+    }
+    parCleGeneration.set(cle, { nom, anneeDebut, anneeFin, engines: [...(g.engines ?? [])] });
+  }
+  const generationsSource = [...parCleGeneration.values()].sort(
+    (a, b) => b.anneeDebut - a.anneeDebut || (b.anneeFin ?? 9999) - (a.anneeFin ?? 9999),
+  );
+  if (generationsSource.length === 0) continue;
 
-  const dejaDesGenerations = (generationsExistantes.get(modele.id)?.length ?? 0) > 0;
+  const bases = generationsExistantes.get(modele.id) ?? [];
+  const dejaDesGenerations = bases.length > 0;
   const generationsAjouteesPourModele = [];
   if (!dejaDesGenerations) {
-    recentes.forEach((gen, idx) => {
+    // Toutes les générations de la période 2010–2026 sont ajoutées (pas de
+    // limite aux deux plus récentes) ; identifiants séquentiels alignés sur
+    // `fiches.ts` (`${modeleId}-dsg1..N`).
+    generationsSource.forEach((gen, idx) => {
       const id = `${modele.id}-dsg${idx + 1}`;
-      // Évite deux générations identiques (même nom et même année de début).
-      const deja = generationsDataset.some(
-        (g) => g[0] === modele.id && g[1] === gen.nom && g[2] === gen.anneeDebut,
-      );
-      if (deja) return;
       generationsDataset.push([modele.id, gen.nom, gen.anneeDebut, gen.anneeFin]);
       generationsAjouteesPourModele.push({ ...gen, id });
     });
   }
+
+  // Pour un modèle qui possède déjà des générations AUTO DYALI, les moteurs du
+  // dataset sont rattachés à la génération de base qui chevauche le plus leurs
+  // années réelles (aucune génération synthétique dupliquée).
+  const generationBasePour = (gen) => {
+    let meilleure = null;
+    let meilleurScore = 0;
+    for (const base of bases) {
+      const debut = Math.max(gen.anneeDebut, base.anneeDebut);
+      const fin = Math.min(
+        gen.anneeFin === null ? PERIODE_FIN : gen.anneeFin,
+        base.anneeFin === null ? PERIODE_FIN : base.anneeFin,
+      );
+      const chevauchement = fin - debut + 1;
+      if (chevauchement > meilleurScore) {
+        meilleurScore = chevauchement;
+        meilleure = base;
+      }
+    }
+    return meilleure?.id ?? null;
+  };
 
   const labelExistants = new Set(
     (motorisationsExistantes.get(modele.id) ?? []).map((m) => norm(m.libelle)),
@@ -336,10 +384,14 @@ for (const modele of [...MODELES].sort((a, b) => a.id.localeCompare(b.id))) {
     ),
   );
   const vus = new Set();
+  let ajoutPourModele = false;
 
-  recentes.forEach((gen, genIndex) => {
-    const generationId =
-      generationsAjouteesPourModele.find((g) => g.anneeDebut === gen.anneeDebut && g.nom === gen.nom)?.id ?? null;
+  generationsSource.forEach((gen) => {
+    const gid = dejaDesGenerations
+      ? generationBasePour(gen)
+      : generationsAjouteesPourModele.find(
+          (g) => g.nom === gen.nom && g.anneeDebut === gen.anneeDebut && g.anneeFin === gen.anneeFin,
+        )?.id ?? null;
     for (const engine of gen.engines) {
       const energie = ENERGY_MAP[String(engine?.fuelType ?? "").trim().toLowerCase()];
       if (!energie) continue;
@@ -367,7 +419,7 @@ for (const modele of [...MODELES].sort((a, b) => a.id.localeCompare(b.id))) {
       // première occurrence (génération la plus récente) est conservée.
       motorisationsDataset.push([
         modele.id,
-        generationId,
+        gid,
         libelle,
         energie,
         cylindree,
@@ -376,9 +428,10 @@ for (const modele of [...MODELES].sort((a, b) => a.id.localeCompare(b.id))) {
         transmission,
       ]);
       stats.energies[energie] = (stats.energies[energie] ?? 0) + 1;
+      ajoutPourModele = true;
     }
   });
-  if (generationsAjouteesPourModele.length > 0 || motorisationsDataset.some((m) => m[0] === modele.id)) {
+  if (generationsAjouteesPourModele.length > 0 || ajoutPourModele) {
     stats.modelesAvecDonnees += 1;
   }
 }
@@ -416,6 +469,11 @@ export const MOTORISATIONS_DATASET: [
 
 const cible = resolve(__dirname, "../src/lib/catalogue-auto/dataset.ts");
 writeFileSync(cible, sortie, "utf8");
+// Totaux RÉELS après régénération : base seule (fiches fournisseur) + dataset.
+// `GENERATIONS`/`MOTORISATIONS` importés contiennent l'ANCIEN dataset : on
+// retire ces entrées pour ne pas compter deux fois le même enrichissement.
+const baseGenerations = GENERATIONS.filter((g) => !g.id.includes("-dsg")).length;
+const baseMotorisations = MOTORISATIONS.filter((m) => !m.id.startsWith("mot-ds")).length;
 console.log(
   JSON.stringify(
     {
@@ -424,8 +482,12 @@ console.log(
       octets: Buffer.byteLength(sortie, "utf8"),
       marquesTotal: MARQUES.length,
       modelesTotal: MODELES.length,
-      generationsTotal: GENERATIONS.length + generationsDataset.length,
-      motorisationsTotal: MOTORISATIONS.length + motorisationsDataset.length,
+      generationsBase: baseGenerations,
+      generationsDataset: generationsDataset.length,
+      generationsTotal: baseGenerations + generationsDataset.length,
+      motorisationsBase: baseMotorisations,
+      motorisationsDataset: motorisationsDataset.length,
+      motorisationsTotal: baseMotorisations + motorisationsDataset.length,
     },
     null,
     2,

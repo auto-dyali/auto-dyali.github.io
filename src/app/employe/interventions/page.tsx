@@ -169,7 +169,9 @@ export default function EmployeInterventionsPage() {
             reload={reload}
             onOpen={onOpen}
             initialFilter={initialFilter}
-            newHref="/employe/interventions/nouvelle/"
+            // Pas de `newHref` : le CTA de l'en-tête est déjà le bouton de
+            // création de cette page (le doublon dans la barre du tableau de
+            // bord est retiré ; navigation + CTA conservés).
           />
         )}
       </div>
