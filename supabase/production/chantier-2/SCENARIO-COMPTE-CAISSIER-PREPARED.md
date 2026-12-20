@@ -110,7 +110,47 @@ n'est envisageable que sur décision écrite du propriétaire ; aucune donnée
 commerciale n'est créée par ce scénario, donc aucun retour arrière de données
 n'est nécessaire.
 
-## 5. Rappels de périmètre
+## 5. Script préparé (préparé, NON exécuté à ce jour)
+
+`supabase/production/chantier-2/c2-prod-caissier-provision.sh` exécute les
+étapes 3 à 4 en une commande verrouillée :
+
+```bash
+C2_PROD_CAISSIER_EMAIL='<EMAIL FOURNI PAR LE PROPRIÉTAIRE>' \
+C2_PROD_CAISSIER_PASSWORD='<mot de passe temporaire, variable d environnement uniquement>' \
+C2_PROD_CAISSIER_NAME='<NOM COMPLET>' \
+supabase/production/chantier-2/c2-prod-caissier-provision.sh --go \
+  --confirm-project=nxmsqqoflskfajqrqddw \
+  --establishment-id='<UUID_ÉTABLISSEMENT_CHOISI>'
+```
+
+Gardes intégrées : cible unique Production, `--go` + `--confirm-project`,
+e-mail/mot de passe/nom obligatoires (rien n'est inventé), établissement
+obligatoire et **GV5 interdit** (`c396fd8b-5587-4665-829f-875db5f95d1a` refusé),
+enum `caissier` présent, établissement actif, profil existant avec un autre
+rôle refusé ; `must_change_password=true` par défaut (changement obligatoire
+du mot de passe temporaire à la première connexion, d'où
+`--no-force-password-change` pour désactiver explicitement) ; mot de passe
+jamais affiché ni journalisé (sorties masquées). La permission reste
+strictement limitée au module `pos` via l'addendum préparé.
+
+## 6. Sauvegarde / restauration (préparée pour le GO)
+
+- Sauvegarde fraîche Production du 2026-12-20T00:57Z :
+  `~/Backups/AUTO-DYALI/CHANTIER-2/prod-full-20261220T005745Z.dump`
+  SHA256 `f400d29a81156fbdec161f7ea03dc64a259d0f2ebe6008fb28cb5410f8354a76`
+  (+ `prod-public-20261220T005745Z.dump`, SHA `7a8ea240c3a5b7c86031f0910c4676943f15944d2df976aac5365b0d62f656f6`).
+- Restauration VÉRIFIÉE le 2026-12-20 sur cluster PostgreSQL local éphémère :
+  `pg_restore --exit-on-error` exit 0, stderr vide (TOC filtré : seule
+  l'extension propriétaire `supabase_vault`/schéma `vault`, indisponible hors
+  Supabase, est exclue) ; compteurs identiques à la baseline Production
+  (tables=59, functions=111, policies=111, interventions=0, sales=7,
+  payments=8, sale_items=11, stock_movements=13, permissions=21, profiles=6,
+  stock_total=150, md5 `pos_checkout_intervention=ecd36d6b…`).
+- La commande de sauvegarde fraîche est rejouée automatiquement par
+  `c2-prod-0072-apply.sh` juste avant l'écriture (même procédé).
+
+## 7. Rappels de périmètre
 
 - Ne pas toucher : GV5-97, dossier privé GV5, `dar-maroc`, PHARMA+, tarifs /
   abonnements, autres modules.
