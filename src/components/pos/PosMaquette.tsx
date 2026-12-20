@@ -22,6 +22,7 @@ import { ScanChamp } from "@/components/scan-champ";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
 import { TicketVente } from "@/modules/new-pos/components/ticket";
+import { NumericKeypad } from "@/modules/new-pos/components/numeric-keypad";
 import { usePos } from "@/modules/new-pos/hooks/use-pos";
 import { afMAD, versCentimes } from "@/modules/new-pos/core/money.ts";
 import { calculerTicket } from "@/modules/new-pos/core/pricing-engine.ts";
@@ -256,6 +257,11 @@ export function PosMaquette() {
 
   // ---- panier / paiement -------------------------------------------------
   const [remisePct, setRemisePct] = useState(() => String(panier.remiseGlobale.pourcent || 0));
+  const [remiseMad, setRemiseMad] = useState(() => {
+    const c = Number(panier.remiseGlobale.montantCent ?? 0);
+    return c > 0 ? (c / 100).toFixed(2) : "";
+  });
+  const [suspendue, setSuspendue] = useState(false);
   const [modeChoisi, setModeChoisi] = useState<ModePaiement>("especes");
   const [carteType, setCarteType] = useState<"visa" | "mastercard">("visa");
   const [montant, setMontant] = useState("");
@@ -289,7 +295,7 @@ export function PosMaquette() {
   const [menuCompteOuvert, setMenuCompteOuvert] = useState(false);
   const [nomEtablissement, setNomEtablissement] = useState("");
   const [nbNotifications, setNbNotifications] = useState<number | null>(null);
-  const lignesRef = useRef<HTMLDivElement | null>(null);
+  const lignesRef = useRef<HTMLUListElement | null>(null);
 
   // Établissement réel connecté (lecture RLS, identique au shell).
   useEffect(() => {
@@ -423,6 +429,15 @@ export function PosMaquette() {
     setMontant("");
     setRefTpe("");
     setRefVirement("");
+  }
+
+  // ---- suspension de vente (panier déjà persisté à chaque changement) ----
+  function suspendreVente() {
+    // Le panier et ses règlements sont persistés automatiquement (clé
+    // auto-dyali-pos-panier) : la vente suspendue est restaurée à la
+    // réouverture. Aucune écriture serveur, aucune perte de données.
+    setSuspendue(true);
+    setPanierOuvert(false);
   }
 
   // ---- main-d'œuvre ------------------------------------------------------
@@ -584,30 +599,29 @@ export function PosMaquette() {
   const tvaAffichee = totaux.tvaParTaux.filter((g) => g.tvaCent > 0);
 
   // ---- panneau panier (réutilisé fixe + tiroir) --------------------------
+  // ---- panneau panier : panier → résumé → actions → paiement → clavier → CTA ----
   const panneauPanier = (
-    <section data-testid="pos-cart" className="pos-cart-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden p-2">
-      {/* En-tête compact : titre, nombre d'articles, total, réduire/agrandir */}
-      <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-1.5 text-sm font-extrabold text-[#F2F7F3]">
-          <span aria-hidden className="text-[#F2D58A]">🛒</span>
-          <span className="truncate">Panier de Vente</span>
-          <span className="shrink-0 rounded-full bg-[#31ffb0]/15 px-1.5 py-0.5 text-[10px] font-black text-[#8dffce]">
-            {nbArticles} article{nbArticles > 1 ? "s" : ""}
-          </span>
-          <span className="pos-price shrink-0 text-sm font-black sm:text-base">{afMAD(totaux.ttcCent)}</span>
+    <section data-testid="pos-cart" className="pos-cart-panel flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      {/* En-tête panier */}
+      <div className="pos-cart-head shrink-0">
+        <h2 className="pos-cart-title">
+          <span aria-hidden>🛒</span>
+          <span>Panier de Vente</span>
+          <span className="pos-cart-count">{nbArticles} article{nbArticles > 1 ? "s" : ""}</span>
         </h2>
         <button
           type="button"
           onClick={() => setPanierReduit((v) => !v)}
           aria-label={panierReduit ? "Agrandir le panier" : "Réduire le panneau panier"}
           title={panierReduit ? "Agrandir le panier" : "Réduire le panneau panier"}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#31ffb0]/25 bg-black/30 text-[10px] font-bold text-[#D9F4E7]"
+          className="pos-cart-toggle"
         >
           {panierReduit ? "◀" : "▶"}
         </button>
       </div>
 
-      <div className="mb-1 flex shrink-0 items-center gap-1.5">
+      {/* Client + Véhicule */}
+      <div className="pos-cart-id shrink-0">
         <ComboRecherche
           className="pos-client-combo min-w-0 flex-1"
           options={clients.map((c) => ({
@@ -626,20 +640,20 @@ export function PosMaquette() {
           onClick={() => setClientFormOuvert(true)}
           aria-label="Nouveau client"
           title="Nouveau client"
-          className="neon-btn-gold h-9 w-9 shrink-0 px-0 text-base"
+          className="pos-action-cta pos-action-cta--gold"
         >
-          ＋
+          +
         </button>
       </div>
       {panier.client && (
-        <p className="mb-1 shrink-0 truncate text-[11px] text-[#8dffce]">👤 {panier.client.nomComplet}</p>
+        <p className="pos-cart-client-name">👤 {panier.client.nomComplet}</p>
       )}
       {panier.client && vehicules.length > 0 && (
         <select
           value={panier.vehicule?.id ?? ""}
           onChange={(e) => op.majVehicule(vehicules.find((v) => v.id === e.target.value) ?? null)}
           aria-label="Véhicule du client"
-          className="mb-1 min-h-10 w-full shrink-0 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-[11px] font-bold text-[#F2F7F3] outline-none"
+          className="pos-cart-vehicle"
         >
           <option value="">Véhicule (optionnel)</option>
           {vehicules.map((v) => (
@@ -647,39 +661,34 @@ export function PosMaquette() {
           ))}
         </select>
       )}
-      {chargementVehicules && <p className="mb-1 shrink-0 text-[10px] text-[#A7B7A8]">Chargement des véhicules…</p>}
+      {chargementVehicules && <p className="pos-cart-vehicle-note">Chargement des véhicules…</p>}
 
-      {panier.lignes.length === 0 ? (
-        <p className="flex min-h-24 flex-1 items-center justify-center py-4 text-center text-xs text-[#A7B7A8]">
-          Panier vide — touchez un article du catalogue.
-        </p>
-      ) : (
-        <>
-          {/* Défilement vertical indépendant (barre visible + flèches ▲▼) —
-              les totaux et les boutons restent FIXES quel que soit le nombre de lignes. */}
-          <div className="flex min-h-0 flex-1 gap-1">
-            <div
-              ref={lignesRef}
-              data-testid="cart-items"
-              className="pos-lignes min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pr-1"
-            >
-              <ul className="flex w-full min-w-0 flex-col gap-1">
+      {/* Zone défilante : lignes + résumé + actions + paiement + clavier */}
+      <div className="pos-cart-scroll">
+        {/* Lignes */}
+        {panier.lignes.length === 0 ? (
+          <div className="pos-cart-empty" role="status">
+            <span aria-hidden className="pos-cart-empty-icon">🛒</span>
+            <p className="pos-cart-empty-title">Panier vide</p>
+            <p className="pos-cart-empty-sub">Touchez un article du catalogue pour commencer.</p>
+          </div>
+        ) : (
+          <>
+            <div className="pos-lines-wrap">
+              <ul
+                className="pos-lines"
+                ref={lignesRef}
+                data-testid="cart-items"
+              >
                 {panier.lignes.map((l) => {
                   const totalLigne = Math.round(l.quantite * l.prixUnitaireCent);
                   const image = l.productId ? imagesProduits.get(l.productId) ?? null : null;
                   return (
                     <li
                       key={l.id}
-                      className={`pos-cart-line flex w-full items-center gap-1.5 rounded-lg border px-2 py-1 ${
-                        l.mainOeuvre
-                          ? "border-[#F2D58A]/35 bg-[#F2D58A]/5"
-                          : "border-white/5 bg-black/25"
-                      }`}
+                      className={`pos-cart-line ${l.mainOeuvre ? "is-mo" : ""}`}
                     >
-                      <span
-                        aria-hidden
-                        className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#31ffb0]/20 bg-black/40 text-sm"
-                      >
+                      <span aria-hidden className="pos-cart-line-media">
                         {image ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -690,33 +699,31 @@ export function PosMaquette() {
                             className="absolute inset-0 h-full w-full object-cover"
                           />
                         ) : (
-                          <span>{l.mainOeuvre ? "🔧" : "📦"}</span>
+                          <span aria-hidden>{l.mainOeuvre ? "🔧" : "📦"}</span>
                         )}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[11px] font-bold leading-tight text-[#F2F7F3]" title={l.libelle}>{l.libelle}</p>
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className="shrink-0 text-[9px] font-semibold text-[#A7B7A8]">
-                            {afMAD(l.prixUnitaireCent)}
-                          </span>
+                      <div className="pos-cart-line-body">
+                        <p className="pos-cart-line-label" title={l.libelle}>{l.libelle}</p>
+                        <div className="pos-cart-line-meta">
+                          <span>{afMAD(l.prixUnitaireCent)}</span>
                           {!l.mainOeuvre && (
-                            <span className="flex items-center gap-0.5">
+                            <span className="pos-cart-line-qty">
                               <button
                                 type="button"
                                 onClick={() =>
                                   l.quantite <= 1 ? op.supprimerLigne(l.id) : op.majQuantite(l.id, l.quantite - 1)
                                 }
                                 aria-label={`Diminuer ${l.libelle}`}
-                                className="pos-qty-btn flex items-center justify-center rounded-md border border-[#31ffb0]/25 bg-black/40 text-xs font-bold text-[#D9F4E7]"
+                                className="pos-qty-btn"
                               >
                                 −
                               </button>
-                              <span className="w-5 text-center text-[11px] font-extrabold text-[#F2F7F3]">{l.quantite}</span>
+                              <span className="pos-cart-line-qty-value">{l.quantite}</span>
                               <button
                                 type="button"
                                 onClick={() => op.majQuantite(l.id, l.quantite + 1)}
                                 aria-label={`Augmenter ${l.libelle}`}
-                                className="pos-qty-btn flex items-center justify-center rounded-md border border-[#31ffb0]/25 bg-black/40 text-xs font-bold text-[#D9F4E7]"
+                                className="pos-qty-btn"
                               >
                                 +
                               </button>
@@ -724,14 +731,14 @@ export function PosMaquette() {
                           )}
                         </div>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0">
-                        <span className="pos-price text-[11px] font-extrabold leading-tight">{afMAD(totalLigne)}</span>
+                      <div className="pos-cart-line-side">
+                        <span className="pos-cart-line-total">{afMAD(totalLigne)}</span>
                         <button
                           type="button"
                           onClick={() => op.supprimerLigne(l.id)}
                           aria-label={`Retirer ${l.libelle}`}
                           title={`Retirer ${l.libelle}`}
-                          className="pos-del-btn flex items-center justify-center rounded-full bg-[#C66A68] text-[10px] font-black text-white"
+                          className="pos-del-btn"
                         >
                           −
                         </button>
@@ -740,109 +747,102 @@ export function PosMaquette() {
                   );
                 })}
               </ul>
+              <div className="pos-lines-arrows" role="group" aria-label="Défilement du panier">
+                <button type="button" onClick={() => defilerLignes(-220)} aria-label="Faire défiler vers le haut" className="pos-fleche">▲</button>
+                <button type="button" onClick={() => defilerLignes(220)} aria-label="Faire défiler vers le bas" className="pos-fleche">▼</button>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-col justify-center gap-1" role="group" aria-label="Défilement vertical du panier">
-              <button
-                type="button"
-                onClick={() => defilerLignes(-220)}
-                aria-label="Faire défiler le panier vers le haut"
-                title="Défiler vers le haut"
-                className="pos-fleche"
-              >
-                ▲
-              </button>
-              <button
-                type="button"
-                onClick={() => defilerLignes(220)}
-                aria-label="Faire défiler le panier vers le bas"
-                title="Défiler vers le bas"
-                className="pos-fleche"
-              >
-                ▼
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-
-      <dl data-testid="cart-totals" className="mt-1 shrink-0 space-y-px border-t border-[#31ffb0]/15 pt-1 text-[10px] leading-tight">
-        <div className="flex items-center justify-between gap-2 text-[#CDE6DA]">
-          <dt>Sous-total HT produits</dt>
-          <dd className="font-bold text-[#F2F7F3]">{afMAD(produitsBrutCent)}</dd>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[#CDE6DA]">
-          <dt>Remise</dt>
-          <dd className="flex items-center gap-1">
-            {totaux.remiseTotalCent > 0 && (
-              <span className="mr-0.5 font-bold text-[#F2D58A]">−{afMAD(totaux.remiseTotalCent)}</span>
-            )}
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              inputMode="numeric"
-              value={remisePct}
-              onChange={(e) => setRemisePct(e.target.value)}
-              aria-label="Remise en pourcentage"
-              className="h-10 w-24 rounded-lg border border-[#31ffb0]/30 bg-black/40 px-2 text-right text-[11px] font-extrabold text-[#F2F7F3] outline-none"
-            />
-            <span>%</span>
-            <button
-              type="button"
-              disabled={!estGestionnaire && !permPosEdit}
-              onClick={() =>
-                op.majRemiseGlobale({ pourcent: Number(remisePct) || 0, montantCent: panier.remiseGlobale.montantCent })
-              }
-              className="h-10 rounded-lg border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-2.5 text-[10px] font-bold text-[#D9F4E7] disabled:opacity-40"
-            >
-              OK
-            </button>
-          </dd>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[#CDE6DA]">
-          <dt>Base HT nette produits</dt>
-          <dd className="font-bold text-[#F2F7F3]">{afMAD(produitsNetCent)}</dd>
-        </div>
-        {tvaAffichee.map((g) => (
-          <div key={g.taux} className="flex justify-between text-[#CDE6DA]">
-            <dt>TVA ({g.taux}%)</dt>
-            <dd className="font-bold text-[#F2F7F3]">{afMAD(g.tvaCent)}</dd>
-          </div>
-        ))}
-        {totaux.mainOeuvreCent > 0 && (
-          <div className="flex items-center justify-between gap-2 font-bold text-[#8dffce]">
-            <dt>🔧 Main-d&apos;œuvre</dt>
-            <dd>{afMAD(totaux.mainOeuvreCent)}</dd>
-          </div>
+          </>
         )}
-        <div className="pos-total-ttc flex items-center justify-between rounded-lg px-2.5 py-1 text-base">
-          <dt className="font-extrabold">Total TTC</dt>
-          <dd className="font-black">{afMAD(totaux.ttcCent)}</dd>
-        </div>
-      </dl>
 
-      <div data-testid="pos-payment" className="mt-1 shrink-0">
-        {(reglements.length > 0 || monnaie > 0) && (
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="text-[9px] font-bold uppercase tracking-wide text-[#A7B7A8]">Moyens de paiement</span>
-            <span className="text-[10px] font-bold text-[#A7B7A8]">
-              {monnaie > 0 ? "Monnaie à rendre" : "Reste à payer"} :{" "}
-              <span className={monnaie > 0 ? "text-[#8dffce]" : "text-[#F2D58A]"}>
-                {afMAD(monnaie > 0 ? monnaie : resteACouvrir)}
+        {/* Résumé financier */}
+        <div className="pos-summary" data-testid="cart-totals">
+          <div className="pos-summary-line">
+            <dt>Sous-total HT produits</dt>
+            <dd>{afMAD(produitsBrutCent)}</dd>
+          </div>
+          <div className="pos-summary-line">
+            <dt>Remise</dt>
+            <dd>
+              {totaux.remiseTotalCent > 0 && <span className="pos-summary-remise">−{afMAD(totaux.remiseTotalCent)}</span>}
+              <span className="pos-summary-remise-fields">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  inputMode="numeric"
+                  value={remisePct}
+                  onChange={(e) => setRemisePct(e.target.value)}
+                  onBlur={() => op.majRemiseGlobale({ pourcent: Number(remisePct) || 0, montantCent: panier.remiseGlobale.montantCent })}
+                  aria-label="Remise en pourcentage"
+                  className="pos-summary-remise-input"
+                />
+                <span className="pos-summary-remise-unit">%</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  inputMode="decimal"
+                  value={remiseMad}
+                  onChange={(e) => setRemiseMad(e.target.value)}
+                  onBlur={() => op.majRemiseGlobale({ pourcent: Number(remisePct) || 0, montantCent: versCentimes(remiseMad) })}
+                  aria-label="Remise en montant MAD"
+                  className="pos-summary-remise-input pos-summary-remise-input--mad"
+                />
+                <span className="pos-summary-remise-unit">MAD</span>
               </span>
-            </span>
+            </dd>
+          </div>
+          <div className="pos-summary-line">
+            <dt>Base HT nette</dt>
+            <dd>{afMAD(produitsNetCent)}</dd>
+          </div>
+          {tvaAffichee.map((g) => (
+            <div key={g.taux} className="pos-summary-line">
+              <dt>TVA ({g.taux}%) — incluse</dt>
+              <dd>{afMAD(g.tvaCent)}</dd>
+            </div>
+          ))}
+          {totaux.mainOeuvreCent > 0 && (
+            <div className="pos-summary-line is-mo">
+              <dt><span aria-hidden>🔧</span> Main-d&apos;œuvre — ligne séparée</dt>
+              <dd>{afMAD(totaux.mainOeuvreCent)}</dd>
+            </div>
+          )}
+        </div>
+
+        {/* Boutons d'action */}
+        <div className="pos-action-grid">
+          <button type="button" aria-label="Ouvrir la remise en pourcentage" onClick={() => document.querySelector<HTMLInputElement>('input[aria-label="Remise en pourcentage"]')?.focus()} className="pos-action-btn">
+            🏷️ Remise %
+          </button>
+          <button type="button" aria-label="Ouvrir la remise en montant MAD" onClick={() => document.querySelector<HTMLInputElement>('input[aria-label="Remise en montant MAD"]')?.focus()} className="pos-action-btn">
+            🏷️ Remise MAD
+          </button>
+          <button type="button" aria-label="Ouvrir le formulaire client" onClick={() => setClientFormOuvert(true)} className="pos-action-btn">
+            👤 Client
+          </button>
+          <button
+            type="button"
+            onClick={suspendreVente}
+            aria-label="Suspendre la vente"
+            className="pos-action-btn pos-action-btn--amber"
+          >
+            ⏸ Suspendre
+          </button>
+        </div>
+        {suspendue && (
+          <div className="pos-suspend-banner" role="status">
+            <span>⏸ Vente suspendue — le panier est conservé et repris à la réouverture.</span>
+            <button type="button" onClick={() => setSuspendue(false)} className="pos-suspend-banner-btn">Reprendre</button>
           </div>
         )}
-        {/* Barre de paiement compacte 1 ligne (style caisse grande surface) :
-            les 8 modes restent visibles et accessibles en un tap, sans bloquer
-            l'espace du panier. */}
-        <div className="pos-pay-rail grid grid-cols-8 gap-0.5" role="group" aria-label="Moyens de paiement">
+
+        {/* Moyens de paiement — cartes grandes tactiles (aucun moyen supprimé) */}
+        <div className="pos-pay-grid" role="group" aria-label="Moyens de paiement">
           {MODES_PAIEMENT.map((m) => {
-            const actif =
-              m.cle === "visa"
-                ? modeChoisi === "visa" || modeChoisi === "mastercard"
-                : modeChoisi === m.cle;
+            const actif = m.cle === "visa" ? modeChoisi === "visa" || modeChoisi === "mastercard" : modeChoisi === m.cle;
             return (
               <button
                 key={m.cle}
@@ -854,15 +854,10 @@ export function PosMaquette() {
                   setPaiementOuvert(true);
                 }}
                 aria-pressed={actif}
-                title={m.label}
-                className={`pos-pay-btn flex min-h-[2.35rem] flex-col items-center justify-center gap-0.5 rounded-lg px-0 text-[9px] font-bold leading-none ${
-                  actif
-                    ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-white"
-                    : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"
-                }`}
+                className={`pos-pay-card ${actif ? "is-active" : ""}`}
               >
-                <IconePaiement mode={m.cle} className="h-4 w-4 shrink-0" />
-                <span className="max-w-full truncate">{m.label}</span>
+                <IconePaiement mode={m.cle} className="h-5 w-5 shrink-0" />
+                <span className="pos-pay-card-label">{m.label}</span>
               </button>
             );
           })}
@@ -872,88 +867,56 @@ export function PosMaquette() {
               if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2));
               setPaiementOuvert(true);
             }}
-            title="Ajouter un règlement (paiement partiel / mixte)"
-            aria-label="Règlement"
-            className="pos-pay-btn flex min-h-[2.35rem] flex-col items-center justify-center gap-0.5 rounded-lg border-[#F2D58A]/35 bg-[#F2D58A]/10 px-0 text-[9px] font-bold leading-none text-[#F2D58A]"
+            className="pos-pay-card pos-pay-card--reglement"
+            aria-label="Règlement (paiement partiel / mixte)"
           >
-            <IconePaiement mode="reglement" className="h-4 w-4 shrink-0" />
-            <span className="max-w-full truncate">
-              <span className="sm:hidden">Règl.</span>
-              <span className="hidden sm:inline">Règlement</span>
-            </span>
+            <IconePaiement mode="reglement" className="h-5 w-5 shrink-0" />
+            <span className="pos-pay-card-label">Règlement</span>
           </button>
         </div>
 
+        {/* Règlements ajoutés */}
         {reglements.length > 0 && (
-          <ul className="mt-1.5 max-h-24 space-y-1 overflow-y-auto text-[10px]" aria-label="Règlements ajoutés">
+          <ul className="pos-reglements" aria-label="Règlements ajoutés">
             {reglements.map((r, i) => (
-              <li key={`${r.mode}-${i}`} className="flex items-center gap-2 rounded-md bg-black/30 px-2 py-1">
-                <span className="font-bold text-[#F2F7F3]">{r.mode}</span>
-                {r.mode === "cheque" && r.cheque?.statut === "en_attente" && (
-                  <span className="text-[#F2D58A]">en attente</span>
-                )}
-                <span className="ml-auto font-mono text-[#F2D58A]">{afMAD(r.montantCent)}</span>
-                <button
-                  type="button"
-                  onClick={() => setReglements(reglements.filter((_, j) => j !== i))}
-                  aria-label="Retirer ce règlement"
-                  className="flex h-8 w-8 items-center justify-center text-[#F0A8A4]"
-                >
-                  ✕
-                </button>
+              <li key={`${r.mode}-${i}`} className="pos-reglement-line">
+                <span className="pos-reglement-mode">{r.mode}</span>
+                {r.mode === "cheque" && r.cheque?.statut === "en_attente" && <span className="pos-reglement-note">en attente</span>}
+                <span className="pos-reglement-amount">{afMAD(r.montantCent)}</span>
+                <button type="button" onClick={() => setReglements(reglements.filter((_, j) => j !== i))} aria-label="Retirer ce règlement" className="pos-reglement-del">✕</button>
               </li>
             ))}
           </ul>
         )}
+
       </div>
 
-      <div className="mt-1 grid shrink-0 grid-cols-3 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setConfirmation("vider")}
-          aria-label="Vider le panier"
-          title="Vider le panier"
-          className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/40 px-1 text-[10px] font-bold text-[#CDE6DA]"
-        >
-          <span aria-hidden className="text-sm">🗑</span>
-          Vider
-        </button>
+      {/* Pied collant : Total TTC + ENCAISSER LA VENTE */}
+      <div className="pos-cart-footer">
+        <div className="pos-cart-footer-total">
+          <span className="pos-cart-footer-total-label">Total TTC</span>
+          <span className="pos-cart-footer-total-value">{afMAD(totaux.ttcCent)}</span>
+        </div>
+        {peutValider ? null : (
+          <p className="pos-cart-footer-hint">
+            {panier.lignes.length === 0 ? "Panier vide — touchez un article du catalogue." : "Encaissez le total ou choisissez un client."}
+          </p>
+        )}
         <button
           type="button"
           disabled={!peutValider}
           onClick={() => void valider("ticket")}
-          aria-label="Imprimer le ticket"
-          title={peutValider ? "Valider la vente et imprimer le ticket" : "Encaissez le total ou choisissez un client"}
-          className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#3b82f6]/50 bg-[#2563eb] px-1 text-[10px] font-bold text-white disabled:opacity-40"
+          title={peutValider ? "Valider la vente, imprimer le ticket" : "Encaissez le total ou choisissez un client"}
+          className="pos-checkout-btn"
         >
-          <span aria-hidden className="text-sm">🖨</span>
-          Ticket
-        </button>
-        <button
-          type="button"
-          disabled={!peutValider}
-          onClick={() => void valider("facture")}
-          aria-label="Générer la facture"
-          title={peutValider ? "Valider la vente et générer la facture" : "Encaissez le total ou choisissez un client"}
-          className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#a855f7]/50 bg-[#7c3aed] px-1 text-[10px] font-bold text-white disabled:opacity-40"
-        >
-          <span aria-hidden className="text-sm">🧾</span>
-          Facture
+          <span aria-hidden className="pos-checkout-icon">💰</span>
+          <span className="pos-checkout-text">ENCAISSER LA VENTE</span>
+          <span className="pos-checkout-amount">{afMAD(totaux.ttcCent)}</span>
+          <span aria-hidden className="pos-checkout-kbd">F10</span>
         </button>
       </div>
-
-      <button
-        type="button"
-        disabled={!peutValider}
-        onClick={() => void valider("ticket")}
-        title={`${panier.lignes.length} ligne${panier.lignes.length > 1 ? "s" : ""} · Ticket / facture imprimés après validation`}
-        className="pos-final-btn mt-1 flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-black"
-      >
-        <span aria-hidden>✓</span> VALIDER LA VENTE <span aria-hidden className="text-[#31ffb0]">(F10)</span>
-      </button>
     </section>
   );
-
   return (
     <section
       aria-label="Point de Vente"
@@ -1669,19 +1632,27 @@ export function PosMaquette() {
               </div>
             )}
 
-            <div className="flex items-end gap-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                Montant (MAD)
-                <input value={montant} onChange={(e) => setMontant(e.target.value)} inputMode="decimal" placeholder={(resteACouvrir / 100).toFixed(2)} aria-label="Montant du règlement" className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-right text-base font-bold text-[#F2F7F3] outline-none" />
-              </label>
+            {/* Clavier numérique : saisie du montant reçu */}
+            <div className="mt-2">
+              <NumericKeypad
+                value={montant}
+                onChange={setMontant}
+                libelle={`Montant reçu — ${libelleModePaiement(modeEffectif)}`}
+                resteACouvrirCent={resteACouvrir}
+                ttcCent={totaux.ttcCent}
+                modePaiement={modeEffectif}
+              />
+            </div>
+
+            <div className="mt-3">
               <button
                 type="button"
-                onClick={() => setMontant((resteACouvrir / 100).toFixed(2))}
-                className="min-h-11 shrink-0 rounded-lg border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-3 text-[10px] font-bold text-[#D9F4E7]"
+                disabled={montantCent <= 0}
+                onClick={ajouterReglement}
+                className="neon-btn-gold min-h-12 w-full px-4 text-sm font-extrabold"
               >
-                Tout le reste
+                Ajouter le règlement — {afMAD(montantCent)}
               </button>
-              <button type="button" disabled={montantCent <= 0} onClick={ajouterReglement} className="neon-btn-gold min-h-11 shrink-0 px-4 text-xs">Ajouter</button>
             </div>
 
             {reglements.length > 0 && (
@@ -1704,7 +1675,7 @@ export function PosMaquette() {
 
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => setPaiementOuvert(false)} className="neon-btn-ghost min-h-12 flex-1 text-xs">Fermer</button>
-              <button type="button" disabled={!peutValider} onClick={() => void valider("ticket")} className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black">✓ Finaliser la Vente</button>
+              <button type="button" disabled={!peutValider} onClick={() => void valider("ticket")} className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black">✓ Encaisser</button>
             </div>
           </div>
         </div>
@@ -1804,7 +1775,7 @@ export function PosMaquette() {
               onClick={() => void valider("ticket")}
               className="ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-[#10b981] px-3 text-[10px] font-black text-[#04120c] disabled:opacity-40"
             >
-              ✓ Valider
+              ✓ ENCAISSER
             </button>
           </div>
         </div>
