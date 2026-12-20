@@ -171,7 +171,7 @@ export default function InterventionDetailPage() {
 
         <section className="iv-section">
           <div className="iv-section-head">
-            <div><h2 className="iv-section-title">Véhicule & client</h2><p className="iv-section-subtitle">Identification de prise en charge et diagnostic de réception.</p></div>
+            <div><h2 className="iv-section-title">Véhicule & client</h2><p className="iv-section-subtitle">Identification de prise en charge.</p></div>
           </div>
           <div className="iv-form-grid">
             <label className="iv-field"><span>Client</span>
@@ -190,12 +190,26 @@ export default function InterventionDetailPage() {
               <input className="iv-input" value={typeIntervention} onChange={(e)=>setTypeIntervention(e.target.value)} disabled={!canEdit||busy} />
             </label>
           </div>
-          <label className="iv-field" style={{ marginTop: 12 }}><span>Description / diagnostic / travaux</span>
-            <textarea className="iv-input" value={description} onChange={(e)=>setDescription(e.target.value)} rows={4} disabled={!canEdit||busy} />
+          <label className="iv-field" style={{ marginTop: 12 }}><span>Motif de visite</span>
+            <input className="iv-input" value={description} maxLength={160} onChange={(e)=>setDescription(e.target.value)} disabled={!canEdit||busy} />
           </label>
           <div className="iv-form-actions" style={{ marginTop: 12 }}>
             <button className="iv-btn" disabled={!canEdit||busy} onClick={() => run(() => updateIntervention(it.id, { client_id: clientId || null, vehicle_id: vehicleId || null, type_intervention: typeIntervention, description }))}>Enregistrer</button>
           </div>
+          {(it.customer_complaint || it.symptoms || it.diagnosis_text || it.requested_work || it.employee_observations) && (
+            <div className="iv-alert iv-alert-info" style={{ marginTop: 12 }}>
+              <div>
+                <strong>Informations de réception historiques (lecture seule)</strong>
+                <div className="iv-small" style={{ marginTop: 6, display: 'grid', gap: 4 }}>
+                  {it.customer_complaint && <div><span className="iv-muted">Problème signalé : </span>{it.customer_complaint}</div>}
+                  {it.symptoms && <div><span className="iv-muted">Symptômes / constat : </span>{it.symptoms}</div>}
+                  {it.diagnosis_text && <div><span className="iv-muted">Diagnostic : </span>{it.diagnosis_text}</div>}
+                  {it.requested_work && <div><span className="iv-muted">Travaux demandés : </span>{it.requested_work}</div>}
+                  {it.employee_observations && <div><span className="iv-muted">Observations : </span>{it.employee_observations}</div>}
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="iv-section">
@@ -341,8 +355,20 @@ export default function InterventionDetailPage() {
               </div>
               {it.description && (
                 <div>
-                  <div className="iv-recap-label" style={{ marginBottom: 6 }}>Diagnostic & travaux renseignés</div>
+                  <div className="iv-recap-label" style={{ marginBottom: 6 }}>Motif de visite</div>
                   <div className="iv-recap-text">{it.description}</div>
+                </div>
+              )}
+              {(it.customer_complaint || it.symptoms || it.diagnosis_text || it.requested_work || it.employee_observations) && (
+                <div>
+                  <div className="iv-recap-label" style={{ marginBottom: 6 }}>Informations historiques de réception</div>
+                  <div className="iv-recap-text" style={{ display: 'grid', gap: 3 }}>
+                    {it.customer_complaint && <span>Problème signalé : {it.customer_complaint}</span>}
+                    {it.symptoms && <span>Symptômes / constat : {it.symptoms}</span>}
+                    {it.diagnosis_text && <span>Diagnostic : {it.diagnosis_text}</span>}
+                    {it.requested_work && <span>Travaux demandés : {it.requested_work}</span>}
+                    {it.employee_observations && <span>Observations : {it.employee_observations}</span>}
+                  </div>
                 </div>
               )}
               <div>

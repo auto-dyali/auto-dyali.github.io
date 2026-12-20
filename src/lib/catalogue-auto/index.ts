@@ -8,8 +8,9 @@
 
 import { MARQUES } from "./marques.ts";
 import { MODELES } from "./modeles.ts";
-import { GENERATIONS, MOTORISATIONS } from "./fiches.ts";
-import type { Generation, Marque, Modele, Motorisation } from "./types";
+import { GENERATIONS, MOTORISATIONS, TYPE_VEHICULE_PAR_CATEGORIE } from "./fiches.ts";
+import { TYPES_VEHICULE } from "./types.ts";
+import type { Generation, Marque, Modele, Motorisation, TypeVehicule } from "./types.ts";
 
 export * from "./types.ts";
 
@@ -121,20 +122,60 @@ export function anneeHorsGeneration(generationId: string, annee: number): boolea
   return annee < gen.anneeDebut || (gen.anneeFin !== null && annee > gen.anneeFin);
 }
 
-/** Recherche insensible aux accents : marques et modèles confondus. */
-export function rechercherVehicules(requete: string, limite = 20): { marque: Marque; modele: Modele }[] {
+/** Types de véhicule proposés comme premier niveau de sélection. */
+export function listerTypesVehicules(): typeof TYPES_VEHICULE {
+  return TYPES_VEHICULE;
+}
+
+/** Type de véhicule d'un modèle (d'après sa catégorie ; null si inconnu). */
+export function typeDeModele(modele: Modele | null | undefined): TypeVehicule | null {
+  if (!modele?.categorie) return null;
+  return TYPE_VEHICULE_PAR_CATEGORIE.get(modele.categorie) ?? null;
+}
+
+/** Marques ayant au moins un modèle du type demandé. */
+export function listerMarquesParType(type: TypeVehicule): Marque[] {
+  const marqueIds = new Set<string>();
+  for (const modele of MODELES) {
+    if (typeDeModele(modele) === type) marqueIds.add(modele.marqueId);
+  }
+  return listerMarques().filter((m) => marqueIds.has(m.id));
+}
+
+/** Modèles d'une marque filtrés par type de véhicule. */
+export function listerModelesParType(marqueId: string, type?: TypeVehicule | null): Modele[] {
+  const liste = listerModeles(marqueId);
+  if (!type) return liste;
+  return liste.filter((m) => typeDeModele(m) === type);
+}
+
+/** Recherche rapide dans le catalogue, filtrable par type de véhicule. */
+export function rechercherCatalogue(
+  requete: string,
+  options?: { type?: TypeVehicule | null; limite?: number },
+): { marque: Marque; modele: Modele; type: TypeVehicule | null }[] {
+  const limite = options?.limite ?? 20;
   const normaliser = (v: string) =>
     v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const q = normaliser(requete.trim());
   if (!q) return [];
-  const resultats: { marque: Marque; modele: Modele }[] = [];
+  const resultats: { marque: Marque; modele: Modele; type: TypeVehicule | null }[] = [];
   for (const modele of MODELES) {
+    if (options?.type && typeDeModele(modele) !== options.type) continue;
     const marque = marqueIndex().get(modele.marqueId);
     if (!marque) continue;
-    if (normaliser(modele.nom).includes(q) || normaliser(marque.nom).includes(q)) {
-      resultats.push({ marque, modele });
+    const type = typeDeModele(modele);
+    if (type !== null && options?.type && type !== options.type) continue;
+    const champs = [marque.nom, modele.nom, ...(modele.alias ?? [])].map(normaliser);
+    if (champs.some((c) => c.includes(q))) {
+      resultats.push({ marque, modele, type });
       if (resultats.length >= limite) break;
     }
   }
   return resultats;
+}
+
+/** Recherche insensible aux accents : marques et modèles confondus. */
+export function rechercherVehicules(requete: string, limite = 20): { marque: Marque; modele: Modele }[] {
+  return rechercherCatalogue(requete, { limite }).map(({ marque, modele }) => ({ marque, modele }));
 }

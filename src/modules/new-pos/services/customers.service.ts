@@ -94,19 +94,30 @@ export async function listerVehicules(clientId: string): Promise<{ vehicules: Ve
   if (!supabase) return { vehicules: [], erreur: "Supabase non configuré." };
   const { data, error } = await supabase
     .from("vehicles")
-    .select("id, client_id, plate, brand, model, year, mileage, vin, fuel_type")
+    .select("id, client_id, plate, brand, model, year, mileage, vin, fuel_type, version, color, gearbox, vehicle_type, notes")
     .eq("client_id", clientId)
     .order("created_at", { ascending: false });
   if (error) return { vehicules: [], erreur: error.message };
+  const typeAutorise = ["voiture", "utilitaire", "camion", "moto", "autre"] as const;
   return {
-    vehicules: (data as Record<string, unknown>[]).map((v) => ({
-      id: String(v.id), clientId: String(v.client_id), plaque: String(v.plate ?? ""),
-      marque: String(v.brand ?? ""), modele: String(v.model ?? ""),
-      annee: v.year ? Number(v.year) : null,
-      kilometrage: v.mileage ? Number(v.mileage) : null,
-      vin: (v.vin as string | null) ?? undefined,
-      motorisation: (v.fuel_type as string | null) ?? undefined,
-    })),
+    vehicules: (data as Record<string, unknown>[]).map((v) => {
+      const vehicleType = typeAutorise.includes(v.vehicle_type as (typeof typeAutorise)[number])
+        ? (v.vehicle_type as Vehicule["vehicleType"])
+        : null;
+      return {
+        id: String(v.id), clientId: String(v.client_id), plaque: String(v.plate ?? ""),
+        marque: String(v.brand ?? ""), modele: String(v.model ?? ""),
+        annee: v.year ? Number(v.year) : null,
+        kilometrage: v.mileage ? Number(v.mileage) : null,
+        vin: (v.vin as string | null) ?? undefined,
+        motorisation: (v.fuel_type as string | null) ?? undefined,
+        version: (v.version as string | null) ?? null,
+        color: (v.color as string | null) ?? null,
+        gearbox: (v.gearbox as string | null) ?? null,
+        vehicleType,
+        observations: (v.notes as string | null) ?? null,
+      };
+    }),
     erreur: null,
   };
 }
@@ -115,7 +126,8 @@ export async function listerVehicules(clientId: string): Promise<{ vehicules: Ve
 export async function creerVehicule(f: {
   clientId: string; plaque: string; marque: string; modele: string;
   annee?: number | null; mileage?: number | null; vin?: string | null; fuelType?: string | null;
-  color?: string | null; gearbox?: string | null; vehicleType?: string | null; observations?: string | null;
+  version?: string | null; color?: string | null; gearbox?: string | null; vehicleType?: string | null;
+  observations?: string | null;
 }): Promise<{ vehicule: Vehicule | null; erreur: string | null }> {
   if (!supabase) return { vehicule: null, erreur: "Supabase non configuré." };
   if (!f.clientId) return { vehicule: null, erreur: "Choisissez d'abord le client." };
@@ -127,6 +139,12 @@ export async function creerVehicule(f: {
   const establishmentId = profilRpc.data?.[0]?.establishment_id;
   if (!establishmentId) return { vehicule: null, erreur: "Profil/établissement introuvable." };
 
+  const typesVehicule = ["voiture", "utilitaire", "camion", "moto", "autre"] as const;
+  const vehicleType = typesVehicule.includes(f.vehicleType as (typeof typesVehicule)[number])
+    ? (f.vehicleType as (typeof typesVehicule)[number])
+    : null;
+  const texte = (v?: string | null) => v?.trim() || null;
+
   const { data, error } = await supabase
     .from("vehicles")
     .insert({
@@ -136,13 +154,19 @@ export async function creerVehicule(f: {
       brand: f.marque.trim(),
       model: f.modele.trim(),
       year: f.annee ?? null,
-      mileage: f.mileage ?? null,
-      vin: f.vin?.trim() || null,
-      fuel_type: f.fuelType?.trim() || null,
-      // Colonnes 0068 (color, gearbox, vehicle_type, notes, version) non écrites tant que 0068 n'est pas appliquée en PROD.
+      // mileage est NOT NULL DEFAULT 0 : on omet la colonne si l'employé ne
+      // l'a pas saisie pour laisser la valeur par défaut de la base (jamais null).
+      ...(f.mileage !== null && f.mileage !== undefined ? { mileage: f.mileage } : {}),
+      vin: f.vin?.trim().toUpperCase() || null,
+      fuel_type: texte(f.fuelType),
+      version: texte(f.version),
+      color: texte(f.color),
+      gearbox: texte(f.gearbox),
+      vehicle_type: vehicleType,
+      notes: texte(f.observations),
       status: "active",
     })
-    .select("id, client_id, plate, brand, model, year, mileage, vin, fuel_type")
+    .select("id, client_id, plate, brand, model, year, mileage, vin, fuel_type, version, color, gearbox, vehicle_type, notes")
     .single();
   if (error) return { vehicule: null, erreur: `Création refusée : ${error.message}` };
   return {
@@ -153,11 +177,11 @@ export async function creerVehicule(f: {
       kilometrage: data.mileage ? Number(data.mileage) : null,
       vin: data.vin ?? undefined,
       motorisation: data.fuel_type ?? undefined,
-      version: undefined,
-      color: undefined,
-      gearbox: undefined,
-      vehicleType: undefined,
-      observations: undefined,
+      version: data.version ?? null,
+      color: data.color ?? null,
+      gearbox: data.gearbox ?? null,
+      vehicleType: data.vehicle_type ?? null,
+      observations: data.notes ?? null,
     },
     erreur: null,
   };

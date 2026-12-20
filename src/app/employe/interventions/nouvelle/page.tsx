@@ -5,9 +5,19 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createIntervention, addInterventionItem } from "@/modules/interventions/services/intervention.service";
 import { listerClients, listerVehicules, creerClient, creerVehicule } from "@/modules/new-pos/services/customers.service";
-import { marqueDe, marquesDisponibles, modelesDisponibles, marquesParCategorie, modelesParCategorie, filtrerParCategorie, OptionModele } from "@/modules/new-pos/core/catalogue-cascade";
+import { marquesParCategorie, modelesParCategorie, filtrerParCategorie, OptionModele } from "@/modules/new-pos/core/catalogue-cascade";
 import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
+import { SelectionVehicule, VEHICULE_VIDE, verifierValeurVehicule, type ValeurVehicule } from "@/components/selection-vehicule";
+import type { TypeVehicule } from "@/lib/catalogue-auto";
 import type { Client, Vehicule, Produit } from "@/modules/new-pos/types";
+
+const TYPE_VEHICULE_BDD: Record<TypeVehicule, "voiture" | "utilitaire"> = {
+  tourisme: "voiture",
+  suv: "voiture",
+  "4x4": "voiture",
+  utilitaire: "utilitaire",
+  pickup: "utilitaire",
+};
 
 import "../employe-interventions.css";
 
@@ -34,11 +44,6 @@ export default function NouvelleInterventionPage() {
   const [vehicleId, setVehicleId] = useState("");
   const [typeIntervention, setTypeIntervention] = useState("Entretien / Vidange");
   const [motif, setMotif] = useState("");
-  const [symptomes, setSymptomes] = useState("");
-  const [description, setDescription] = useState("");
-  const [diagnostic, setDiagnostic] = useState("");
-  const [travaux, setTravaux] = useState("");
-  const [observations, setObservations] = useState("");
   const [kilometrage, setKilometrage] = useState("");
   const [niveauCarburant, setNiveauCarburant] = useState("");
   const SANS_MARQUE = 'Sans marque';
@@ -58,11 +63,11 @@ export default function NouvelleInterventionPage() {
   const [ncSaving, setNcSaving] = useState(false);
 
   const [showNewVeh, setShowNewVeh] = useState(false);
-  const [nvPlaque, setNvPlaque] = useState(""); const [nvMarque, setNvMarque] = useState("");
-  const [nvModele, setNvModele] = useState(""); const [nvAnnee, setNvAnnee] = useState("");
-  const [nvKm, setNvKm] = useState(""); const [nvFuel, setNvFuel] = useState("");
+  const [qVehicule, setQVehicule] = useState("");
+  const [nvPlaque, setNvPlaque] = useState("");
+  const [selection, setSelection] = useState<ValeurVehicule>({ ...VEHICULE_VIDE });
+  const [nvKm, setNvKm] = useState("");
   const [nvVin, setNvVin] = useState(""); const [nvColor, setNvColor] = useState("");
-  const [nvGearbox, setNvGearbox] = useState(""); const [nvVehicleType, setNvVehicleType] = useState("");
   const [nvVehObs, setNvVehObs] = useState(""); const [nvSaving, setNvSaving] = useState(false);
 
   const [produits, setProduits] = useState<Produit[]>([]);
@@ -84,6 +89,15 @@ export default function NouvelleInterventionPage() {
     if (!q) return clients;
     return clients.filter(c => [c.nomComplet, c.telephone, c.email, c.code].filter(Boolean).join(" ").toLowerCase().includes(q));
   }, [clients, qClient]);
+
+  const filteredVehicules = useMemo(() => {
+    const q = qVehicule.trim().toLowerCase();
+    if (!q) return vehicules;
+    return vehicules.filter(v => [
+      v.plaque, v.marque, v.modele, v.annee, v.version, v.vin, v.motorisation,
+      v.color, v.gearbox, v.observations,
+    ].filter(Boolean).join(" ").toLowerCase().includes(q));
+  }, [vehicules, qVehicule]);
 
   const catTypes = useMemo(() => Array.from(new Set(produits.map(p => p.categorie).filter(Boolean))), [produits]);
   const catMarques = useMemo(() => catType ? marquesParCategorie(produits, catType) : [], [produits, catType]);
@@ -107,13 +121,52 @@ export default function NouvelleInterventionPage() {
 
   async function onCreateVehicle() {
     if (!clientId) { setError("Sélectionnez d'abord un client."); return; }
+    if (!selection.typeVehicule) { setError("Choisissez un type de véhicule."); return; }
+    const erreurSelection = verifierValeurVehicule(selection, { exigerType: true });
+    if (erreurSelection) { setError(erreurSelection); return; }
+    const anneeNum = selection.annee.trim() ? Number(selection.annee.trim()) : null;
+    const kmNum = nvKm.trim() ? Number(nvKm.trim()) : null;
+    if (kmNum !== null && (!Number.isFinite(kmNum) || kmNum < 0)) {
+      setError("Kilométrage invalide : saisissez un nombre positif.");
+      return;
+    }
     setNvSaving(true); setError(null);
     try {
-      const r = await creerVehicule({ clientId, plaque: nvPlaque, marque: nvMarque, modele: nvModele, annee: nvAnnee ? Number(nvAnnee) : null, mileage: nvKm ? Number(nvKm) : null });
+      // Colonnes 0068 : version/finition + caractéristiques techniques issues du
+      // catalogue sont conservées dans `version` (pas de colonne dédiée pour
+      // cylindrée/puissance/transmission) ; énergie dans fuel_type, boîte dans
+      // gearbox, type dans vehicle_type.
+      const transmission = selection.transmission
+        ? { traction: "Traction", propulsion: "Propulsion", "4x4": "4x4" }[selection.transmission]
+        : "";
+      const version = [
+        selection.version?.trim(),
+        selection.generationNom.trim(),
+        selection.motorisationNom.trim(),
+        selection.cylindree ? `${selection.cylindree} cm³` : "",
+        selection.puissance ? `${selection.puissance} ch` : "",
+        transmission,
+      ].filter(Boolean).join(" · ") || null;
+      const r = await creerVehicule({
+        clientId,
+        plaque: nvPlaque,
+        marque: selection.marqueNom,
+        modele: selection.modeleNom,
+        annee: anneeNum,
+        mileage: kmNum,
+        vin: nvVin.trim() || null,
+        fuelType: selection.energie ?? null,
+        version,
+        color: nvColor.trim() || null,
+        gearbox: selection.boite?.trim() || null,
+        vehicleType: TYPE_VEHICULE_BDD[selection.typeVehicule],
+        observations: nvVehObs.trim() || null,
+      });
       if (r.erreur || !r.vehicule) { setError(r.erreur ?? "Création véhicule échouée"); return; }
       const vr = await listerVehicules(clientId); setVehicules(vr.vehicules ?? []);
-      setVehicleId(r.vehicule.id); setShowNewVeh(false);
-      setNvPlaque(""); setNvMarque(""); setNvModele(""); setNvAnnee(""); setNvKm(""); setNvFuel(""); setNvVin(""); setNvColor(""); setNvGearbox(""); setNvVehicleType(""); setNvVehObs("");
+      setVehicleId(r.vehicule.id); setShowNewVeh(false); setQVehicule("");
+      setNvPlaque(""); setNvKm(""); setNvVin(""); setNvColor(""); setNvVehObs("");
+      setSelection({ ...VEHICULE_VIDE });
     } catch (e:any) { setError(e?.message ?? "Erreur création véhicule"); } finally { setNvSaving(false); }
   }
 
@@ -150,18 +203,17 @@ export default function NouvelleInterventionPage() {
     setLoading(true); setError(null);
     try {
       const mileageNum = kilometrage.trim() ? Math.round(Number(kilometrage.trim())) : null;
+      if (mileageNum !== null && (!Number.isFinite(mileageNum) || mileageNum < 0)) {
+        setError("Kilométrage invalide : saisissez un nombre positif.");
+        return;
+      }
       const res = await createIntervention({
         client_id: clientId || null,
         vehicle_id: vehicleId || null,
         type_intervention: typeIntervention,
         description: motif.trim() || null,
-        p_mileage_km: mileageNum !== null && Number.isFinite(mileageNum) && mileageNum >= 0 ? mileageNum : null,
+        p_mileage_km: mileageNum,
         p_fuel_level: niveauCarburant.trim() || null,
-        p_customer_complaint: description.trim() || null,
-        p_symptoms: symptomes.trim() || null,
-        p_employee_observations: observations.trim() || null,
-        p_diagnosis_text: diagnostic.trim() || null,
-        p_requested_work: travaux.trim() || null,
       });
       // G3 : les pièces réellement utilisées sont enregistrées avec la fiche,
       // une ligne par pièce via la RPC existante intervention_add_item
@@ -230,38 +282,59 @@ export default function NouvelleInterventionPage() {
             )}
           </Section>
 
-          <Section title="2. Véhicule" subtitle="Sélectionner un véhicule existant ou en créer un avec son immatriculation.">
+          <Section title="2. Véhicule" subtitle="Rechercher un véhicule existant du client ou le créer depuis le catalogue international.">
+            <label className="iv-field"><span>Recherche rapide véhicule (plaque, marque, modèle, référence)</span>
+              <input className="iv-input" value={qVehicule} onChange={(e)=>setQVehicule(e.target.value)} placeholder="Ex. plaque, Clio, Duster, VIN…" disabled={!clientId} aria-label="Recherche rapide véhicule" />
+            </label>
             <label className="iv-field"><span>Véhicule du client</span>
               <select className="iv-input" value={vehicleId} onChange={(e)=>setVehicleId(e.target.value)} disabled={!clientId}>
-                <option value="">{clientId ? '— Sélectionner un véhicule —' : 'Sélectionnez d’abord un client'}</option>
-                {vehicules.map(v => <option key={v.id} value={v.id}>{v.plaque} — {[v.marque, v.modele].filter(Boolean).join(' ')}{v.annee ? ` (${v.annee})` : ''}</option>)}
+                <option value="">{clientId ? (filteredVehicules.length ? '— Sélectionner un véhicule —' : 'Aucun véhicule ne correspond') : 'Sélectionnez d’abord un client'}</option>
+                {filteredVehicules.map(v => <option key={v.id} value={v.id}>{v.plaque} — {[v.marque, v.modele].filter(Boolean).join(' ')}{v.annee ? ` (${v.annee})` : ''}</option>)}
               </select>
             </label>
-            {selectedVehicle && <div className="iv-alert iv-alert-info">Sélectionné : <strong>{selectedVehicle.plaque}</strong> · {[selectedVehicle.marque, selectedVehicle.modele].filter(Boolean).join(' ')} {selectedVehicle.annee ? `· ${selectedVehicle.annee}`:''}</div>}
+            {selectedVehicle && (
+              <div className="iv-alert iv-alert-info">
+                <div>
+                  <strong>{selectedVehicle.plaque}</strong> · {[selectedVehicle.marque, selectedVehicle.modele].filter(Boolean).join(' ')} {selectedVehicle.annee ? `· ${selectedVehicle.annee}` : ''}
+                  {selectedVehicle.version ? ` · ${selectedVehicle.version}` : ''}
+                  {selectedVehicle.motorisation ? ` · ${selectedVehicle.motorisation}` : ''}
+                  {selectedVehicle.gearbox ? ` · ${selectedVehicle.gearbox}` : ''}
+                  {selectedVehicle.vehicleType ? ` · ${selectedVehicle.vehicleType}` : ''}
+                </div>
+              </div>
+            )}
             <div className="iv-form-actions">
-              <button type="button" className="iv-btn iv-btn-ghost" onClick={()=>setShowNewVeh(v=>!v)}>{showNewVeh ? 'Fermer' : '+ Nouveau véhicule'}</button>
+              <button type="button" className="iv-btn iv-btn-ghost" disabled={!clientId} onClick={()=>setShowNewVeh(v=>!v)}>{showNewVeh ? 'Fermer' : '+ Nouveau véhicule'}</button>
             </div>
             {showNewVeh && (
               <div className="iv-subbox">
+                <p className="iv-meta iv-small" style={{ marginBottom: 10 }}>
+                  Type → Marque → Modèle → Génération → Année → Motorisation. Pour un véhicule absent du catalogue, choisissez « Autre marque » / « Autre modèle » et complétez la saisie manuelle contrôlée.
+                </p>
                 <div className="iv-form-grid">
-                  <label className="iv-field"><span>Immatriculation / matricule *</span><input className="iv-input" value={nvPlaque} onChange={e=>setNvPlaque(e.target.value.toUpperCase())} placeholder="AA-123-BB" /></label>
-                  <label className="iv-field"><span>Marque *</span><input className="iv-input" value={nvMarque} onChange={e=>setNvMarque(e.target.value)} /></label>
-                  <label className="iv-field"><span>Modèle *</span><input className="iv-input" value={nvModele} onChange={e=>setNvModele(e.target.value)} /></label>
-                  <label className="iv-field"><span>Année</span><input className="iv-input" value={nvAnnee} onChange={e=>setNvAnnee(e.target.value)} type="number" /></label>
+                  <label className="iv-field"><span>Immatriculation / matricule *</span><input className="iv-input" value={nvPlaque} onChange={e=>setNvPlaque(e.target.value.toUpperCase())} placeholder="AA-123-BB" autoComplete="off" /></label>
                   <label className="iv-field"><span>Kilométrage</span><input className="iv-input" value={nvKm} onChange={e=>setNvKm(e.target.value)} type="number" min="0" /></label>
-                  <label className="iv-field"><span>Carburant</span><select className="iv-input" value={nvFuel} onChange={e=>setNvFuel(e.target.value)}><option value="">—</option><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Électrique</option><option>Autre</option></select></label>
-                  <label className="iv-field"><span>VIN / châssis (facultatif)</span><input className="iv-input" value={nvVin} onChange={e=>setNvVin(e.target.value)} /></label>
-                  <label className="iv-field"><span>Couleur</span><input className="iv-input" value={nvColor} onChange={e=>setNvColor(e.target.value)} /></label>
-                  <label className="iv-field"><span>Boîte de vitesses</span><select className="iv-input" value={nvGearbox} onChange={e=>setNvGearbox(e.target.value)}><option value="">—</option><option>Manuelle</option><option>Automatique</option></select></label>
-                  <label className="iv-field"><span>Type de véhicule</span><select className="iv-input" value={nvVehicleType} onChange={e=>setNvVehicleType(e.target.value)}><option value="">—</option><option>Voiture</option><option>Utilitaire</option><option>Camion</option><option>Moto</option><option>Autre</option></select></label>
-                  <label className="iv-field"><span>Observations véhicule</span><input className="iv-input" value={nvVehObs} onChange={e=>setNvVehObs(e.target.value)} /></label>
+                  <label className="iv-field"><span>VIN / châssis (facultatif)</span><input className="iv-input" value={nvVin} onChange={e=>setNvVin(e.target.value.toUpperCase())} maxLength={17} autoComplete="off" /></label>
+                  <label className="iv-field"><span>Couleur</span><input className="iv-input" value={nvColor} onChange={e=>setNvColor(e.target.value)} placeholder="Ex. Blanc" /></label>
                 </div>
+                <div style={{ marginTop: 12 }}>
+                  <SelectionVehicule
+                    valeur={selection}
+                    surChange={setSelection}
+                    niveaux={5}
+                    compact={false}
+                    avecType
+                    rechercheRapide
+                    afficherDetails
+                  />
+                </div>
+                <label className="iv-field" style={{ marginTop: 12 }}><span>Observations véhicule (facultatif)</span><input className="iv-input" value={nvVehObs} onChange={e=>setNvVehObs(e.target.value)} placeholder="Ex. rayure aile droite, accessoires…" /></label>
                 <div className="iv-form-actions"><button type="button" className="iv-btn" disabled={nvSaving || !clientId} onClick={onCreateVehicle}>{nvSaving ? 'Création…' : 'Créer le véhicule'}</button></div>
               </div>
             )}
           </Section>
 
-          <Section title="3. Réception / diagnostic" subtitle="Séparez la demande client, le constat et le diagnostic.">
+          <Section title="3. Réception" subtitle="Saisie rapide : type d'intervention, kilométrage et motif court. Les pièces et la main-d'œuvre sont ajoutées ci-dessous et sur la fiche.">
             <div className="iv-form-grid">
               <label className="iv-field"><span>Type d'intervention *</span>
                 <select className="iv-input" value={typeIntervention} onChange={(e)=>setTypeIntervention(e.target.value)}>
@@ -270,13 +343,8 @@ export default function NouvelleInterventionPage() {
               </label>
               <label className="iv-field"><span>Kilométrage actuel</span><input className="iv-input" value={kilometrage} onChange={e=>setKilometrage(e.target.value)} type="number" min="0" /></label>
               <label className="iv-field"><span>Niveau carburant (facultatif)</span><select className="iv-input" value={niveauCarburant} onChange={e=>setNiveauCarburant(e.target.value)}><option value="">—</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Plein</option><option>Réserve</option></select></label>
-              <label className="iv-field"><span>Motif de visite</span><input className="iv-input" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex: Vidange + contrôle" /></label>
+              <label className="iv-field"><span>Motif de visite</span><input className="iv-input" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex: Vidange + contrôle" maxLength={160} /></label>
             </div>
-            <label className="iv-field"><span>Problème signalé par le client</span><textarea className="iv-input" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} /></label>
-            <label className="iv-field"><span>Symptômes / constat employé</span><textarea className="iv-input" value={symptomes} onChange={(e) => setSymptomes(e.target.value)} rows={2} /></label>
-            <label className="iv-field"><span>Diagnostic (mécanicien)</span><textarea className="iv-input" value={diagnostic} onChange={(e) => setDiagnostic(e.target.value)} rows={3} /></label>
-            <label className="iv-field"><span>Travaux demandés / à effectuer</span><textarea className="iv-input" value={travaux} onChange={(e) => setTravaux(e.target.value)} rows={3} placeholder="Ex: Vidange moteur, filtre huile, filtre air..." /></label>
-            <label className="iv-field"><span>Observations réception / état véhicule</span><textarea className="iv-input" value={observations} onChange={(e) => setObservations(e.target.value)} rows={2} placeholder="Rayures, accessoires remis, remarques..." /></label>
           </Section>
 
           <Section title="4. Pièces / fournitures (catalogue STOCK)" subtitle="Sélectionnez les pièces consommées lors de l'intervention.">

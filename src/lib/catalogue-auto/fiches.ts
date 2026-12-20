@@ -7,7 +7,9 @@
  * jamais l'enregistrement. Enrichissement progressif prévu.
  */
 
-import type { Generation, Motorisation } from "./types";
+import { TYPES_VEHICULE } from "./types.ts";
+import type { Generation, Motorisation, TypeVehicule } from "./types";
+import { GENERATIONS_DATASET, MOTORISATIONS_DATASET } from "./dataset.ts";
 
 // ------------------------------------------------------------------------- Générations
 // Format : [modeleId, nom, anneeDebut, anneeFin|null].
@@ -116,7 +118,7 @@ const GENERATIONS_BRUTES: [string, string, number, number | null][] = [
   ["ford-fiesta", "Fiesta VIII", 2017, 2023],
 ];
 
-export const GENERATIONS: Generation[] = GENERATIONS_BRUTES.map(([modeleId, nom, anneeDebut, anneeFin], i) => ({
+const GENERATIONS_INITIALES: Generation[] = GENERATIONS_BRUTES.map(([modeleId, nom, anneeDebut, anneeFin], i) => ({
   id: `${modeleId}-gen${i + 1}`,
   modeleId,
   nom,
@@ -282,7 +284,7 @@ const MOTORISATIONS_BRUTES: [string, string, Motorisation["energie"], (number | 
   ["xiaomi-su7", "73.6 kWh électrique", "electrique", null, 299, "automatique"],
 ];
 
-export const MOTORISATIONS: Motorisation[] = MOTORISATIONS_BRUTES.map(
+const MOTORISATIONS_INITIALES: Motorisation[] = MOTORISATIONS_BRUTES.map(
   ([modeleId, libelle, energie, cylindree, puissance, boite], i) => ({
     id: `mot-${i + 1}`,
     modeleId,
@@ -292,4 +294,45 @@ export const MOTORISATIONS: Motorisation[] = MOTORISATIONS_BRUTES.map(
     ...(puissance ? { puissance } : {}),
     ...(boite ? { boite } : {}),
   }),
+);
+
+// Enrichissement structuré (gor3a/vehicle-makes-models v1.0.3) : la base
+// initiale reste prioritaire, les générations/motorisations du dataset sont
+// ajoutées avec des identifiants stables et dédupliquées à la génération.
+const compterParModele = new Map<string, number>();
+const GENERATIONS_DATASET_TYPees: Generation[] = GENERATIONS_DATASET.map(
+  ([modeleId, nom, anneeDebut, anneeFin]) => {
+    const n = (compterParModele.get(modeleId) ?? 0) + 1;
+    compterParModele.set(modeleId, n);
+    return { id: `${modeleId}-dsg${n}`, modeleId, nom, anneeDebut, anneeFin };
+  },
+);
+
+const MOTORISATIONS_DATASET_TYPees: Motorisation[] = MOTORISATIONS_DATASET.map(
+  ([modeleId, generationId, libelle, energie, cylindree, puissance, boite, transmission], i) => ({
+    id: `mot-ds${i + 1}`,
+    modeleId,
+    ...(generationId ? { generationId } : {}),
+    energie,
+    libelle,
+    ...(cylindree ? { cylindree } : {}),
+    ...(puissance ? { puissance } : {}),
+    ...(boite ? { boite } : {}),
+    ...(transmission ? { transmission } : {}),
+  }),
+);
+
+export const GENERATIONS: Generation[] = [
+  ...GENERATIONS_INITIALES,
+  ...GENERATIONS_DATASET_TYPees,
+];
+
+export const MOTORISATIONS: Motorisation[] = [
+  ...MOTORISATIONS_INITIALES,
+  ...MOTORISATIONS_DATASET_TYPees,
+];
+
+/** Types de véhicule normalisés (source unique de vérité UI + filtres). */
+export const TYPE_VEHICULE_PAR_CATEGORIE = new Map<string, TypeVehicule>(
+  TYPES_VEHICULE.flatMap((t) => t.categories.map((c) => [c, t.valeur] as const)),
 );

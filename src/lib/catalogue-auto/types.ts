@@ -45,6 +45,28 @@ export type Categorie =
   | "pick-up"
   | "sport";
 
+export type TypeVehicule =
+  | "tourisme"
+  | "suv"
+  | "4x4"
+  | "utilitaire"
+  | "pickup";
+
+export interface DefinitionTypeVehicule {
+  valeur: TypeVehicule;
+  libelle: string;
+  /** Catégories de modèles rattachées à ce type. */
+  categories: Categorie[];
+}
+
+export const TYPES_VEHICULE: DefinitionTypeVehicule[] = [
+  { valeur: "tourisme", libelle: "Voiture particulière", categories: ["citadine", "compacte", "berline", "break", "coupé", "cabriolet", "monospace", "sport"] },
+  { valeur: "suv", libelle: "SUV / Crossover", categories: ["suv"] },
+  { valeur: "4x4", libelle: "4x4 / Tout-terrain", categories: ["4x4"] },
+  { valeur: "utilitaire", libelle: "Utilitaire / Fourgon", categories: ["utilitaire"] },
+  { valeur: "pickup", libelle: "Pick-up", categories: ["pick-up"] },
+];
+
 export interface Marque {
   /** Identifiant stable (slug). */
   id: string;

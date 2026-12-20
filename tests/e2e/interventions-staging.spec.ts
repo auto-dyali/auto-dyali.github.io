@@ -102,10 +102,12 @@ test.describe('Scénario garage A/B/C/D (chantier 2)', () => {
     await page.getByLabel(/Type d'intervention/i).selectOption(t.type);
     await page.getByLabel(/Motif de visite/i).fill(MOTIFS[t.label]);
     await page.getByLabel(/Kilométrage actuel/i).fill('120000');
-    await page.getByLabel(/Problème signalé par le client/i).fill(`Plainte ${t.label}`);
-    await page.getByLabel(/Symptômes \/ constat employé/i).fill(`Constat ${t.label}`);
-    await page.getByLabel(/Diagnostic \(mécanicien\)/i).fill(`Diagnostic ${t.label}`);
-    await page.getByLabel(/Travaux demandés \/ à effectuer/i).fill(`Travaux ${t.label}`);
+    // Les 5 champs descriptifs historiques ne sont plus affichés ni requis.
+    await expect(page.getByLabel(/Problème signalé par le client/i)).toHaveCount(0);
+    await expect(page.getByLabel(/Symptômes \/ constat employé/i)).toHaveCount(0);
+    await expect(page.getByLabel(/Diagnostic \(mécanicien\)/i)).toHaveCount(0);
+    await expect(page.getByLabel(/Travaux demandés \/ à effectuer/i)).toHaveCount(0);
+    await expect(page.getByLabel(/Observations réception \/ état véhicule/i)).toHaveCount(0);
     await page.getByRole('button', { name: /Créer la fiche intervention/i }).click();
     await page.waitForURL(/\/employe\/interventions\/?$/, { timeout: 60_000 });
 
