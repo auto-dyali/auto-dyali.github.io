@@ -150,7 +150,40 @@ strictement limitée au module `pos` via l'addendum préparé.
 - La commande de sauvegarde fraîche est rejouée automatiquement par
   `c2-prod-0072-apply.sh` juste avant l'écriture (même procédé).
 
-## 7. Rappels de périmètre
+## 7. État exécuté (GO du propriétaire — 2026-12-20)
+
+- **0072 appliquée en Production** le 2026-12-20T01:35Z via
+  `c2-prod-0072-apply.sh --go --confirm-project=nxmsqqoflskfajqrqddw` :
+  sauvegarde fraîche préalable `prod-full-0072-20261220T013550Z.dump`
+  (SHA256 `a0f745e54aac41f1177d3a3ad3cb60a0221e96cb12f86b4a31111cbefcec709a`),
+  post-contrôle GLOBAL = OK (md5 prosrc `a496132984f3beb2e50cfb77837177d1`,
+  garde `intervention_payment_incomplete` présente, ACL `authenticated` oui /
+  `anon`+`public` non, compteurs métier inchangés).
+- **Permission `pos` caissier appliquée** le 2026-12-20 sur l'établissement
+  choisi par le propriétaire **Test Établissement PROD**
+  (`dd314a47-3c98-4256-8f9e-e7be60cf5ec2`) via l'addendum préparé :
+  `can_view=true, can_create=true, can_edit=true, can_delete=false`
+  (résultat `ADDENDUM_CAISSIER_POS|dd314a47-…|true|true|true|false`).
+  Aucun autre module, aucun autre établissement.
+- **Compte Caissier : REPORTÉ** sur décision du propriétaire (e-mail et mot de
+  passe non fournis à ce jour ; rien n'a été inventé). Le propriétaire exécutera
+  lui-même la commande ci-dessous quand e-mail + mot de passe seront décidés ;
+  la permission déjà appliquée est idempotente et sera re-vérifiée par le
+  script.
+
+Commande exacte réservée au propriétaire (une fois e-mail/mot de passe/nom
+décidés ; le mot de passe ne doit transiter que par variable d'environnement) :
+
+```bash
+C2_PROD_CAISSIER_EMAIL='<E-MAIL DÉCIDÉ PAR LE PROPRIÉTAIRE>' \
+C2_PROD_CAISSIER_PASSWORD='<MOT DE PASSE TEMPORAIRE, VARIABLE D ENVIRONNEMENT>' \
+C2_PROD_CAISSIER_NAME='<NOM COMPLET>' \
+supabase/production/chantier-2/c2-prod-caissier-provision.sh --go \
+  --confirm-project=nxmsqqoflskfajqrqddw \
+  --establishment-id=dd314a47-3c98-4256-8f9e-e7be60cf5ec2
+```
+
+## 8. Rappels de périmètre
 
 - Ne pas toucher : GV5-97, dossier privé GV5, `dar-maroc`, PHARMA+, tarifs /
   abonnements, autres modules.
