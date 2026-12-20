@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, @next/next/no-img-element, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/purity, react-hooks/set-state-in-effect */
+/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, react-hooks/exhaustive-deps, react-hooks/purity, react-hooks/set-state-in-effect */
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { Icone } from "@/components/icones";
 import "../employe-interventions.css";
 import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
 import { listerClients, listerVehicules } from "@/modules/new-pos/services/customers.service";
+import { AjoutProduitIntervention } from "@/modules/interventions/components/ajout-produit-intervention";
 import type { Client, Produit, Vehicule } from "@/modules/new-pos/types";
 
 export default function InterventionDetailPage() {
@@ -37,8 +38,7 @@ export default function InterventionDetailPage() {
   const [vehicleId, setVehicleId] = useState("");
   const [typeIntervention, setTypeIntervention] = useState("");
   const [description, setDescription] = useState("");
-  const [productId, setProductId] = useState("");
-  const [qty, setQty] = useState("1");
+
   const [tick, setTick] = useState(Date.now());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
@@ -65,6 +65,9 @@ export default function InterventionDetailPage() {
       const [c, cat] = await Promise.all([listerClients(""), chargerCatalogue()]);
       setClients(c.clients ?? []);
       setProduits((cat.produits ?? []));
+      // Jamais de liste silencieusement vide : remonter la vraie erreur.
+      if ((c.clients ?? []).length === 0 && c.erreur) setError(`Clients indisponibles : ${c.erreur}`);
+      if ((cat.produits ?? []).length === 0 && cat.erreur) setError(`Catalogue indisponible : ${cat.erreur}`);
     } catch (e:any) { setError(e?.message ?? 'Erreur'); }
     finally { setLoading(false); }
   })(); }, [id]);
@@ -215,18 +218,14 @@ export default function InterventionDetailPage() {
           <div className="iv-section-head">
             <div><h2 className="iv-section-title">Pièces & fournitures</h2><p className="iv-section-subtitle">Catalogue STOCK unique · prix catalogue · aucune sortie de stock avant encaissement.</p></div>
           </div>
-          <div className="iv-form-grid" style={{ alignItems: 'end' }}>
-            <label className="iv-field"><span>Produit catalogue</span>
-              <select className="iv-input" value={productId} onChange={(e)=>setProductId(e.target.value)} disabled={!canEdit||busy}>
-                <option value="">— Sélectionner un produit —</option>
-                {produits.map(p => <option key={p.id} value={p.id}>{p.nom} · {(Number(p.prixUnitaireCent)/100).toFixed(2)} DH</option>)}
-              </select>
-            </label>
-            <label className="iv-field"><span>Quantité</span>
-              <input className="iv-input" value={qty} onChange={(e)=>setQty(e.target.value)} type="number" min="1" step="1" disabled={!canEdit||busy} />
-            </label>
-            <button className="iv-btn iv-btn-primary" disabled={!canEdit||busy || !productId} onClick={() => run(() => addInterventionItem(it.id, productId, Number(qty||1)))}>Ajouter pièce</button>
-          </div>
+          <AjoutProduitIntervention
+            produits={produits}
+            items={items}
+            busy={busy}
+            disabled={!canEdit}
+            onAdd={(id, q) => run(() => addInterventionItem(it.id, id, q))}
+            onIncrease={(itemId, q) => run(() => updateInterventionItem(itemId, q))}
+          />
         </section>
 
         <section className="iv-section">

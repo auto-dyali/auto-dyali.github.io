@@ -38,7 +38,7 @@ import {
 } from "@/modules/new-pos/core/categories.ts";
 import { supabase } from "@/lib/supabase-browser";
 import type { Client, ModePaiement, Prestation, Reglement, Vehicule } from "@/modules/new-pos/types";
-import { MODE_BDD } from "@/modules/new-pos/core/payment-engine.ts";
+import { repartirPaiements } from "@/modules/new-pos/core/sales-engine.ts";
 import { getCheckoutPayload, checkoutIntervention } from "@/modules/interventions/services/intervention.service";
 import { panierVide } from "@/modules/new-pos/core/cart-engine.ts";
 import { creerFacture } from "@/modules/new-pos/services/invoices.service.ts";
@@ -469,14 +469,19 @@ export function PosMaquette() {
       // Aucun règlement par défaut inventé : on transmet ce que l'utilisateur a
       // réellement saisi (0 règlement = vente à crédit / à régler, soumise au
       // serveur ; encaissement complet exigé par pos_checkout_intervention).
+      // repartirPaiements applique la règle existante du POS : les règlements
+      // non-espèces d'abord, les espèces plafonnées au total (le surplus est la
+      // monnaie rendue, jamais un paiement excédentaire refusé par le serveur).
       const regsEnvoyes = reglements.filter((r) => r.montantCent > 0);
-      const paymentsPayload = regsEnvoyes.map((r) => ({
-        method: MODE_BDD[r.mode],
-        amount: Number((r.montantCent / 100).toFixed(2)),
-        ...(r.mode === 'cheque'
+      const paymentsPayload = repartirPaiements(regsEnvoyes, totaux.ttcCent).map((p) => ({
+        method: p.method,
+        amount: p.amount,
+        ...(p.cheque
           ? {
-              status: (r.cheque?.statut ?? 'en_attente') as 'en_attente' | 'encaisse',
-              ...(r.cheque ? { cheque: { ...r.cheque } } : {}),
+              status: (p.cheque.statut === "en_attente" ? "en_attente" : "encaisse") as
+                | "en_attente"
+                | "encaisse",
+              cheque: p.cheque,
             }
           : {}),
       }));

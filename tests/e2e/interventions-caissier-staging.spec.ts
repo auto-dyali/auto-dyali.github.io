@@ -72,7 +72,10 @@ test.describe('Interventions — Employé → AUTO POS avec CAISSIER réel (Stag
     const productSelect = page.getByLabel(/Produit catalogue/i);
     await expect(productSelect).toBeEnabled({ timeout: 30_000 });
     if (PRODUCT_ID) await productSelect.selectOption(PRODUCT_ID);
-    else await productSelect.selectOption({ index: 1 });
+    // Repli : produit de test EN STOCK du jeu de données Staging
+    // (TEST_ACHAT2_E2E249215, établissement c4d48b05) — évite un produit
+    // épuisé par des encaissements de tests légitimes.
+    else await productSelect.selectOption('9c2116aa-1459-440b-bc5f-d3a7dd3d834e');
     await page.getByRole('button', { name: /ajouter pièce/i }).click();
     await expect(page.getByText(/Pièce · Qté 1/).first()).toBeVisible({ timeout: 30_000 });
 

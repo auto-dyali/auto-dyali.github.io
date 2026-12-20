@@ -171,7 +171,9 @@ export async function cancelIntervention(id: string, reason: string) { const { d
 
 export async function getCheckoutPayload(id: string): Promise<InterventionCheckoutPayload> {
   const { data, error } = await sb().rpc('intervention_get_checkout_payload', { p_intervention_id: id });
-  if (error) throw error;
+  // Objet d'erreur PostgREST ≠ Error : on propage le VRAI message serveur
+  // (ex. invalid_status_for_checkout) au lieu d'un objet opaque.
+  if (error) throw new Error(error.message ?? 'intervention_get_checkout_payload refusée');
   return data as InterventionCheckoutPayload;
 }
 
@@ -205,7 +207,9 @@ export async function checkoutIntervention(id: string, reference: string, paymen
     p_reference: reference,
     p_payments: payments,
   });
-  if (error) throw error;
+  // Objet d'erreur PostgREST ≠ Error : on propage le VRAI message serveur
+  // (ex. intervention_payment_incomplete) pour un affichage/actionnable.
+  if (error) throw new Error(error.message ?? 'pos_checkout_intervention refusée');
   return data as InterventionCheckoutResult;
 }
 
