@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const EMAIL = process.env.E2E_MANAGER_EMAIL || '';
 const PASSWORD = process.env.E2E_MANAGER_PASSWORD || '';
@@ -38,7 +38,7 @@ async function openSupplier(page: Page, name: string) {
 test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
   test.skip(!hasCreds(), 'Creds/env manquants.');
 
-  let sb: any;
+  let sb: SupabaseClient;
   let establishmentId = '';
   let supplierId = '';
   let productA = ''; let productB = '';
@@ -57,40 +57,40 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
     const { data: auth, error: ae } = await sb.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
     if (ae || !auth.user) throw new Error('Auth setup failed: ' + (ae?.message || ''));
     const { data: prof } = await sb.from('profiles').select('establishment_id').eq('id', auth.user.id).single();
-    establishmentId = (prof as any).establishment_id;
-    const pA = await (sb.from('products') as any).insert({ establishment_id: establishmentId, name: `T_${RUN_ID}_A`, category: 'piece', sku: `S-${RUN_ID}-A`, stock: 20, brand: 'E2EBRAND' }).select('id,stock').single();
+    establishmentId = prof!.establishment_id;
+    const pA = await sb.from('products').insert({ establishment_id: establishmentId, name: `T_${RUN_ID}_A`, category: 'piece', sku: `S-${RUN_ID}-A`, stock: 20, brand: 'E2EBRAND' }).select('id,stock').single();
     if (pA.error) throw new Error(pA.error.message);
-    const pB = await (sb.from('products') as any).insert({ establishment_id: establishmentId, name: `T_${RUN_ID}_B`, category: 'piece', sku: `S-${RUN_ID}-B`, stock: 10, brand: 'E2EBRAND' }).select('id,stock').single();
+    const pB = await sb.from('products').insert({ establishment_id: establishmentId, name: `T_${RUN_ID}_B`, category: 'piece', sku: `S-${RUN_ID}-B`, stock: 10, brand: 'E2EBRAND' }).select('id,stock').single();
     if (pB.error) throw new Error(pB.error.message);
-    productA = (pA.data as any).id; stockA0 = Number((pA.data as any).stock);
-    productB = (pB.data as any).id; stockB0 = Number((pB.data as any).stock);
-    const sup = await (sb.from('suppliers') as any).insert({ establishment_id: establishmentId, name: supplierName, contact_name: 'E2E', phone: `06${Date.now().toString().slice(-8)}` }).select('id').single();
+    productA = pA.data.id; stockA0 = Number(pA.data.stock);
+    productB = pB.data.id; stockB0 = Number(pB.data.stock);
+    const sup = await sb.from('suppliers').insert({ establishment_id: establishmentId, name: supplierName, contact_name: 'E2E', phone: `06${Date.now().toString().slice(-8)}` }).select('id').single();
     if (sup.error) throw new Error(sup.error.message);
-    supplierId = (sup.data as any).id;
+    supplierId = sup.data.id;
   });
 
   test.afterAll(async () => {
     try {
       if (!sb || !establishmentId) return;
       const { data: docs } = await sb.from('supplier_documents').select('id,storage_path').eq('supplier_id', supplierId);
-      for (const d of (docs || []) as any[]) { await sb.storage.from('supplier-docs').remove([d.storage_path]); }
+      for (const d of (docs ?? []) as Array<{ storage_path: string }>) { await sb.storage.from('supplier-docs').remove([d.storage_path]); }
       await sb.from('supplier_documents').delete().eq('supplier_id', supplierId);
       const { data: crs } = await sb.from('supplier_credit_notes').select('id').eq('supplier_id', supplierId);
-      for (const c of (crs || []) as any[]) { await sb.from('supplier_credit_note_usages').delete().eq('credit_note_id', c.id); }
+      for (const c of (crs ?? []) as Array<{ id: string }>) { await sb.from('supplier_credit_note_usages').delete().eq('credit_note_id', c.id); }
       await sb.from('supplier_credit_notes').delete().eq('supplier_id', supplierId);
       const { data: rets } = await sb.from('supplier_returns').select('id').eq('supplier_id', supplierId);
-      for (const r of (rets || []) as any[]) { await sb.from('supplier_return_items').delete().eq('return_id', r.id); }
+      for (const r of (rets ?? []) as Array<{ id: string }>) { await sb.from('supplier_return_items').delete().eq('return_id', r.id); }
       await sb.from('supplier_returns').delete().eq('supplier_id', supplierId);
       await sb.from('supplier_invoices').delete().eq('supplier_id', supplierId);
       const { data: pos } = await sb.from('purchase_orders').select('id').eq('supplier_id', supplierId);
-      for (const po of (pos || []) as any[]) {
+      for (const po of (pos ?? []) as Array<{ id: string }>) {
         const { data: recs } = await sb.from('supplier_receptions').select('id').eq('purchase_order_id', po.id);
-        for (const rec of (recs || []) as any[]) { await sb.from('supplier_reception_items').delete().eq('reception_id', rec.id); }
+        for (const rec of (recs ?? []) as Array<{ id: string }>) { await sb.from('supplier_reception_items').delete().eq('reception_id', rec.id); }
         await sb.from('supplier_receptions').delete().eq('purchase_order_id', po.id);
         const { data: bls } = await sb.from('supplier_delivery_notes').select('id').eq('purchase_order_id', po.id);
-        for (const bl of (bls || []) as any[]) { await sb.from('supplier_delivery_note_items').delete().eq('delivery_note_id', bl.id); }
+        for (const bl of (bls ?? []) as Array<{ id: string }>) { await sb.from('supplier_delivery_note_items').delete().eq('delivery_note_id', bl.id); }
         await sb.from('supplier_delivery_notes').delete().eq('purchase_order_id', po.id);
-        await sb.from('stock_movements').delete().eq('reference', (((await sb.from('purchase_orders').select('reference').eq('id', po.id).single()) as any).data?.reference) || '__none__');
+        await sb.from('stock_movements').delete().eq('reference', ((await sb.from('purchase_orders').select('reference').eq('id', po.id).single()).data?.reference) || '__none__');
         await sb.from('purchase_order_items').delete().eq('purchase_order_id', po.id);
       }
       await sb.from('stock_movements').delete().eq('product_id', productA);
@@ -105,7 +105,7 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
     test.setTimeout(240000);
     page.on('dialog', async (d) => {
       if (d.type() === 'prompt') {
-        if (d.message().includes('Montant')) await (d as any).accept('50');
+        if (d.message().includes('Montant')) await d.accept('50');
         else await d.accept('');
       } else {
         await d.accept();
@@ -141,7 +141,7 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
 
     // Recuperer l'ID du BC pour le lier au BL
     const { data: poRow } = await sb.from('purchase_orders').select('id').eq('reference', poRef).single();
-    poId = (poRow as any).id;
+    poId = poRow!.id;
 
     // 3. Créer BL1 lié au BC via RPC (API)
     const { data: bl1Res, error: bl1Err } = await sb.rpc('creer_bon_livraison', {
@@ -156,7 +156,7 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
       },
     });
     if (bl1Err) throw new Error('BL1 creation: ' + bl1Err.message);
-    const bl1Id = (bl1Res as any)?.id;
+    const bl1Id = bl1Res?.id;
     if (!bl1Id) throw new Error('BL1: pas d ID retourne');
 
     // 4. Rapprochement BC/BL + passage en commandée
@@ -171,20 +171,20 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
     await expect(dialog.getByText(`T_${RUN_ID}_LIGNE_B`).first()).toBeVisible();
     const markBtn = dialog.getByRole('button', { name: /Marquer commandée/i });
     if (await markBtn.count()) { await markBtn.click(); await page.waitForTimeout(1000); }
-    else { await (sb.from('purchase_orders') as any).update({ status: 'sent' }).eq('reference', poRef); }
+    else { await sb.from('purchase_orders').update({ status: 'sent' }).eq('reference', poRef); }
 
     // 5. Réception partielle (ligne A: 4 accepté, 1 refusé; ligne B: 6 accepté)
-    await (sb.from('purchase_orders') as any).update({ status: 'sent' }).eq('reference', poRef).eq('status','draft');
+    await sb.from('purchase_orders').update({ status: 'sent' }).eq('reference', poRef).eq('status','draft');
     const { data: bl1Row } = await sb.from('supplier_delivery_notes').select('id').eq('supplier_reference', bl1Ref).single();
-    const bl1IdDb = (bl1Row as any).id;
+    const bl1IdDb = bl1Row!.id;
     const { data: dni1rows } = await sb.from('supplier_delivery_note_items').select('id, product_id').eq('delivery_note_id', bl1IdDb);
-    const dniA1 = (dni1rows as any[]).find(d => d.product_id === productA).id;
-    const dniB1 = (dni1rows as any[]).find(d => d.product_id === productB).id;
+    const dniA1 = ((dni1rows ?? []) as Array<{ id: string; product_id: string }>).find(d => d.product_id === productA)!.id;
+    const dniB1 = ((dni1rows ?? []) as Array<{ id: string; product_id: string }>).find(d => d.product_id === productB)!.id;
     const { data: items } = await sb.from('purchase_order_items').select('id,label,quantity,received_quantity').eq('purchase_order_id', poId).order('id');
-    const itA = (items as any[]).find((i:any)=>i.label.includes('LIGNE_A'));
-    const itB = (items as any[]).find((i:any)=>i.label.includes('LIGNE_B'));
-    await (sb.from('purchase_order_items') as any).update({ product_id: productA }).eq('id', itA.id);
-    await (sb.from('purchase_order_items') as any).update({ product_id: productB }).eq('id', itB.id);
+    const itA = ((items ?? []) as Array<{ id: string; label: string }>).find((i)=>i.label.includes('LIGNE_A'))!;
+    const itB = ((items ?? []) as Array<{ id: string; label: string }>).find((i)=>i.label.includes('LIGNE_B'))!;
+    await sb.from('purchase_order_items').update({ product_id: productA }).eq('id', itA.id);
+    await sb.from('purchase_order_items').update({ product_id: productB }).eq('id', itB.id);
     const { error: overErr } = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl1IdDb, p_notes: 'test over', p_lines: [{ purchase_order_item_id: itA.id, delivery_note_item_id: dniA1, accepted: 999, refused: 0, damaged: 0 }] });
     expect(overErr).toBeTruthy();
     const { data: rec1, error: rec1Err } = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl1IdDb, p_notes: `reception1 ${RUN_ID}`, p_lines: [
@@ -197,8 +197,8 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
     // 6. Verifier stock
     const pA1 = await sb.from('products').select('stock').eq('id', productA).single();
     const pB1 = await sb.from('products').select('stock').eq('id', productB).single();
-    expect(Number((pA1.data as any).stock)).toBe(stockA0 + 4);
-    expect(Number((pB1.data as any).stock)).toBe(stockB0 + 6);
+    expect(Number(pA1.data!.stock)).toBe(stockA0 + 4);
+    expect(Number(pB1.data!.stock)).toBe(stockB0 + 6);
 
     // 7. Deuxieme BL via API + reception reliquat
     const { data: bl2Res, error: bl2Err } = await sb.rpc('creer_bon_livraison', {
@@ -212,11 +212,11 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
       },
     });
     if (bl2Err) throw new Error('BL2 creation: ' + bl2Err.message);
-    const bl2Id = (bl2Res as any)?.id;
+    const bl2Id = bl2Res?.id;
     if (!bl2Id) throw new Error('BL2: pas d ID retourne');
 
     const { data: dni2rows } = await sb.from('supplier_delivery_note_items').select('id, product_id').eq('delivery_note_id', bl2Id);
-    const dniA2 = (dni2rows as any[]).find(d => d.product_id === productA).id;
+    const dniA2 = ((dni2rows ?? []) as Array<{ id: string; product_id: string }>).find(d => d.product_id === productA)!.id;
     const { data: rec2, error: rec2Err } = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl2Id, p_notes: `reception2 ${RUN_ID}`, p_lines: [
       { purchase_order_item_id: itA.id, delivery_note_item_id: dniA2, accepted: 5, refused: 0, damaged: 0, comment: 'reliquat' },
     ]});
@@ -226,8 +226,8 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
     // 8. Stock final
     const pA2 = await sb.from('products').select('stock').eq('id', productA).single();
     const pB2 = await sb.from('products').select('stock').eq('id', productB).single();
-    expect(Number((pA2.data as any).stock)).toBe(stockA0 + 9);
-    expect(Number((pB2.data as any).stock)).toBe(stockB0 + 6);
+    expect(Number(pA2.data!.stock)).toBe(stockA0 + 9);
+    expect(Number(pB2.data!.stock)).toBe(stockB0 + 6);
 
     // 9. Facture fournisseur via UI
     dialog = await openSupplier(page, supplierName);
@@ -269,17 +269,17 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
     if (!retRow) throw new Error('Retour non trouvé en base après création');
     const { data: retLines, error: retLinesErr } = await sb.from('supplier_return_items').select('*').eq('return_id', retRow.id);
     expect(retLinesErr).toBeFalsy();
-    expect(retLines.length).toBeGreaterThan(0);
+    expect(retLines!.length).toBeGreaterThan(0);
 
     // 11. Valider retour
     dialog = await openSupplier(page, supplierName);
     await dialog.getByRole('button', { name: 'Retours & avoirs', exact: true }).click();
     const retLine = dialog.locator('tr', { hasText: retRef }).first();
     await expect(retLine).toBeVisible({ timeout: 10000 });
-    const beforeRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data as any).stock);
+    const beforeRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data)!.stock);
     await retLine.getByRole('button', { name: /Valider retour/i }).click();
     await expect(page.getByText(/valide/i).first()).toBeVisible({ timeout: 15000 });
-    const afterRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data as any).stock);
+    const afterRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data)!.stock);
     expect(afterRet).toBe(beforeRet - 2);
 
     // 12. Avoir + utilisation partielle
@@ -301,7 +301,7 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
 
     // Erreur métier: dépassement d'avoir
     const { data: cnRow } = await sb.from('supplier_credit_notes').select('id').eq('number', avRef).single();
-    const { error: overCn } = await sb.rpc('apply_supplier_credit_note_usage', { p_credit_note_id: (cnRow as any).id, p_amount: 999, p_usage_type: 'utilisation', p_supplier_invoice_id: null, p_note: 'over' });
+    const { error: overCn } = await sb.rpc('apply_supplier_credit_note_usage', { p_credit_note_id: cnRow!.id, p_amount: 999, p_usage_type: 'utilisation', p_supplier_invoice_id: null, p_note: 'over' });
     expect(overCn).toBeTruthy();
 
     // 13. Verifier solde restant + historique
@@ -315,9 +315,9 @@ test.describe.serial('Achats STAGING E2E complet 13 étapes', () => {
 
     // Vérification DB cohérence finale
     const { data: po } = await sb.from('purchase_orders').select('status').eq('reference', poRef).single();
-    expect((po as any).status).toBe('partially_received');
+    expect(po!.status).toBe('partially_received');
     const { data: cn } = await sb.from('supplier_credit_notes').select('amount_ttc,amount_used,status').eq('number', avRef).single();
-    expect(Number((cn as any).amount_used)).toBe(50);
-    expect(Number((cn as any).amount_ttc)).toBe(120);
+    expect(Number(cn!.amount_used)).toBe(50);
+    expect(Number(cn!.amount_ttc)).toBe(120);
   });
 });

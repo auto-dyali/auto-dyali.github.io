@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const EMAIL = process.env.E2E_MANAGER_EMAIL || '';
 const PASSWORD = process.env.E2E_MANAGER_PASSWORD || '';
@@ -36,7 +36,7 @@ async function openSupplier(page: Page, name: string) {
 test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
   test.skip(!hasCreds(), 'Creds/env manquants.');
 
-  let sb: any;
+  let sb: SupabaseClient;
   let establishmentId = '';
   let supplierId = '';
   let productA = ''; let productB = '';
@@ -55,14 +55,14 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     const { data: auth, error: ae } = await sb.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
     if (ae || !auth.user) throw new Error('Auth setup failed: ' + (ae?.message || ''));
     const { data: prof } = await sb.from('profiles').select('establishment_id').eq('id', auth.user.id).single();
-    establishmentId = (prof as any).establishment_id;
-    const pA = await (sb.from('products') as any).insert({ establishment_id: establishmentId, name: `T_${RUN}_A`, category: 'piece', sku: `SKU-${RUN}-A`, stock: 20, brand: 'E2EBRAND' }).select('id,stock').single();
+    establishmentId = prof!.establishment_id;
+    const pA = await sb.from('products').insert({ establishment_id: establishmentId, name: `T_${RUN}_A`, category: 'piece', sku: `SKU-${RUN}-A`, stock: 20, brand: 'E2EBRAND' }).select('id,stock').single();
     if (pA.error) throw new Error('pA: ' + pA.error.message);
-    const pB = await (sb.from('products') as any).insert({ establishment_id: establishmentId, name: `T_${RUN}_B`, category: 'piece', sku: `SKU-${RUN}-B`, stock: 10, brand: 'E2EBRAND' }).select('id,stock').single();
+    const pB = await sb.from('products').insert({ establishment_id: establishmentId, name: `T_${RUN}_B`, category: 'piece', sku: `SKU-${RUN}-B`, stock: 10, brand: 'E2EBRAND' }).select('id,stock').single();
     if (pB.error) throw new Error('pB: ' + pB.error.message);
     productA = pA.data.id; stockA0 = Number(pA.data.stock);
     productB = pB.data.id; stockB0 = Number(pB.data.stock);
-    const sup = await (sb.from('suppliers') as any).insert({ establishment_id: establishmentId, name: supplierName, contact_name: 'E2E', phone: `06${Date.now().toString().slice(-8)}` }).select('id').single();
+    const sup = await sb.from('suppliers').insert({ establishment_id: establishmentId, name: supplierName, contact_name: 'E2E', phone: `06${Date.now().toString().slice(-8)}` }).select('id').single();
     if (sup.error) throw new Error(sup.error.message);
     supplierId = sup.data.id;
   });
@@ -71,25 +71,25 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     try {
       if (!sb || !establishmentId) return;
       const { data: sups } = await sb.from('suppliers').select('id').eq('name', supplierName);
-      for (const s of (sups || []) as any[]) {
+      for (const s of (sups ?? []) as Array<{ id: string }>) {
         const supplierId2 = s.id;
         const { data: docs } = await sb.from('supplier_documents').select('id,storage_path').eq('supplier_id', supplierId2);
-        for (const d of (docs || []) as any[]) await sb.storage.from('supplier-docs').remove([d.storage_path]);
+        for (const d of (docs ?? []) as Array<{ storage_path: string }>) await sb.storage.from('supplier-docs').remove([d.storage_path]);
         await sb.from('supplier_documents').delete().eq('supplier_id', supplierId2);
         const { data: crs } = await sb.from('supplier_credit_notes').select('id').eq('supplier_id', supplierId2);
-        for (const c of (crs || []) as any[]) await sb.from('supplier_credit_note_usages').delete().eq('credit_note_id', c.id);
+        for (const c of (crs ?? []) as Array<{ id: string }>) await sb.from('supplier_credit_note_usages').delete().eq('credit_note_id', c.id);
         await sb.from('supplier_credit_notes').delete().eq('supplier_id', supplierId2);
         const { data: rets } = await sb.from('supplier_returns').select('id').eq('supplier_id', supplierId2);
-        for (const r of (rets || []) as any[]) await sb.from('supplier_return_items').delete().eq('return_id', r.id);
+        for (const r of (rets ?? []) as Array<{ id: string }>) await sb.from('supplier_return_items').delete().eq('return_id', r.id);
         await sb.from('supplier_returns').delete().eq('supplier_id', supplierId2);
         await sb.from('supplier_invoices').delete().eq('supplier_id', supplierId2);
         const { data: pos } = await sb.from('purchase_orders').select('id').eq('supplier_id', supplierId2);
-        for (const po of (pos || []) as any[]) {
+        for (const po of (pos ?? []) as Array<{ id: string }>) {
           const { data: recs } = await sb.from('supplier_receptions').select('id').eq('purchase_order_id', po.id);
-          for (const rec of (recs || []) as any[]) await sb.from('supplier_reception_items').delete().eq('reception_id', rec.id);
+          for (const rec of (recs ?? []) as Array<{ id: string }>) await sb.from('supplier_reception_items').delete().eq('reception_id', rec.id);
           await sb.from('supplier_receptions').delete().eq('purchase_order_id', po.id);
           const { data: bls } = await sb.from('supplier_delivery_notes').select('id').eq('purchase_order_id', po.id);
-          for (const bl of (bls || []) as any[]) await sb.from('supplier_delivery_note_items').delete().eq('delivery_note_id', bl.id);
+          for (const bl of (bls ?? []) as Array<{ id: string }>) await sb.from('supplier_delivery_note_items').delete().eq('delivery_note_id', bl.id);
           await sb.from('supplier_delivery_notes').delete().eq('purchase_order_id', po.id);
           await sb.from('purchase_order_items').delete().eq('purchase_order_id', po.id);
         }
@@ -105,7 +105,7 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
   test('parcours continu 1-14', async ({ page }) => {
     test.setTimeout(300000);
     page.on('dialog', async (d) => {
-      if (d.type() === 'prompt') await (d as any).accept('50'); else await d.accept();
+      if (d.type() === 'prompt') await d.accept('50'); else await d.accept();
     });
 
     await login(page);
@@ -136,10 +136,10 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
 
     // 3) Vérifier product_id persistés
     const { data: poRow } = await sb.from('purchase_orders').select('id').eq('reference', poRef).single();
-    poId = (poRow as any).id;
+    poId = poRow!.id;
     const { data: items } = await sb.from('purchase_order_items').select('id,label,product_id,quantity').eq('purchase_order_id', poId).order('id');
-    const itA = (items as any[]).find((i: any) => i.label.includes('LIGNE_A'));
-    const itB = (items as any[]).find((i: any) => i.label.includes('LIGNE_B'));
+    const itA = ((items ?? []) as Array<{ id: string; label: string; product_id?: string }>).find((i) => i.label.includes('LIGNE_A'))!;
+    const itB = ((items ?? []) as Array<{ id: string; label: string; product_id?: string }>).find((i) => i.label.includes('LIGNE_B'))!;
     expect(itA.product_id).toBe(productA);
     expect(itB.product_id).toBe(productB);
 
@@ -156,7 +156,7 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
       },
     });
     if (bl1Err) throw new Error('BL1 creation: ' + bl1Err.message);
-    const bl1Id = (bl1Res as any)?.id;
+    const bl1Id = bl1Res?.id;
     if (!bl1Id) throw new Error('BL1: pas d ID');
 
     const { data: bl2Res, error: bl2Err } = await sb.rpc('creer_bon_livraison', {
@@ -170,7 +170,7 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
       },
     });
     if (bl2Err) throw new Error('BL2 creation: ' + bl2Err.message);
-    const bl2Id = (bl2Res as any)?.id;
+    const bl2Id = bl2Res?.id;
     if (!bl2Id) throw new Error('BL2: pas d ID');
 
     // 5) Rapprochement (UI)
@@ -184,14 +184,14 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     await expect(dialog.getByText(`T_${RUN}_LIGNE_A`).first()).toBeVisible();
     const markBtn = dialog.getByRole('button', { name: /Marquer commandée/i });
     if (await markBtn.count()) { await markBtn.click(); await page.waitForTimeout(1000); }
-    else { await (sb.from('purchase_orders') as any).update({ status: 'sent' }).eq('reference', poRef); }
+    else { await sb.from('purchase_orders').update({ status: 'sent' }).eq('reference', poRef); }
 
     // 6) Réception partielle (réelle RPC v2) + contrôle sur-quantité
     const { data: bl1 } = await sb.from('supplier_delivery_notes').select('id').eq('supplier_reference', bl1Ref).single();
-    const bl1IdDb = (bl1 as any).id;
+    const bl1IdDb = bl1!.id;
     const { data: dni1rows } = await sb.from('supplier_delivery_note_items').select('id, product_id').eq('delivery_note_id', bl1IdDb);
-    const dniA1 = (dni1rows as any[]).find(d => d.product_id === productA).id;
-    const dniB1 = (dni1rows as any[]).find(d => d.product_id === productB).id;
+    const dniA1 = ((dni1rows ?? []) as Array<{ id: string; product_id: string }>).find(d => d.product_id === productA)!.id;
+    const dniB1 = ((dni1rows ?? []) as Array<{ id: string; product_id: string }>).find(d => d.product_id === productB)!.id;
     const over = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl1IdDb, p_notes: `over ${RUN}`, p_lines: [{ purchase_order_item_id: itA.id, delivery_note_item_id: dniA1, accepted: 999, refused: 0, damaged: 0 }] });
     expect(over.error).toBeTruthy();
     const rec1 = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl1IdDb, p_notes: `rec1 ${RUN}`, p_lines: [
@@ -202,16 +202,16 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     expect((Array.isArray(rec1.data)?rec1.data[0]:rec1.data)?.ok).toBe(true);
 
     // 7) Vérifier stock
-    const sA1 = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data as any).stock);
-    const sB1 = Number(((await sb.from('products').select('stock').eq('id', productB).single()).data as any).stock);
+    const sA1 = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data)!.stock);
+    const sB1 = Number(((await sb.from('products').select('stock').eq('id', productB).single()).data)!.stock);
     expect(sA1).toBe(stockA0 + 4);
     expect(sB1).toBe(stockB0 + 6);
 
     // 8) Deuxième réception reliquat (BL2)
     const { data: bl2 } = await sb.from('supplier_delivery_notes').select('id').eq('supplier_reference', bl2Ref).single();
-    const bl2IdDb = (bl2 as any).id;
+    const bl2IdDb = bl2!.id;
     const { data: dni2rows } = await sb.from('supplier_delivery_note_items').select('id, product_id').eq('delivery_note_id', bl2IdDb);
-    const dniA2 = (dni2rows as any[]).find(d => d.product_id === productA).id;
+    const dniA2 = ((dni2rows ?? []) as Array<{ id: string; product_id: string }>).find(d => d.product_id === productA)!.id;
     const dup = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl1IdDb, p_notes: `dup ${RUN}`, p_lines: [] });
     expect(dup.error).toBeTruthy();
     const rec2 = await sb.rpc('receive_purchase_order_v2', { p_purchase_order_id: poId, p_delivery_note_id: bl2IdDb, p_notes: `rec2 ${RUN}`, p_lines: [
@@ -220,8 +220,8 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     expect(rec2.error).toBeFalsy();
     expect((Array.isArray(rec2.data)?rec2.data[0]:rec2.data)?.ok).toBe(true);
 
-    const sA2 = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data as any).stock);
-    const sB2 = Number(((await sb.from('products').select('stock').eq('id', productB).single()).data as any).stock);
+    const sA2 = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data)!.stock);
+    const sB2 = Number(((await sb.from('products').select('stock').eq('id', productB).single()).data)!.stock);
     expect(sA2).toBe(stockA0 + 9);
     expect(sB2).toBe(stockB0 + 6);
 
@@ -265,17 +265,17 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     if (!retRow) throw new Error('Retour non trouvé en base après création');
     const { data: retLines, error: retLinesErr } = await sb.from('supplier_return_items').select('*').eq('return_id', retRow.id);
     expect(retLinesErr).toBeFalsy();
-    expect(retLines.length).toBeGreaterThan(0);
+    expect(retLines!.length).toBeGreaterThan(0);
 
     // 11) Valider retour + sortie stock
     dialog = await openSupplier(page, supplierName);
     await dialog.getByRole('button', { name: 'Retours & avoirs', exact: true }).click();
     const retLine = dialog.locator('tr', { hasText: retRef }).first();
     await expect(retLine).toBeVisible({ timeout: 10000 });
-    const beforeRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data as any).stock);
+    const beforeRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data)!.stock);
     await retLine.getByRole('button', { name: /Valider retour/i }).click();
     await expect(page.getByText(/valide/i).first()).toBeVisible({ timeout: 15000 });
-    const afterRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data as any).stock);
+    const afterRet = Number(((await sb.from('products').select('stock').eq('id', productA).single()).data)!.stock);
     expect(afterRet).toBe(beforeRet - 2);
 
     // 12) Avoir + utilisation partielle
@@ -295,8 +295,8 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     await avLine.getByRole('button', { name: /Utiliser \/ Rembourser/i }).click();
     await expect(page.getByText(/Solde restant|Utilisation enregistrée|Remboursement enregistré/i).first()).toBeVisible({ timeout: 15000 });
     const { data: avDb } = await sb.from('supplier_credit_notes').select('amount_ttc,amount_used').eq('number', avRef).single();
-    expect(Number((avDb as any).amount_used)).toBe(50);
-    expect(Number((avDb as any).amount_ttc) - Number((avDb as any).amount_used)).toBe(70);
+    expect(Number(avDb!.amount_used)).toBe(50);
+    expect(Number(avDb!.amount_ttc) - Number(avDb!.amount_used)).toBe(70);
 
     // 13) Suivi produits
     dialog = await openSupplier(page, supplierName);
@@ -315,9 +315,9 @@ test.describe.serial('Achats STAGING parcours continu (1-14)', () => {
     const up2 = await sb.storage.from('supplier-docs').upload(imgPath, jpg, { contentType:'image/jpeg', upsert:true });
     expect(up1.error).toBeFalsy();
     expect(up2.error).toBeFalsy();
-    await (sb.from('supplier_documents') as any).insert([
-      { establishment_id: establishmentId, supplier_id: (await sb.from('suppliers').select('id').eq('name', supplierName).single()).data.id, document_type:'facture', related_id: (await sb.from('supplier_invoices').select('id').eq('number', invRef).single()).data.id, file_name:`${RUN}.pdf`, storage_bucket:'supplier-docs', storage_path:pdfPath, mime_type:'application/pdf', size_bytes: pdf.length },
-      { establishment_id: establishmentId, supplier_id: (await sb.from('suppliers').select('id').eq('name', supplierName).single()).data.id, document_type:'bon_livraison', related_id: bl1IdDb, file_name:`${RUN}.jpg`, storage_bucket:'supplier-docs', storage_path:imgPath, mime_type:'image/jpeg', size_bytes: jpg.length },
+    await sb.from('supplier_documents').insert([
+      { establishment_id: establishmentId, supplier_id: (await sb.from('suppliers').select('id').eq('name', supplierName).single()).data!.id, document_type:'facture', related_id: (await sb.from('supplier_invoices').select('id').eq('number', invRef).single()).data!.id, file_name:`${RUN}.pdf`, storage_bucket:'supplier-docs', storage_path:pdfPath, mime_type:'application/pdf', size_bytes: pdf.length },
+      { establishment_id: establishmentId, supplier_id: (await sb.from('suppliers').select('id').eq('name', supplierName).single()).data!.id, document_type:'bon_livraison', related_id: bl1IdDb, file_name:`${RUN}.jpg`, storage_bucket:'supplier-docs', storage_path:imgPath, mime_type:'image/jpeg', size_bytes: jpg.length },
     ]);
 
     dialog = await openSupplier(page, supplierName);
