@@ -90,6 +90,40 @@ export async function creerClient(formulaire: {
   };
 }
 
+/**
+ * Recalcule et synchronise le solde dû d'un client depuis ses ventes réelles
+ * non soldées (statut open/partial). Source de vérité = table sales :
+ * - un crédit POS crée une vente ouverte → le solde augmente ;
+ * - un encaissement ou un remboursement la solde → le solde diminue ;
+ * l'opération est idempotente et peut être rejouée sans dériver.
+ */
+export async function recalculerSoldeClient(clientId: string): Promise<{ solde: number | null; erreur: string | null }> {
+  if (!supabase) return { solde: null, erreur: "Supabase non configuré." };
+  if (!clientId) return { solde: null, erreur: "Client introuvable." };
+  try {
+    const { data, error } = await supabase
+      .from("sales")
+      .select("total, paid_total")
+      .eq("client_id", clientId)
+      .in("status", ["open", "partial"]);
+    if (error) return { solde: null, erreur: error.message };
+    const solde = Math.round(
+      (data ?? []).reduce(
+        (s, v) => s + Math.max(0, Number(v.total ?? 0) - Number(v.paid_total ?? 0)),
+        0,
+      ) * 100,
+    ) / 100;
+    const { error: majError } = await supabase
+      .from("clients")
+      .update({ balance_due: solde })
+      .eq("id", clientId);
+    if (majError) return { solde, erreur: majError.message };
+    return { solde, erreur: null };
+  } catch (e) {
+    return { solde: null, erreur: e instanceof Error ? e.message : "Synchronisation du solde impossible." };
+  }
+}
+
 export async function listerVehicules(clientId: string): Promise<{ vehicules: Vehicule[]; erreur: string | null }> {
   if (!supabase) return { vehicules: [], erreur: "Supabase non configuré." };
   const { data, error } = await supabase

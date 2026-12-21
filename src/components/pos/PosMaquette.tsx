@@ -37,8 +37,9 @@ import {
   libelleCategorie,
 } from "@/modules/new-pos/core/categories.ts";
 import { supabase } from "@/lib/supabase-browser";
-import type { ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
+import type { Client, ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
 import { getCheckoutPayload, checkoutIntervention } from "@/modules/interventions/services/intervention.service";
+import { recalculerSoldeClient } from "@/modules/new-pos/services/customers.service.ts";
 import { panierVide, majClient, majVehicule } from "@/modules/new-pos/core/cart-engine.ts";
 import { chargerReglements } from "@/modules/new-pos/core/panier-persist.ts";
 import {
@@ -154,7 +155,7 @@ export function PosMaquette() {
     setPanier,
   } = usePos();
 
-  const [interventionCtx, setInterventionCtx] = useState<{ id: string; reference: string; total: number; clientLabel?: string; vehicleLabel?: string; status?: string } | null>(null);
+  const [interventionCtx, setInterventionCtx] = useState<{ id: string; reference: string; total: number; clientId?: string | null; clientLabel?: string; vehicleLabel?: string; status?: string } | null>(null);
   const [interventionErreur, setInterventionErreur] = useState<string | null>(null);
   const [interventionBusy, setInterventionBusy] = useState(false);
   const [interventionTicket, setInterventionTicket] = useState<TicketTermine | null>(null);
@@ -186,21 +187,35 @@ export function PosMaquette() {
           stocke: !!it.product_id,
           mainOeuvre: it.kind === 'main_oeuvre',
         }));
-        setPanier({
+        const panierIntervention = {
           ...panierVide(),
           lignes,
           remiseGlobale: { pourcent: 0, montantCent: 0 },
           client: null,
           vehicule: null,
-        });
+        };
         setReglements([]);
         let clientLabel = ''; let vehicleLabel = '';
+        let clientIntervention: Client | null = null;
         try {
           const sb = (await import('@/lib/supabase-browser')).supabase;
           if (sb) {
             if (payload.intervention.client_id) {
-              const { data } = await sb.from('clients').select('full_name,phone').eq('id', payload.intervention.client_id).maybeSingle();
-              if (data) clientLabel = `${data.full_name ?? ''}${data.phone ? ` (${data.phone})` : ''}`.trim();
+              const { data } = await sb.from('clients').select('id, code, full_name, phone, email, address, city, notes, balance_due').eq('id', payload.intervention.client_id).maybeSingle();
+              if (data) {
+                clientLabel = `${data.full_name ?? ''}${data.phone ? ` (${data.phone})` : ''}`.trim();
+                clientIntervention = {
+                  id: String(data.id),
+                  code: (data.code as string | null) ?? null,
+                  nomComplet: String(data.full_name ?? ""),
+                  telephone: (data.phone as string | null) ?? null,
+                  email: (data.email as string | null) ?? null,
+                  soldeDuCent: Math.round(Number(data.balance_due ?? 0) * 100),
+                  address: (data.address as string | null) ?? null,
+                  city: (data.city as string | null) ?? null,
+                  notes: (data.notes as string | null) ?? null,
+                };
+              }
             }
             if (payload.intervention.vehicle_id) {
               const { data } = await sb.from('vehicles').select('plate,make,model').eq('id', payload.intervention.vehicle_id).maybeSingle();
@@ -208,7 +223,8 @@ export function PosMaquette() {
             }
           }
         } catch {}
-        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0), clientLabel, vehicleLabel, status: String((payload.intervention as { status?: string }).status ?? '') });
+        setInterventionCtx({ id: payload.intervention.id, reference: payload.intervention.reference_code, total: Number(payload.intervention.grand_total ?? 0), clientId: payload.intervention.client_id ?? null, clientLabel, vehicleLabel, status: String((payload.intervention as { status?: string }).status ?? '') });
+        setPanier(clientIntervention ? majClient(panierIntervention, clientIntervention) : panierIntervention);
         setInterventionErreur(null);
       } catch (e: unknown) {
         setInterventionErreur(e instanceof Error ? e.message : "Impossible de charger l'intervention.");
@@ -454,9 +470,11 @@ export function PosMaquette() {
   function encaisser(document: "ticket" | "facture" = "ticket") {
     if (!peutEncaisser) return;
     let regs = reglements;
-    if (resteACouvrir > 0) {
+    if (resteACouvrir > 0 && modeEffectif !== "credit") {
       // Espèces : on enregistre le montant reçu (le moteur calcule la monnaie
       // et n'envoie au serveur que le dû). Autres modes : le reste exact.
+      // Crédit : aucun règlement encaissé n'est envoyé — la vente part en
+      // statut ouvert (open) et son montant devient la dette du client.
       const montantDuCent =
         modeEstEspeces && montantCent > 0 ? montantCent : resteACouvrir;
       const r = construireReglementMode(montantDuCent, modeEffectif);
@@ -472,6 +490,7 @@ export function PosMaquette() {
     const regs = reglementsSupp ?? reglements;
     const dejaCouvertLocal = regs.reduce((s, r) => s + r.montantCent, 0);
     const resteLocal = Math.max(0, totaux.ttcCent - dejaCouvertLocal);
+    const creditVente = modeEffectif === "credit" && resteLocal > 0;
     const peutValiderLocal =
       panier.lignes.length > 0 &&
       (resteLocal === 0 ||
@@ -482,24 +501,34 @@ export function PosMaquette() {
       setInterventionBusy(true);
       setInterventionErreur(null);
       const ref = `INTPOS-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${Date.now().toString().slice(-6)}`;
-      const paymentsPayload = (regs.length > 0 ? regs : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }]).map(r => ({
+      const regsPourPaiement: Reglement[] =
+        regs.length > 0
+          ? regs
+          : creditVente
+            ? []
+            : [{ mode: "especes", montantCent: totaux.ttcCent }];
+      const paymentsPayload = regsPourPaiement.map(r => ({
         method: r.mode === 'especes' ? 'cash' : r.mode === 'visa' || r.mode === 'mastercard' ? 'card' : r.mode === 'virement' ? 'transfer' : r.mode === 'cheque' ? 'cheque' : r.mode === 'credit' ? 'credit' : r.mode === 'mobile' ? 'mobile' : 'cash',
         amount: Number((r.montantCent/100).toFixed(2)),
       }));
       const ticketSnapshot: TicketTermine = {
         reference: ref,
         venteId: undefined,
-        statut: 'paid',
+        statut: creditVente ? (regsPourPaiement.length > 0 ? "partial" : "opened") : "paid",
         date: new Date().toISOString(),
         lignes: [...panier.lignes],
         totaux: { ...totaux },
-        reglements: regs.length > 0 ? [...regs] : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }],
+        reglements: [...regsPourPaiement],
         client: panier.client ? { ...panier.client } : null,
         vehicule: panier.vehicule ? { ...panier.vehicule } : null,
       };
       try {
         const res = await checkoutIntervention(interventionCtx.id, ref, paymentsPayload);
         if (!res.ok) throw new Error((res as { message?: string; error?: string }).message || (res as { message?: string; error?: string }).error || 'Encaissement intervention refusé');
+        if (creditVente) {
+          const clientCreditId = interventionCtx.clientId ?? panier.client?.id;
+          if (clientCreditId) await recalculerSoldeClient(clientCreditId);
+        }
         let factureNumero: string | null = null;
         let factureErreur: string | null = null;
         if (document === 'facture' && res.sale_id) {
@@ -526,7 +555,7 @@ export function PosMaquette() {
             }
           }
         }
-        setInterventionTicket({ ...ticketSnapshot, venteId: res.sale_id ?? undefined, reference: ref, statut: 'paid' });
+        setInterventionTicket({ ...ticketSnapshot, venteId: res.sale_id ?? undefined, reference: ref });
         if (document === 'facture') {
           setInterventionFacture({ numero: factureNumero, erreur: factureErreur });
         } else {
@@ -537,6 +566,7 @@ export function PosMaquette() {
         setMontant("");
         setRefTpe("");
         setRefVirement("");
+        if (creditVente) void rechargerClients();
         setInterventionCtx(null);
         return;
       } catch (e: unknown) {
@@ -551,6 +581,9 @@ export function PosMaquette() {
           setMontant("");
           setRefTpe("");
           setRefVirement("");
+          if (ticket.statut !== "paid") {
+            void rechargerClients();
+          }
         }
   }
 
@@ -1120,11 +1153,28 @@ export function PosMaquette() {
         ) : (
           <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 px-2 py-2 text-center">
             <IconePaiement mode={modeEffectif} className="h-6 w-6 text-[#8dffce]" />
-            <p className="text-xs font-black text-[#F2F7F3]">{libelleModePaiement(modeEffectif)}</p>
-            <p className="text-[10px] text-[#A7B7A8]">Montant à encaisser</p>
-            <p className="pos-price text-lg font-black leading-tight text-[#8dffce]">{afMAD(resteACouvrir)}</p>
-            {modeEstCredit && !panier.client && (
-              <p className="text-[9px] font-bold text-[#F2D58A]">Sélectionnez un client pour ce mode.</p>
+            {modeEffectif === "credit" ? (
+              <>
+                <p className="text-xs font-black text-[#F2F7F3]">Crédit client</p>
+                <p className="text-[10px] text-[#A7B7A8]">Montant porté au compte</p>
+                <p className="pos-price text-lg font-black leading-tight text-[#8dffce]">{afMAD(resteACouvrir)}</p>
+                {panier.client ? (
+                  <p className="text-[9px] font-bold text-[#8dffce]">
+                    👤 {panier.client.nomComplet} — ajouté à la fiche client
+                  </p>
+                ) : (
+                  <p className="text-[9px] font-bold text-[#F2D58A]">Sélectionnez un client pour ce mode.</p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-black text-[#F2F7F3]">{libelleModePaiement(modeEffectif)}</p>
+                <p className="text-[10px] text-[#A7B7A8]">Montant à encaisser</p>
+                <p className="pos-price text-lg font-black leading-tight text-[#8dffce]">{afMAD(resteACouvrir)}</p>
+                {modeEstCredit && !panier.client && (
+                  <p className="text-[9px] font-bold text-[#F2D58A]">Sélectionnez un client pour ce mode.</p>
+                )}
+              </>
             )}
           </div>
         )}
@@ -1159,6 +1209,11 @@ export function PosMaquette() {
         ) : modeEstCarte ? (
           <>
             Montant affiché sur le TPE : <span className="text-[#8dffce]">{afMAD(resteACouvrir)}</span> · {carteType === "visa" ? "Visa" : "Mastercard"}
+          </>
+        ) : modeEffectif === "credit" ? (
+          <>
+            Crédit client : <span className="text-[#8dffce]">{afMAD(resteACouvrir)}</span> ·{" "}
+            {panier.client ? `compte de ${panier.client.nomComplet}` : "client requis"}
           </>
         ) : (
           <>

@@ -322,6 +322,22 @@ test("payload crédit sans client → erreur", () => {
   const built = construirePayloadVente(e, [], { payeCent: 0, soldeAvoirCent: 0 });
   vrai("erreur" in built, "erreur crédit sans client");
 });
+test("payload crédit client : vente ouverte, paid_total 0, aucun règlement", () => {
+  let e = panierVide();
+  e = ajouterPrestationLibre(e, "Pneu 205/55", 5000, 20);
+  e = majClient(e, { id: "c1", nomComplet: "Client Crédit", soldeDuCent: 0 });
+  const built = construirePayloadVente(e, [], { payeCent: 0, soldeAvoirCent: 0 });
+  vrai("payload" in built, "payload crédit construite");
+  if ("payload" in built) {
+    const p = built.payload;
+    egal(p.status, "opened", "statut crédit ouvert");
+    egal(p.paid_total, 0, "paid_total = 0");
+    egal(p.payments.length, 0, "aucun règlement envoyé");
+    egal(p.total, 60, "total TTC du produit");
+    egal(p.items.length, 1, "ligne produit conservée");
+    vrai(payloadValide(p).length === 0, "payload crédit valide");
+  }
+});
 test("panier vide → erreur (jamais auto-declic)", () => {
   const built = construirePayloadVente(panierVide(), [], { payeCent: 0, soldeAvoirCent: 0 });
   vrai("erreur" in built, "erreur");

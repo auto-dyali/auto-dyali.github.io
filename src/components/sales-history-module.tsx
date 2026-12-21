@@ -15,6 +15,7 @@ import {
   ouvrirImpressionNavigateur,
 } from "@/lib/print-pro-client";
 import { retournerVente as executerRetourVente } from "@/modules/new-pos/services/sales.service";
+import { recalculerSoldeClient } from "@/modules/new-pos/services/customers.service.ts";
 
 /**
  * Historique des ventes — §6 du cahier des charges.
@@ -193,6 +194,11 @@ export function SalesHistoryModule() {
         .eq("id", encaissement.id);
       if (majError) throw new Error(majError.message);
 
+      // Le solde de la fiche client suit toujours les ventes non soldées.
+      if (encaissement.client_id) {
+        await recalculerSoldeClient(encaissement.client_id);
+      }
+
       setNotice(`Encaissement de ${formatMad(montant)} enregistré pour ${encaissement.reference} — ${statut === "paid" ? "vente soldée" : `reste ${formatMad(Number(encaissement.total) - nouveauTotal)}`}.`);
       setEncaissement(null);
       setMontantRecu("");
@@ -369,6 +375,9 @@ ${Number(vente.total) - Number(vente.paid_total) > 0.001 ? `<div><span>Reste dû
       // MOTIF PERSISTÉ dans audit_log (F-02). L'interface ne calcule plus.
       const resultat = await executerRetourVente(retour.id, retour.reference, motifRetour);
       if (!resultat.ok) throw new Error(resultat.erreur ?? "Retour impossible.");
+      if (retour.client_id) {
+        await recalculerSoldeClient(retour.client_id);
+      }
 
       setNotice(
         `Vente ${retour.reference} remboursée et retournée en stock — motif : ${resultat.motif ?? "Non précisé"}.`,

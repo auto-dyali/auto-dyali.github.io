@@ -6,6 +6,7 @@ import { formatMad } from "@/lib/catalogue-test";
 import { prochaineEcheance } from "@/lib/crm";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import { PaireMarqueModele } from "@/components/selection-vehicule";
+import { recalculerSoldeClient } from "@/modules/new-pos/services/customers.service.ts";
 import {
   TYPES_CLIENT,
   LIBELLE_TYPE_CLIENT,
@@ -92,6 +93,15 @@ function metaClientDe(client: Client): Record<string, string> {
 
 type VehiculeClient = { id: string; plate: string; brand: string; model: string; year: number | null };
 
+type LigneVenteClient = {
+  sale_id: string;
+  label: string;
+  quantity: number;
+  unit_price: number;
+  tax_rate: number;
+  discount: number;
+};
+
 type VenteClient = {
   id: string;
   reference: string;
@@ -99,6 +109,7 @@ type VenteClient = {
   total: number;
   paid_total: number;
   created_at: string;
+  items: LigneVenteClient[];
 };
 
 type InterventionClient = {
@@ -214,7 +225,24 @@ export function ClientsModule() {
       supabase.from("work_orders").select("id, reference, status, created_at, diagnosis").eq("client_id", client.id).order("created_at", { ascending: false }).limit(20),
     ]);
     if (!vehReq.error) setVehicules((vehReq.data ?? []) as VehiculeClient[]);
-    if (!ventesReq.error) setVentes((ventesReq.data ?? []) as VenteClient[]);
+    if (!ventesReq.error) {
+      const ventesRows = (ventesReq.data ?? []) as Omit<VenteClient, "items">[];
+      const lignesParVente = new Map<string, LigneVenteClient[]>();
+      if (ventesRows.length > 0) {
+        const { data: itemsData, error: itemsError } = await supabase
+          .from("sale_items")
+          .select("sale_id, label, quantity, unit_price, tax_rate, discount")
+          .in("sale_id", ventesRows.map((v) => v.id));
+        if (!itemsError) {
+          for (const item of (itemsData ?? []) as LigneVenteClient[]) {
+            const lignes = lignesParVente.get(item.sale_id) ?? [];
+            lignes.push(item);
+            lignesParVente.set(item.sale_id, lignes);
+          }
+        }
+      }
+      setVentes(ventesRows.map((v) => ({ ...v, items: lignesParVente.get(v.id) ?? [] })));
+    }
     if (!interReq.error) {
       setInterventions((interReq.data ?? []) as InterventionClient[]);
       // Déterminer le segment et la prochaine échéance basés sur la dernière intervention
@@ -278,27 +306,16 @@ export function ClientsModule() {
         .eq("id", venteCible.id);
       if (majError) throw new Error(majError.message);
 
-      // Solde client recalculé (reste total de ses ventes ouvertes)
-      const { data: resteCalcule } = await supabase
-        .from("sales")
-        .select("total, paid_total")
-        .eq("client_id", selection.id)
-        .in("status", ["open", "partial"]);
-      const solde = (resteCalcule ?? []).reduce(
-        (s, v) => s + Math.max(0, Number(v.total) - Number(v.paid_total)),
-        0,
-      );
-      const { error: clientError } = await supabase
-        .from("clients")
-        .update({ balance_due: solde })
-        .eq("id", selection.id);
-      if (clientError) throw new Error(clientError.message);
+      // Solde client resynchronisé depuis les ventes réellement non soldées.
+      const { solde, erreur: soldeErreur } = await recalculerSoldeClient(selection.id);
+      if (soldeErreur) throw new Error(soldeErreur);
+      const nouveauSolde = solde ?? 0;
 
-      setNotice(`Encaissement de ${formatMad(montant)} pour ${selection.full_name} — reste ${formatMad(solde)}.`);
+      setNotice(`Encaissement de ${formatMad(montant)} pour ${selection.full_name} — reste ${formatMad(nouveauSolde)}.`);
       setEncaissement(false);
       setMontantRecu("");
       await loadClients();
-      const majSelection = { ...selection, balance_due: solde };
+      const majSelection = { ...selection, balance_due: nouveauSolde };
       setSelection(majSelection);
       await ouvrirFiche(majSelection);
     } catch (e) {
@@ -700,20 +717,66 @@ export function ClientsModule() {
 
                 {/* Ventes */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ventes ({ventes.length})</p>
-                  <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-1">
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ventes &amp; crédits ({ventes.length})</p>
+                  <ul className="mt-2 max-h-80 space-y-2 overflow-y-auto pr-1">
                     {ventes.map((v) => {
                       const reste = Math.max(0, Number(v.total) - Number(v.paid_total));
+                      const estCredit = ["open", "partial"].includes(v.status) && reste > 0.001;
                       return (
-                        <li key={v.id} className="rounded-lg bg-[#344440]/50 px-3 py-2 text-sm">
+                        <li
+                          key={v.id}
+                          className={`rounded-lg border px-3 py-2 text-sm ${
+                            estCredit
+                              ? "border-[#D6B66F]/30 bg-[#344440]/70"
+                              : "border-transparent bg-[#344440]/50"
+                          }`}
+                        >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold text-[#DFE7E2]">{v.reference}</span>
-                            <span className="text-xs font-bold text-[#E8ECE8]">{formatMad(Number(v.total))}</span>
+                            <span className="flex items-center gap-1.5">
+                              {estCredit && (
+                                <span className="rounded-full border border-[#D6B66F]/40 bg-[#D6B66F]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#D6B66F]">
+                                  Crédit
+                                </span>
+                              )}
+                              <span className="text-xs font-bold text-[#E8ECE8]">{formatMad(Number(v.total))}</span>
+                            </span>
                           </div>
                           <p className="mt-1 text-[11px] text-[#A7B7A8]">
                             {new Date(v.created_at).toLocaleDateString("fr-FR")}
-                            {reste > 0.001 ? ` · reste ${formatMad(reste)}` : " · soldée"}
+                            {estCredit
+                              ? ` · crédit restant ${formatMad(reste)}`
+                              : v.status === "refunded"
+                                ? " · remboursée"
+                                : v.status === "cancelled"
+                                  ? " · annulée"
+                                  : " · soldée"}
                           </p>
+                          {v.items.length > 0 ? (
+                            <ul
+                              className="mt-1.5 space-y-0.5 border-t border-[#8FB59B]/10 pt-1.5"
+                              aria-label={`Produits de la vente ${v.reference}`}
+                            >
+                              {v.items.map((l, idx) => {
+                                const base = Number(l.quantity) * Number(l.unit_price) - Number(l.discount ?? 0);
+                                const ttc = Math.max(0, base) * (1 + Number(l.tax_rate ?? 0) / 100);
+                                return (
+                                  <li
+                                    key={`${v.id}-${idx}`}
+                                    className="flex items-start justify-between gap-2 text-[11px] text-[#DFE7E2]"
+                                  >
+                                    <span className="min-w-0 truncate">
+                                      {l.label}{" "}
+                                      <span className="text-[#A7B7A8]">× {Number(l.quantity)}</span>
+                                    </span>
+                                    <span className="shrink-0 font-semibold">{formatMad(ttc)}</span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-[10px] text-[#A7B7A8]">Aucun produit détaillé.</p>
+                          )}
                         </li>
                       );
                     })}

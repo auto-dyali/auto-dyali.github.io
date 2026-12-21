@@ -22,6 +22,7 @@ import {
 const STATUTS: Record<string, string> = {
   paid: "Payé",
   open: "À régler",
+  opened: "Crédit client — à régler",
   partial: "Partiellement payé",
   refunded: "Remboursé",
   cancelled: "Annulé",

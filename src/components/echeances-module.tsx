@@ -33,7 +33,7 @@ export function EcheancesModule() {
     const [clientsRes, fournRes, ventesRes, achatsRes] = await Promise.all([
       supabase.from("clients").select("id, full_name, code, balance_due, phone"),
       supabase.from("suppliers").select("id, name, balance_due, phone"),
-      supabase.from("sales").select("id, reference, created_at, total, paid_total, status, clients(full_name)")
+      supabase.from("sales").select("id, reference, created_at, total, paid_total, status, client_id, clients(full_name)")
         .in("status", ["open", "partial"]).order("created_at", { ascending: false }).limit(100),
       supabase.from("purchase_orders").select("id, reference, ordered_at, expected_at, total_amount, paid_amount, status, suppliers(name)")
         .not("status", "eq", "cancelled").order("ordered_at", { ascending: false }).limit(100),
@@ -44,10 +44,20 @@ export function EcheancesModule() {
 
     const cl = (clientsRes.data ?? []) as unknown as { id: string; full_name: string; code: string; balance_due: number }[];
     const fo = (fournRes.data ?? []) as unknown as { id: string; name: string; balance_due: number }[];
-    const vs = (ventesRes.data ?? []) as unknown as { id: string; reference: string; created_at: string; total: number; paid_total: number; clients: { full_name: string } | null }[];
+    const vs = (ventesRes.data ?? []) as unknown as { id: string; reference: string; created_at: string; total: number; paid_total: number; client_id: string | null; clients: { full_name: string } | null }[];
     const po = (achatsRes.data ?? []) as unknown as { id: string; reference: string; ordered_at: string; expected_at: string | null; total_amount: number; paid_amount: number; suppliers: { name: string } | null }[];
 
-    // Créances : ventes non soldées + soldes clients (fichier crédit).
+    // Créances : ventes non soldées + complément éventuel du solde client.
+    // `clients.balance_due` est dérivé des ventes open/partial (trigger SQL) :
+    // on n'ajoute que la part non déjà couverte par les ventes listées pour
+    // éviter tout double comptage.
+    const resteVentesParClient = new Map<string, number>();
+    for (const v of vs) {
+      const reste = Math.max(0, Number(v.total) - Number(v.paid_total));
+      if (reste > 0.001 && v.client_id) {
+        resteVentesParClient.set(v.client_id, (resteVentesParClient.get(v.client_id) ?? 0) + reste);
+      }
+    }
     const lignesCreances: Ligne[] = [
       ...vs.filter((v) => Number(v.total) > Number(v.paid_total) + 0.001).map((v) => ({
         id: `sale-${v.id}`,
@@ -56,12 +66,16 @@ export function EcheancesModule() {
         montant: Number(v.total) - Number(v.paid_total),
         info: `Vente du ${date(v.created_at)} · encaissé ${money(v.paid_total)}`,
       })),
-      ...cl.filter((c) => Number(c.balance_due) > 0.001).map((c) => ({
+      ...cl.filter((c) => {
+        const solde = Number(c.balance_due);
+        const complement = solde - (resteVentesParClient.get(c.id) ?? 0);
+        return complement > 0.001;
+      }).map((c) => ({
         id: `client-${c.id}`,
         tiers: `${c.full_name} (${c.code})`,
         reference: "Solde fiche client",
-        montant: Number(c.balance_due),
-        info: "Crédit en cours",
+        montant: Number(c.balance_due) - (resteVentesParClient.get(c.id) ?? 0),
+        info: resteVentesParClient.has(c.id) ? "Complément hors ventes listées" : "Crédit en cours",
       })),
     ].sort((a, b) => b.montant - a.montant);
 

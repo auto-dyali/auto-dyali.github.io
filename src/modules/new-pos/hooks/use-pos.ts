@@ -26,7 +26,7 @@ import {
 import { construirePayloadVente, tailleFile } from "../core/sales-engine.ts";
 import { chargerPanier, chargerReglements, persisterPanier } from "../core/panier-persist.ts";
 import { chargerCatalogue, rechercherProduits, type ResultatCatalogue } from "../services/products.service.ts";
-import { listerClients, creerClient, listerVehicules, creerVehicule } from "../services/customers.service.ts";
+import { listerClients, creerClient, listerVehicules, creerVehicule, recalculerSoldeClient } from "../services/customers.service.ts";
 import { validerVente, synchroniserFile } from "../services/sales.service.ts";
 import { creerFacture } from "../services/invoices.service.ts";
 
@@ -254,7 +254,20 @@ export function usePos() {
       if (res.enAttenteSync) {
         setInfoValidation(`Ticket ${construit.reference} en attente de synchronisation — il est conservé localement et partira automatiquement.`);
       } else {
-        setInfoValidation(`Vente ${res.reference} enregistrée (${res.statut ?? "ok"}).`);
+        const venteCredit = construit.payload.status === "opened";
+        const soldeOuvert = construit.payload.status !== "paid";
+        if (soldeOuvert && panier.client && res.venteId) {
+          // Vente non soldée (crédit ou partiel) : le solde de la fiche client
+          // est recalculé depuis les ventes réellement non soldées.
+          await recalculerSoldeClient(panier.client.id);
+        }
+        setInfoValidation(
+          venteCredit
+            ? `Vente ${res.reference} enregistrée à crédit — ajoutée au compte de ${panier.client?.nomComplet ?? "client"}.`
+            : soldeOuvert
+              ? `Vente ${res.reference} enregistrée avec un reste à payer — ajoutée au compte de ${panier.client?.nomComplet ?? "client"}.`
+              : `Vente ${res.reference} enregistrée (${res.statut ?? "ok"}).`,
+        );
       }
       const photo: TicketTermine = {
         reference: construit.reference,
