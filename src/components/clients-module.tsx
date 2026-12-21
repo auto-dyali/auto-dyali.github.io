@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { prochaineEcheance } from "@/lib/crm";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import { PaireMarqueModele } from "@/components/selection-vehicule";
 import { recalculerSoldeClient } from "@/modules/new-pos/services/customers.service.ts";
+import { afMAD } from "@/modules/new-pos/core/money.ts";
+import { listerCreditsClient, type CreditsClient } from "@/modules/new-pos/services/customer-credit-settlement.service.ts";
+import { ReglementCreditsModal } from "@/modules/new-pos/components/reglement-credits-modal";
+import { FicheVehiculeModal } from "@/components/fiche-vehicule-modal";
 import {
   TYPES_CLIENT,
   LIBELLE_TYPE_CLIENT,
@@ -158,6 +162,16 @@ export function ClientsModule() {
   const [encaissement, setEncaissement] = useState(false);
   const [montantRecu, setMontantRecu] = useState("");
 
+  // ---- Tableau dépliable par client (flotte + règlement) ----
+  const [clientDeplie, setClientDeplie] = useState<string | null>(null);
+  const [creditsParClient, setCreditsParClient] = useState<Record<string, CreditsClient>>({});
+  const [chargementCredits, setChargementCredits] = useState<string | null>(null);
+  const [agregatsParClient, setAgregatsParClient] = useState<Record<string, { totalVentesCent: number; totalPayeCent: number }>>({});
+  const [reglementClient, setReglementClient] = useState<Client | null>(null);
+  const [ficheVehicule, setFicheVehicule] = useState<{ clientId: string; clientNom: string; vehiculeId: string } | null>(null);
+  // IDs de clients trouvés par la recherche élargie (plaque, réf. vente, n° intervention).
+  const [idsCorrespondants, setIdsCorrespondants] = useState<Set<string> | null>(null);
+
   async function loadClients() {
     if (!supabase) {
       setError("Supabase n’est pas configuré.");
@@ -171,6 +185,53 @@ export function ClientsModule() {
     if (queryError) setError(queryError.message);
     else setClients((data ?? []) as Client[]);
     setLoading(false);
+    void chargerAgregats();
+  }
+
+  /**
+   * Agrégats de ventes par client (total ventes, total encaissé) pour la ligne
+   * principale du tableau. Une seule requête `sales`, agrégée en mémoire.
+   */
+  async function chargerAgregats() {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from("sales")
+      .select("client_id, total, paid_total")
+      .not("client_id", "is", null)
+      .limit(20000);
+    if (error || !data) return;
+    const acc: Record<string, { totalVentesCent: number; totalPayeCent: number }> = {};
+    for (const s of data as { client_id: string; total: number; paid_total: number }[]) {
+      const cur = acc[s.client_id] ?? { totalVentesCent: 0, totalPayeCent: 0 };
+      cur.totalVentesCent += Math.round(Number(s.total) * 100);
+      cur.totalPayeCent += Math.round(Number(s.paid_total) * 100);
+      acc[s.client_id] = cur;
+    }
+    setAgregatsParClient(acc);
+  }
+
+  /** Déplie/replie la ligne d'un client et charge (une fois) ses crédits. */
+  async function basculerDepliage(client: Client) {
+    if (clientDeplie === client.id) {
+      setClientDeplie(null);
+      return;
+    }
+    setClientDeplie(client.id);
+    if (!creditsParClient[client.id]) {
+      setChargementCredits(client.id);
+      const { credits } = await listerCreditsClient(client.id);
+      if (credits) setCreditsParClient((p) => ({ ...p, [client.id]: credits }));
+      setChargementCredits(null);
+    }
+  }
+
+  async function rechargerCreditsClient(clientId: string) {
+    if (!supabase) return;
+    setChargementCredits(clientId);
+    const { credits } = await listerCreditsClient(clientId);
+    if (credits) setCreditsParClient((p) => ({ ...p, [clientId]: credits }));
+    setChargementCredits(null);
+    await loadClients();
   }
 
   useEffect(() => {
@@ -192,6 +253,9 @@ export function ClientsModule() {
     const q = recherche.trim().toLowerCase();
     if (!q) return clients;
     return clients.filter((c) => {
+      // Recherche élargie serveur (plaque, réf. vente, n° intervention) : si des
+      // correspondances ont été trouvées, on met en avant ces clients.
+      if (idsCorrespondants && idsCorrespondants.has(c.id)) return true;
       const meta = metaClientDe(c);
       return (
         c.full_name.toLowerCase().includes(q) ||
@@ -201,10 +265,33 @@ export function ClientsModule() {
         (c.address ?? "").toLowerCase().includes(q) ||
         (c.city ?? "").toLowerCase().includes(q) ||
         (meta.ice ?? "").includes(q) ||
-        (c.vehicles ?? []).some((v) => v.label.toLowerCase().includes(q))
+        (c.vehicles ?? []).some((v) => (v.label ?? "").toLowerCase().includes(q))
       );
     });
-  }, [clients, recherche]);
+  }, [clients, recherche, idsCorrespondants]);
+
+  // Recherche élargie : immatriculation, référence de vente, numéro d'intervention.
+  useEffect(() => {
+    const q = recherche.trim();
+    let annule = false;
+    const timer = window.setTimeout(async () => {
+      if (q.length < 2) { setIdsCorrespondants(null); return; }
+      if (!supabase) return;
+      const filtre = `%${q}%`;
+      const [veh, ventes, inters] = await Promise.all([
+        supabase.from("vehicles").select("client_id").ilike("plate", filtre).limit(50),
+        supabase.from("sales").select("client_id").ilike("reference", filtre).limit(50),
+        supabase.from("interventions").select("client_id").ilike("reference_code", filtre).limit(50),
+      ]);
+      if (annule) return;
+      const ids = new Set<string>();
+      for (const r of (veh.data ?? []) as { client_id: string | null }[]) if (r.client_id) ids.add(r.client_id);
+      for (const r of (ventes.data ?? []) as { client_id: string | null }[]) if (r.client_id) ids.add(r.client_id);
+      for (const r of (inters.data ?? []) as { client_id: string | null }[]) if (r.client_id) ids.add(r.client_id);
+      setIdsCorrespondants(ids);
+    }, 250);
+    return () => { annule = true; window.clearTimeout(timer); };
+  }, [recherche]);
 
   const totalCreances = clients.reduce((s, c) => s + Number(c.balance_due ?? 0), 0);
 
@@ -531,24 +618,29 @@ export function ClientsModule() {
             type="search"
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Rechercher : nom, code, téléphone, email…"
+            placeholder="Rechercher : matricule, société, téléphone, immatriculation, réf. vente, n° intervention…"
             className="champ min-h-11 w-full"
             aria-label="Rechercher un client"
           />
+          <p className="mt-2 text-[11px] text-[#A7B7A8]">
+            Cliquez sur le <strong className="text-[#DFE7E2]">nom du client</strong> pour déplier sa flotte et régler un, plusieurs ou tous les véhicules.
+          </p>
         </div>
 
         {loading ? (
           <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des clients…</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
                 <tr>
-                  <th className="px-5 py-3">Client</th>
-                  <th className="px-5 py-3">Contact</th>
-                  <th className="px-5 py-3 text-right">Véhicules</th>
-                  <th className="px-5 py-3 text-right">Solde dû</th>
-                  <th className="px-5 py-3 text-right">Action</th>
+                  <th className="px-4 py-3">Client / société</th>
+                  <th className="px-4 py-3">Téléphone</th>
+                  <th className="px-4 py-3 text-right">Véhicules</th>
+                  <th className="px-4 py-3 text-right">Total ventes</th>
+                  <th className="px-4 py-3 text-right">Total payé</th>
+                  <th className="px-4 py-3 text-right">Crédit restant</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#8FB59B]/10">
@@ -556,44 +648,80 @@ export function ClientsModule() {
                   const solde = Number(c.balance_due ?? 0);
                   const type = typeClientDe(c);
                   const meta = metaClientDe(c);
+                  const deplie = clientDeplie === c.id;
+                  const credits = creditsParClient[c.id];
+                  const agregats = agregatsParClient[c.id];
                   const segmentLabel: Record<"nouveau" | "regulier" | "fidele" | "inactif", string> = {
-                    nouveau: "Nouveau",
-                    regulier: "Régulier",
-                    fidele: "Fidèle",
-                    inactif: "Inactif",
+                    nouveau: "Nouveau", regulier: "Régulier", fidele: "Fidèle", inactif: "Inactif",
                   };
+                  const nbVehicules = c.vehicles?.length ?? 0;
                   return (
-                    <tr key={c.id}>
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-[#E8ECE8]">{c.full_name}</p>
-                        <p className="text-[11px] text-[#A7B7A8]">{c.code}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="badge-pro">{LIBELLE_TYPE_CLIENT[type]}</span>
-                          <span className={`badge-pro ${c.segment === "inactif" ? "badge-pro--muted" : "badge-pro--vert"}`}>
-                            {segmentLabel[c.segment ?? "nouveau"]}
-                          </span>
-                          {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">
-                        {c.phone ?? "—"}
-                        {c.email && <span className="block text-[11px]">{c.email}</span>}
-                        {(c.city || c.address) && (
-                          <span className="block text-[11px] text-[#8FB59B]">
-                            {[c.address, c.city].filter(Boolean).join(", ")}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-right text-[#DFE7E2]">{c.vehicles?.length ?? 0}</td>
-                      <td className={`px-5 py-4 text-right font-bold ${solde > 0.001 ? "text-[#8FB59B]" : "text-[#5D9E7F]"}`}>
-                        {formatMad(solde)}
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button type="button" onClick={() => void ouvrirFiche(c)} className="btn-sec px-3 py-1.5 text-xs">
-                          Ouvrir la fiche
-                        </button>
-                      </td>
-                    </tr>
+                    <Fragment key={c.id}>
+                      <tr className={deplie ? "bg-[#344440]/30" : undefined}>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={() => void basculerDepliage(c)}
+                            aria-expanded={deplie}
+                            className="flex items-center gap-2 text-left"
+                          >
+                            <span aria-hidden className={`text-[#8FB59B] transition-transform ${deplie ? "rotate-90" : ""}`}>▶</span>
+                            <span>
+                              <span className="block font-semibold text-[#E8ECE8] underline-offset-2 hover:underline">{c.full_name}</span>
+                              <span className="block text-[11px] text-[#A7B7A8]">{c.code}</span>
+                            </span>
+                          </button>
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="badge-pro">{LIBELLE_TYPE_CLIENT[type]}</span>
+                            <span className={`badge-pro ${c.segment === "inactif" ? "badge-pro--muted" : "badge-pro--vert"}`}>
+                              {segmentLabel[c.segment ?? "nouveau"]}
+                            </span>
+                            {solde > 0.001 && (
+                              <span className="badge-pro" style={{ borderColor: "rgba(214,182,111,.45)", color: "#F2D58A", background: "rgba(214,182,111,.12)" }}>
+                                Crédit
+                              </span>
+                            )}
+                            {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-[#A7B7A8]">{c.phone ?? "—"}</td>
+                        <td className="px-4 py-3 text-right text-[#DFE7E2]">{nbVehicules}</td>
+                        <td className="px-4 py-3 text-right text-[#DFE7E2]">{agregats ? formatMad(agregats.totalVentesCent / 100) : "—"}</td>
+                        <td className="px-4 py-3 text-right text-[#7FBF9E]">{agregats ? formatMad(agregats.totalPayeCent / 100) : "—"}</td>
+                        <td className={`px-4 py-3 text-right font-bold ${solde > 0.001 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>
+                          {formatMad(solde)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-1.5">
+                            {solde > 0.001 && (
+                              <button type="button" onClick={() => setReglementClient(c)} className="btn-or min-h-10 px-3 py-1.5 text-xs">
+                                Règlement global
+                              </button>
+                            )}
+                            <button type="button" onClick={() => void ouvrirFiche(c)} className="btn-sec min-h-10 px-3 py-1.5 text-xs">
+                              Fiche client
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {deplie && (
+                        <tr>
+                          <td colSpan={7} className="bg-[#2C3735]/60 px-4 py-3">
+                            {chargementCredits === c.id && !credits ? (
+                              <p className="py-4 text-center text-sm text-[#A7B7A8]">Chargement de la flotte…</p>
+                            ) : (
+                              <SousTableauFlotte
+                                client={c}
+                                credits={credits ?? null}
+                                onOuvrirFicheVehicule={(vehiculeId) => setFicheVehicule({ clientId: c.id, clientNom: c.full_name, vehiculeId })}
+                                onRegler={() => setReglementClient(c)}
+                                onReglerVehicule={() => setReglementClient(c)}
+                              />
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -604,6 +732,31 @@ export function ClientsModule() {
           </div>
         )}
       </section>
+
+      {/* Modale de règlement (moteur partagé Gestion Clients / POS) */}
+      {reglementClient && (
+        <ReglementCreditsModal
+          clientId={reglementClient.id}
+          clientNom={reglementClient.full_name}
+          onClose={() => setReglementClient(null)}
+          onReglé={() => { void rechargerCreditsClient(reglementClient.id); void chargerAgregats(); }}
+        />
+      )}
+
+      {/* Fiche détaillée par véhicule */}
+      {ficheVehicule && (
+        <FicheVehiculeModal
+          clientId={ficheVehicule.clientId}
+          clientNom={ficheVehicule.clientNom}
+          vehiculeId={ficheVehicule.vehiculeId}
+          onClose={() => setFicheVehicule(null)}
+          onRegler={() => {
+            const cl = clients.find((x) => x.id === ficheVehicule.clientId) ?? null;
+            setFicheVehicule(null);
+            if (cl) setReglementClient(cl);
+          }}
+        />
+      )}
 
       {/* ------------------------------------------------------------- */}
       {/* Fiche client                                                   */}
@@ -955,5 +1108,131 @@ export function ClientsModule() {
         </div>
       )}
     </section>
+  );
+}
+
+/** Alerte d'échéance réelle (jamais inventée) : proche ou en retard. */
+function alerteEcheanceLocale(echeance: string | null): { label: string; couleur: string } | null {
+  if (!echeance) return null;
+  const d = new Date(echeance);
+  if (Number.isNaN(d.getTime())) return null;
+  const jours = Math.ceil((d.getTime() - Date.now()) / 86400000);
+  if (jours < 0) return { label: `En retard (${Math.abs(jours)} j)`, couleur: "#E8A49F" };
+  if (jours <= 7) return { label: `Échéance proche (${jours} j)`, couleur: "#F2D58A" };
+  return { label: `Échéance ${d.toLocaleDateString("fr-FR")}`, couleur: "#DFE7E2" };
+}
+
+/**
+ * Sous-tableau de la flotte d'un client (déplié sous sa ligne).
+ * Une ligne par véhicule : marque, modèle, immatriculation, total des ventes
+ * rattachées, total payé, crédit restant, échéance réelle (si elle existe),
+ * « Ouvrir la fiche » et « Régler ». Les ventes sans véhicule associé ont leur
+ * propre rubrique. Aucune dette n'est attribuée à un véhicule arbitrairement.
+ */
+function SousTableauFlotte({
+  client,
+  credits,
+  onOuvrirFicheVehicule,
+  onRegler,
+  onReglerVehicule,
+}: {
+  client: Client;
+  credits: CreditsClient | null;
+  onOuvrirFicheVehicule: (vehiculeId: string) => void;
+  onRegler: () => void;
+  onReglerVehicule: () => void;
+}) {
+  if (!credits) return <p className="py-2 text-sm text-[#A7B7A8]">Aucune donnée de crédit.</p>;
+  const vehicules = credits.vehicules;
+  const sansVehicule = credits.ventesSansVehicule.filter((x) => x.resteCent > 0);
+  const nbAvecCredit = vehicules.filter((v) => v.creditRestantCent > 0).length;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">
+          Flotte de {client.full_name} — {vehicules.length} véhicule(s), {nbAvecCredit} avec crédit
+        </p>
+        {credits.totalCreditCent > 0 && (
+          <button type="button" onClick={onRegler} className="btn-or min-h-10 px-4 py-1.5 text-xs">
+            Régler tous les véhicules
+          </button>
+        )}
+      </div>
+
+      {vehicules.length === 0 && sansVehicule.length === 0 && (
+        <p className="text-xs text-[#A7B7A8]">Aucun véhicule et aucune vente pour ce client.</p>
+      )}
+
+      {vehicules.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-xs">
+            <thead className="bg-[#344440]/50 text-[10px] uppercase text-[#A7B7A8]">
+              <tr>
+                <th className="px-3 py-2">Véhicule</th>
+                <th className="px-3 py-2">Immatriculation</th>
+                <th className="px-3 py-2 text-right">Total ventes</th>
+                <th className="px-3 py-2 text-right">Total payé</th>
+                <th className="px-3 py-2 text-right">Crédit restant</th>
+                <th className="px-3 py-2">Échéance</th>
+                <th className="px-3 py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#8FB59B]/10">
+              {vehicules.map((v) => {
+                const alerte = alerteEcheanceLocale(v.echeance);
+                return (
+                  <tr key={v.id} className={v.creditRestantCent > 0 ? "bg-[#D6B66F]/5" : undefined}>
+                    <td className="px-3 py-2 font-semibold text-[#E8ECE8]">{v.brand} {v.model}</td>
+                    <td className="px-3 py-2 font-mono text-[#DFE7E2]">{v.plate}</td>
+                    <td className="px-3 py-2 text-right text-[#DFE7E2]">{afMAD(v.totalVentesCent)}</td>
+                    <td className="px-3 py-2 text-right text-[#7FBF9E]">{afMAD(v.totalPayeCent)}</td>
+                    <td className={`px-3 py-2 text-right font-bold ${v.creditRestantCent > 0 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>
+                      {afMAD(v.creditRestantCent)}
+                    </td>
+                    <td className="px-3 py-2">
+                      {alerte ? (
+                        <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: alerte.couleur, background: "rgba(255,255,255,.06)" }}>
+                          {alerte.label}
+                        </span>
+                      ) : (
+                        <span className="text-[#A7B7A8]">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <div className="flex justify-end gap-1.5">
+                        <button type="button" onClick={() => onOuvrirFicheVehicule(v.id)} className="btn-sec min-h-9 px-2.5 py-1 text-[11px]">
+                          Ouvrir la fiche
+                        </button>
+                        {v.creditRestantCent > 0 && (
+                          <button type="button" onClick={onReglerVehicule} className="btn-or min-h-9 px-2.5 py-1 text-[11px]">
+                            Régler
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {sansVehicule.length > 0 && (
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ventes sans véhicule associé ({sansVehicule.length})</p>
+          <ul className="mt-1 space-y-1">
+            {sansVehicule.map((x) => (
+              <li key={x.saleId} className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/40 px-3 py-2 text-xs">
+                <span className="text-[#DFE7E2]">{x.reference}{x.interventionReference ? ` · interv. ${x.interventionReference}` : ""}</span>
+                <span className="font-bold text-[#D6B66F]">{afMAD(x.resteCent)}</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={onRegler} className="btn-or mt-2 min-h-10 px-4 py-1.5 text-xs">Régler ces ventes</button>
+        </div>
+      )}
+    </div>
   );
 }

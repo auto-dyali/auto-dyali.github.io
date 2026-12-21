@@ -40,6 +40,7 @@ import { supabase } from "@/lib/supabase-browser";
 import type { Client, ModePaiement, Prestation, Reglement } from "@/modules/new-pos/types";
 import { getCheckoutPayload, checkoutIntervention } from "@/modules/interventions/services/intervention.service";
 import { recalculerSoldeClient } from "@/modules/new-pos/services/customers.service.ts";
+import { ReglementCreditsModal } from "@/modules/new-pos/components/reglement-credits-modal";
 import { panierVide, majClient, majVehicule } from "@/modules/new-pos/core/cart-engine.ts";
 import { chargerReglements } from "@/modules/new-pos/core/panier-persist.ts";
 import {
@@ -263,6 +264,9 @@ export function PosMaquette() {
   const [panierOuvert, setPanierOuvert] = useState(false);
   const [panierReduit, setPanierReduit] = useState(false);
   const [clientFormOuvert, setClientFormOuvert] = useState(false);
+  // Accès « Crédits clients en attente » : règlement d'anciennes dettes, sans
+  // toucher au panier courant (opération distincte de la validation d'un ticket).
+  const [creditsEnAttenteOuvert, setCreditsEnAttenteOuvert] = useState(false);
   const [avertissementClient, setAvertissementClient] = useState<string | null>(null);
   const [rechClient, setRechClient] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
@@ -709,6 +713,16 @@ export function PosMaquette() {
       </div>
       {panier.client && (
         <p className="mb-1 shrink-0 truncate text-[11px] text-[#8dffce]">👤 {panier.client.nomComplet}</p>
+      )}
+      {panier.client && (
+        <button
+          type="button"
+          onClick={() => setCreditsEnAttenteOuvert(true)}
+          data-testid="pos-credits-en-attente"
+          className="mb-1 min-h-9 w-full shrink-0 rounded-lg border border-[#D6B66F]/40 bg-[#D6B66F]/10 px-2 py-1.5 text-[11px] font-bold text-[#F2D58A]"
+        >
+          💳 Crédits clients en attente
+        </button>
       )}
       {panier.client && vehicules.length > 0 && (
         <select
@@ -1838,6 +1852,16 @@ export function PosMaquette() {
             <div className="flex min-h-0 flex-1 flex-col">{panneauPanier}</div>
           </div>
         </div>
+      )}
+
+      {/* ---- Règlement d'anciennes dettes (moteur partagé) -------------- */}
+      {creditsEnAttenteOuvert && panier.client && (
+        <ReglementCreditsModal
+          clientId={panier.client.id}
+          clientNom={panier.client.nomComplet}
+          onClose={() => setCreditsEnAttenteOuvert(false)}
+          onReglé={() => { void rechargerClients(); }}
+        />
       )}
 
       {/* ---- Modale client --------------------------------------------- */}
