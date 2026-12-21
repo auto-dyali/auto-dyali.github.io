@@ -5,14 +5,14 @@ name: Cheque reminders - Production
 # (retard / J0 / J-1 / J-5) via la SQL `generate_cheque_reminders`, idempotents
 # par event_key.
 #
-# ⚠ PRÉREQUIS DE FONCTIONNEMENT : le secret GitHub `CHEQUE_REMINDERS_SECRET`
-#   doit être ÉGAL au secret Supabase Production `CHEQUE_REMINDERS_SECRET`
-#   (même valeur). Les deux étant en écriture seule (illisibles après création),
-#   le propriétaire doit définir une valeur commune dans :
-#     - GitHub  → Settings → Secrets and variables → Actions → CHEQUE_REMINDERS_SECRET
-#     - Supabase → `npx supabase secrets set CHEQUE_REMINDERS_SECRET=<valeur> --project-ref nxmsqqoflskfajqrqddw --yes`
-#   Tant qu'ils ne correspondent pas, l'Edge Function répond 401 (secret invalide)
-#   et ce workflow échoue sans effet de bord (la fonction est fail-closed/idempotente).
+# Secrets : ce workflow lit EXCLUSIVEMENT `CHEQUE_REMINDERS_PROD_SECRET`
+#   (secret GitHub INDÉPENDANT, dédié à la Production). Sa valeur est identique
+#   au secret Supabase Production `CHEQUE_REMINDERS_SECRET` (même valeur
+#   sécurisée, configurée de pair, jamais affichée ni versionnée).
+#   Le secret GitHub `CHEQUE_REMINDERS_SECRET` (partagé avec Staging) N'EST PAS
+#   utilisé ici et n'est pas modifié : Staging continue de fonctionner avec le
+#   sien. Les deux étant en écriture seule, toute rotation doit se faire de pair
+#   (GitHub `CHEQUE_REMINDERS_PROD_SECRET` ↔ Supabase Production).
 
 on:
   schedule:
@@ -34,12 +34,12 @@ jobs:
     steps:
       - name: Call production reminder function
         env:
-          CHEQUE_REMINDERS_SECRET: ${{ secrets.CHEQUE_REMINDERS_SECRET }}
+          CHEQUE_REMINDERS_PROD_SECRET: ${{ secrets.CHEQUE_REMINDERS_PROD_SECRET }}
         run: |
           set -euo pipefail
 
-          if [ -z "${CHEQUE_REMINDERS_SECRET:-}" ]; then
-            echo "Missing CHEQUE_REMINDERS_SECRET"
+          if [ -z "${CHEQUE_REMINDERS_PROD_SECRET:-}" ]; then
+            echo "Missing CHEQUE_REMINDERS_PROD_SECRET"
             exit 1
           fi
 
@@ -49,7 +49,7 @@ jobs:
             --output response.json \
             --write-out "%{http_code}" \
             --request POST \
-            --header "x-scheduler-secret: ${CHEQUE_REMINDERS_SECRET}" \
+            --header "x-scheduler-secret: ${CHEQUE_REMINDERS_PROD_SECRET}" \
             --header "Content-Type: application/json" \
             "https://nxmsqqoflskfajqrqddw.supabase.co/functions/v1/cheque-reminders")
 
