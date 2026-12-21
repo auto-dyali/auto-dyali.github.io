@@ -221,7 +221,7 @@ export function ClientsModule() {
     // Calculer le segment client basé sur la dernière intervention
     const [vehReq, ventesReq, interReq] = await Promise.all([
       supabase.from("vehicles").select("id, plate, brand, model, year").eq("client_id", client.id).order("brand"),
-      supabase.from("sales").select("id, reference, status, total, paid_total, created_at").eq("client_id", client.id).order("created_at", { ascending: false }).limit(30),
+      supabase.from("sales").select("id, reference, status, total, paid_total, created_at").eq("client_id", client.id).order("created_at", { ascending: false }),
       supabase.from("work_orders").select("id, reference, status, created_at, diagnosis").eq("client_id", client.id).order("created_at", { ascending: false }).limit(20),
     ]);
     if (!vehReq.error) setVehicules((vehReq.data ?? []) as VehiculeClient[]);
