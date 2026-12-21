@@ -66,16 +66,9 @@ async function checkoutInterventionInPos(mgrPage: Page, ref: string, moLabel: st
   // NB : la fonctionnalité manuelle peut reformuler le libellé de la ligne MO ;
   // l'absence de doublon est prouvée ici par le total inchangé et, en base,
   // par le contrôle final : exactement UNE ligne main-d'œuvre dans sale_items.
-  // Paiement : mode Espèces → « Tout le reste » (fonctionnalité POS existante ;
-  // le bouton de mode du panier n'a pas de pré-remplissage) → Ajouter → Finaliser.
+  // Paiement unifié : mode Espèces (montant vide = montant exact) → Encaisser.
   await mgrPage.getByRole('button', { name: /espèces/i }).first().click();
-  const dialog = mgrPage.getByRole('dialog', { name: /fenêtre de paiement/i });
-  await expect(dialog).toBeVisible({ timeout: 20_000 });
-  await dialog.getByRole('button', { name: /tout le reste/i }).click();
-  await expect(dialog.getByLabel('Montant du règlement')).not.toHaveValue('', { timeout: 10_000 });
-  await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
-  await expect(dialog.getByLabel('Règlements ajoutés')).toBeVisible({ timeout: 20_000 });
-  await dialog.getByRole('button', { name: /finaliser la vente/i }).click();
+  await mgrPage.getByTestId('pos-encaisser').click();
   // RPC pos_checkout_intervention + ticket ; en cas de refus RPC, le bandeau
   // d'erreur POS est capturé et remonté immédiatement (échec franc, pas faux
   // positif). NB : la page POS contient une live-region role="alert" vide

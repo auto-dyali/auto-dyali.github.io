@@ -131,32 +131,25 @@ test.describe('Interventions — Caissier complet (Staging)', () => {
     // tant qu'un solde est dû (le serveur 0072 la refuserait de toute façon —
     // preuve transactionnelle T1 du script 0072).
     await caisPage.getByRole('button', { name: /espèces/i }).first().click();
-    const dialog = caisPage.getByRole('dialog', { name: /fenêtre de paiement/i });
-    await expect(dialog).toBeVisible({ timeout: 20_000 });
-    await dialog.getByLabel('Montant du règlement').fill('50');
-    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await caisPage.getByRole('button', { name: 'Chiffre 5', exact: true }).click();
+    await caisPage.getByRole('button', { name: 'Chiffre 0', exact: true }).click();
     await expect(
-      dialog.getByRole('button', { name: /finaliser la vente/i }),
+      caisPage.getByTestId('pos-encaisser'),
       'validation bloquée tant que le solde est dû',
     ).toBeDisabled({ timeout: 15_000 });
     await expect(caisPage.getByText(/Reste à payer/i).first(), 'solde dû affiché').toBeVisible({ timeout: 15_000 });
     await caisPage.screenshot({ path: `${EVIDENCE}/03-refus-paiement-partiel.png`, fullPage: true });
-    await dialog.getByRole('button', { name: 'Retirer ce règlement' }).first().click();
-    await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await caisPage.getByRole('button', { name: 'Réinitialiser la saisie' }).click();
 
     // 7b : chèque en_attente à montant complet → pas un encaissement →
     // refus serveur 0072 (intervention_payment_incomplete), fiche intacte.
     await caisPage.getByRole('button', { name: /chèque/i }).first().click();
-    await dialog.getByPlaceholder('N° chèque').fill(`CHQ-E2E-${RUN}`);
-    await dialog.getByPlaceholder('Banque').fill('BMCE');
-    await dialog.getByRole('button', { name: /tout le reste/i }).click();
-    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    await expect(dialog.getByRole('button', { name: /finaliser la vente/i })).toBeEnabled({ timeout: 15_000 });
-    await dialog.getByRole('button', { name: /finaliser la vente/i }).click();
+    await caisPage.getByLabel('N° chèque').fill(`CHQ-E2E-${RUN}`);
+    await caisPage.getByLabel('Banque').fill('BMCE');
+    await expect(caisPage.getByTestId('pos-encaisser')).toBeEnabled({ timeout: 15_000 });
+    await caisPage.getByTestId('pos-encaisser').click();
     await expect.poll(async () => (await firstAlertText(caisPage)), { timeout: 30_000 }).toMatch(/incomplet/i);
     await caisPage.screenshot({ path: `${EVIDENCE}/04-refus-cheque-en-attente.png`, fullPage: true });
-    // Retirer le chèque refusé avant l'encaissement complet espèces.
-    await caisPage.getByRole('button', { name: 'Retirer ce règlement' }).first().click();
 
     // 8 : la fiche est toujours en file après les refus.
     await caisPage.goto('/tableau-de-bord/interventions/a-encaisser/');
@@ -166,11 +159,7 @@ test.describe('Interventions — Caissier complet (Staging)', () => {
     await caisPage.getByRole('button', { name: /ouvrir dans auto pos/i }).first().click();
     await caisPage.waitForURL(/\/tableau-de-bord\/point-de-vente/, { timeout: 120_000 });
     await caisPage.getByRole('button', { name: /espèces/i }).first().click();
-    const dialog2 = caisPage.getByRole('dialog', { name: /fenêtre de paiement/i });
-    await expect(dialog2).toBeVisible({ timeout: 20_000 });
-    await dialog2.getByRole('button', { name: /tout le reste/i }).click();
-    await dialog2.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    await dialog2.getByRole('button', { name: /finaliser la vente/i }).click();
+    await caisPage.getByTestId('pos-encaisser').click();
     await expect(caisPage.getByRole('dialog', { name: /Ticket de vente/i }).first(), 'ticket affiché').toBeVisible({ timeout: 60_000 });
     const alertAfter = await firstAlertText(caisPage);
     expect(alertAfter, `encaissement complet refusé : ${alertAfter}`).toBe('');

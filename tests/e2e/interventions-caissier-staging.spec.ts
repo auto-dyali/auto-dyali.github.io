@@ -135,13 +135,8 @@ test.describe('Interventions — Employé → AUTO POS avec CAISSIER réel (Stag
     await expect(caisPage.getByText(/150,00 MAD/).first(), 'total inchangé : aucun doublon de MO').toBeVisible({ timeout: 15_000 });
 
     await caisPage.getByRole('button', { name: /espèces/i }).first().click();
-    const dialog = caisPage.getByRole('dialog', { name: /fenêtre de paiement/i });
-    await expect(dialog).toBeVisible({ timeout: 20_000 });
-    await dialog.getByRole('button', { name: /tout le reste/i }).click();
-    await expect(dialog.getByLabel('Montant du règlement')).not.toHaveValue('', { timeout: 10_000 });
-    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    await expect(dialog.getByLabel('Règlements ajoutés')).toBeVisible({ timeout: 20_000 });
-    await dialog.getByRole('button', { name: /finaliser la vente/i }).click();
+    // Flux unifié : espèces sélectionnées + montant vide = montant exact.
+    await caisPage.getByTestId('pos-encaisser').click();
     await caisPage.waitForTimeout(6_000);
     const alerts = caisPage.getByRole('alert');
     for (let i = 0; i < await alerts.count(); i++) {

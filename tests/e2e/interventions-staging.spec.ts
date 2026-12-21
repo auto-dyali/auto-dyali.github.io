@@ -211,13 +211,7 @@ test.describe('Scénario garage A/B/C/D (chantier 2)', () => {
     // exactement UNE ligne main-d'œuvre dans sale_items après encaissement.
 
     await mgrPage.getByRole('button', { name: /espèces/i }).first().click();
-    const dialog = mgrPage.getByRole('dialog', { name: /fenêtre de paiement/i });
-    await expect(dialog).toBeVisible({ timeout: 20_000 });
-    await dialog.getByRole('button', { name: /tout le reste/i }).click();
-    await expect(dialog.getByLabel('Montant du règlement')).not.toHaveValue('', { timeout: 10_000 });
-    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    await expect(dialog.getByLabel('Règlements ajoutés')).toBeVisible({ timeout: 20_000 });
-    await dialog.getByRole('button', { name: /finaliser la vente/i }).click();
+    await mgrPage.getByTestId('pos-encaisser').click();
     await mgrPage.waitForTimeout(6_000);
     const alerts = mgrPage.getByRole('alert');
     for (let i = 0; i < await alerts.count(); i++) {

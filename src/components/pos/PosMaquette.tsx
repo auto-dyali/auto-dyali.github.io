@@ -237,7 +237,6 @@ export function PosMaquette() {
   });
   const [refTpe, setRefTpe] = useState("");
   const [refVirement, setRefVirement] = useState("");
-  const [paiementOuvert, setPaiementOuvert] = useState(false);
 
   // ---- main-d'œuvre ------------------------------------------------------
   const [mainOeuvreMontant, setMainOeuvreMontant] = useState("");
@@ -312,22 +311,6 @@ export function PosMaquette() {
     return () => { vivant = false; };
   }, []);
 
-  // Raccourci clavier F9 — « Encaisser la Vente (F9) » (garde métier inchangée).
-  const validerRef = useRef<typeof valider | null>(null);
-  useEffect(() => {
-    validerRef.current = valider;
-  });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "F9") return;
-      e.preventDefault();
-      const v = validerRef.current;
-      if (v) void v("ticket");
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   function defilerLignes(dy: number) {
     lignesRef.current?.scrollBy({ top: dy, behavior: "smooth" });
   }
@@ -389,20 +372,6 @@ export function PosMaquette() {
   const modeEffectif: ModePaiement =
     modeChoisi === "visa" || modeChoisi === "mastercard" ? carteType : modeChoisi;
 
-  function ajouterReglement() {
-    if (montantCent <= 0) return;
-    const r: Reglement = { mode: modeEffectif, montantCent };
-    if (modeEffectif === "cheque") r.cheque = { ...cheque, date: new Date().toISOString().slice(0, 10) };
-    if (modeEffectif === "visa" || modeEffectif === "mastercard") {
-      r.carte = { referenceTpe: refTpe.trim(), confirme: false };
-    }
-    if (modeEffectif === "virement") r.virement = { reference: refVirement.trim(), confirme: false };
-    setReglements([...reglements, r]);
-    setMontant("");
-    setRefTpe("");
-    setRefVirement("");
-  }
-
   // ---- main-d'œuvre ------------------------------------------------------
   const ligneMainOeuvre = panier.lignes.find((l) => l.mainOeuvre);
   const mainOeuvreExistanteCent = ligneMainOeuvre
@@ -430,16 +399,71 @@ export function PosMaquette() {
   }
 
   // ---- validation --------------------------------------------------------
-  const peutValider =
-    panier.lignes.length > 0 &&
-    (resteACouvrir === 0 ||
-      (reglements.length === 0 && panier.client && (estGestionnaire || permPosEdit)));
+  const modeEstEspeces = modeEffectif === "especes";
+  const modeEstCarte = modeEffectif === "visa" || modeEffectif === "mastercard";
+  const modeEstCheque = modeEffectif === "cheque";
+  const modeEstVirement = modeEffectif === "virement";
+  const modeEstCredit = modeEffectif === "credit" || modeEffectif === "avoir";
 
-  // Encaissement direct depuis le clavier numérique : un montant saisi et
-  // non encore enregistré comme règlement est accepté au clic.
+  // Saisie en cours (espèces) : montant reçu saisi au clavier.
+  // La monnaie à rendre est calculée et affichée AVANT de cliquer sur
+  // « Encaisser la Vente » ; reste à payer = 0 quand le montant reçu suffit.
+  const saisieEspecesCent = modeEstEspeces ? montantCent : 0;
+  const monnaieSaisieCent = Math.max(0, saisieEspecesCent - resteACouvrir);
+  const resteApresSaisieCent =
+    saisieEspecesCent > 0
+      ? Math.max(0, resteACouvrir - saisieEspecesCent)
+      : resteACouvrir;
+
+  // Conditions propres au mode sélectionné (une seule fois, pas de doublon).
+  const prerequisModeOk =
+    resteACouvrir === 0
+      ? true
+      : modeEstCheque
+        ? cheque.numero.trim().length > 0 && cheque.banque.trim().length > 0
+        : modeEstVirement
+          ? refVirement.trim().length > 0
+          : modeEffectif === "credit"
+            ? !!panier.client && (estGestionnaire || permPosEdit)
+            : modeEffectif === "avoir"
+              ? !!panier.client
+              : true;
+
+  // Espèces : montant reçu vide = montant exact ; sinon il doit couvrir le reste.
+  const montantEspecesOk =
+    !modeEstEspeces || resteACouvrir === 0 || montantCent === 0 || montantCent >= resteACouvrir;
+
   const peutEncaisser =
-    peutValider ||
-    (panier.lignes.length > 0 && montantCent > 0 && reglements.length === 0);
+    panier.lignes.length > 0 && prerequisModeOk && montantEspecesOk;
+
+  function construireReglementMode(
+    montantDuCent: number,
+    mode: ModePaiement,
+  ): Reglement | null {
+    if (montantDuCent <= 0) return null;
+    const r: Reglement = { mode, montantCent: montantDuCent };
+    if (mode === "cheque") r.cheque = { ...cheque, date: new Date().toISOString().slice(0, 10) };
+    if (mode === "visa" || mode === "mastercard") {
+      r.carte = { referenceTpe: refTpe.trim(), confirme: false };
+    }
+    if (mode === "virement") r.virement = { reference: refVirement.trim(), confirme: false };
+    return r;
+  }
+
+  /** Encaissement unifié : ajoute le règlement du mode courant puis valide. */
+  function encaisser(document: "ticket" | "facture" = "ticket") {
+    if (!peutEncaisser) return;
+    let regs = reglements;
+    if (resteACouvrir > 0) {
+      // Espèces : on enregistre le montant reçu (le moteur calcule la monnaie
+      // et n'envoie au serveur que le dû). Autres modes : le reste exact.
+      const montantDuCent =
+        modeEstEspeces && montantCent > 0 ? montantCent : resteACouvrir;
+      const r = construireReglementMode(montantDuCent, modeEffectif);
+      if (r) regs = [...reglements, r];
+    }
+    void valider(document, regs);
+  }
 
   async function valider(
     document: "ticket" | "facture" = "ticket",
@@ -453,7 +477,6 @@ export function PosMaquette() {
       (resteLocal === 0 ||
         (regs.length === 0 && panier.client && (estGestionnaire || permPosEdit)));
     if (!peutValiderLocal) return;
-    setPaiementOuvert(false);
     if (interventionCtx?.id) {
       if (interventionBusy) return;
       setInterventionBusy(true);
@@ -511,6 +534,9 @@ export function PosMaquette() {
         }
         vider();
         setReglements([]);
+        setMontant("");
+        setRefTpe("");
+        setRefVirement("");
         setInterventionCtx(null);
         return;
       } catch (e: unknown) {
@@ -520,8 +546,29 @@ export function PosMaquette() {
         setInterventionBusy(false);
       }
     }
-        await validerVenteCourante(dejaCouvertLocal, regs, document);
+        const ticket = await validerVenteCourante(dejaCouvertLocal, regs, document);
+        if (ticket) {
+          setMontant("");
+          setRefTpe("");
+          setRefVirement("");
+        }
   }
+
+  // Raccourci clavier F9 — « Encaisser la Vente (F9) » (garde métier inchangée).
+  const validerRef = useRef<typeof valider | null>(null);
+  useEffect(() => {
+    validerRef.current = valider;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F9") return;
+      e.preventDefault();
+      const v = validerRef.current;
+      if (v) void v("ticket");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // ---- ventes suspendues (mise en attente / reprise) ---------------------
   function suspendreVente() {
@@ -542,7 +589,6 @@ export function PosMaquette() {
     setRemisePct("0");
     setMainOeuvreMontant("");
     setMainOeuvreFeedback(null);
-    setPaiementOuvert(false);
   }
 
   function reprendreVente() {
@@ -555,7 +601,6 @@ export function PosMaquette() {
     setReglements(vente.reglements ?? []);
     setRemisePct(String(vente.panier.remiseGlobale?.pourcent ?? 0));
     setMontant("");
-    setPaiementOuvert(false);
     if (vente.panier.client) void choisirClient(vente.panier.client);
   }
 
@@ -832,10 +877,9 @@ export function PosMaquette() {
             </span>
           </div>
         )}
-        {/* Barre de paiement compacte 1 ligne (style caisse grande surface) :
-            les 8 modes restent visibles et accessibles en un tap, sans bloquer
-            l'espace du panier. */}
-        <div className="pos-pay-rail grid grid-cols-8 gap-0.5" role="group" aria-label="Moyens de paiement">
+        {/* Barre des modes : un clic SÉLECTIONNE le mode (aucune modale
+            dupliquée). Tout l'encaissement se fait ci-dessous, une seule fois. */}
+        <div className="pos-pay-rail grid grid-cols-7 gap-0.5" role="group" aria-label="Moyens de paiement">
           {MODES_PAIEMENT.map((m) => {
             const actif =
               m.cle === "visa"
@@ -848,8 +892,8 @@ export function PosMaquette() {
                 onClick={() => {
                   if (m.cle === "visa") setModeChoisi(carteType);
                   else setModeChoisi(m.cle);
-                  if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2));
-                  setPaiementOuvert(true);
+                  // La saisie clavier ne concerne que les espèces (montant reçu).
+                  if (m.cle !== "especes") setMontant("");
                 }}
                 aria-pressed={actif}
                 title={m.label}
@@ -864,22 +908,6 @@ export function PosMaquette() {
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => {
-              if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2));
-              setPaiementOuvert(true);
-            }}
-            title="Ajouter un règlement (paiement partiel / mixte)"
-            aria-label="Règlement"
-            className="pos-pay-btn flex min-h-[2.35rem] flex-col items-center justify-center gap-0.5 rounded-lg border-[#F2D58A]/35 bg-[#F2D58A]/10 px-0 text-[9px] font-bold leading-none text-[#F2D58A]"
-          >
-            <IconePaiement mode="reglement" className="h-4 w-4 shrink-0" />
-            <span className="max-w-full truncate">
-              <span className="sm:hidden">Règl.</span>
-              <span className="hidden sm:inline">Règlement</span>
-            </span>
-          </button>
         </div>
 
         {reglements.length > 0 && (
@@ -903,6 +931,34 @@ export function PosMaquette() {
             ))}
           </ul>
         )}
+
+        {/* Espèces : reste à payer et monnaie à rendre calculés en direct
+            pendant la saisie, AVANT de cliquer sur « Encaisser la Vente ». */}
+        {modeEstEspeces && (
+          <div className="mt-1 flex shrink-0 items-stretch gap-1 text-[10px]" aria-live="polite" data-testid="pos-cash-summary">
+            <div className="flex flex-1 items-center justify-between gap-1 rounded-lg border border-[#31ffb0]/20 bg-black/35 px-2 py-1">
+              <span className="text-[#A7B7A8]">Reste à payer</span>
+              <span className={`font-black ${resteApresSaisieCent > 0 ? "text-[#F2D58A]" : "text-[#8dffce]"}`}>
+                {afMAD(resteApresSaisieCent)}
+              </span>
+            </div>
+            <div
+              data-testid="pos-change"
+              className={`flex flex-1 items-center justify-between gap-1 rounded-lg border px-2 py-1 ${
+                monnaieSaisieCent > 0
+                  ? "border-[#31ffb0]/50 bg-[#31ffb0]/15"
+                  : "border-[#31ffb0]/15 bg-black/25"
+              }`}
+            >
+              <span className={monnaieSaisieCent > 0 ? "font-bold text-[#8dffce]" : "text-[#A7B7A8]"}>
+                Monnaie à rendre
+              </span>
+              <span className={`font-black ${monnaieSaisieCent > 0 ? "text-[#8dffce]" : "text-[#A7B7A8]"}`}>
+                {afMAD(monnaieSaisieCent)}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-1 grid shrink-0 grid-cols-4 gap-1">
@@ -918,10 +974,10 @@ export function PosMaquette() {
         </button>
         <button
           type="button"
-          disabled={!peutValider}
-          onClick={() => void valider("ticket")}
+          disabled={!peutEncaisser}
+          onClick={() => encaisser("ticket")}
           aria-label="Imprimer le ticket"
-          title={peutValider ? "Valider la vente et imprimer le ticket" : "Encaissez le total ou choisissez un client"}
+          title={peutEncaisser ? "Encaisser la vente et imprimer le ticket" : "Saisissez le montant ou choisissez un client"}
           className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#3b82f6]/50 bg-[#2563eb] px-1 text-[10px] font-bold text-white disabled:opacity-40"
         >
           <span aria-hidden className="text-sm">🖨</span>
@@ -929,10 +985,10 @@ export function PosMaquette() {
         </button>
         <button
           type="button"
-          disabled={!peutValider}
-          onClick={() => void valider("facture")}
+          disabled={!peutEncaisser}
+          onClick={() => encaisser("facture")}
           aria-label="Générer la facture"
-          title={peutValider ? "Valider la vente et générer la facture" : "Encaissez le total ou choisissez un client"}
+          title={peutEncaisser ? "Encaisser la vente et générer la facture" : "Saisissez le montant ou choisissez un client"}
           className="flex min-h-9 items-center justify-center gap-1 rounded-xl border border-[#a855f7]/50 bg-[#7c3aed] px-1 text-[10px] font-bold text-white disabled:opacity-40"
         >
           <span aria-hidden className="text-sm">🧾</span>
@@ -976,20 +1032,109 @@ export function PosMaquette() {
         </button>
       </div>
 
-      {/* Clavier numérique + bouton « Encaisser la Vente » (maquette de référence) */}
+      {/* Panneau du mode sélectionné + bouton « Encaisser la Vente ».
+          Un seul flux : le mode choisit le panneau, le clavier (espèces) ou
+          le panneau du mode donne le montant, ce bouton valide une seule fois. */}
       <div className="mt-1 grid shrink-0 grid-cols-[1.5fr_1fr] gap-1.5">
-        <NumericKeypad value={montant} onChange={setMontant} />
+        {modeEstEspeces ? (
+          <NumericKeypad value={montant} onChange={setMontant} />
+        ) : modeEstCarte ? (
+          <div className="flex flex-col gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 p-1.5">
+            <div className="grid grid-cols-2 gap-1" role="group" aria-label="Type de carte">
+              {(["visa", "mastercard"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => { setCarteType(t); setModeChoisi(t); }}
+                  aria-pressed={carteType === t}
+                  className={`min-h-11 rounded-lg border text-xs font-bold transition-colors ${
+                    carteType === t
+                      ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-white"
+                      : "border-[#31ffb0]/20 bg-black/30 text-[#A7B7A8]"
+                  }`}
+                >
+                  {t === "visa" ? "Visa" : "Mastercard"}
+                </button>
+              ))}
+            </div>
+            <div
+              className="rounded-lg border border-[#31ffb0]/40 bg-[#04120c] px-2 py-1.5 text-center"
+              aria-live="polite"
+              data-testid="pos-tpe"
+            >
+              <p className="text-[8px] font-bold uppercase tracking-widest text-[#A7B7A8]">
+                Montant affiché sur le TPE
+              </p>
+              <p className="pos-price text-lg font-black leading-tight text-[#8dffce]">
+                {afMAD(resteACouvrir)}
+              </p>
+            </div>
+            <input
+              value={refTpe}
+              onChange={(e) => setRefTpe(e.target.value)}
+              placeholder="Référence TPE (optionnel)"
+              aria-label="Référence TPE"
+              className="min-h-11 w-full rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+            />
+          </div>
+        ) : modeEstCheque ? (
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 p-1.5">
+            <input
+              value={cheque.numero}
+              onChange={(e) => setCheque({ ...cheque, numero: e.target.value })}
+              placeholder="N° chèque *"
+              aria-label="N° chèque"
+              className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+            />
+            <input
+              value={cheque.banque}
+              onChange={(e) => setCheque({ ...cheque, banque: e.target.value })}
+              placeholder="Banque *"
+              aria-label="Banque"
+              className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+            />
+            <input
+              type="date"
+              value={cheque.echeance}
+              onChange={(e) => setCheque({ ...cheque, echeance: e.target.value })}
+              aria-label="Échéance"
+              className="col-span-2 min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none"
+            />
+            <p className="col-span-2 text-[9px] font-bold leading-tight text-[#F2D58A]">
+              Montant automatique : {afMAD(resteACouvrir)} · chèque = encaissement différé, jamais espèces.
+            </p>
+          </div>
+        ) : modeEstVirement ? (
+          <div className="flex flex-col justify-center gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 p-1.5">
+            <input
+              value={refVirement}
+              onChange={(e) => setRefVirement(e.target.value)}
+              placeholder="Référence du virement *"
+              aria-label="Référence du virement"
+              className="min-h-11 w-full rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+            />
+            <p className="text-center text-[10px] font-bold text-[#A7B7A8]">
+              Montant à encaisser : <span className="text-[#8dffce]">{afMAD(resteACouvrir)}</span>
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 px-2 py-2 text-center">
+            <IconePaiement mode={modeEffectif} className="h-6 w-6 text-[#8dffce]" />
+            <p className="text-xs font-black text-[#F2F7F3]">{libelleModePaiement(modeEffectif)}</p>
+            <p className="text-[10px] text-[#A7B7A8]">Montant à encaisser</p>
+            <p className="pos-price text-lg font-black leading-tight text-[#8dffce]">{afMAD(resteACouvrir)}</p>
+            {modeEstCredit && !panier.client && (
+              <p className="text-[9px] font-bold text-[#F2D58A]">Sélectionnez un client pour ce mode.</p>
+            )}
+          </div>
+        )}
         <button
           type="button"
           disabled={!peutEncaisser}
-          onClick={() => {
-            const regs =
-              montantCent > 0 && reglements.length === 0
-                ? [...reglements, { mode: modeEffectif, montantCent } as Reglement]
-                : undefined;
-            void valider("ticket", regs);
-          }}
-          title={`${panier.lignes.length} ligne${panier.lignes.length > 1 ? "s" : ""} · Encaisser la vente et imprimer le ticket`}
+          onClick={() => encaisser()}
+          data-testid="pos-encaisser"
+          aria-label={`Encaisser la vente en ${libelleModePaiement(modeEffectif)}`}
+          title={`${panier.lignes.length} ligne${panier.lignes.length > 1 ? "s" : ""} · Encaisser ${afMAD(resteACouvrir)} en ${libelleModePaiement(modeEffectif)} et imprimer le ticket`}
           className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/60 bg-[#0f5132] px-2 text-sm font-black text-[#8dffce] transition-colors hover:bg-[#146a42] disabled:opacity-40"
         >
           <span aria-hidden className="text-2xl">🖨</span>
@@ -997,8 +1142,29 @@ export function PosMaquette() {
           <span className="text-[10px] font-bold text-[#A7B7A8]">(F9) · {afMAD(totaux.ttcCent)}</span>
         </button>
       </div>
-      <p className="mt-1 text-center text-[10px] font-bold text-[#A7B7A8]">
-        {montant ? `Montant reçu : ${montant} MAD` : "Montant reçu — toucher pour saisir"}
+      <p className="mt-1 text-center text-[10px] font-bold text-[#A7B7A8]" data-testid="pos-payment-hint">
+        {modeEstEspeces ? (
+          montant ? (
+            <>
+              Montant reçu : <span className="text-[#F2F7F3]">{montant} MAD</span>
+              {monnaieSaisieCent > 0 && (
+                <>
+                  {" · "}Monnaie à rendre : <span className="text-[#8dffce]">{afMAD(monnaieSaisieCent)}</span>
+                </>
+              )}
+            </>
+          ) : (
+            "Montant reçu — toucher pour saisir (vide = montant exact)"
+          )
+        ) : modeEstCarte ? (
+          <>
+            Montant affiché sur le TPE : <span className="text-[#8dffce]">{afMAD(resteACouvrir)}</span> · {carteType === "visa" ? "Visa" : "Mastercard"}
+          </>
+        ) : (
+          <>
+            Montant à encaisser : <span className="text-[#8dffce]">{afMAD(resteACouvrir)}</span> · {libelleModePaiement(modeEffectif)}
+          </>
+        )}
       </p>
     </section>
   );
@@ -1641,124 +1807,6 @@ export function PosMaquette() {
         </div>
       )}
 
-      {/* ---- Modale paiement ------------------------------------------- */}
-      {paiementOuvert && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label="Fenêtre de paiement">
-          <div className="neon-panel max-h-[92dvh] w-full max-w-md overflow-y-auto p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="text-base font-extrabold text-[#F2F7F3]">Paiement — {libelleModePaiement(modeEffectif)}</h2>
-              <button type="button" onClick={() => setPaiementOuvert(false)} aria-label="Fermer la fenêtre de paiement" className="min-h-11 min-w-11 rounded-xl border border-[#31ffb0]/25 bg-black/30 text-lg text-[#F2F7F3]">✕</button>
-            </div>
-
-            {/* Sélecteur de mode intégré : la caisse peut changer de moyen de
-                paiement sans fermer la fenêtre (style encaissement grande surface). */}
-            <div className="mb-3 grid grid-cols-7 gap-1" role="group" aria-label="Changer le moyen de paiement">
-              {MODES_PAIEMENT.map((m) => {
-                const actif =
-                  m.cle === "visa"
-                    ? modeChoisi === "visa" || modeChoisi === "mastercard"
-                    : modeChoisi === m.cle;
-                return (
-                  <button
-                    key={m.cle}
-                    type="button"
-                    onClick={() => {
-                      if (m.cle === "visa") setModeChoisi(carteType);
-                      else setModeChoisi(m.cle);
-                    }}
-                    aria-pressed={actif}
-                    title={m.label}
-                    className={`flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-[8px] font-bold leading-none transition-colors ${
-                      actif
-                        ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-white"
-                        : "border-[#31ffb0]/15 bg-black/30 text-[#A7B7A8]"
-                    }`}
-                  >
-                    <IconePaiement mode={m.cle} className="h-3.5 w-3.5 shrink-0" />
-                    <span className="max-w-full truncate">{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {(modeEffectif === "visa" || modeEffectif === "mastercard") && (
-              <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Type de carte">
-                {(["visa", "mastercard"] as const).map((t) => (
-                  <button key={t} type="button" onClick={() => { setCarteType(t); setModeChoisi(t); }} aria-pressed={carteType === t} className={`min-h-11 rounded-lg border text-xs font-bold ${carteType === t ? "border-[#31ffb0]/60 bg-[#31ffb0]/15 text-white" : "border-[#31ffb0]/20 bg-black/30 text-[#A7B7A8]"}`}>
-                    {t === "visa" ? "Visa" : "Mastercard"}
-                  </button>
-                ))}
-                <input value={refTpe} onChange={(e) => setRefTpe(e.target.value)} placeholder="Référence TPE" aria-label="Référence TPE" className="col-span-2 min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" />
-              </div>
-            )}
-            {modeEffectif === "cheque" && (
-              <div className="mb-3 grid grid-cols-2 gap-2">
-                <input value={cheque.numero} onChange={(e) => setCheque({ ...cheque, numero: e.target.value })} placeholder="N° chèque" aria-label="N° chèque" className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none" />
-                <input value={cheque.banque} onChange={(e) => setCheque({ ...cheque, banque: e.target.value })} placeholder="Banque" aria-label="Banque" className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none" />
-                <input type="date" value={cheque.echeance} onChange={(e) => setCheque({ ...cheque, echeance: e.target.value })} aria-label="Échéance" className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none" />
-                <p className="col-span-2 text-[10px] text-[#F2D58A]">Chèque = encaissement différé, jamais espèces.</p>
-              </div>
-            )}
-            {modeEffectif === "virement" && (
-              <input value={refVirement} onChange={(e) => setRefVirement(e.target.value)} placeholder="Référence du virement" aria-label="Référence du virement" className="mb-3 min-h-11 w-full rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" />
-            )}
-            {modeEffectif === "especes" && (
-              <div className="mb-2 flex items-center gap-1.5" role="group" aria-label="Montants rapides en espèces">
-                <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">Billets</span>
-                {[50, 100, 200, 500].map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setMontant(String(v))}
-                    className="min-h-9 flex-1 rounded-lg border border-[#31ffb0]/25 bg-black/30 px-1 text-[11px] font-bold text-[#D9F4E7] transition-colors hover:border-[#31ffb0]/55 hover:bg-[#31ffb0]/10"
-                  >
-                    {v} DH
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-end gap-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-[11px] font-bold text-[#A7B7A8]">
-                Montant (MAD)
-                <input value={montant} onChange={(e) => setMontant(e.target.value)} inputMode="decimal" placeholder={(resteACouvrir / 100).toFixed(2)} aria-label="Montant du règlement" className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-3 text-right text-base font-bold text-[#F2F7F3] outline-none" />
-              </label>
-              <button
-                type="button"
-                onClick={() => setMontant((resteACouvrir / 100).toFixed(2))}
-                className="min-h-11 shrink-0 rounded-lg border border-[#31ffb0]/30 bg-[#31ffb0]/10 px-3 text-[10px] font-bold text-[#D9F4E7]"
-              >
-                Tout le reste
-              </button>
-              <button type="button" disabled={montantCent <= 0} onClick={ajouterReglement} className="neon-btn-gold min-h-11 shrink-0 px-4 text-xs">Ajouter</button>
-            </div>
-
-            {reglements.length > 0 && (
-              <ul className="mt-3 space-y-1.5 text-xs" aria-label="Règlements ajoutés">
-                {reglements.map((r, i) => (
-                  <li key={`${r.mode}-${i}`} className="flex items-center gap-2 rounded-lg border border-white/5 bg-black/30 px-2 py-1.5">
-                    <span className="font-bold text-[#F2F7F3]">{r.mode}</span>
-                    <span className="ml-auto font-mono text-[#F2D58A]">{afMAD(r.montantCent)}</span>
-                    {r.mode === "cheque" && r.cheque?.statut === "en_attente" && <span className="text-[10px] text-[#F2D58A]">en attente</span>}
-                    <button type="button" onClick={() => setReglements(reglements.filter((_, j) => j !== i))} aria-label="Retirer ce règlement" className="min-h-11 min-w-11 text-[#F0A8A4]">✕</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="mt-3 flex justify-between border-t border-[#31ffb0]/15 pt-2 text-xs font-bold text-[#F2F7F3]">
-              <span>{monnaie > 0 ? "Monnaie à rendre" : "Reste à payer"}</span>
-              <span className={monnaie > 0 ? "text-[#8dffce]" : "text-[#F2D58A]"}>{afMAD(monnaie > 0 ? monnaie : resteACouvrir)}</span>
-            </div>
-
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setPaiementOuvert(false)} className="neon-btn-ghost min-h-12 flex-1 text-xs">Fermer</button>
-              <button type="button" disabled={!peutValider} onClick={() => void valider("ticket")} className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black">✓ Finaliser la Vente</button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ---- Confirmation (vider / déconnexion) ------------------------ */}
       {confirmation && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-5" role="dialog" aria-modal="true" aria-label="Confirmation">
@@ -1819,7 +1867,13 @@ export function PosMaquette() {
             </button>
             <div className="min-w-0">
               <p className="font-bold text-[#A7B7A8]">{panier.lignes.length} article{panier.lignes.length > 1 ? "s" : ""}</p>
-              <p className="text-[10px] text-[#8da298]">{monnaie > 0 ? `Monnaie : ${afMAD(monnaie)}` : `Reste : ${afMAD(resteACouvrir)}`}</p>
+              <p className="text-[10px] text-[#8da298]">
+                {modeEstEspeces && monnaieSaisieCent > 0
+                  ? `Monnaie : ${afMAD(monnaieSaisieCent)}`
+                  : monnaie > 0
+                    ? `Monnaie : ${afMAD(monnaie)}`
+                    : `Reste : ${afMAD(resteACouvrir)}`}
+              </p>
             </div>
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">Total TTC</p>
@@ -1830,30 +1884,39 @@ export function PosMaquette() {
             </button>
           </div>
           <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-            {MODES_PAIEMENT.map((m) => (
-              <button
-                key={m.cle}
-                type="button"
-                onClick={() => { setModeChoisi(m.cle); if (resteACouvrir > 0) setMontant((resteACouvrir / 100).toFixed(2)); setPaiementOuvert(true); }}
-                className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-[#31ffb0]/25 bg-black/35 px-2.5 text-[10px] font-bold text-[#F2F7F3]"
-              >
-                <IconePaiement mode={m.cle} className="h-4 w-4 shrink-0" />{m.label}
-              </button>
-            ))}
+            {MODES_PAIEMENT.map((m) => {
+              const actif =
+                m.cle === "visa"
+                  ? modeChoisi === "visa" || modeChoisi === "mastercard"
+                  : modeChoisi === m.cle;
+              return (
+                <button
+                  key={m.cle}
+                  type="button"
+                  onClick={() => {
+                    if (m.cle === "visa") setModeChoisi(carteType);
+                    else setModeChoisi(m.cle);
+                    if (m.cle !== "especes") setMontant("");
+                    setPanierOuvert(true);
+                  }}
+                  aria-pressed={actif}
+                  className={`flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[10px] font-bold ${
+                    actif
+                      ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-white"
+                      : "border-[#31ffb0]/25 bg-black/35 text-[#F2F7F3]"
+                  }`}
+                >
+                  <IconePaiement mode={m.cle} className="h-4 w-4 shrink-0" />{m.label}
+                </button>
+              );
+            })}
             <button
               type="button"
-              onClick={() => setPaiementOuvert(true)}
-              className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-[#F2D58A]/35 bg-[#F2D58A]/10 px-2.5 text-[10px] font-bold text-[#F2D58A]"
-            >
-              <IconePaiement mode="reglement" className="h-4 w-4 shrink-0" />Règlement
-            </button>
-            <button
-              type="button"
-              disabled={!peutValider}
-              onClick={() => void valider("ticket")}
+              disabled={!peutEncaisser}
+              onClick={() => encaisser()}
               className="ml-auto flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-[#10b981] px-3 text-[10px] font-black text-[#04120c] disabled:opacity-40"
             >
-              ✓ Valider
+              ✓ Encaisser
             </button>
           </div>
         </div>
