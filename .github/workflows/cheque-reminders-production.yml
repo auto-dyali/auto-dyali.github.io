@@ -1,0 +1,62 @@
+name: Cheque reminders - Production
+
+# Scheduler des rappels d'échéance chèques — PRODUCTION (nxmsqqoflskfajqrqddw).
+# Appelle l'Edge Function `cheque-reminders` (déployée) qui génère les rappels
+# (retard / J0 / J-1 / J-5) via la SQL `generate_cheque_reminders`, idempotents
+# par event_key.
+#
+# ⚠ PRÉREQUIS DE FONCTIONNEMENT : le secret GitHub `CHEQUE_REMINDERS_SECRET`
+#   doit être ÉGAL au secret Supabase Production `CHEQUE_REMINDERS_SECRET`
+#   (même valeur). Les deux étant en écriture seule (illisibles après création),
+#   le propriétaire doit définir une valeur commune dans :
+#     - GitHub  → Settings → Secrets and variables → Actions → CHEQUE_REMINDERS_SECRET
+#     - Supabase → `npx supabase secrets set CHEQUE_REMINDERS_SECRET=<valeur> --project-ref nxmsqqoflskfajqrqddw --yes`
+#   Tant qu'ils ne correspondent pas, l'Edge Function répond 401 (secret invalide)
+#   et ce workflow échoue sans effet de bord (la fonction est fail-closed/idempotente).
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cheque-reminders-production
+  cancel-in-progress: false
+
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Call production reminder function
+        env:
+          CHEQUE_REMINDERS_SECRET: ${{ secrets.CHEQUE_REMINDERS_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CHEQUE_REMINDERS_SECRET:-}" ]; then
+            echo "Missing CHEQUE_REMINDERS_SECRET"
+            exit 1
+          fi
+
+          HTTP_CODE=$(curl \
+            --silent \
+            --show-error \
+            --output response.json \
+            --write-out "%{http_code}" \
+            --request POST \
+            --header "x-scheduler-secret: ${CHEQUE_REMINDERS_SECRET}" \
+            --header "Content-Type: application/json" \
+            "https://nxmsqqoflskfajqrqddw.supabase.co/functions/v1/cheque-reminders")
+
+          cat response.json
+          echo
+
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Scheduler returned HTTP $HTTP_CODE"
+            exit 1
+          fi
