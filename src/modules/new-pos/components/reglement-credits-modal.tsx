@@ -42,7 +42,6 @@ const MODES: { cle: ModeReglement; label: string; differe?: boolean }[] = [
   { cle: "cash", label: "Espèces" },
   { cle: "card", label: "Carte" },
   { cle: "transfer", label: "Virement" },
-  { cle: "mobile", label: "Paiement mobile" },
   { cle: "cheque", label: "Chèque (différé)", differe: true },
 ];
 

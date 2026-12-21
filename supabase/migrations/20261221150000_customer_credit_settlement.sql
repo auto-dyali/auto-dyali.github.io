@@ -99,7 +99,10 @@ grant execute on function public.pos_synchroniser_solde_client(uuid) to authenti
 -- ---------------------------------------------------------------------
 -- 2. Règlement transactionnel et idempotent des crédits d'un client.
 --    p_allocations : [{ "sale_id": uuid, "montant": numeric, "statut"?: "encaisse"|"en_attente" }]
---    p_methode     : cash | card | transfer | mobile | cheque
+--    p_methode     : cash | card | transfer | cheque
+--    (« mobile » volontairement absent : l'enum payment_method de Production
+--     ne contient pas cette valeur — migration 0011 non appliquée. Le règlement
+--     ne propose que des modes réellement supportés par le système existant.)
 -- ---------------------------------------------------------------------
 create or replace function public.pos_regler_credits_client(
   p_client_id       uuid,
@@ -144,7 +147,7 @@ begin
   if p_client_id is null then
     raise exception 'Client obligatoire pour un règlement de crédit.';
   end if;
-  if p_methode is null or p_methode not in ('cash','card','transfer','mobile','cheque') then
+  if p_methode is null or p_methode not in ('cash','card','transfer','cheque') then
     raise exception 'Mode de règlement invalide : %.', coalesce(p_methode, '(vide)');
   end if;
   if jsonb_typeof(coalesce(p_allocations, '[]'::jsonb)) <> 'array' then

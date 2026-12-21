@@ -181,8 +181,10 @@ export async function listerCreditsClient(
   };
 }
 
-/** Mode de règlement supporté par la RPC serveur. */
-export type ModeReglement = "cash" | "card" | "transfer" | "mobile" | "cheque";
+/** Mode de règlement supporté par la RPC serveur.
+ *  « mobile » absent : l'enum payment_method de Production ne le contient pas
+ *  (migration 0011 non appliquée). Seul ce que le système existant supporte. */
+export type ModeReglement = "cash" | "card" | "transfer" | "cheque";
 
 export type ParametresReglement = {
   clientId: string;

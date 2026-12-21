@@ -109,7 +109,7 @@ select public.pos_regler_credits_client(
 select public.pos_regler_credits_client(
   'c1111111-1111-1111-1111-111111111111',
   '[{"sale_id":"b6000000-0000-0000-0000-000000000000","montant":400}]'::jsonb,
-  'mobile', 'cle-d2');
+  'card', 'cle-d2');
 do $$
 declare nb int; reste numeric;
 begin
