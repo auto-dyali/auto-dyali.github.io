@@ -84,6 +84,13 @@ export function ReglementCreditsModal({ clientId, clientNom, onClose, onReglé }
   const [methode, setMethode] = useState<ModeReglement>("cash");
   const [saving, setSaving] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Détails du chèque (règlement différé → registre central `cheques`, statut
+  // initial `en_attente`). Obligatoires quand le mode « chèque » est choisi.
+  const [chequeNumero, setChequeNumero] = useState("");
+  const [chequeBanque, setChequeBanque] = useState("");
+  const [chequeTitulaire, setChequeTitulaire] = useState("");
+  const [chequeEmission, setChequeEmission] = useState("");
+  const [chequeEcheance, setChequeEcheance] = useState("");
   const [resultat, setResultat] = useState<ResultatReglement | null>(null);
   const cleIdempotence = useRef<string>(nouvelleCleIdempotence());
 
@@ -203,11 +210,25 @@ export function ReglementCreditsModal({ clientId, clientNom, onClose, onReglé }
 
   async function confirmer() {
     if (saving) return;
+    // Un règlement par chèque exige numéro + banque (registre central `cheques`).
+    if (methode === "cheque" && (!chequeNumero.trim() || !chequeBanque.trim())) {
+      setErreur("Chèque : numéro et banque obligatoires.");
+      return;
+    }
     setSaving(true);
     setErreur(null);
     try {
       const res = await reglerCredits(
-        { clientId, allocations, methode, idempotenceKey: cleIdempotence.current },
+        {
+          clientId, allocations, methode, idempotenceKey: cleIdempotence.current,
+          cheque: methode === "cheque" ? {
+            numero: chequeNumero,
+            banque: chequeBanque,
+            titulaire: chequeTitulaire || undefined,
+            dateEmission: chequeEmission || undefined,
+            echeance: chequeEcheance || undefined,
+          } : undefined,
+        },
         selections,
       );
       if (!res.ok || !res.resultat) {
@@ -447,8 +468,41 @@ td,th{padding:6px;border-bottom:1px solid #ddd;text-align:left}.tot{margin-top:1
                 </div>
                 {methodeDifferee && (
                   <p className="mt-2 max-w-md text-[11px] text-[#F2D58A]">
-                    Chèque différé : le paiement est tracé mais <strong>non compté comme encaissé</strong> ; le crédit reste dû jusqu&apos;à l&apos;encaissement du chèque.
+                    Chèque différé : le paiement est tracé mais <strong>non compté comme encaissé</strong> ; le crédit reste dû jusqu&apos;à l&apos;encaissement du chèque (confirmé dans le module CHÈQUES par un manager).
                   </p>
+                )}
+                {methode === "cheque" && (
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Informations du chèque">
+                    <label className="text-[11px] text-[#A7B7A8]">
+                      Numéro du chèque *
+                      <input type="text" className="champ mt-1 min-h-10 w-full" value={chequeNumero}
+                        onChange={(e) => setChequeNumero(e.target.value)} aria-label="Numéro du chèque" />
+                    </label>
+                    <label className="text-[11px] text-[#A7B7A8]">
+                      Banque *
+                      <input type="text" className="champ mt-1 min-h-10 w-full" value={chequeBanque}
+                        onChange={(e) => setChequeBanque(e.target.value)} aria-label="Banque du chèque" />
+                    </label>
+                    <label className="text-[11px] text-[#A7B7A8]">
+                      Titulaire
+                      <input type="text" className="champ mt-1 min-h-10 w-full" value={chequeTitulaire}
+                        onChange={(e) => setChequeTitulaire(e.target.value)} aria-label="Titulaire du chèque" placeholder="Défaut : nom du client" />
+                    </label>
+                    <label className="text-[11px] text-[#A7B7A8]">
+                      Date d&apos;émission
+                      <input type="date" className="champ mt-1 min-h-10 w-full" value={chequeEmission}
+                        onChange={(e) => setChequeEmission(e.target.value)} aria-label="Date d&apos;émission du chèque" />
+                    </label>
+                    <label className="text-[11px] text-[#A7B7A8]">
+                      Échéance
+                      <input type="date" className="champ mt-1 min-h-10 w-full" value={chequeEcheance}
+                        onChange={(e) => setChequeEcheance(e.target.value)} aria-label="Échéance du chèque" />
+                    </label>
+                    <p className="sm:col-span-2 text-[10px] text-[#A7B7A8]">
+                      Le chèque est créé dans le registre central <code>cheques</code> (statut « en attente »), relié au client et à la vente.
+                      Il ne sera compté comme encaissé qu&apos;après confirmation de l&apos;encaissement effectif dans le module CHÈQUES.
+                    </p>
+                  </div>
                 )}
               </div>
               <div className="text-right">

@@ -186,6 +186,16 @@ export async function listerCreditsClient(
  *  (migration 0011 non appliquée). Seul ce que le système existant supporte. */
 export type ModeReglement = "cash" | "card" | "transfer" | "cheque";
 
+/** Détails du chèque pour un règlement différé (registre central `cheques`). */
+export type ChequeReglementDetails = {
+  numero: string;
+  banque: string;
+  titulaire?: string;
+  montant?: number;   // MAD ; défaut = total réglé
+  dateEmission?: string; // ISO (yyyy-mm-dd)
+  echeance?: string;     // ISO (yyyy-mm-dd)
+};
+
 export type ParametresReglement = {
   clientId: string;
   /** Allocations explicites : un montant par vente. */
@@ -193,6 +203,8 @@ export type ParametresReglement = {
   methode: ModeReglement;
   /** Clé d'idempotence générée par l'appelant (une par tentative de règlement). */
   idempotenceKey: string;
+  /** Obligatoire quand methode === "cheque" (sinon le serveur refuse). */
+  cheque?: ChequeReglementDetails;
 };
 
 export type LigneResultatReglement = {
@@ -240,6 +252,25 @@ export async function reglerCredits(
   const total = totalAlloue(params.allocations);
   if (total <= 0) return { ok: false, erreur: "Montant de règlement invalide." };
 
+  // Un règlement par chèque exige le détail du chèque (registre central `cheques`,
+  // statut initial `en_attente` = différé, non encaissé). Défense en profondeur :
+  // le serveur impose la même règle.
+  let chequeParam: Record<string, unknown> | null = null;
+  if (params.methode === "cheque") {
+    const c = params.cheque;
+    if (!c || !c.numero?.trim() || !c.banque?.trim()) {
+      return { ok: false, erreur: "Règlement par chèque : numéro et banque obligatoires." };
+    }
+    chequeParam = {
+      numero: c.numero.trim(),
+      banque: c.banque.trim(),
+      titulaire: c.titulaire?.trim() || null,
+      montant: c.montant != null ? c.montant : null,
+      date_emission: c.dateEmission || null,
+      echeance: c.echeance || null,
+    };
+  }
+
   try {
     const { data, error } = await supabase.rpc("pos_regler_credits_client", {
       p_client_id: params.clientId,
@@ -249,6 +280,7 @@ export async function reglerCredits(
       })),
       p_methode: params.methode,
       p_idempotence_key: params.idempotenceKey,
+      p_cheque: chequeParam,
     });
     if (error) return { ok: false, erreur: error.message };
     if (!data || typeof data !== "object") return { ok: false, erreur: "Réponse serveur inattendue." };
