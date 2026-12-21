@@ -92,23 +92,44 @@ export async function creerClient(formulaire: {
 
 /**
  * Recalcule et synchronise le solde dû d'un client depuis ses ventes réelles
- * non soldées (statut open/partial). Source de vérité = table sales :
- * - un crédit POS crée une vente ouverte → le solde augmente ;
- * - un encaissement ou un remboursement la solde → le solde diminue ;
- * l'opération est idempotente et peut être rejouée sans dériver.
+ * non soldées (statut open/partial).
+ *
+ * SOURCE DE VÉRITÉ UNIQUE : le calcul vit côté SQL dans la fonction
+ * `pos_synchroniser_solde_client` (migration
+ * 20261221150000_customer_credit_settlement.sql), appelée également par le
+ * règlement transactionnel `pos_regler_credits_client`. Le frontend délègue
+ * donc au serveur et ne conserve PAS de second calcul concurrent.
+ *
+ * Repli transitoire : tant que la migration n'est pas appliquée sur la base,
+ * la fonction RPC est absente ; on retombe alors sur le calcul depuis `sales`
+ * (même règle : somme des restes open/partial) pour ne pas casser les flux
+ * existants. Une fois la migration appliquée, le repli n'est plus utilisé.
  */
 export async function recalculerSoldeClient(clientId: string): Promise<{ solde: number | null; erreur: string | null }> {
   if (!supabase) return { solde: null, erreur: "Supabase non configuré." };
   if (!clientId) return { solde: null, erreur: "Client introuvable." };
   try {
-    const { data, error } = await supabase
+    // 1) Chemin privilégié : la fonction SQL fait foi (source de vérité unique).
+    const { data, error } = await supabase.rpc("pos_synchroniser_solde_client", {
+      p_client_id: clientId,
+    });
+    const rpcAbsente = /function .*pos_synchroniser_solde_client.*not exist|Could not find the function/i.test(
+      error?.message ?? "",
+    );
+    if (!error && data !== null && data !== undefined) {
+      return { solde: Math.round(Number(data) * 100) / 100, erreur: null };
+    }
+    if (!rpcAbsente && error) return { solde: null, erreur: error.message };
+
+    // 2) Repli transitoire (migration non appliquée) : même règle de calcul.
+    const { data: ventes, error: eVentes } = await supabase
       .from("sales")
       .select("total, paid_total")
       .eq("client_id", clientId)
       .in("status", ["open", "partial"]);
-    if (error) return { solde: null, erreur: error.message };
+    if (eVentes) return { solde: null, erreur: eVentes.message };
     const solde = Math.round(
-      (data ?? []).reduce(
+      (ventes ?? []).reduce(
         (s, v) => s + Math.max(0, Number(v.total ?? 0) - Number(v.paid_total ?? 0)),
         0,
       ) * 100,

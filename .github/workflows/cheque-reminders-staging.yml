@@ -1,0 +1,44 @@
+name: Cheque reminders - Staging
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Call staging reminder function
+        env:
+          CHEQUE_REMINDERS_SECRET: ${{ secrets.CHEQUE_REMINDERS_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CHEQUE_REMINDERS_SECRET:-}" ]; then
+            echo "Missing CHEQUE_REMINDERS_SECRET"
+            exit 1
+          fi
+
+          HTTP_CODE=$(curl \
+            --silent \
+            --show-error \
+            --output response.json \
+            --write-out "%{http_code}" \
+            --request POST \
+            --header "x-scheduler-secret: ${CHEQUE_REMINDERS_SECRET}" \
+            --header "Content-Type: application/json" \
+            "https://yocufscgninxiihwiepa.supabase.co/functions/v1/cheque-reminders")
+
+          cat response.json
+          echo
+
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Scheduler returned HTTP $HTTP_CODE"
+            exit 1
+          fi

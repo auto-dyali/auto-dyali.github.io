@@ -521,10 +521,33 @@ export function ChequesModule() {
     setSaving(true); setErreur(null); setMessage(null);
     try {
       const old = cheque.status;
-      const { error } = await supabase.from("cheques").update({ status: statut }).eq("id", cheque.id);
-      if (error) throw new Error(error.message);
-      const ev = await logEvent(cheque, { kind: "status_change", old_status: old, new_status: statut, motif: motif || null });
-      if (ev.error) throw new Error(`Statut mis à jour, mais historique non consigné : ${ev.error.message} (appliquer la migration 0052).`);
+      // B.2 : encaissement effectif d'un chèque rattaché à une vente → RPC
+      // transactionnelle `cheques_confirmer_encaissement` (solde la vente, recalcule
+      // le solde client via pos_synchroniser_solde_client, trace l'événement
+      // comptable ; idempotente, réservée manager/saas_admin). En cas d'échec RPC,
+      // repli sur la mise à jour directe (comportement existant) : l'encaissement
+      // n'est jamais bloqué ; la vente ne sera alors pas soldée automatiquement.
+      let viaRpc = false;
+      if (statut === "encaisse") {
+        // B.2/C : encaissement effectif → RPC transactionnelle (solde la ou les
+        // ventes couvertes via allocations, recalcule le solde client, trace
+        // l'événement ; idempotente, réservée manager). Repli direct si le chèque
+        // n'est rattaché à aucune vente (chèque manuel) ou en cas d'échec.
+        const { error: rpcErr } = await supabase.rpc("cheques_confirmer_encaissement", { p_cheque_id: cheque.id });
+        viaRpc = !rpcErr;
+      } else if (statut === "rejete" && old === "encaisse") {
+        // B : rejet APRÈS encaissement → contre-écriture comptable transactionnelle
+        // et idempotente (dé-compte les ventes, recalcule le solde, conserve
+        // l'historique). Repli mise à jour directe si la RPC échoue.
+        const { error: rpcErr } = await supabase.rpc("cheques_rejeter_apres_encaissement", { p_cheque_id: cheque.id, p_motif: motif || null });
+        viaRpc = !rpcErr;
+      }
+      if (!viaRpc) {
+        const { error } = await supabase.from("cheques").update({ status: statut }).eq("id", cheque.id);
+        if (error) throw new Error(error.message);
+        const ev = await logEvent(cheque, { kind: "status_change", old_status: old, new_status: statut, motif: motif || null });
+        if (ev.error) throw new Error(`Statut mis à jour, mais historique non consigné : ${ev.error.message} (appliquer la migration 0052).`);
+      }
       const eff = cheque.effective_due_date ?? calcEffective(cheque.due_date, cheque.extra_delay_days);
       const baseBody = `Chèque ${cheque.number} (${cheque.bank}) — ${cheque.client?.full_name ?? cheque.beneficiary} — ${money(cheque.amount)}. Échéance effective: ${dateFr(eff)}. Statut: ${labelStatut(statut)}.`;
       const eventMap: Record<string, { type: string; title: string; severity: "info"|"warning"|"critical"|"success"; roles: ("manager"|"caissier")[] }> = {
