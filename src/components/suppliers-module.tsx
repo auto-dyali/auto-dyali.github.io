@@ -14,7 +14,7 @@ import {
   validerFournisseur,
 } from "@/lib/contact-form";
 import { CATEGORIES_BDD, libelleCategorie } from "@/modules/new-pos/core/categories";
-import { marqueDe, marquesDisponibles, modelesDisponibles } from "@/modules/new-pos/core/catalogue-cascade";
+import { marqueDe } from "@/modules/new-pos/core/catalogue-cascade";
 import type { Produit } from "@/modules/new-pos/types";
 
 /**
@@ -155,7 +155,7 @@ export function FournisseursModule() {
   const [showCdForm, setShowCdForm] = useState(false);
   const [bcLines, setBcLines] = useState<BcLine[]>([emptyBcLine()]);
   const [catalogProducts, setCatalogProducts] = useState<Produit[]>([]);
-  const enProduit = (p: Produit): Produit => ({ id:p.id, nom:p.nom, marque:p.marque ?? null, reference:p.reference ?? null, codeBarres:p.codeBarres ?? null, categorie:p.categorie, modele:p.modele ?? null, prixUnitaireCent:0, tauxTva:20, stock:0, familles:[], source:"bdd" as const });
+
   type BlLine = { label: string; quantity_delivered: string; quantity_accepted: string; quantity_refused: string; unit_price: string; tva_pct: string; anomaly: string; product_id?: string | null; purchase_order_item_id?: string | null; kind?: 'product'|'service'; typeCat?: string; marque?: string; modele?: string; search?: string };
   const emptyBlLine = (): BlLine => ({ label: "", quantity_delivered: "1", quantity_accepted: "1", quantity_refused: "0", unit_price: "0", tva_pct: "0", anomaly: "", product_id: null, purchase_order_item_id: null, kind: 'product', typeCat: '', marque: '', modele: '' });
   const [blForm, setBlForm] = useState({ supplier_reference: "", document_date: "", purchase_order_id: "", notes: "", barcode: "", document_name: "" });
@@ -163,7 +163,8 @@ export function FournisseursModule() {
   const [blFile, setBlFile] = useState<File | null>(null);
   const [showBlForm, setShowBlForm] = useState(false);
   const [showBcForm, setShowBcForm] = useState(false);
-  const [showBcPicker, setShowBcPicker] = useState(false);
+  // Sélecteur de fournisseur générique pour les 6 actions Manager depuis la page principale.
+  const [actionPickFor, setActionPickFor] = useState<null | 'bc' | 'cd' | 'bl' | 'retour' | 'avoir'>(null);
   const [showAvoirForm, setShowAvoirForm] = useState(false);
   const [showRetourForm, setShowRetourForm] = useState(false);
   const [showFactureForm, setShowFactureForm] = useState(false);
@@ -175,7 +176,14 @@ export function FournisseursModule() {
   type RetourLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; typeCat: string; marque: string; modele: string; search: string };
   const emptyRetourLine = (): RetourLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', typeCat: '', marque: '', modele: '', search: '' });
   const [retourLines, setRetourLines] = useState<RetourLine[]>([emptyRetourLine()]);
-  const catalogue = useMemo(() => catalogProducts.map(enProduit), [catalogProducts]);
+  const catalogue = catalogProducts;
+
+  /** Marques réelles pour une catégorie STOCK (CATEGORIES_BDD). */
+  const marquesPour = (categorie: string): string[] =>
+    [...new Set(catalogue.filter(p => p.categorie === categorie).map(marqueDe))].sort((a, b) => a.localeCompare(b, 'fr'));
+  /** Modèles/désignations réels d'une catégorie STOCK + marque. */
+  const modelesPour = (categorie: string, marque: string): string[] =>
+    [...new Set(catalogue.filter(p => p.categorie === categorie && marqueDe(p) === marque).map(p => p.nom).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 
   /**
    * Cascade STOCK 4 niveaux : TYPE → MARQUE → MODÈLE/DÉSIGNATION → PRODUIT RÉEL.
@@ -192,27 +200,27 @@ export function FournisseursModule() {
     const modele = line.modele || '';
     return (
       <div className="space-y-1">
-        <select className="champ" value={typeCat} onChange={e => onPatch({ typeCat: e.target.value, marque: '', modele: '', product_id: null })}>
+        <select aria-label="TYPE" className="champ" value={typeCat} onChange={e => onPatch({ typeCat: e.target.value, marque: '', modele: '', product_id: null })}>
           <option value="">TYPE (catégorie STOCK)</option>
           {CATEGORIES_BDD.map(c => <option key={c} value={c}>{libelleCategorie(c)}</option>)}
         </select>
         {typeCat && (
-          <select className="champ" value={marque} onChange={e => onPatch({ marque: e.target.value, modele: '', product_id: null })}>
+          <select aria-label="MARQUE" className="champ" value={marque} onChange={e => onPatch({ marque: e.target.value, modele: '', product_id: null })}>
             <option value="">MARQUE</option>
-            {marquesDisponibles(catalogue, typeCat).map(m => <option key={m} value={m}>{m}</option>)}
+            {marquesPour(typeCat).map(m => <option key={m} value={m}>{m}</option>)}
           </select>
         )}
         {marque && (
           <>
-            <select className="champ" value={modele} onChange={e => {
+            <select aria-label="MODÈLE" className="champ" value={modele} onChange={e => {
               const m = e.target.value;
               const found = catalogue.find(p => p.categorie === typeCat && marqueDe({ marque: p.marque }) === marque && p.nom === m);
               onPatch({ modele: m, product_id: found?.id ?? null, label: found ? found.nom : line.label });
             }}>
               <option value="">MODÈLE / DÉSIGNATION</option>
-              {modelesDisponibles(catalogue, typeCat, marque).map(m => <option key={m} value={m}>{m}</option>)}
+              {modelesPour(typeCat, marque).map(m => <option key={m} value={m}>{m}</option>)}
             </select>
-            <select className="champ" value={line.product_id || ''} disabled={!modele} onChange={e => {
+            <select aria-label="PRODUIT RÉEL" className="champ" value={line.product_id || ''} disabled={!modele} onChange={e => {
               const pid = e.target.value || null;
               const p = catalogue.find(x => x.id === pid);
               onPatch({ product_id: pid, label: p ? p.nom : line.label });
@@ -339,7 +347,20 @@ export function FournisseursModule() {
     if (supRes.error && !supRes.error.message.includes("does not exist")) setError(supRes.error.message);
     else setFournisseurs((supRes.data ?? []) as Fournisseur[]);
     if (!prodRes.error) {
-      const produits: Produit[] = (prodRes.data ?? []).map((p: any) => enProduit(p));
+      const produits: Produit[] = (prodRes.data ?? []).map((p: any): Produit => ({
+        id: String(p.id),
+        nom: String(p.name ?? ''),
+        marque: p.brand ?? null,
+        modele: p.manufacturer_ref ?? null,
+        reference: String(p.sku ?? '') || (p.manufacturer_ref ?? null),
+        codeBarres: p.barcode ?? null,
+        categorie: String(p.category ?? 'autres').toLowerCase(),
+        familles: [String(p.category ?? 'autres').toLowerCase()],
+        prixUnitaireCent: 0,
+        tauxTva: 20,
+        stock: Number(p.stock ?? 0),
+        source: 'bdd',
+      }));
       setCatalogProducts(produits);
     }
     setLoading(false);
@@ -1710,6 +1731,28 @@ export function FournisseursModule() {
     setOuvert(true);
   }
 
+  /** Libellé d'action pour le sélecteur de fournisseur générique. */
+  const ACTION_PICK_LABEL: Record<'bc' | 'cd' | 'bl' | 'retour' | 'avoir', string> = {
+    bc: "Nouveau bon de commande",
+    cd: "Nouvelle commande directe",
+    bl: "Nouveau bon de livraison",
+    retour: "Nouveau retour fournisseur",
+    avoir: "Nouvel avoir fournisseur",
+  };
+
+  /** Après choix du fournisseur dans le sélecteur, ouvre sa fiche avec le formulaire adapté. */
+  async function choisirFournisseurPourAction(f: Fournisseur) {
+    const action = actionPickFor;
+    setActionPickFor(null);
+    if (!action) return;
+    await ouvrirFiche(f);
+    if (action === 'bc') { setOngletFiche('commandes'); setShowCdForm(false); setShowBcForm(true); }
+    else if (action === 'cd') { setOngletFiche('commandes'); setShowBcForm(false); setShowCdForm(true); }
+    else if (action === 'bl') { setOngletFiche('bl'); setShowBlForm(true); }
+    else if (action === 'retour') { setOngletFiche('retours'); setShowRetourForm(true); }
+    else if (action === 'avoir') { setOngletFiche('retours'); setShowAvoirForm(true); }
+  }
+
   async function creerFournisseur(event: FormEvent) {
     event.preventDefault();
     if (saving) return; // anti double-soumission (Entrée)
@@ -1789,16 +1832,17 @@ export function FournisseursModule() {
       {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
-      {showBcPicker && (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Nouveau bon de commande" onClick={(e)=>{ if(e.target===e.currentTarget) setShowBcPicker(false); }}>
+      {/* Sélecteur de fournisseur générique — partagé par les 5 actions dépendantes d'un fournisseur */}
+      {actionPickFor && (
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label={ACTION_PICK_LABEL[actionPickFor]} onClick={(e)=>{ if(e.target===e.currentTarget) setActionPickFor(null); }}>
           <div className="carte w-full max-w-xl p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Fournisseurs & Achats</p><h2 className="titre-or mt-1 text-xl font-extrabold">Nouveau bon de commande</h2><p className="mt-1 text-xs text-[#A7B7A8]">Sélectionnez le fournisseur pour ouvrir le formulaire BC.</p></div>
-              <button type="button" className="text-2xl text-[#A7B7A8]" onClick={()=>setShowBcPicker(false)} aria-label="Fermer">×</button>
+              <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Fournisseurs & Achats</p><h2 className="titre-or mt-1 text-xl font-extrabold">{ACTION_PICK_LABEL[actionPickFor]}</h2><p className="mt-1 text-xs text-[#A7B7A8]">Sélectionnez le fournisseur pour ouvrir le formulaire correspondant.</p></div>
+              <button type="button" className="text-2xl text-[#A7B7A8]" onClick={()=>setActionPickFor(null)} aria-label="Fermer">×</button>
             </div>
             <div className="max-h-[50vh] space-y-2 overflow-auto">
               {fournisseurs.map((f) => (
-                <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-[#8FB59B]/15 bg-[#344440]/40 px-3 py-2 text-left hover:border-[#D4A843]/40" onClick={async()=>{ setShowBcPicker(false); await ouvrirFiche(f); setOngletFiche("commandes"); setShowBcForm(true); }}>
+                <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-[#8FB59B]/15 bg-[#344440]/40 px-3 py-2.5 text-left transition-colors hover:border-[#D4A843]/40 hover:bg-[#344440]/70" onClick={()=>void choisirFournisseurPourAction(f)}>
                   <span className="font-semibold text-[#DFE7E2]">{f.name}</span>
                   <span className="text-xs text-[#A7B7A8]">{f.phone || f.contact_name || ""}</span>
                 </button>
@@ -1815,26 +1859,46 @@ export function FournisseursModule() {
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Fournisseurs & Achats</h1>
           <p className="mt-1 text-sm text-[#A7B7A8]">Fournisseurs, bons de commande, bons de livraison, réceptions, factures, retours & avoirs.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={ouvrirFormulaire} className="btn-or px-5 py-2.5 text-sm">
-            + Nouveau fournisseur
-          </button>
-          <button type="button" onClick={() => { if (selection) { setOngletFiche("commandes"); setShowBcForm(true); } else { setNotice("Sélectionnez un fournisseur (bouton Ouvrir) puis créez un bon de commande."); } }} className="btn-sec px-5 py-2.5 text-sm">
-            + Nouveau bon de commande
-          </button>
-        </div>
+      </div>
+
+      {/* Barre d'actions Manager — 6 boutons obligatoires, visibles et opérationnels */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="toolbar" aria-label="Actions Manager">
+        <button type="button" onClick={ouvrirFormulaire} className="btn-or flex min-h-[3rem] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold sm:text-sm">
+          <span aria-hidden="true">＋</span> Nouveau fournisseur
+        </button>
+        <button type="button" onClick={()=>setActionPickFor('cd')} className="btn-sec flex min-h-[3rem] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold sm:text-sm">
+          <span aria-hidden="true">＋</span> Nouvelle commande directe
+        </button>
+        <button type="button" onClick={()=>setActionPickFor('bc')} className="btn-sec flex min-h-[3rem] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold sm:text-sm">
+          <span aria-hidden="true">＋</span> Nouveau bon de commande
+        </button>
+        <button type="button" onClick={()=>setActionPickFor('bl')} className="btn-sec flex min-h-[3rem] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold sm:text-sm">
+          <span aria-hidden="true">＋</span> Nouveau bon de livraison
+        </button>
+        <button type="button" onClick={()=>setActionPickFor('retour')} className="btn-sec flex min-h-[3rem] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold sm:text-sm">
+          <span aria-hidden="true">＋</span> Nouveau retour fournisseur
+        </button>
+        <button type="button" onClick={()=>setActionPickFor('avoir')} className="btn-sec flex min-h-[3rem] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold sm:text-sm">
+          <span aria-hidden="true">＋</span> Nouvel avoir fournisseur
+        </button>
       </div>
 
       <section className="carte overflow-hidden">
-        <div className="border-b border-[#8FB59B]/10 p-4">
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            placeholder="Rechercher : nom, contact, téléphone…"
-            className="champ min-h-11 w-full"
-            aria-label="Rechercher un fournisseur"
-          />
+        <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher : nom, contact, téléphone, ville, ICE…"
+              className="champ min-h-11 w-full pl-10"
+              aria-label="Rechercher un fournisseur"
+            />
+            <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7B7A8]">⌕</span>
+          </div>
+          <p className="shrink-0 text-xs text-[#A7B7A8]" role="status">
+            {loading ? "Chargement…" : `${filtres.length} fournisseur${filtres.length > 1 ? "s" : ""}`}
+          </p>
         </div>
 
         {loading ? (
@@ -1855,14 +1919,20 @@ export function FournisseursModule() {
                 {filtres.map((f) => {
                   const solde = Number(f.balance_due ?? 0);
                   const meta = metaFournisseurDe(f);
+                  const initiale = (f.name || "?").trim().charAt(0).toUpperCase();
                   return (
-                    <tr key={f.id}>
+                    <tr key={f.id} className="group">
                       <td className="px-5 py-4">
-                        <p className="font-semibold text-[#E8ECE8]">{f.name}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {meta.categorie && <span className="badge-pro">{meta.categorie}</span>}
-                          {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D4A843]/15 text-sm font-extrabold text-[#F2D58A] ring-1 ring-[#D4A843]/30">{initiale}</span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#E8ECE8]">{f.name}</p>
+                            <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {meta.categorie && <span className="badge-pro">{meta.categorie}</span>}
+                              {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-5 py-4 text-[#A7B7A8]">{f.contact_name ?? "—"}</td>
                       <td className="px-5 py-4 text-[#A7B7A8]">
@@ -1877,7 +1947,7 @@ export function FournisseursModule() {
                         {formatMad(solde)}
                       </td>
                       <td className="px-5 py-4 text-right">
-                        <button type="button" onClick={() => void ouvrirFiche(f)} className="btn-sec px-3 py-1.5 text-xs">
+                        <button type="button" onClick={() => void ouvrirFiche(f)} className="btn-sec px-4 py-2 text-xs font-semibold">
                           Ouvrir la fiche
                         </button>
                       </td>
@@ -1898,9 +1968,11 @@ export function FournisseursModule() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-5" role="dialog" aria-modal="true" aria-label="Fiche fournisseur">
           <div className="carte my-4 w-full max-w-3xl p-6">
             <div className="flex items-start justify-between gap-4">
-              <div>
+              <div className="flex min-w-0 items-start gap-4">
+                <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D4A843]/15 text-lg font-extrabold text-[#F2D58A] ring-1 ring-[#D4A843]/30">{(selection.name || "?").trim().charAt(0).toUpperCase()}</span>
+                <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Fiche fournisseur</p>
-                <h2 className="titre-or mt-1 text-xl font-extrabold">{selection.name}</h2>
+                <h2 className="titre-or mt-1 truncate text-xl font-extrabold">{selection.name}</h2>
                 <p className="mt-1 text-sm text-[#A7B7A8]">
                   {selection.contact_name ?? "Contact —"} · {selection.phone ?? "tél. —"} {selection.email ? `· ${selection.email}` : ""}
                 </p>
@@ -1923,6 +1995,7 @@ export function FournisseursModule() {
                   </dl>
                 )}
                 {decoderNotes(selection.notes).texte && <p className="mt-2 text-xs text-[#A7B7A8]">Notes : {decoderNotes(selection.notes).texte}</p>}
+                </div>
               </div>
               <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
             </div>
@@ -1974,7 +2047,7 @@ export function FournisseursModule() {
                           <input className="champ" placeholder="Notes" value={bcForm.notes} onChange={e=>setBcForm({...bcForm,notes:e.target.value})} />
                         </div>
                         <div className="overflow-x-auto">
-                          <table className="w-full min-w-[1100px] text-left text-xs">
+                          <table data-testid="bc-lines-table" className="w-full min-w-[1100px] text-left text-xs">
                             <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
                             <tbody>
                               {bcLines.map((l,idx)=>{ const q=Number(l.quantity||0), pu=Number(l.unit_price||0), rem=Number(l.discount_pct||0); const lineHt=q*pu*(1-rem/100);
@@ -1996,10 +2069,10 @@ export function FournisseursModule() {
                                       <input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,label:e.target.value, product_id:null}:x))} />
                                     )}
                                   </td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Quantité" className="champ" value={l.quantity} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
                                   <td className="py-1 text-[#DFE7E2]">{lineHt.toFixed(2)}</td>
                                 </tr>
                               );})}
@@ -2024,7 +2097,7 @@ export function FournisseursModule() {
                           <input className="champ" placeholder="Notes / commentaire" value={cdForm.notes} onChange={e=>setCdForm({...cdForm,notes:e.target.value})} />
                         </div>
                         <div className="overflow-x-auto">
-                          <table className="w-full min-w-[1100px] text-left text-xs">
+                          <table data-testid="cd-lines-table" className="w-full min-w-[1100px] text-left text-xs">
                             <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
                             <tbody>
                               {cdLines.map((l,idx)=>{ const q=Number(l.quantity||0), pu=Number(l.unit_price||0), rem=Number(l.discount_pct||0); const lineHt=q*pu*(1-rem/100);
@@ -2044,10 +2117,10 @@ export function FournisseursModule() {
                                       <input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,label:e.target.value, product_id:null}:x))} />
                                     )}
                                   </td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Quantité" className="champ" value={l.quantity} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
                                   <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{lineHt.toFixed(2)}</td>
                                   <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setCdLines(cdLines.filter((_,i)=>i!==idx))}>X</button></td>
                                 </tr>
@@ -2179,7 +2252,7 @@ export function FournisseursModule() {
                         </div>
                         <div className="overflow-x-auto">
                           <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes BL (détail)</p>
-                                                                                  <table className="w-full min-w-[860px] text-left text-xs">
+                                                                                  <table data-testid="bl-lines-table" className="w-full min-w-[860px] text-left text-xs">
                             <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit / réf</th><th className="py-1 pr-2">Qté livrée</th><th className="py-1 pr-2">Qté acceptée</th><th className="py-1 pr-2">Qté refusée</th><th className="py-1 pr-2">PU</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Anomalie</th><th></th></tr></thead>
                             <tbody>
                               {blLines.map((l, idx) => (
@@ -2198,30 +2271,29 @@ export function FournisseursModule() {
                                     </select>
                                     {l.kind === 'product' ? (
                                       <div className="space-y-1">
-                                        <input className="champ" placeholder="Rechercher réf / désignation / marque / code-barres" value={l.search || ''} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, search: e.target.value } : x))} />
                                         {l.product_id ? (
                                           <p className="text-[10px] text-[#7FBF9E]">Lié: {catalogProducts.find(p => p.id === l.product_id)?.nom}</p>
                                         ) : (
                                           <div className="grid gap-1">
-                                            <select className="champ" value={l.typeCat || ''} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, typeCat: e.target.value, marque: '', modele: '', product_id: null } : x))}>
+                                            <select aria-label="TYPE" className="champ" value={l.typeCat || ''} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, typeCat: e.target.value, marque: '', modele: '', product_id: null } : x))}>
                                               <option value="">TYPE (catégorie STOCK)</option>
                                               {CATEGORIES_BDD.map(c => <option key={c} value={c}>{libelleCategorie(c)}</option>)}
                                             </select>
                                             {l.typeCat ? (
                                               <>
-                                                <select className="champ" value={l.marque || ''} disabled={!l.typeCat} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, marque: e.target.value, modele: '', product_id: null } : x))}>
+                                                <select aria-label="MARQUE" className="champ" value={l.marque || ''} disabled={!l.typeCat} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, marque: e.target.value, modele: '', product_id: null } : x))}>
                                                   <option value="">MARQUE</option>
-                                                  {marquesDisponibles(catalogProducts.map(enProduit).filter(p => !l.typeCat || p.categorie === l.typeCat), 'tout').map(m => <option key={m} value={m}>{m}</option>)}
+                                                  {l.typeCat ? marquesPour(l.typeCat).map(m => <option key={m} value={m}>{m}</option>) : null}
                                                 </select>
-                                                <select className="champ" value={l.modele || ''} disabled={!l.marque} onChange={e => {
+                                                <select aria-label="MODÈLE" className="champ" value={l.modele || ''} disabled={!l.marque} onChange={e => {
                                                   const modele = e.target.value;
                                                   const found = catalogue.find(p => (!l.typeCat || p.categorie === l.typeCat) && marqueDe({ marque: p.marque }) === l.marque && p.nom === modele);
                                                   setBlLines(blLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label } : x));
                                                 }}>
                                                   <option value="">MODÈLE / DÉSIGNATION</option>
-                                                  {modelesDisponibles(catalogProducts.map(enProduit).filter(p => !l.typeCat || p.categorie === l.typeCat), 'tout', l.marque || '').map(m => <option key={m} value={m}>{m}</option>)}
+                                                  {l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque).map(m => <option key={m} value={m}>{m}</option>) : null}
                                                 </select>
-                                                <select className="champ" value={l.product_id || ''} disabled={!l.modele} onChange={e => {
+                                                <select aria-label="PRODUIT RÉEL" className="champ" value={l.product_id || ''} disabled={!l.modele} onChange={e => {
                                                   const pid = e.target.value || null;
                                                   const p = catalogue.find(x => x.id === pid);
                                                   setBlLines(blLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: p ? p.nom : x.label } : x));
@@ -2241,11 +2313,11 @@ export function FournisseursModule() {
                                       <input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, label: e.target.value, product_id: null } : x))} />
                                     )}
                                   </td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_delivered} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_delivered: e.target.value } : x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_accepted} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_accepted: e.target.value } : x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.quantity_refused} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_refused: e.target.value } : x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, unit_price: e.target.value } : x))} /></td>
-                                  <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, tva_pct: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Qté livrée" className="champ" value={l.quantity_delivered} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_delivered: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Qté acceptée" className="champ" value={l.quantity_accepted} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_accepted: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="Qté refusée" className="champ" value={l.quantity_refused} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, quantity_refused: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, unit_price: e.target.value } : x))} /></td>
+                                  <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, tva_pct: e.target.value } : x))} /></td>
                                   <td className="py-1 pr-2"><input className="champ" placeholder="endommagé/incorrect..." value={l.anomaly} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, anomaly: e.target.value } : x))} /></td>
                                   <td className="py-1"><button type="button" className="text-xs text-[#C5716B]" onClick={() => setBlLines(blLines.filter((_, i) => i !== idx))}>X</button></td>
                                 </tr>
@@ -2297,7 +2369,7 @@ export function FournisseursModule() {
                       </div>
                       <div className="overflow-x-auto mt-3">
                         <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes facture (produits catalogue STOCK)</p>
-                        <table className="w-full min-w-[1100px] text-left text-xs">
+                        <table data-testid="facture-lines-table" className="w-full min-w-[1100px] text-left text-xs">
                           <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">TYPE</th><th className="py-1 pr-2">MARQUE</th><th className="py-1 pr-2">MODÈLE / DÉSIGNATION</th><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Total HT</th><th className="py-1">Action</th></tr></thead>
                           <tbody>
                             {factureLines.map((l,idx)=>(
@@ -2311,16 +2383,16 @@ export function FournisseursModule() {
                                 {l.kind==='product' ? (
                                   <>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.typeCat||''} onChange={e=>handleFactureTypeCatChange(e,idx)}><option value="">TYPE (catégorie STOCK)</option>{CATEGORIES_BDD.map(c=><option key={c} value={c}>{libelleCategorie(c)}</option>)}</select>
+                                      <select aria-label="TYPE" className="champ" value={l.typeCat||''} onChange={e=>handleFactureTypeCatChange(e,idx)}><option value="">TYPE (catégorie STOCK)</option>{CATEGORIES_BDD.map(c=><option key={c} value={c}>{libelleCategorie(c)}</option>)}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleFactureMarqueChange(e,idx)}><option value="">MARQUE</option>{marquesDisponibles(catalogue,l.typeCat||'tout').map(m=><option key={m} value={m}>{m}</option>)}</select>
+                                      <select aria-label="MARQUE" className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleFactureMarqueChange(e,idx)}><option value="">MARQUE</option>{l.typeCat ? marquesPour(l.typeCat).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleFactureModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{modelesDisponibles(catalogue,l.typeCat||'tout',l.marque).map(m=><option key={m} value={m}>{m}</option>)}</select>
+                                      <select aria-label="MODÈLE" className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleFactureModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.product_id||''} disabled={!l.modele} onChange={e=>handleFactureProduitChange(e,idx)}><option value="">PRODUIT RÉEL</option>{catalogue.filter(p=>(!l.typeCat || p.categorie===l.typeCat)&&marqueDe({marque:p.marque})===l.marque&&p.nom===l.modele).map(p=><option key={p.id} value={p.id}>{p.nom}{p.reference?` (${p.reference})`:''}{p.codeBarres?` · ${p.codeBarres}`:''}</option>)}</select>
+                                      <select aria-label="PRODUIT RÉEL" className="champ" value={l.product_id||''} disabled={!l.modele} onChange={e=>handleFactureProduitChange(e,idx)}><option value="">PRODUIT RÉEL</option>{catalogue.filter(p=>(!l.typeCat || p.categorie===l.typeCat)&&marqueDe({marque:p.marque})===l.marque&&p.nom===l.modele).map(p=><option key={p.id} value={p.id}>{p.nom}{p.reference?` (${p.reference})`:''}{p.codeBarres?` · ${p.codeBarres}`:''}</option>)}</select>
                                     </td>
                                     <td className="py-1 pr-2">
                                       <input className="champ" placeholder="Désignation ligne" value={l.label} onChange={e=>handleFactureLabelChange(e,idx)} />
@@ -2329,10 +2401,10 @@ export function FournisseursModule() {
                                 ) : (
                                   <td className="py-1 pr-2" colSpan={5}><input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e=>handleFactureLineResetService(e,idx)} /></td>
                                 )}
-                                <td className="py-1 pr-2"><input className="champ" value={l.quantity} onChange={e=>handleFactureQuantityChange(e,idx)} /></td>
-                                <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>handleFactureUnitPriceChange(e,idx)} /></td>
-                                <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>handleFactureDiscountChange(e,idx)} /></td>
-                                <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>handleFactureTVAChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="Quantité" className="champ" value={l.quantity} onChange={e=>handleFactureQuantityChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>handleFactureUnitPriceChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>handleFactureDiscountChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>handleFactureTVAChange(e,idx)} /></td>
                                 <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
                                 <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setFactureLines(factureLines.filter((_,i)=>i!==idx))}>X</button></td>
                               </tr>
@@ -2394,7 +2466,7 @@ export function FournisseursModule() {
                       </div>
                       <div className="overflow-x-auto mt-3">
                         <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes retour (produits catalogue STOCK)</p>
-                        <table className="w-full min-w-[1100px] text-left text-xs">
+                        <table data-testid="retour-lines-table" className="w-full min-w-[1100px] text-left text-xs">
                           <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">TYPE</th><th className="py-1 pr-2">MARQUE</th><th className="py-1 pr-2">MODÈLE / DÉSIGNATION</th><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Total HT</th><th className="py-1">Action</th></tr></thead>
                           <tbody>
                             {retourLines.map((l,idx)=>(
@@ -2408,16 +2480,16 @@ export function FournisseursModule() {
                                 {l.kind==='product' ? (
                                   <>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.typeCat||''} onChange={e=>handleRetourTypeCatChange(e,idx)}><option value="">TYPE (catégorie STOCK)</option>{CATEGORIES_BDD.map(c=><option key={c} value={c}>{libelleCategorie(c)}</option>)}</select>
+                                      <select aria-label="TYPE" className="champ" value={l.typeCat||''} onChange={e=>handleRetourTypeCatChange(e,idx)}><option value="">TYPE (catégorie STOCK)</option>{CATEGORIES_BDD.map(c=><option key={c} value={c}>{libelleCategorie(c)}</option>)}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleRetourMarqueChange(e,idx)}><option value="">MARQUE</option>{marquesDisponibles(catalogue,l.typeCat||'tout').map(m=><option key={m} value={m}>{m}</option>)}</select>
+                                      <select aria-label="MARQUE" className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleRetourMarqueChange(e,idx)}><option value="">MARQUE</option>{l.typeCat ? marquesPour(l.typeCat).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleRetourModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{modelesDisponibles(catalogue,l.typeCat||'tout',l.marque).map(m=><option key={m} value={m}>{m}</option>)}</select>
+                                      <select aria-label="MODÈLE" className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleRetourModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select className="champ" value={l.product_id||''} disabled={!l.modele} onChange={e=>handleRetourProduitChange(e,idx)}><option value="">PRODUIT RÉEL</option>{catalogue.filter(p=>(!l.typeCat || p.categorie===l.typeCat)&&marqueDe({marque:p.marque})===l.marque&&p.nom===l.modele).map(p=><option key={p.id} value={p.id}>{p.nom}{p.reference?` (${p.reference})`:''}{p.codeBarres?` · ${p.codeBarres}`:''}</option>)}</select>
+                                      <select aria-label="PRODUIT RÉEL" className="champ" value={l.product_id||''} disabled={!l.modele} onChange={e=>handleRetourProduitChange(e,idx)}><option value="">PRODUIT RÉEL</option>{catalogue.filter(p=>(!l.typeCat || p.categorie===l.typeCat)&&marqueDe({marque:p.marque})===l.marque&&p.nom===l.modele).map(p=><option key={p.id} value={p.id}>{p.nom}{p.reference?` (${p.reference})`:''}{p.codeBarres?` · ${p.codeBarres}`:''}</option>)}</select>
                                     </td>
                                     <td className="py-1 pr-2">
                                       <input className="champ" placeholder="Désignation ligne" value={l.label} onChange={e=>handleRetourLabelChange(e,idx)} />
@@ -2426,10 +2498,10 @@ export function FournisseursModule() {
                                 ) : (
                                   <td className="py-1 pr-2" colSpan={5}><input className="champ" placeholder="Libellé service / frais" value={l.label} onChange={e=>handleRetourLineResetService(e,idx)} /></td>
                                 )}
-                                <td className="py-1 pr-2"><input className="champ" value={l.quantity} onChange={e=>handleRetourQuantityChange(e,idx)} /></td>
-                                <td className="py-1 pr-2"><input className="champ" value={l.unit_price} onChange={e=>handleRetourUnitPriceChange(e,idx)} /></td>
-                                <td className="py-1 pr-2"><input className="champ" value={l.discount_pct} onChange={e=>handleRetourDiscountChange(e,idx)} /></td>
-                                <td className="py-1 pr-2"><input className="champ" value={l.tva_pct} onChange={e=>handleRetourTVAChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="Quantité" className="champ" value={l.quantity} onChange={e=>handleRetourQuantityChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>handleRetourUnitPriceChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>handleRetourDiscountChange(e,idx)} /></td>
+                                <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>handleRetourTVAChange(e,idx)} /></td>
                                 <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
                                 <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setRetourLines(retourLines.filter((_,i)=>i!==idx))}>X</button></td>
                               </tr>
