@@ -41,6 +41,11 @@ import type { ModePaiement, Prestation, Reglement } from "@/modules/new-pos/type
 import { getCheckoutPayload, checkoutIntervention } from "@/modules/interventions/services/intervention.service";
 import { panierVide, majClient, majVehicule } from "@/modules/new-pos/core/cart-engine.ts";
 import { chargerReglements } from "@/modules/new-pos/core/panier-persist.ts";
+import {
+  chargerVentesSuspendues,
+  sauvegarderVentesSuspendues,
+  type VenteSuspendue,
+} from "@/modules/new-pos/core/ventes-suspendues.ts";
 import type { TicketTermine } from "@/modules/new-pos/hooks/use-pos";
 
 type Confirmation = "vider" | "deconnexion" | null;
@@ -246,6 +251,15 @@ export function PosMaquette() {
   const [avertissementClient, setAvertissementClient] = useState<string | null>(null);
   const [rechClient, setRechClient] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
+
+  // ---- ventes suspendues (mise en attente / reprise, persistées) --------
+  const [ventesSuspendues, setVentesSuspendues] = useState<VenteSuspendue[]>([]);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setVentesSuspendues(chargerVentesSuspendues());
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
 
   // ---- maquette : affichage, établissement, notifications, profil --------
   const profil = useProfil();
@@ -507,6 +521,42 @@ export function PosMaquette() {
       }
     }
         await validerVenteCourante(dejaCouvertLocal, regs, document);
+  }
+
+  // ---- ventes suspendues (mise en attente / reprise) ---------------------
+  function suspendreVente() {
+    if (panier.lignes.length === 0) return;
+    const vente: VenteSuspendue = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      date: new Date().toISOString(),
+      panier,
+      reglements,
+    };
+    const next = [...ventesSuspendues, vente];
+    setVentesSuspendues(next);
+    sauvegarderVentesSuspendues(next);
+    // Encaissement NON validé : on vide seulement le panier courant pour
+    // servir une autre vente ; la vente suspendue reste en attente.
+    vider();
+    setMontant("");
+    setRemisePct("0");
+    setMainOeuvreMontant("");
+    setMainOeuvreFeedback(null);
+    setPaiementOuvert(false);
+  }
+
+  function reprendreVente() {
+    if (ventesSuspendues.length === 0) return;
+    const vente = ventesSuspendues[ventesSuspendues.length - 1];
+    const next = ventesSuspendues.slice(0, -1);
+    setVentesSuspendues(next);
+    sauvegarderVentesSuspendues(next);
+    setPanier(vente.panier);
+    setReglements(vente.reglements ?? []);
+    setRemisePct(String(vente.panier.remiseGlobale?.pourcent ?? 0));
+    setMontant("");
+    setPaiementOuvert(false);
+    if (vente.panier.client) void choisirClient(vente.panier.client);
   }
 
   async function seDeconnecter() {
@@ -855,7 +905,7 @@ export function PosMaquette() {
         )}
       </div>
 
-      <div className="mt-1 grid shrink-0 grid-cols-3 gap-1.5">
+      <div className="mt-1 grid shrink-0 grid-cols-4 gap-1">
         <button
           type="button"
           onClick={() => setConfirmation("vider")}
@@ -887,6 +937,42 @@ export function PosMaquette() {
         >
           <span aria-hidden className="text-sm">🧾</span>
           Facture
+        </button>
+        <button
+          type="button"
+          disabled={panier.lignes.length === 0 && ventesSuspendues.length === 0}
+          onClick={() => {
+            if (panier.lignes.length > 0) suspendreVente();
+            else reprendreVente();
+          }}
+          aria-label={
+            panier.lignes.length > 0
+              ? "Suspendre la vente en cours"
+              : `Reprendre une vente suspendue (${ventesSuspendues.length})`
+          }
+          title={
+            panier.lignes.length > 0
+              ? "Suspendre la vente (encaissement en attente, reprise possible)"
+              : ventesSuspendues.length > 0
+                ? `Reprendre la dernière vente suspendue (${ventesSuspendues.length})`
+                : "Aucune vente à suspendre ou reprendre"
+          }
+          className={`flex min-h-9 items-center justify-center gap-1 rounded-xl border px-1 text-[10px] font-bold transition-colors disabled:opacity-40 ${
+            panier.lignes.length > 0
+              ? "border-[#F2D58A]/55 bg-[#F2D58A]/15 text-[#F2D58A] hover:bg-[#F2D58A]/25"
+              : ventesSuspendues.length > 0
+                ? "border-[#31ffb0]/55 bg-[#31ffb0]/15 text-[#8dffce] hover:bg-[#31ffb0]/25"
+                : "border-[#F2D58A]/35 bg-[#F2D58A]/10 text-[#F2D58A]"
+          }`}
+        >
+          <span aria-hidden className="text-sm">
+            {panier.lignes.length > 0 ? "⏸" : "▶"}
+          </span>
+          {panier.lignes.length > 0
+            ? "Suspendre"
+            : ventesSuspendues.length > 0
+              ? `Reprendre (${ventesSuspendues.length})`
+              : "Suspendre"}
         </button>
       </div>
 
