@@ -891,7 +891,7 @@ export function PosMaquette() {
 
       </div>
 
-      {/* Pied collant : Total TTC + ENCAISSER LA VENTE */}
+      {/* Pied collant : Total TTC + Encaisser la Vente */}
       <div className="pos-cart-footer">
         <div className="pos-cart-footer-total">
           <span className="pos-cart-footer-total-label">Total TTC</span>
@@ -910,10 +910,22 @@ export function PosMaquette() {
           className="pos-checkout-btn"
         >
           <span aria-hidden className="pos-checkout-icon">💰</span>
-          <span className="pos-checkout-text">ENCAISSER LA VENTE</span>
+          <span className="pos-checkout-text">Encaisser la Vente</span>
           <span className="pos-checkout-amount">{afMAD(totaux.ttcCent)}</span>
           <span aria-hidden className="pos-checkout-kbd">F10</span>
         </button>
+      </div>
+
+      {/* Clavier numérique tactile — saisie du montant reçu */}
+      <div className="mt-2">
+        <NumericKeypad
+          value={montant}
+          onChange={setMontant}
+          libelle="Montant reçu"
+          resteACouvrirCent={resteACouvrir}
+          ttcCent={totaux.ttcCent}
+          modePaiement={modeEffectif}
+        />
       </div>
     </section>
   );
@@ -1566,7 +1578,7 @@ export function PosMaquette() {
 
             {/* Sélecteur de mode intégré : la caisse peut changer de moyen de
                 paiement sans fermer la fenêtre (style encaissement grande surface). */}
-            <div className="mb-3 grid grid-cols-7 gap-1" role="group" aria-label="Changer le moyen de paiement">
+            <div className="mb-3 grid grid-cols-4 gap-1" role="group" aria-label="Changer le moyen de paiement">
               {MODES_PAIEMENT.map((m) => {
                 const actif =
                   m.cle === "visa"
@@ -1582,7 +1594,7 @@ export function PosMaquette() {
                     }}
                     aria-pressed={actif}
                     title={m.label}
-                    className={`flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-[8px] font-bold leading-none transition-colors ${
+                    className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-0.5 text-[9px] font-bold leading-none transition-colors ${
                       actif
                         ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-white"
                         : "border-[#31ffb0]/15 bg-black/30 text-[#A7B7A8]"
@@ -1632,18 +1644,6 @@ export function PosMaquette() {
               </div>
             )}
 
-            {/* Clavier numérique : saisie du montant reçu */}
-            <div className="mt-2">
-              <NumericKeypad
-                value={montant}
-                onChange={setMontant}
-                libelle={`Montant reçu — ${libelleModePaiement(modeEffectif)}`}
-                resteACouvrirCent={resteACouvrir}
-                ttcCent={totaux.ttcCent}
-                modePaiement={modeEffectif}
-              />
-            </div>
-
             <div className="mt-3">
               <button
                 type="button"
@@ -1674,8 +1674,8 @@ export function PosMaquette() {
             </div>
 
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setPaiementOuvert(false)} className="neon-btn-ghost min-h-12 flex-1 text-xs">Fermer</button>
-              <button type="button" disabled={!peutValider} onClick={() => void valider("ticket")} className="pos-final-btn min-h-12 flex-1 rounded-xl text-sm font-black">✓ Encaisser</button>
+              <button type="button" onClick={() => setPaiementOuvert(false)} className="neon-btn-ghost min-h-11 flex-1 text-xs">Fermer</button>
+              <button type="button" disabled={!peutValider} onClick={() => void valider("ticket")} className="pos-final-btn min-h-11 flex-1 rounded-xl text-sm font-black">Encaisser la Vente</button>
             </div>
           </div>
         </div>

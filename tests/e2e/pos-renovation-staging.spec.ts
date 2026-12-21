@@ -6,13 +6,13 @@ import { test, expect, type Page } from '@playwright/test';
  * Le moteur de caisse est inchangé (même `usePos`, mêmes moteurs purs, mêmes
  * RPC). Ceci vérifie la couche visuelle et comportementale nouvelle :
  *  · layout panneau panier : panier → résumé → actions → paiement → clavier →
- *    bouton « ENCAISSER LA VENTE » (montant + F10) ;
+ *    bouton « Encaisser la Vente » (montant + F10) ;
  *  · état vide : ENCAISSER désactivé, « Panier vide » affiché, Total TTC visible ;
  *  · actions : Remise % (focus du champ), Remise MAD (focus du champ),
  *    Client (ouverture du formulaire), Suspendre (bannière + reprise) ;
  *  · moyens de paiement : TOUS les modes conservés (7 + Règlement), grandes
  *    cartes tactiles ;
- *  · clavier numérique intégré à la zone de paiement : saisie, décimales,
+ *  · clavier numérique sur l'écran principal : saisie, décimales,
  *    effacement, réinitialisation, « Tout » (montant exact), affichage immédiat,
  *    reste à payer / monnaie à rendre ;
  *  · F10 géré (aucune action sur panier vide) ;
@@ -50,7 +50,7 @@ test.describe('AUTO POS — rénovation graphique (Staging)', () => {
     await page.goto('/tableau-de-bord/point-de-vente/');
     await expect(page.getByRole('region', { name: /Point de Vente/i }).first()).toBeVisible({ timeout: 30_000 });
 
-    const checkout = page.getByRole('button', { name: /ENCAISSER LA VENTE/i });
+    const checkout = page.getByRole('button', { name: /Encaisser la Vente/i });
     const cart = page.locator('[data-testid="pos-cart"]');
 
     // ---------- 1. État vide ----------
@@ -89,52 +89,58 @@ test.describe('AUTO POS — rénovation graphique (Staging)', () => {
       await expect(page.getByRole('button', { name: nom }).first(), `moyen ${nom}`).toBeVisible({ timeout: 15_000 });
     }
 
-    // ---------- 4. Clavier numérique dans la zone de paiement ----------
+    // ---------- 4. Clavier numérique (écran principal) + sélecteur de mode compact ----------
+    // Ouvre la fenêtre de paiement pour vérifier le sélecteur de mode compact
+    // et le bouton d'encaissement aligné sur « Encaisser la Vente ».
     await page.getByRole('button', { name: /Espèces/i }).first().click();
     const modal = page.getByRole('dialog', { name: /Fenêtre de paiement/i });
     await expect(modal).toBeVisible({ timeout: 20_000 });
-    await expect(modal.getByRole('group', { name: /Clavier numérique/i })).toBeVisible();
+    const modeSelect = modal.getByRole('group', { name: /Changer le moyen de paiement/ });
+    await expect(modeSelect).toBeVisible();
+    await expect(modeSelect).toHaveClass(/grid-cols-4/);
+    await expect(modal.getByRole('button', { name: /Encaisser la Vente/i })).toBeVisible();
+    await modal.getByRole('button', { name: /fermer/i }).last().click();
 
-    const display = modal.locator('.pos-keypad-display-value');
+    // Le clavier numérique est sur l'écran principal (pas dans la modale).
+    const keypad = page.getByRole('group', { name: /Clavier numérique — Montant reçu/ });
+    await expect(keypad).toBeVisible();
+    const display = page.locator('.pos-keypad-display-value');
     await expect(display).toContainText(/0,00/);
 
     // Saisie : 1 2 3 → 123
     for (const chiffre of ['1', '2', '3']) {
-      await modal.getByRole('button', { name: `Chiffre ${chiffre}` }).click();
+      await page.getByRole('button', { name: `Chiffre ${chiffre}` }).click();
     }
     await expect(display).toContainText(/123/);
 
     // Virgule : 123,
-    await modal.getByRole('button', { name: 'Virgule' }).click();
+    await page.getByRole('button', { name: 'Virgule' }).click();
     await expect(display).toContainText(/123,/);
-    await modal.getByRole('button', { name: 'Chiffre 4' }).click();
-    await modal.getByRole('button', { name: 'Chiffre 5' }).click();
+    await page.getByRole('button', { name: 'Chiffre 4' }).click();
+    await page.getByRole('button', { name: 'Chiffre 5' }).click();
     await expect(display).toContainText(/123,45/);
 
     // Effacement dernier chiffre
-    await modal.getByRole('button', { name: /Effacer le dernier chiffre/i }).click();
+    await page.getByRole('button', { name: /Effacer le dernier chiffre/i }).click();
     const valApresEffacement = await display.innerText();
     expect(valApresEffacement).toContain('123,4');
     expect(valApresEffacement).not.toContain('123,45');
 
     // Réinitialisation
-    await modal.getByRole('button', { name: /Réinitialiser la saisie/i }).click();
+    await page.getByRole('button', { name: /Réinitialiser la saisie/i }).click();
     await expect(display).toContainText(/0,00/);
 
     // « Tout » saisit le montant exact restant (0,00 ici : panier vide)
-    await modal.getByRole('button', { name: /Saisir le montant exact restant/i }).click();
+    await page.getByRole('button', { name: /Saisir le montant exact restant/i }).click();
     await expect(display).toContainText(/0,00/);
 
     // 2 zéros
-    await modal.getByRole('button', { name: 'Chiffre 1' }).click();
-    await modal.getByRole('button', { name: 'Ajouter deux zéros' }).click();
+    await page.getByRole('button', { name: 'Chiffre 1' }).click();
+    await page.getByRole('button', { name: 'Ajouter deux zéros' }).click();
     await expect(display).toContainText(/100/);
 
     // Affichage immédiat + reste à payer
-    await expect(modal.getByText(/Reste à payer/i).first()).toBeVisible();
-
-    // Ferme la modale — aucun règlement ajouté, aucun changement d'état
-    await modal.getByRole('button', { name: /fermer/i }).last().click();
+    await expect(page.getByText(/Reste à payer/i).first()).toBeVisible();
 
     // ---------- 5. F10 géré (aucune action sur panier vide) ----------
     await page.keyboard.press('F10');
@@ -161,11 +167,8 @@ test.describe('AUTO POS — rénovation graphique (Staging)', () => {
     }
 
     // Zones tactiles du clavier et des cartes de paiement ≥ 44 px
-    // (le clavier est dans la modale : on la rouvre pour mesurer)
-    await page.getByRole('button', { name: /Espèces/i }).first().click();
-    const modal2 = page.getByRole('dialog', { name: /Fenêtre de paiement/i });
-    await expect(modal2).toBeVisible({ timeout: 20_000 });
-    const tropPetites = await modal2
+    // (le clavier est sur l'écran principal)
+    const tropPetites = await page
       .locator('.pos-keypad-key, .pos-pay-grid button, .pos-action-cta')
       .evaluateAll((els) =>
         els
