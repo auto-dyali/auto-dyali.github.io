@@ -528,8 +528,18 @@ export function ChequesModule() {
       // repli sur la mise à jour directe (comportement existant) : l'encaissement
       // n'est jamais bloqué ; la vente ne sera alors pas soldée automatiquement.
       let viaRpc = false;
-      if (statut === "encaisse" && cheque.sale_id) {
+      if (statut === "encaisse") {
+        // B.2/C : encaissement effectif → RPC transactionnelle (solde la ou les
+        // ventes couvertes via allocations, recalcule le solde client, trace
+        // l'événement ; idempotente, réservée manager). Repli direct si le chèque
+        // n'est rattaché à aucune vente (chèque manuel) ou en cas d'échec.
         const { error: rpcErr } = await supabase.rpc("cheques_confirmer_encaissement", { p_cheque_id: cheque.id });
+        viaRpc = !rpcErr;
+      } else if (statut === "rejete" && old === "encaisse") {
+        // B : rejet APRÈS encaissement → contre-écriture comptable transactionnelle
+        // et idempotente (dé-compte les ventes, recalcule le solde, conserve
+        // l'historique). Repli mise à jour directe si la RPC échoue.
+        const { error: rpcErr } = await supabase.rpc("cheques_rejeter_apres_encaissement", { p_cheque_id: cheque.id, p_motif: motif || null });
         viaRpc = !rpcErr;
       }
       if (!viaRpc) {
