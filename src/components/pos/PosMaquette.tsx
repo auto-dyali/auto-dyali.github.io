@@ -21,6 +21,7 @@ import { useProfil } from "@/lib/features";
 import { ScanChamp } from "@/components/scan-champ";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { ClientFormulaire } from "@/modules/new-pos/components/client-form";
+import { NumericKeypad } from "@/modules/new-pos/components/numeric-keypad";
 import { TicketVente } from "@/modules/new-pos/components/ticket";
 import { usePos } from "@/modules/new-pos/hooks/use-pos";
 import { afMAD, versCentimes } from "@/modules/new-pos/core/money.ts";
@@ -297,14 +298,14 @@ export function PosMaquette() {
     return () => { vivant = false; };
   }, []);
 
-  // Raccourci clavier F10 — « ✓ VALIDER LA VENTE (F10) » (garde métier inchangée).
+  // Raccourci clavier F9 — « Encaisser la Vente (F9) » (garde métier inchangée).
   const validerRef = useRef<typeof valider | null>(null);
   useEffect(() => {
     validerRef.current = valider;
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "F10") return;
+      if (e.key !== "F9") return;
       e.preventDefault();
       const v = validerRef.current;
       if (v) void v("ticket");
@@ -420,15 +421,31 @@ export function PosMaquette() {
     (resteACouvrir === 0 ||
       (reglements.length === 0 && panier.client && (estGestionnaire || permPosEdit)));
 
-  async function valider(document: "ticket" | "facture" = "ticket") {
-    if (!peutValider) return;
+  // Encaissement direct depuis le clavier numérique : un montant saisi et
+  // non encore enregistré comme règlement est accepté au clic.
+  const peutEncaisser =
+    peutValider ||
+    (panier.lignes.length > 0 && montantCent > 0 && reglements.length === 0);
+
+  async function valider(
+    document: "ticket" | "facture" = "ticket",
+    reglementsSupp?: Reglement[],
+  ) {
+    const regs = reglementsSupp ?? reglements;
+    const dejaCouvertLocal = regs.reduce((s, r) => s + r.montantCent, 0);
+    const resteLocal = Math.max(0, totaux.ttcCent - dejaCouvertLocal);
+    const peutValiderLocal =
+      panier.lignes.length > 0 &&
+      (resteLocal === 0 ||
+        (regs.length === 0 && panier.client && (estGestionnaire || permPosEdit)));
+    if (!peutValiderLocal) return;
     setPaiementOuvert(false);
     if (interventionCtx?.id) {
       if (interventionBusy) return;
       setInterventionBusy(true);
       setInterventionErreur(null);
       const ref = `INTPOS-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${Date.now().toString().slice(-6)}`;
-      const paymentsPayload = (reglements.length > 0 ? reglements : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }]).map(r => ({
+      const paymentsPayload = (regs.length > 0 ? regs : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }]).map(r => ({
         method: r.mode === 'especes' ? 'cash' : r.mode === 'visa' || r.mode === 'mastercard' ? 'card' : r.mode === 'virement' ? 'transfer' : r.mode === 'cheque' ? 'cheque' : r.mode === 'credit' ? 'credit' : r.mode === 'mobile' ? 'mobile' : 'cash',
         amount: Number((r.montantCent/100).toFixed(2)),
       }));
@@ -439,7 +456,7 @@ export function PosMaquette() {
         date: new Date().toISOString(),
         lignes: [...panier.lignes],
         totaux: { ...totaux },
-        reglements: reglements.length > 0 ? [...reglements] : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }],
+        reglements: regs.length > 0 ? [...regs] : [{ mode: 'especes' as ModePaiement, montantCent: totaux.ttcCent }],
         client: panier.client ? { ...panier.client } : null,
         vehicule: panier.vehicule ? { ...panier.vehicule } : null,
       };
@@ -489,7 +506,7 @@ export function PosMaquette() {
         setInterventionBusy(false);
       }
     }
-        await validerVenteCourante(dejaCouvert, reglements, document);
+        await validerVenteCourante(dejaCouvertLocal, regs, document);
   }
 
   async function seDeconnecter() {
@@ -873,15 +890,30 @@ export function PosMaquette() {
         </button>
       </div>
 
-      <button
-        type="button"
-        disabled={!peutValider}
-        onClick={() => void valider("ticket")}
-        title={`${panier.lignes.length} ligne${panier.lignes.length > 1 ? "s" : ""} · Ticket / facture imprimés après validation`}
-        className="pos-final-btn mt-1 flex min-h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-black"
-      >
-        <span aria-hidden>✓</span> VALIDER LA VENTE <span aria-hidden className="text-[#31ffb0]">(F10)</span>
-      </button>
+      {/* Clavier numérique + bouton « Encaisser la Vente » (maquette de référence) */}
+      <div className="mt-1 grid shrink-0 grid-cols-[1.5fr_1fr] gap-1.5">
+        <NumericKeypad value={montant} onChange={setMontant} />
+        <button
+          type="button"
+          disabled={!peutEncaisser}
+          onClick={() => {
+            const regs =
+              montantCent > 0 && reglements.length === 0
+                ? [...reglements, { mode: modeEffectif, montantCent } as Reglement]
+                : undefined;
+            void valider("ticket", regs);
+          }}
+          title={`${panier.lignes.length} ligne${panier.lignes.length > 1 ? "s" : ""} · Encaisser la vente et imprimer le ticket`}
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/60 bg-[#0f5132] px-2 text-sm font-black text-[#8dffce] transition-colors hover:bg-[#146a42] disabled:opacity-40"
+        >
+          <span aria-hidden className="text-2xl">🖨</span>
+          <span>Encaisser la Vente</span>
+          <span className="text-[10px] font-bold text-[#A7B7A8]">(F9) · {afMAD(totaux.ttcCent)}</span>
+        </button>
+      </div>
+      <p className="mt-1 text-center text-[10px] font-bold text-[#A7B7A8]">
+        {montant ? `Montant reçu : ${montant} MAD` : "Montant reçu — toucher pour saisir"}
+      </p>
     </section>
   );
 
