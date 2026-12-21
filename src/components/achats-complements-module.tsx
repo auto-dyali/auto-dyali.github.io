@@ -145,20 +145,11 @@ export function AchatsComplementsModule() {
       });
       if (errLigne) throw new Error(errLigne.message);
 
-      // Sortie de stock tracée + décrément (jamais de suppression).
-      const { error: errMove } = await supabase.from("stock_movements").insert({
-        establishment_id: establishmentId,
-        product_id: produit.id,
-        direction: "out",
-        quantity: quantite,
-        reference,
-        actor_id: sessionData.session?.user.id ?? null,
-      });
-      if (errMove) throw new Error(errMove.message);
-      const { data: prod } = await supabase.from("products").select("stock").eq("id", produit.id).single();
-      if (prod) await supabase.from("products").update({ stock: Math.max(0, Number(prod.stock) - quantite) }).eq("id", produit.id);
-
-      setNotice(`Retour ${reference} créé — ${quantite} × ${produit.name} sortis du stock (tracés).`);
+      // La sortie de stock est effectuée côté serveur par validate_supplier_return
+      // (migrations 0059/0073/0091) lors de la validation du retour.
+      // Ici, seule la création du retour et de ses lignes est enregistrée.
+      // Aucun mouvement de stock direct côté client pour éviter le double mouvement.
+      setNotice(`Retour ${reference} créé — ${quantite} × ${produit.name}. La sortie de stock sera appliquée lors de la validation du retour (RPC serveur).`);
       setFormRetour({ supplier_id: "", reason: "", product_id: "", quantite: "", prix: "" });
       await charger();
     } catch (e) {

@@ -723,9 +723,22 @@ export function FournisseursModule() {
     return msg.includes(fn) && (msg.includes("does not exist") || msg.includes("function") || msg.includes("schema cache"));
   }
 
+  /** Vérifie que l'utilisateur connecté est Manager ou Super Admin. */
+  async function requireManager(): Promise<boolean> {
+    if (!supabase) return false;
+    const { data: profileRows } = await supabase.rpc("get_my_profile");
+    const role = (profileRows as { role?: string }[] | null)?.[0]?.role;
+    if (role !== "manager" && role !== "saas_admin") {
+      setError("Réservé au Manager. Vous n'avez pas les droits pour cette action.");
+      return false;
+    }
+    return true;
+  }
+
   async function creerBonCommande() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
+    if (!(await requireManager())) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const validLines = bcLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
@@ -780,6 +793,7 @@ export function FournisseursModule() {
   async function creerCommandeDirecte() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
+    if (!(await requireManager())) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const validLines = cdLines.filter(l => l.label.trim() && Number(l.quantity) > 0);
@@ -882,6 +896,7 @@ export function FournisseursModule() {
   async function creerBonLivraison() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
+    if (!(await requireManager())) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const valid = blLines.filter(l => l.label.trim());
@@ -955,6 +970,7 @@ export function FournisseursModule() {
   async function creerRetourFournisseur() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
+    if (!(await requireManager())) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1667,6 +1683,7 @@ export function FournisseursModule() {
   async function creerAvoirFournisseur() {
     if (!supabase || !selection) return;
     if (saving || traitement) return;
+    if (!(await requireManager())) return;
     setSaving(true); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1723,7 +1740,8 @@ export function FournisseursModule() {
     return { doublons: (data ?? []) as DoublonFournisseur[], erreur: null as string | null };
   }
 
-  function ouvrirFormulaire() {
+  async function ouvrirFormulaire() {
+    if (!(await requireManager())) return;
     setForm(FORM_FOURNISSEUR_VIDE);
     setErreurs([]);
     setError(null);
