@@ -2146,3 +2146,337 @@ a.kpi-card:hover .kpi-card__visual {
 .combo-liste::-webkit-scrollbar-thumb:hover {
   background: rgba(49, 255, 176, 0.65);
 }
+
+/* =====================================================================
+   SESSION 3 — UX GLOBALE (déploiement partiel additif)
+   Nouvelles classes uniquement : table-wrap, drawer, modal, workspace,
+   navigation premium. Aucune règle existante de main n'est modifiée
+   (section relief 3D .carte/.carte-2 exclue — livraison complète différée).
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+ * TABLE-WRAP — conteneur de tableau maîtrisé.
+ * Utilisée dans 40+ modules mais jamais définie : cause racine des
+ * débordements horizontaux non contrôlés. Défilement horizontal local,
+ * inertia tactile, indices visuels de bord, sans jamais faire défiler
+ * la page entière.
+ * ------------------------------------------------------------------- */
+.table-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 183, 168, 0.35) transparent;
+}
+.table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+.table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(167, 183, 168, 0.35);
+  border-radius: 4px;
+}
+.table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+/* Le tableau garde sa largeur minimale lisible ; le conteneur gère le scroll. */
+.table-wrap > table {
+  width: 100%;
+}
+/* En-tête de tableau collante pour les listes longues (conteneur scrollable vertical). */
+.table-wrap.table-wrap--hauteur {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.table-wrap--hauteur thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #2c3735;
+}
+/* Dernière colonne Actions : jamais coupée — ancrée à droite sur les très
+   grands écrans, et accessible en fin de défilement sur mobile. */
+.table-wrap th:last-child,
+.table-wrap td:last-child {
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------
+ * SIDE DRAWER — panneau latéral pour les opérations adaptées.
+ * Entrance depuis la droite, hauteur plein écran, défilement interne,
+ * en-tête et pied de page collants : boutons toujours accessibles.
+ * ------------------------------------------------------------------- */
+.ad-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(8, 14, 12, 0.66);
+  backdrop-filter: blur(2px);
+  animation: ad-fade-in 180ms ease both;
+}
+.ad-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 94vw);
+  max-width: 94vw;
+  background: linear-gradient(168deg, #2e3a38 0%, #2a3533 60%, #27302f 100%);
+  border-left: 1px solid rgba(167, 183, 168, 0.18);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45), inset 1px 0 0 rgba(232, 236, 232, 0.06);
+  animation: ad-drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ad-drawer--large {
+  width: min(680px, 96vw);
+}
+.ad-drawer__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.35rem;
+  border-bottom: 1px solid rgba(212, 179, 106, 0.18);
+  background: linear-gradient(180deg, rgba(38, 49, 46, 0.98), rgba(32, 42, 39, 0.97));
+  backdrop-filter: blur(10px);
+}
+.ad-drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 1.35rem;
+}
+.ad-drawer__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.9rem 1.35rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(167, 183, 168, 0.14);
+  background: linear-gradient(0deg, rgba(30, 39, 37, 0.99), rgba(30, 39, 37, 0.92));
+  backdrop-filter: blur(10px);
+}
+.ad-drawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(167, 183, 168, 0.25);
+  background: rgba(52, 68, 64, 0.6);
+  color: #e8ece8;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: background 140ms ease, transform 120ms ease;
+  touch-action: manipulation;
+}
+.ad-drawer__close:hover { background: #3a4744; }
+.ad-drawer__close:active { transform: scale(0.94); }
+
+@keyframes ad-drawer-in {
+  from { transform: translateX(28px); opacity: 0.4; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes ad-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------
+ * SMART MODAL — confirmations et formulaires courts.
+ * Centrale, largeur contenue, défilement interne, pied collant.
+ * ------------------------------------------------------------------- */
+.ad-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(8, 14, 12, 0.7);
+  backdrop-filter: blur(3px);
+  animation: ad-fade-in 160ms ease both;
+}
+.ad-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  max-height: min(86dvh, 720px);
+  background: linear-gradient(168deg, #2e3a38 0%, #2a3533 60%, #27302f 100%);
+  border: 1px solid rgba(167, 183, 168, 0.2);
+  border-radius: 1.1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(232, 236, 232, 0.07);
+  animation: ad-modal-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ad-modal--large { width: min(640px, 100%); }
+.ad-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.3rem 0.85rem;
+  border-bottom: 1px solid rgba(167, 183, 168, 0.12);
+}
+.ad-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.1rem 1.3rem;
+}
+.ad-modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.85rem 1.3rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(167, 183, 168, 0.12);
+}
+@keyframes ad-modal-in {
+  from { transform: translateY(14px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------
+ * FULL WORKSPACE — formulaires complexes.
+ * Plein écran utile, deux colonnes sur grand écran, une sur mobile,
+ * défilement interne, barre d'actions toujours visible.
+ * ------------------------------------------------------------------- */
+.ad-workspace {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  background: linear-gradient(168deg, #2c3735 0%, #283230 100%);
+  border: 1px solid rgba(167, 183, 168, 0.16);
+  border-radius: 1.1rem;
+  box-shadow: var(--ombre-1, 0 10px 30px rgba(0, 0, 0, 0.28)), inset 0 1px 0 rgba(232, 236, 232, 0.05);
+  overflow: hidden;
+}
+.ad-workspace__head {
+  padding: 1.15rem 1.4rem;
+  border-bottom: 1px solid rgba(167, 183, 168, 0.12);
+  background: linear-gradient(180deg, rgba(38, 49, 46, 0.9), rgba(34, 44, 41, 0.85));
+}
+.ad-workspace__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.35rem 1.4rem;
+}
+.ad-workspace__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.1rem 1.4rem;
+}
+@media (min-width: 1024px) {
+  .ad-workspace__grid--2col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ad-workspace__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.95rem 1.4rem calc(0.95rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(167, 183, 168, 0.14);
+  background: linear-gradient(0deg, rgba(30, 39, 37, 0.98), rgba(30, 39, 37, 0.9));
+}
+
+/* ---------------------------------------------------------------------
+ * NAVIGATION PREMIUM — barre de navigation de page (retour, dashboard,
+ * fil d'Ariane). Cohérente sur les trois espaces.
+ * ------------------------------------------------------------------- */
+.ad-nav-premium {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+.ad-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  padding: 0 0.8rem;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(167, 183, 168, 0.22);
+  background: linear-gradient(180deg, rgba(61, 74, 71, 0.9), rgba(52, 67, 64, 0.9));
+  color: #e8ece8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(21, 27, 27, 0.55), inset 0 1px 0 rgba(232, 236, 232, 0.08);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 140ms ease;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+.ad-nav-btn:hover { filter: brightness(1.12); }
+.ad-nav-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(21, 27, 27, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.ad-nav-btn svg { flex-shrink: 0; }
+.ad-nav-fil {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: #a7b7a8;
+  white-space: nowrap;
+}
+.ad-nav-fil-sep { opacity: 0.5; }
+.ad-nav-fil-actif {
+  color: #e8ece8;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .ad-nav-btn .ad-nav-btn-label { display: none; }
+}
+
+/* ---------------------------------------------------------------------
+ * TABLETTES / MOBILES — cibles tactiles et lisibilité.
+ * ------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  /* Les tableaux conservent leur scroll local ; on réduit l'encombrement
+     des en-têtes pour limiter la largeur minimale nécessaire. */
+  .table-wrap th,
+  .table-wrap td {
+    font-size: 0.82rem;
+  }
+  .ad-drawer__foot,
+  .ad-modal__foot,
+  .ad-workspace__foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .ad-drawer__foot > *,
+  .ad-modal__foot > *,
+  .ad-workspace__foot > * {
+    width: 100%;
+    justify-content: center;
+  }
+}

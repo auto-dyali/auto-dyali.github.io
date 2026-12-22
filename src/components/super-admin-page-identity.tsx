@@ -88,15 +88,88 @@ const IDENTITES: Record<string, PageIdentity> = {
     blurb: "Identité AUTO DYALI, coordonnées administratives et état des services.",
     motif: "gears",
   },
+  /* Session 3 (UX globale) — identités des sous-pages profondes pour un
+     fil d'Ariane exact. Ajoutitif : aucune identité existante modifiée. */
+  "/super-admin/parametres/themes/": {
+    key: "themes", numero: "11.1", icone: "◐", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    fil: ["Plateforme", "Système & paramètres", "Thèmes"],
+    blurb: "Thèmes visuels Super Admin : couleurs, typos et identité de l'espace d'administration.",
+    motif: "gears",
+  },
+  "/super-admin/sauvegarde/": {
+    key: "sauvegarde", numero: "11.2", icone: "▣", accent: "#9FB7E0", accentFond: "rgba(159,183,224,0.12)",
+    fil: ["Plateforme", "Système & paramètres", "Sauvegarde"],
+    blurb: "Sauvegardes, exports et restauration des données plateforme.",
+    motif: "lines",
+  },
+  "/super-admin/rapports/": {
+    key: "rapports-sa", numero: "11.3", icone: "◷", accent: "#B0A8E0", accentFond: "rgba(176,168,224,0.12)",
+    fil: ["Plateforme", "Système & paramètres", "Rapports"],
+    blurb: "Rapports d'activité et exports analytiques de la plateforme.",
+    motif: "bars",
+  },
+  "/super-admin/souscription/": {
+    key: "souscription-sa", numero: "04.1", icone: "◆", accent: "#A78BFA", accentFond: "rgba(167,139,250,0.12)",
+    fil: ["Catalogue", "Abonnements & formules", "Souscription"],
+    blurb: "Création et modification d'abonnements, durées payantes, essais et packs.",
+    motif: "cards",
+  },
+  "/super-admin/abonnements/": {
+    key: "abonnements-liste", numero: "04.2", icone: "▤", accent: "#A78BFA", accentFond: "rgba(167,139,250,0.12)",
+    fil: ["Catalogue", "Abonnements & formules", "Abonnements"],
+    blurb: "Liste réelle des abonnements : statuts, échéances et cycle de vie.",
+    motif: "rows",
+  },
+  "/super-admin/garages/": {
+    key: "garages", numero: "02.1", icone: "▤", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    fil: ["Portefeuille", "Entreprises", "Garages"],
+    blurb: "Parc garage : établissements, formules et état des abonnements garages.",
+    motif: "rows",
+  },
+  "/super-admin/onboarding/": {
+    key: "onboarding", numero: "02.2", icone: "➤", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    fil: ["Portefeuille", "Entreprises", "Onboarding"],
+    blurb: "Parcours d'intégration des nouveaux abonnés professionnels.",
+    motif: "columns",
+  },
+  "/super-admin/invitations/": {
+    key: "invitations", numero: "03.1", icone: "✉", accent: "#5B7FC7", accentFond: "rgba(91,127,199,0.12)",
+    fil: ["Identités", "Utilisateurs & Managers", "Invitations"],
+    blurb: "Invitations envoyées, statuts et activations des comptes.",
+    motif: "dots",
+  },
+  "/super-admin/communications/": {
+    key: "communications", numero: "09.1", icone: "✦", accent: "#5BC8C8", accentFond: "rgba(91,200,200,0.12)",
+    fil: ["Relation", "Communications"],
+    blurb: "Modèles d'e-mail et WhatsApp, prévisualisation et suivi des envois.",
+    motif: "tickets",
+  },
+  "/super-admin/pre-achats/": {
+    key: "pre-achats", numero: "06.1", icone: "◈", accent: "#D6A34D", accentFond: "rgba(214,163,77,0.12)",
+    fil: ["Finance", "Pré-achats"],
+    blurb: "Demandes de pré-achat et suivi avant engagement fournisseur.",
+    motif: "bars",
+  },
 };
 
 export function getPageIdentity(pathname: string): PageIdentity {
-  if (IDENTITES[pathname]) return IDENTITES[pathname];
+  // Session 3 : normalisation du chemin (le routeur Next peut omit le slash
+  // final ; les clés du registre l'incluent). Recherche exacte puis préfixe.
+  const normalise = pathname.replace(/\/+$/, "");
+  const cleExacte = Object.keys(IDENTITES).find(
+    (cle) => cle.replace(/\/+$/, "") === normalise || cle.replace(/\/+$/, "") === `${normalise}/`,
+  );
+  if (cleExacte) return IDENTITES[cleExacte];
   if (pathname.startsWith("/super-admin/entreprises")) return IDENTITES["/super-admin/entreprises/"];
   if (pathname.startsWith("/super-admin/managers") || pathname.startsWith("/super-admin/employes")) return IDENTITES["/super-admin/managers/"];
   if (pathname.startsWith("/super-admin/plans") || pathname.startsWith("/super-admin/abonnements")) return IDENTITES["/super-admin/plans/"];
-  if (pathname.startsWith("/super-admin/paiements")) return IDENTITES["/super-admin/paiements/"];
+  if (pathname.startsWith("/super-admin/paiements") || pathname.startsWith("/super-admin/pre-achats")) return IDENTITES["/super-admin/paiements/"];
   if (pathname.startsWith("/super-admin/whatsapp") || pathname.startsWith("/super-admin/chatbot")) return IDENTITES["/super-admin/integrations/"];
+  if (pathname.startsWith("/super-admin/parametres") || pathname.startsWith("/super-admin/sauvegarde") || pathname.startsWith("/super-admin/rapports")) return IDENTITES["/super-admin/parametres/"];
+  if (pathname.startsWith("/super-admin/souscription")) return IDENTITES["/super-admin/plans/"];
+  if (pathname.startsWith("/super-admin/communications")) return IDENTITES["/super-admin/communications/"];
+  if (pathname.startsWith("/super-admin/invitations")) return IDENTITES["/super-admin/invitations/"];
+  if (pathname.startsWith("/super-admin/garages") || pathname.startsWith("/super-admin/onboarding")) return IDENTITES["/super-admin/entreprises/"];
   return IDENTITES["/super-admin/"];
 }
 
