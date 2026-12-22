@@ -1,0 +1,369 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase-browser";
+import { CATEGORIES_BDD, libelleCategorie } from "@/modules/new-pos/core/categories";
+import { marqueDe } from "@/modules/new-pos/core/catalogue-cascade";
+import type { Produit } from "@/modules/new-pos/types";
+
+type LigneForm = {
+  label: string;
+  kind: "product" | "service";
+  product_id: string | null;
+  quantity: string;
+  unit_price: string;
+  discount_pct: string;
+  tva_pct: string;
+};
+
+export function DemandeAchatFormulaire({
+  catalogue,
+  fournisseurs,
+  onSubmit,
+  onAnnuler,
+  saving
+}: {
+  catalogue: Produit[];
+  fournisseurs: { id: string; name: string }[];
+  onSubmit: (payload: {
+    supplier_id: string | null;
+    subject: string;
+    urgency: string;
+    notes: string | null;
+    lignes: {
+      label: string;
+      kind: "product" | "service";
+      product_id: string | null;
+      quantity: number;
+      unit_price: number;
+      discount_pct: number;
+      tva_pct: number;
+    }[];
+  }) => void;
+  onAnnuler: () => void;
+  saving: boolean;
+}) {
+  const [form, setForm] = useState({
+    supplier_id: "",
+    subject: "",
+    urgency: "normale",
+    notes: ""
+  });
+  const [lignes, setLignes] = useState<LigneForm[]>([
+    {
+      label: "",
+      kind: "product",
+      product_id: null,
+      quantity: "1",
+      unit_price: "0",
+      discount_pct: "0",
+      tva_pct: "20"
+    }
+  ]);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const ajouterLigne = () =>
+    setLignes([
+      ...lignes,
+      {
+        label: "",
+        kind: "product",
+        product_id: null,
+        quantity: "1",
+        unit_price: "0",
+        discount_pct: "0",
+        tva_pct: "20"
+      }
+    ]);
+  const supprimerLigne = (i: number) =>
+    setLignes(lignes.filter((_, idx) => idx !== i));
+  const majLigne = (i: number, patch: Record<string, unknown>) =>
+    setLignes(lignes.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+
+  const totalForm = () =>
+    lignes.reduce(
+      (s, l) =>
+        s +
+        Number(l.quantity) *
+          Number(l.unit_price) *
+          (1 - Number(l.discount_pct) / 100) *
+          (1 + Number(l.tva_pct) / 100),
+      0
+    );
+
+  const validerFormulaire = (): string | null => {
+    if (!form.subject.trim()) return "Le sujet de la demande est requis.";
+    for (const l of lignes) {
+      if (!l.label.trim()) return "Chaque ligne doit avoir un libellé.";
+      if (l.kind === "product" && !l.product_id)
+        return `Ligne "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`;
+      if (Number(l.quantity) <= 0)
+        return `Ligne "${l.label.trim()}" : quantité invalide.`;
+    }
+    return null;
+  };
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const erreur = validerFormulaire();
+    if (erreur) {
+      setErreur(erreur);
+      return;
+    }
+    const lignesPayload = lignes
+      .filter((l) => l.label.trim())
+      .map((l) => ({
+        label: l.label.trim(),
+        kind: l.kind,
+        product_id: l.kind === "service" ? null : l.product_id,
+        quantity: Number(l.quantity || 0),
+        unit_price: Number(l.unit_price || 0),
+        discount_pct: Number(l.discount_pct || 0),
+        tva_pct: Number(l.tva_pct || 0)
+      }));
+    onSubmit({
+      supplier_id: form.supplier_id || null,
+      subject: form.subject.trim(),
+      urgency: form.urgency,
+      notes: form.notes.trim() || null,
+      lignes: lignesPayload
+    });
+  }
+
+  return (
+    <div className="carte my-4 w-full max-w-2xl p-6">
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">
+            Nouvelle demande
+          </p>
+          <h2 className="titre-or mt-1 text-xl font-extrabold">
+            Demande d’achat fournisseur
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onAnnuler}
+          className="text-2xl text-[#A7B7A8]"
+          aria-label="Fermer"
+        >
+          ×
+        </button>
+      </div>
+      {erreur && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]"
+        >
+          {erreur}
+        </p>
+      )}
+      <form
+        onSubmit={handleSubmit}
+        className="grid gap-4 sm:grid-cols-3"
+      >
+        <div className="sm:col-span-2">
+          <label className="form-field">
+            <span>Sujet de la demande *</span>
+            <input
+              required
+              className="champ min-h-11"
+              placeholder="Ex: Achat de 10 filtres à huile"
+              value={form.subject}
+              onChange={(e) => setForm({ ...form, subject: e.target.value })}
+            />
+          </label>
+        </div>
+        <div className="sm:col-span-1">
+          <label className="form-field">
+            <span>Fournisseur (optionnel)</span>
+            <select
+              className="champ min-h-11"
+              value={form.supplier_id}
+              onChange={(e) =>
+                setForm({ ...form, supplier_id: e.target.value })}
+            >
+              <option value="">Aucun fournisseur prédéfini</option>
+              {fournisseurs.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="sm:col-span-1">
+          <label className="form-field">
+            <span>Urgence</span>
+            <select
+              className="champ min-h-11"
+              value={form.urgency}
+              onChange={(e) => setForm({ ...form, urgency: e.target.value })}
+            >
+              <option value="basse">Basse</option>
+              <option value="normale">Normale</option>
+              <option value="haute">Haute</option>
+              <option value="critique">Critique</option>
+            </select>
+          </label>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="form-field">
+            <span>Motif / notes</span>
+            <textarea
+              className="champ min-h-[80px]"
+              rows={2}
+              placeholder="Motif de la demande…"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </label>
+        </div>
+        <div className="sm:col-span-3">
+          <label className="form-field">
+            <span>Ligne(s) de produit</span>
+          </label>
+          {lignes.map((l, i) => (
+            <div
+              key={i || l.label}
+              className="grid gap-2 sm:grid-cols-7 items-end mb-2 p-3 rounded-lg border border-[#8FB59B]/10 bg-[#344440]/20"
+            >
+              <input
+                className="champ min-h-11"
+                placeholder="Libellé"
+                value={l.label}
+                onChange={(e) => majLigne(i, { label: e.target.value })}
+              />
+              <select
+                className="champ min-h-11"
+                value={l.kind}
+                onChange={(e) =>
+                  majLigne(i, {
+                    kind: e.target.value as "product" | "service",
+                    product_id:
+                      e.target.value === "service"
+                        ? null
+                        : l.product_id
+                  })}
+              >
+                <option value="product">Produit STOCK</option>
+                <option value="service">Service / frais</option>
+              </select>
+              {l.kind === "product" ? (
+                <>
+                  <select
+                    className="champ min-h-11"
+                    value={l.product_id || ""}
+                    onChange={(e) => {
+                      const pid = e.target.value || null;
+                      const p = catalogue.find((x) => x.id === pid);
+                      majLigne(i, {
+                        product_id: pid,
+                        label: p ? p.nom : l.label,
+                        unit_price: p ? "0" : l.unit_price
+                      });
+                    }}
+                  >
+                    <option value="">Sélectionner un produit…</option>
+                    {catalogue.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nom}{p.reference ? ` (${p.reference})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="champ min-h-11 text-right"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Qté"
+                    value={l.quantity}
+                    onChange={(e) =>
+                      majLigne(i, { quantity: e.target.value })}
+                  />
+                  <input
+                    className="champ min-h-11 text-right"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="PU HT"
+                    value={l.unit_price}
+                    onChange={(e) =>
+                      majLigne(i, { unit_price: e.target.value })}
+                  />
+                </>
+              ) : (
+                <input
+                  className="champ min-h-11"
+                  placeholder="Désignation du service/frais"
+                  value={l.label}
+                  onChange={(e) => majLigne(i, { label: e.target.value })}
+                />
+              )}
+              <input
+                className="champ min-h-11 text-right"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Remise %"
+                value={l.discount_pct}
+                onChange={(e) =>
+                  majLigne(i, { discount_pct: e.target.value })}
+              />
+              <input
+                className="champ min-h-11 text-right"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="TVA %"
+                value={l.tva_pct}
+                onChange={(e) => majLigne(i, { tva_pct: e.target.value })}
+              />
+              <button
+                type="button"
+                onClick={() => supprimerLigne(i)}
+                className="text-[#C5716B] text-xs hover:underline"
+                disabled={lignes.length <= 1}
+              >
+                −
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={ajouterLigne}
+            className="btn-sec text-xs px-3 py-2 flex items-center gap-1.5"
+          >
+            <span aria-hidden="true">＋</span> Ajouter une ligne
+          </button>
+          <p className="mt-2 text-right text-sm font-bold text-[#DFE7E2]">
+            Total estimé : {money(totalForm())}
+          </p>
+        </div>
+        <div className="sm:col-span-3 flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              onClick={onAnnuler}
+              className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-or px-4 py-2 text-xs disabled:opacity-40"
+            >
+              {saving ? "Création…" : "Créer la demande"}
+            </button>
+          </div>
+        </form>
+      </div>
+  );
+}
+
+function money(v: unknown) {
+  return `${Number(v ?? 0).toLocaleString("fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })} MAD`;
+}
