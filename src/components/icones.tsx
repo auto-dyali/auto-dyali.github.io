@@ -17,7 +17,8 @@ export type NomIcone = | "ca" | "benefice" | "depenses" | "cle" | "commun"
   | "resistance" | "pos" | "barcode" | "planning" | "pointage"
   | "historique" | "cloche" | "profil" | "scanner" | "plus" | "oeil" | "deconnexion" | "imprimante"
   | "dashboard" | "building" | "users" | "card" | "layers" | "shield"
-  | "play" | "pause" | "reprendre" | "valider" | "outil" | "corbeille" | "crayon";
+  | "play" | "pause" | "reprendre" | "valider" | "outil" | "corbeille" | "crayon"
+  | "whatsapp";
 
 const chemins: Record<NomIcone, JSX.Element> = {
   // KPIs
@@ -224,6 +225,13 @@ const chemins: Record<NomIcone, JSX.Element> = {
     <>
       <path d="M4 16l1-3.5L13.5 4l2.5 2.5L7.5 15 4 16Z" />
       <path d="M12 5.5l2.5 2.5" />
+    </>
+  ),
+  // WhatsApp (bulle + combiné) — icône globale du Centre WhatsApp.
+  whatsapp: (
+    <>
+      <path d="M10 3.2a6.8 6.8 0 0 0-5.85 10.24L3.2 16.8l3.5-.9A6.8 6.8 0 1 0 10 3.2Z" />
+      <path d="M7.7 7.4c.15-.45.5-.6.9-.45l.75.3.4 1.35-.7.55c.35.7.95 1.3 1.65 1.65l.55-.7 1.35.4.3.75c.15.4 0 .75-.45.9-1.95.5-5.25-2.8-4.7-4.75Z" />
     </>
   ),
 };

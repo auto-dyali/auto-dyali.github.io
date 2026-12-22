@@ -15,6 +15,11 @@ import {
 } from "@/lib/features";
 
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
+import {
+  EntreeWhatsAppSidebar,
+  BoutonWhatsAppIcone,
+  useAttentionWhatsApp,
+} from "@/components/whatsapp-centre-entry";
 
 /**
  * Shell de l'application connectée — navigation latérale fidèle à la
@@ -178,6 +183,15 @@ export function ShellApp({
     void run();
   }, [profil.loading]);
   const droits = useFeatures();
+
+  // Entrée globale WhatsApp : fixe en partie haute de la barre latérale,
+  // présente sur toutes les pages (le shell persiste à la navigation).
+  // Affichage conditionné à la fonctionnalité « whatsapp » du forfait
+  // (moteur de droits, migration 0009) ; le shell global reste réservé aux
+  // rôles manager / saas_admin / caissier (garde de rôle existante plus bas).
+  // Le compteur d'attention est réel (RLS établissement courant).
+  const whatsappAutorise = !droits.loading && droits.allows("whatsapp");
+  const attentionWhatsApp = useAttentionWhatsApp(whatsappAutorise);
 
   useEffect(() => {
     let vivant = true;
@@ -380,6 +394,9 @@ export function ShellApp({
 
   const blocHaut = (reduite: boolean) => (
     <div className={cn("shrink-0 border-b border-[#46524d] pb-3", reduite ? "px-1" : "px-1")}>
+      {whatsappAutorise && (
+        <EntreeWhatsAppSidebar reduite={reduite} attention={attentionWhatsApp} />
+      )}
       <div className={cn("flex items-center gap-2", reduite ? "justify-center" : "justify-between")}>
         {!reduite && (
           <div className="min-w-0 flex-1">
@@ -484,6 +501,9 @@ export function ShellApp({
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Établissement</p>
                   <p className="mt-1 truncate text-xs font-bold text-[#E8ECE8]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
                 </div>
+                {whatsappAutorise && (
+                  <BoutonWhatsAppIcone attention={attentionWhatsApp} onClick={() => setOuvert(false)} />
+                )}
                 <button
                   type="button"
                   onClick={() => setOuvert(false)}
@@ -569,6 +589,10 @@ export function ShellApp({
               </form>
             </>
           )}
+
+          {/* Entrée WhatsApp ALWAYS visible (y compris smartphone, sans ouvrir
+              le tiroir) — n'oculte aucun menu ni commande existante. */}
+          {whatsappAutorise && <BoutonWhatsAppIcone attention={attentionWhatsApp} />}
 
           <div className="hidden sm:flex items-center gap-2">
             <Link href="/tableau-de-bord/notifications" className="maquette-icon-btn relative flex h-10 w-10 items-center justify-center rounded-xl" aria-label="Notifications">
