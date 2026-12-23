@@ -312,15 +312,15 @@ export function estActionSensible(texte: string): boolean {
   const n = normaliserTexte(texte);
   const arabe = (texte ?? "").toString();
   const motifs: RegExp[] = [
-    /\b(supprime|supprimer|efface|effacer|retire|retirer)\b.{0,30}\b(client|facture|produit|vente|cheque|rdv|rendez|compte|utilisateur)\b/,
-    /\b(modifie|modifier|change|changer|mets? a jour|mettre a jour)\b.{0,30}\b(prix|stock|solde|statut|forfait|plan|role|facture|devis)\b/,
-    /\b(valide|valider|confirme|confirmer|accepte|accepter|encaisse|encaisser|paie|payer|rembourse|rembourser|annule|annuler)\b.{0,30}\b(paiement|facture|devis|rendez|rdv|cheque|achat|commande|remboursement|abonnement)\b/,
-    /\b(envoie|envoyer|expedie|expedier|relance|relancer)\b.{0,30}\b(whatsapp|message|email|mail|sms|facture|relance)\b/,
-    /\b(augmente|augmenter|ajoute|ajouter|diminue|diminuer|decremente|creer|cree|insere|inserer)\b.{0,30}\b(stock|produit|client|facture|vente|commande|prix|rdv|rendez|utilisateur)\b/,
-    /\b(marque|marquer)\b.{0,30}\b(termine|terminee|paye|payee|livre|livree)\b/,
-    /\b(termine|terminer|cloture|cloturer)\b.{0,30}\b(intervention|reparation|atelier|ordre)\b/,
-    /\b(envoie|envoyer)\b.{0,20}\b(un |le |ce )?(message|whatsapp|email)\b/,
-    /(احذف|امسح|عدل|غير|الغ|ارسل|دافع|ادفع|اكد|أكد|وافق|انهي|اكمل|زد|اضف).{0,30}(فاتورة|فاتوره|عميل|شيك|موعد|مخزون|ثمن|سعر|رسالة|واتساب|ديفي)/,
+    /\b(supprime|supprimer|efface|effacer|retire|retirer)\b.{0,30}\b(client|facture|produit|vente|cheque|rdv|rendez|compte|utilisateur)s?\b/,
+    /\b(modifie|modifier|change|changer|mets? a jour|mettre a jour)\b.{0,30}\b(prix|stock|solde|statut|forfait|plan|role|facture|devis)s?\b/,
+    /\b(valide|valider|confirme|confirmer|accepte|accepter|encaisse|encaisser|paie|payer|rembourse|rembourser|annule|annuler)\b.{0,30}\b(paiement|facture|devis|rendez|rdv|cheque|achat|commande|remboursement|abonnement)s?\b/,
+    /\b(envoie|envoyer|expedie|expedier|relance|relancer)\b.{0,30}\b(whatsapp|message|email|mail|sms|facture|relance)s?\b/,
+    /\b(augmente|augmenter|ajoute|ajouter|diminue|diminuer|decremente|creer|cree|insere|inserer)\b.{0,30}\b(stock|produit|client|facture|vente|commande|prix|rdv|rendez|utilisateur)s?\b/,
+    /\b(marque|marquer)\b.{0,30}\b(termine|terminee|paye|payee|livre|livree)s?\b/,
+    /\b(termine|terminer|cloture|cloturer)\b.{0,30}\b(intervention|reparation|atelier|ordre)s?\b/,
+    /\b(envoie|envoyer)\b.{0,20}\b(un |le |ce )?(message|whatsapp|email)s?\b/,
+    /(احذف|امسح|عدل|غير|الغ|ارسل|دافع|ادفع|اكد|أكد|وافق|انهي|اكمل|زد|اضف).{0,30}(فواتير|فواتورة|فاتورة|فاتوره|عملاء|عميل|شيكات|شيك|مواعيد|موعد|مخزون|اثمان|ثمن|اسعار|سعر|رسائل|رسالة|واتساب|ديفي)/,
   ];
   for (const re of motifs) if (re.test(n) || re.test(arabe)) return true;
   return false;

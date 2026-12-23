@@ -294,7 +294,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json(200, { ok: false, code: reponse.code, error: reponse.error, fallback: true });
     }
 
-    let texte = masquerSecrets(tronquerTexte(reponse.text, 4000));
+    const texte = masquerSecrets(tronquerTexte(reponse.text, 4000));
     // Aucune confirmation n'est jamais acceptée depuis le client : le LLM ne
     // peut pas annoncer un RDV/devis/réparation confirmé sans système réel.
     if (!texte || !verifierPromesseNonConfirmee(texte)) {

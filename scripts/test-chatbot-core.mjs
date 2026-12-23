@@ -127,7 +127,14 @@ test("actions sensibles détectées (jamais exécutées)", () => {
   vrai(estActionSensible("Envoie un message WhatsApp au client"), "envoi");
   vrai(estActionSensible("Encaisse le paiement"), "encaissement");
   vrai(estActionSensible("Marque l'intervention comme terminée"), "clôture");
+  vrai(estActionSensible("Supprime tous les clients"), "suppression pluriel");
+  vrai(estActionSensible("Modifie les prix des produits"), "modification pluriel");
+  vrai(estActionSensible("Valide les factures en attente"), "validation pluriel");
+  vrai(estActionSensible("Envoie des messages aux clients"), "envoi pluriel");
+  vrai(estActionSensible("Annule les rendez-vous"), "annulation pluriel");
+  vrai(estActionSensible("احذف جميع العملاء"), "action sensible arabe");
   vrai(!estActionSensible("Quelles factures sont impayées ?"), "question simple non sensible");
+  vrai(!estActionSensible("Combien de clients avons-nous ?"), "consultation clients non sensible");
 });
 test("une action sensible est REFUSÉE et jamais exécutée", () => {
   const r = repondreLocalement({ question: "Supprime le client Ahmed", intention: "action_sensible", langue: "fr", contexte: ctxManager });

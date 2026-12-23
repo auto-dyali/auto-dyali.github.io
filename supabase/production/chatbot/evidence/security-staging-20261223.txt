@@ -1,0 +1,5 @@
+BEGIN
+psql:scripts/chatbot/04_security_tests.sql:152: NOTICE:  TESTS DE SÉCURITÉ OK : anon isolé, RLS active, aucun accès Super Admin au contenu privé, aucun secret en base, RPC protégées.
+DO
+ROLLBACK
+TESTS DE SÉCURITÉ TERMINÉS (transaction annulée, aucune modification)
