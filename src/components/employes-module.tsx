@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { DataTable, type ColonneDataTable } from "@/components/data-table";
 
 /**
  * Employés & RH — §9 du cahier des charges.
@@ -29,6 +30,21 @@ type Intervention = {
   status: string;
   total_amount: number;
 };
+
+/* §9 Employés & RH — colonnes DataTable (présentation uniquement, calculs inchangés). */
+const COLONNES_EMPLOYES: ColonneDataTable<Employee & { interventions: number; terminees: number; ca: number }>[] = [
+  { cle: "employe", libelle: "Employé", cartePrimaire: true, valeur: (e) => e.full_name, render: (e) => (
+    <div className="min-w-0">
+      <p className="font-semibold text-[#E8ECE8] truncate">{e.full_name}</p>
+      <p className="text-[11px] text-[#A7B7A8] truncate">{e.code}{e.hired_at ? ` · depuis le ${new Date(e.hired_at).toLocaleDateString("fr-FR")}` : ""}</p>
+    </div>
+  ) },
+  { cle: "job_title", libelle: "Poste", valeur: (e) => e.job_title },
+  { cle: "weekly_hours", libelle: "H/Sem", numerique: true, valeur: (e) => `${Number(e.weekly_hours || 0)} h` },
+  { cle: "interventions", libelle: "Interventions", numerique: true, valeur: (e) => String(e.interventions ?? 0) },
+  { cle: "terminees", libelle: "Terminées", numerique: true, valeur: (e) => String(e.terminees ?? 0) },
+  { cle: "ca", libelle: "CA généré", numerique: true, cartePrimaire: true, valeur: (e) => formatMad(e.ca ?? 0), render: (e) => <span className="font-bold text-[#DFE7E2]">{formatMad(e.ca ?? 0)}</span> },
+];
 
 export function EmployesModule() {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -79,6 +95,12 @@ export function EmployesModule() {
     if (filtre === "actifs") return e.active_permanent;
     if (filtre === "archives") return !e.active_permanent;
     return true;
+  });
+
+  /* Lignes enrichies pour le DataTable (calcul des stats inchangé, présentation seule). */
+  const lignesEmployes = visibles.map((e) => {
+    const s = stats.get(e.id) ?? { total: 0, termines: 0, ca: 0 };
+    return { ...e, interventions: s.total, terminees: s.termines, ca: s.ca };
   });
 
   const totalHeures = employees.filter((e) => e.active_permanent).reduce((s, e) => s + Number(e.weekly_hours), 0);
@@ -186,55 +208,27 @@ export function EmployesModule() {
         {loading ? (
           <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement de l’équipe…</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                <tr>
-                  <th className="px-5 py-3">Employé</th>
-                  <th className="px-5 py-3">Poste</th>
-                  <th className="px-5 py-3 text-right">H/Sem</th>
-                  <th className="px-5 py-3 text-right">Interventions</th>
-                  <th className="px-5 py-3 text-right">Terminées</th>
-                  <th className="px-5 py-3 text-right">CA généré</th>
-                  <th className="px-5 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
-                {visibles.map((e) => {
-                  const s = stats.get(e.id) ?? { total: 0, termines: 0, ca: 0 };
-                  return (
-                    <tr key={e.id}>
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-[#E8ECE8]">{e.full_name}</p>
-                        <p className="text-[11px] text-[#A7B7A8]">
-                          {e.code}{e.hired_at ? ` · depuis le ${new Date(e.hired_at).toLocaleDateString("fr-FR")}` : ""}
-                        </p>
-                      </td>
-                      <td className="px-5 py-4 text-[#E8ECE8]/80">{e.job_title}</td>
-                      <td className="px-5 py-4 text-right text-[#A7B7A8]">{Number(e.weekly_hours)} h</td>
-                      <td className="px-5 py-4 text-right text-[#DFE7E2]">{s.total}</td>
-                      <td className="px-5 py-4 text-right text-[#5D9E7F]">{s.termines}</td>
-                      <td className="px-5 py-4 text-right font-bold text-[#DFE7E2]">{formatMad(s.ca)}</td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => void basculerActif(e)}
-                          className={`rounded-lg px-3 py-1.5 text-xs ${
-                            e.active_permanent
-                              ? "border border-[#C5716B]/40 text-[#C5716B]"
-                              : "border border-[#5D9E7F]/40 text-[#7FBF9E]"
-                          }`}
-                        >
-                          {e.active_permanent ? "Archiver" : "Réactiver"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {!visibles.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun employé dans cette vue.</p>}
-          </div>
+          <DataTable
+            colonnes={COLONNES_EMPLOYES}
+            lignes={lignesEmployes}
+            cleId="id"
+            chargement={loading}
+            avecRecherche={false}
+            parPage={10}
+            vide={{ titre: "Aucun employé dans cette vue.", détail: "Modifiez le filtre ou ajoutez un employé avec « + Nouvel employé »." }}
+            actions={(e) => (
+              <button
+                type="button"
+                onClick={() => void basculerActif(e)}
+                className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                  e.active_permanent ? "border-[#C5716B]/40 text-[#C5716B]" : "border-[#5D9E7F]/40 text-[#7FBF9E]"
+                }`}
+              >
+                {e.active_permanent ? "Archiver" : "Réactiver"}
+              </button>
+            )}
+            libelleActions="Action"
+          />
         )}
       </section>
 

@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { catalogueTest, formatMad, type ProduitTest } from "@/lib/catalogue-test";
 import { messageRuptures, rupturesStock } from "@/lib/stock-guard";
 import { peutAbandonner } from "@/lib/form-annulation";
+import { DataTable, type ColonneDataTable } from "@/components/data-table";
 
 /**
  * Module Devis AUTO DYALI — §6 du cahier des charges.
@@ -47,6 +48,15 @@ const STATUTS: Record<string, { label: string; classe: string }> = {
   expired: { label: "Expiré", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
   cancelled: { label: "Annulé", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
 };
+
+/* Devis — colonnes DataTable (présentation uniquement, statuts/calculs inchangés). */
+const COLONNES_DEVIS: ColonneDataTable<Devis>[] = [
+  { cle: "reference", libelle: "Référence", cartePrimaire: true, valeur: (d) => d.reference, render: (d) => <span className="font-semibold text-[#DFE7E2]">{d.reference}</span> },
+  { cle: "client", libelle: "Client", valeur: (d) => d.client_nom ?? "Comptoir" },
+  { cle: "created_at", libelle: "Date", valeur: (d) => new Date(d.created_at).toLocaleDateString("fr-FR") },
+  { cle: "status", libelle: "Statut", valeur: (d) => (STATUTS[d.status] ?? STATUTS.draft).label, render: (d) => { const info = STATUTS[d.status] ?? STATUTS.draft; return <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span>; } },
+  { cle: "total", libelle: "Total TTC", numerique: true, valeur: (d) => formatMad(Number(d.total)), render: (d) => <span className="font-bold text-[#DFE7E2]">{formatMad(Number(d.total))}</span> },
+];
 
 let compteurLignes = 0;
 
@@ -453,60 +463,36 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
         {loading ? (
           <p className="p-6 text-sm text-[#A7B7A8]">Chargement des devis…</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                <tr>
-                  <th className="px-5 py-3">Référence</th>
-                  <th className="px-5 py-3">Client</th>
-                  <th className="px-5 py-3">Date</th>
-                  <th className="px-5 py-3">Statut</th>
-                  <th className="px-5 py-3 text-right">Total TTC</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
-                {devisFiltres.map((d) => {
-                  const info = STATUTS[d.status] ?? STATUTS.draft;
-                  const actions = (
-                    <div className="flex flex-wrap justify-end gap-1.5">
-                      <button type="button" onClick={() => void imprimerDevis(d)} className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1.5 text-xs text-[#DFE7E2]">Imprimer</button>
-                      {d.status === "draft" && (
-                        <button type="button" onClick={() => void changerStatut(d, "sent")} className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1.5 text-xs text-[#DFE7E2]">Envoyer</button>
-                      )}
-                      {(d.status === "draft" || d.status === "sent") && (
-                        <>
-                          <button type="button" onClick={() => void changerStatut(d, "accepted")} className="rounded-lg bg-[#5D9E7F]/15 px-2.5 py-1.5 text-xs text-[#7FBF9E]">Accepter</button>
-                          <button type="button" onClick={() => void convertirEnVente(d)} className="btn-or px-2.5 py-1.5 text-xs">Convertir en vente</button>
-                        </>
-                      )}
-                      {d.status === "accepted" && (
-                        <button type="button" onClick={() => void convertirEnVente(d)} className="btn-or px-2.5 py-1.5 text-xs">Convertir en vente</button>
-                      )}
-                      {d.status === "draft" && (
-                        <button type="button" onClick={() => void changerStatut(d, "cancelled")} className="rounded-lg border border-[#C5716B]/40 px-2.5 py-1.5 text-xs text-[#C5716B]">Annuler</button>
-                      )}
-                    </div>
-                  );
-                  return (
-                    <tr key={d.id}>
-                      <td className="px-5 py-4 font-semibold text-[#DFE7E2]">{d.reference}</td>
-                      <td className="px-5 py-4 text-[#E8ECE8]">{d.client_nom ?? "Comptoir"}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{new Date(d.created_at).toLocaleDateString("fr-FR")}</td>
-                      <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span></td>
-                      <td className="px-5 py-4 text-right font-bold text-[#DFE7E2]">{formatMad(Number(d.total))}</td>
-                      <td className="px-5 py-4">{actions}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {!devisFiltres.length && (
-              <p className="p-8 text-center text-sm text-[#A7B7A8]">
-                Aucun devis. Créez le premier avec « + Nouveau devis » (tables quotes — migration 0013).
-              </p>
+          <DataTable
+            colonnes={COLONNES_DEVIS}
+            lignes={devisFiltres}
+            cleId="id"
+            chargement={loading}
+            avecRecherche={false}
+            parPage={10}
+            vide={{ titre: "Aucun devis.", détail: "Créez le premier avec « + Nouveau devis »." }}
+            actions={(d) => (
+              <div className="flex flex-wrap justify-end gap-1.5">
+                <button type="button" onClick={() => void imprimerDevis(d)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">Imprimer</button>
+                {d.status === "draft" && (
+                  <button type="button" onClick={() => void changerStatut(d, "sent")} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">Envoyer</button>
+                )}
+                {(d.status === "draft" || d.status === "sent") && (
+                  <>
+                    <button type="button" onClick={() => void changerStatut(d, "accepted")} className="min-h-11 rounded-lg bg-[#5D9E7F]/15 px-3 py-2 text-xs text-[#7FBF9E]">Accepter</button>
+                    <button type="button" onClick={() => void convertirEnVente(d)} className="min-h-11 btn-or px-3 py-2 text-xs">Convertir en vente</button>
+                  </>
+                )}
+                {d.status === "accepted" && (
+                  <button type="button" onClick={() => void convertirEnVente(d)} className="min-h-11 btn-or px-3 py-2 text-xs">Convertir en vente</button>
+                )}
+                {d.status === "draft" && (
+                  <button type="button" onClick={() => void changerStatut(d, "cancelled")} className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3 py-2 text-xs text-[#C5716B]">Annuler</button>
+                )}
+              </div>
             )}
-          </div>
+            libelleActions="Actions"
+          />
         )}
       </div>
 

@@ -104,6 +104,9 @@ type PropsDataTable<T> = {
   chargement?: boolean;
   erreur?: string | null;
   placeholderRecherche?: string;
+  /** Désactive la recherche intégrée quand le module fournit déjà le
+   *  sien (évite la redondance). Défaut : true. */
+  avecRecherche?: boolean;
   /** Contrôles de filtre supplémentaires (boutons d'export, sélecteurs…). */
   filtres?: ReactNode;
   /** Lignes par page (défaut 10 ; 0 = pas de pagination). */
@@ -234,6 +237,7 @@ export function DataTable<T extends Record<string, unknown>>({
   chargement = false,
   erreur = null,
   placeholderRecherche = "Rechercher…",
+  avecRecherche = true,
   filtres,
   parPage = 10,
   actions,
@@ -281,20 +285,24 @@ export function DataTable<T extends Record<string, unknown>>({
       )}
 
       {/* ===== Barre d'outils : recherche intégrée + filtres ===== */}
-      <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-3 sm:flex-row sm:items-center sm:p-4">
-        <label className="relative flex min-w-0 flex-1 items-center">
-          <span aria-hidden className="pointer-events-none absolute left-3.5 text-sm text-[#8da298]">⌕</span>
-          <input
-            type="search"
-            value={recherche}
-            onChange={(e) => changerRecherche(e.target.value)}
-            placeholder={placeholderRecherche}
-            aria-label={placeholderRecherche}
-            className="champ min-h-11 w-full pl-10"
-          />
-        </label>
-        {filtres && <div className="flex flex-wrap items-center gap-2">{filtres}</div>}
-      </div>
+      {(avecRecherche || filtres) && (
+        <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-3 sm:flex-row sm:items-center sm:p-4">
+          {avecRecherche && (
+            <label className="relative flex min-w-0 flex-1 items-center">
+              <span aria-hidden className="pointer-events-none absolute left-3.5 text-sm text-[#8da298]">⌕</span>
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => changerRecherche(e.target.value)}
+                placeholder={placeholderRecherche}
+                aria-label={placeholderRecherche}
+                className="champ min-h-11 w-full pl-10"
+              />
+            </label>
+          )}
+          {filtres && <div className="flex flex-wrap items-center gap-2">{filtres}</div>}
+        </div>
+      )}
 
       {/* ===== VUE TABLETTE / PC : tableau enterprise ===== */}
       <div className="table-wrap hidden sm:block">
