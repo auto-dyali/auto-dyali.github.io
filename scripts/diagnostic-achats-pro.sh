@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Racine du dépôt (fonctionne depuis n'importe quel worktree/clone)
+cd "$(dirname "$0")/.."
+
 echo "=== REPERTOIRE ==="
 pwd
 

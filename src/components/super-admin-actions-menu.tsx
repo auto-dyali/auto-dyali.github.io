@@ -2,7 +2,8 @@
 
 /**
  * GV5 §73 — ComboBox « Actions » compacte pour les lignes d'abonnés.
- * Hauteur fermée : 32px ≈ 8,5 mm (<< 25 mm exigés).
+ * Session 3 (UX globale) : cibles tactiles ≥ 44 px, déclencheur et items
+ * accessibles au toucher, menu avec défilement interne si nombreuses actions.
  *
  * Le menu est rendu en `position: fixed` à partir des coordonnées du
  * déclencheur : il n'est jamais découpé par le conteneur horizontal
@@ -35,9 +36,9 @@ const LIBELLES: Record<AbonneAction, string> = {
   supprimer: "Supprimer définitivement",
 };
 
-const LARGEUR_MENU = 210;
-const HAUTEUR_LIGNE = 34;
-const MARGE = 8;
+const LARGEUR_MENU = 240;
+const HAUTEUR_LIGNE = 45; // hauteur réelle d'un item (min-h-11 + marges) pour le calcul de retournement
+const MARGE = 10;
 
 export function AbonneActionsMenu({
   actions,
@@ -114,16 +115,16 @@ export function AbonneActionsMenu({
         aria-expanded={ouvert}
         disabled={disabled}
         onClick={() => setOuvert((v) => !v)}
-        className="flex h-8 min-h-8 max-h-8 items-center gap-1.5 rounded-lg border border-[#8FB59B]/40 bg-[#2C3735] px-2.5 text-xs font-semibold text-[#DFE7E2] hover:bg-[#344440] disabled:opacity-40"
+        className="flex min-h-11 items-center gap-2 rounded-lg border border-[#8FB59B]/40 bg-[#2C3735] px-3 py-2 text-sm font-semibold text-[#DFE7E2] transition hover:bg-[#344440] disabled:opacity-40"
       >
-        <span aria-hidden>⋯</span>
-        <span className="hidden sm:inline">Actions</span>
+        <span aria-hidden className="text-base leading-none">⋯</span>
+        <span className="hidden text-xs sm:inline">Actions</span>
       </button>
       {ouvert && pos && (
         <div
           role="menu"
           aria-label={`Actions pour ${label}`}
-          className="fixed z-[60] overflow-hidden rounded-lg border border-[#8FB59B]/30 bg-[#252D2D] py-1 shadow-xl"
+          className="fixed z-[60] max-h-[70vh] overflow-y-auto overscroll-contain rounded-lg border border-[#8FB59B]/30 bg-[#252D2D] py-1 shadow-xl"
           style={{ top: pos.top, left: pos.left, width: LARGEUR_MENU }}
         >
           {actions.map((a) => (
@@ -135,7 +136,7 @@ export function AbonneActionsMenu({
                 setOuvert(false);
                 onAction(a);
               }}
-              className={`block min-h-9 w-full px-3 py-2 text-left text-xs text-[#DFE7E2] hover:bg-[#344440] ${
+              className={`block min-h-11 w-full px-4 py-2.5 text-left text-sm text-[#DFE7E2] transition hover:bg-[#344440] ${
                 a === "suspendre" || a === "archiver" || a === "supprimer" ? "text-[#C5716B]" : ""
               }`}
             >

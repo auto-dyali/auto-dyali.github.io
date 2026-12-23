@@ -14,6 +14,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { SuperAdminGuard } from "@/components/super-admin-guard";
 import { SuperAdminShell } from "@/components/super-admin-shell";
 import { getPageIdentity, PageIdentityBanner } from "@/components/super-admin-page-identity";
+import { PageNavPremium } from "@/components/page-nav-premium";
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
 
 export function ModulePage({ children, titre }: { children: ReactNode; titre: string }) {
@@ -64,7 +65,12 @@ export function ModulePage({ children, titre }: { children: ReactNode; titre: st
           GV5 §80 — le shell fournit déjà le conteneur `max-w-7xl` et le
           padding. Un second conteneur ici réduisait la largeur utile et
           doublait les marges sur toutes les pages modules.
+
+          Session 3 (UX globale) — navigation premium : retour intelligent +
+          dashboard Super Admin. Le fil d'Ariane est porté par le bandeau
+          d'identité ci-dessous (pas de doublon), d'où `masquerFil`.
         */}
+        <PageNavPremium masquerFil />
         <PageIdentityBanner identite={identite} titre={titre} />
         {children}
       </SuperAdminShell>

@@ -51,15 +51,16 @@ type EstablishmentStorage = {
   niveau: string;
 };
 
-const BUCKETS = [
-  { id: "documents", label: "Documents clients", accept: ".pdf,.png,.jpg,.jpeg,.webp,.tiff" },
-  { id: "devis", label: "Devis", accept: ".pdf" },
-  { id: "factures", label: "Factures", accept: ".pdf" },
-  { id: "fournisseurs", label: "Documents fournisseurs", accept: ".pdf,.png,.jpg,.jpeg,.webp" },
-  { id: "bons_commande", label: "Bons de commande", accept: ".pdf,.png,.jpg,.jpeg,.webp" },
-  { id: "cheques", label: "Chèques / justificatifs", accept: ".pdf,.png,.jpg,.jpeg,.webp" },
-  { id: "photos", label: "Photos", accept: ".png,.jpg,.jpeg,.webp,.tiff" },
-  { id: "pieces_jointes", label: "Pièces jointes", accept: ".pdf,.png,.jpg,.jpeg,.webp,.tiff,.doc,.docx" },
+// Categories match CATEGORIES_STOCKAGE from src/lib/stockage.ts
+// Used for the upload form categorization.
+const UPLOAD_CATEGORIES = [
+  { id: "photos_vehicules", label: "Photos des véhicules et avant/après réparation", accept: ".png,.jpg,.jpeg,.webp,.tiff" },
+  { id: "documents_clients", label: "Documents des clients", accept: ".pdf,.png,.jpg,.jpeg,.webp" },
+  { id: "devis", label: "Devis et leurs PDF", accept: ".pdf" },
+  { id: "factures", label: "Factures et justificatifs", accept: ".pdf" },
+  { id: "fournisseurs", label: "Fournisseurs, bons de commande et factures fournisseurs", accept: ".pdf,.png,.jpg,.jpeg,.webp" },
+  { id: "cheques", label: "Chèques reçus ou remis, et leurs justificatifs", accept: ".pdf,.png,.jpg,.jpeg,.webp" },
+  { id: "autres", label: "Autres pièces jointes de l'établissement", accept: ".pdf,.png,.jpg,.jpeg,.webp,.tiff,.doc,.docx" },
 ];
 
 const DOCUMENT_TYPES = [
@@ -143,7 +144,7 @@ export default function StockagePage() {
     if (!supabase) return;
 
     const bucket = selectedBucket;
-    const bucketInfo = BUCKETS.find((b) => b.id === bucket);
+    const bucketInfo = UPLOAD_CATEGORIES.find((b) => b.id === bucket);
     if (!bucketInfo) {
       setErreur("Bucket introuvable.");
       return;
@@ -318,7 +319,7 @@ export default function StockagePage() {
               <label className="flex flex-col gap-1">
                 <span className="text-xs text-[#A7B7A8]">Bucket</span>
                 <select value={selectedBucket} onChange={(e) => setSelectedBucket(e.target.value)} className="champ mt-1 min-h-10">
-                  {BUCKETS.map((b) => (
+                  {UPLOAD_CATEGORIES.map((b) => (
                     <option key={b.id} value={b.id}>{b.label}</option>
                   ))}
                 </select>
@@ -343,7 +344,7 @@ export default function StockagePage() {
                 <span className="text-xs text-[#A7B7A8]">Fichier</span>
                 <input
                   type="file"
-                  accept={BUCKETS.find((b) => b.id === selectedBucket)?.accept || "*"}
+                  accept={UPLOAD_CATEGORIES.find((b) => b.id === selectedBucket)?.accept || "*"}
                   onChange={uploadFile}
                   disabled={uploading.size > 0}
                   className="champ mt-1 min-h-10"
@@ -364,8 +365,11 @@ export default function StockagePage() {
           {files.length === 0 ? (
             <div className="mt-6"><Vide titre="Aucun fichier" detail="Aucun fichier n'a encore été uploadé pour votre établissement." /></div>
           ) : (
-            <div className="carte overflow-hidden rounded-xl border border-[#8FB59B]/10">
-              <table className="w-full text-left text-sm">
+            <div className="carte rounded-xl border border-[#8FB59B]/10">
+              {/* Session 3 (UX globale) — défilement horizontal local maîtrisé :
+                  le tableau 6 colonnes n'est plus coupé par overflow-hidden. */}
+              <div className="table-wrap">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
                   <tr>
                     <th className="px-5 py-3">Fichier</th>
@@ -393,7 +397,7 @@ export default function StockagePage() {
                             type="button"
                             onClick={() => downloadFile(f)}
                             disabled={uploading.size > 0 || deleting.has(f.id)}
-                            className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-40"
+                            className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3.5 py-2 text-xs font-semibold text-[#E8ECE8] transition hover:bg-[#344440] disabled:opacity-40"
                           >
                             Télécharger
                           </button>
@@ -401,7 +405,7 @@ export default function StockagePage() {
                             type="button"
                             onClick={() => supprimerFile(f)}
                             disabled={deleting.has(f.id)}
-                            className="rounded-lg border border-[#C5716B]/40 px-3 py-1.5 text-xs text-[#C5716B] hover:bg-[#C5716B]/10 disabled:opacity-40"
+                            className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3.5 py-2 text-xs font-semibold text-[#C5716B] transition hover:bg-[#C5716B]/10 disabled:opacity-40"
                           >
                             Supprimer
                           </button>
@@ -411,6 +415,7 @@ export default function StockagePage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </section>

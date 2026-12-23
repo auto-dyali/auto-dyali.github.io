@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { PageNavPremium } from "@/components/page-nav-premium";
 import { supabase } from "@/lib/supabase-browser";
 
 /**
@@ -108,10 +109,11 @@ export default function PlusPage() {
   return (
     <main className="min-h-screen bg-[#252D2D] p-5 text-[#E8ECE8]">
       <div className="mx-auto max-w-md">
+        {/* Session 3 (UX globale) — navigation premium Employé : retour intelligent
+            (historique, sinon /employe), bouton Accueil et fil d'Ariane. */}
+        <PageNavPremium espace="employe" />
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => router.replace("/employe/")} className="text-sm text-[#8FB59B]">
-            ← Retour
-          </button>
+          <span className="text-xs font-semibold uppercase tracking-wide text-[#8FB59B]">Espace Employé</span>
           <Logo compact />
         </div>
 

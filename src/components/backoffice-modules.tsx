@@ -38,18 +38,21 @@ function Modal({ title, close, children, large = false }: { title: string; close
   );
 }
 function Submit({ saving, onAnnuler, libelle = "Enregistrer", confirmeAbandon }: { saving: boolean; onAnnuler?: () => void; libelle?: string; confirmeAbandon?: () => boolean }) {
+  /* Session 3 (UX globale) — barre d'actions collante en bas de la fenêtre :
+     Enregistrer / Annuler restent accessibles même dans un formulaire long
+     (défilement interne de la carte). Cibles tactiles ≥ 44 px. */
   return (
-    <div className="mt-3 flex justify-end gap-3">
+    <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex flex-col-reverse gap-2 border-t border-[#8FB59B]/12 bg-[#2a3533]/97 px-5 py-3 backdrop-blur sm:flex-row sm:justify-end sm:gap-3" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}>
       {onAnnuler && (
         <button
           type="button"
           onClick={() => { if (confirmeAbandon && !peutAbandonner(confirmeAbandon())) return; onAnnuler(); }}
-          className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]"
+          className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm font-semibold text-[#DFE7E2] transition hover:bg-[#344440]"
         >
           Annuler
         </button>
       )}
-      <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : libelle}</button>
+      <button type="submit" disabled={saving} className="btn-or min-h-11 px-5 py-2 text-sm">{saving ? "Enregistrement…" : libelle}</button>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-cd '/Users/hind/Documents/Default Project/auto-plus/worktrees/achats-pro-prod'
+# Racine du dépôt (fonctionne depuis n'importe quel worktree/clone)
+cd "$(dirname "$0")/.."
 
 echo "=== TYPESCRIPT ==="
 npx tsc --noEmit
@@ -9,7 +10,7 @@ npx tsc --noEmit
 echo "=== LINT ==="
 npm run lint
 
-echo "=== TESTS DISPONIBLES ==="
-npm test -- --runInBand
+echo "=== TESTS UNITAIRES (VITEST : cascade STOCK + formulaire) ==="
+npm run test:unit
 
 echo "=== FIN DES TESTS ==="

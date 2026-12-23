@@ -229,7 +229,9 @@ export function ChequesModule() {
     // Best-effort, idempotent (event_key unique). Pas de scheduler serveur ici :
     // la génération se fait à l'ouverture du module (et peut être complétée par un cron serveur).
     for (const c of rows) {
-      if (!['en_attente','recu','a_deposer','depose'].includes(c.status)) continue;
+      // Arrêt des rappels dès que le chèque est déposé (exigence 2.7) : seuls les
+      // statuts « avant dépôt » déclenchent un rappel. Encaissé/rejeté/annulé/déposé exclus.
+      if (!['en_attente','recu','a_deposer'].includes(c.status)) continue;
       const eff = c.effective_due_date ?? calcEffective(c.due_date, c.extra_delay_days);
       const j = joursRestants(eff);
       if (j === null) continue;
