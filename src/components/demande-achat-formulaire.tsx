@@ -3,13 +3,16 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { CATEGORIES_BDD, libelleCategorie } from "@/modules/new-pos/core/categories";
-import { marqueDe } from "@/modules/new-pos/core/catalogue-cascade";
+import { marquesPour, modelesPour, produitsPour } from "@/lib/cascade-stock";
 import type { Produit } from "@/modules/new-pos/types";
 
 type LigneForm = {
   label: string;
   kind: "product" | "service";
   product_id: string | null;
+  type_cat: string | null;
+  marque: string | null;
+  modele: string | null;
   quantity: string;
   unit_price: string;
   discount_pct: string;
@@ -54,6 +57,9 @@ export function DemandeAchatFormulaire({
       label: "",
       kind: "product",
       product_id: null,
+      type_cat: null,
+      marque: null,
+      modele: null,
       quantity: "1",
       unit_price: "0",
       discount_pct: "0",
@@ -69,6 +75,9 @@ export function DemandeAchatFormulaire({
         label: "",
         kind: "product",
         product_id: null,
+        type_cat: null,
+        marque: null,
+        modele: null,
         quantity: "1",
         unit_price: "0",
         discount_pct: "0",
@@ -91,12 +100,57 @@ export function DemandeAchatFormulaire({
       0
     );
 
+  /* --- Handlers de sélection en cascade --- */
+
+  const onTypeChange = (i: number, categorie: string | null) => {
+    const ligne = lignes[i];
+    majLigne(i, {
+      type_cat: categorie,
+      marque: null,
+      modele: null,
+      product_id: null,
+      label: categorie ? "" : ligne.label,
+      kind: categorie ? "product" : ligne.kind
+    });
+  };
+
+  const onMarqueChange = (i: number, marque: string | null) => {
+    const ligne = lignes[i];
+    majLigne(i, {
+      marque,
+      modele: null,
+      product_id: null,
+      label: marque ? "" : ligne.label
+    });
+  };
+
+  const onModeleChange = (i: number, modele: string | null) => {
+    const ligne = lignes[i];
+    // Le changement de modèle réinitialise le produit : l'utilisateur doit
+    // sélectionner explicitement le PRODUIT RÉEL (jamais de présélection implicite).
+    majLigne(i, {
+      modele,
+      product_id: null,
+      label: modele ? "" : ligne.label
+    });
+  };
+
+  const onProduitChange = (i: number, product_id: string | null) => {
+    const ligne = lignes[i];
+    const p = catalogue.find((x) => x.id === product_id);
+    majLigne(i, {
+      product_id,
+      label: p ? p.nom : ligne.label,
+      unit_price: p ? String(p.prixUnitaireCent / 100) : ligne.unit_price
+    });
+  };
+
   const validerFormulaire = (): string | null => {
     if (!form.subject.trim()) return "Le sujet de la demande est requis.";
     for (const l of lignes) {
       if (!l.label.trim()) return "Chaque ligne doit avoir un libellé.";
       if (l.kind === "product" && !l.product_id)
-        return `Ligne "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK.`;
+        return `Ligne "${l.label.trim()}" : sélectionnez un produit du catalogue STOCK via la cascade Type → Marque → Modèle → Produit.`;
       if (Number(l.quantity) <= 0)
         return `Ligne "${l.label.trim()}" : quantité invalide.`;
     }
@@ -221,85 +275,120 @@ export function DemandeAchatFormulaire({
         </div>
         <div className="sm:col-span-3">
           <label className="form-field">
-            <span>Ligne(s) de produit</span>
+            <span>Ligne(s) de produit — catalogue STOCK (22 catégories)</span>
           </label>
           {lignes.map((l, i) => (
             <div
               key={i || l.label}
               className="grid gap-2 sm:grid-cols-7 items-end mb-2 p-3 rounded-lg border border-[#8FB59B]/10 bg-[#344440]/20"
             >
-              <input
-                className="champ min-h-11"
-                placeholder="Libellé"
-                value={l.label}
-                onChange={(e) => majLigne(i, { label: e.target.value })}
-              />
+              {/* TYPE (catégorie STOCK) — 22 options via CATEGORIES_BDD */}
               <select
                 className="champ min-h-11"
-                value={l.kind}
-                onChange={(e) =>
-                  majLigne(i, {
-                    kind: e.target.value as "product" | "service",
-                    product_id:
-                      e.target.value === "service"
-                        ? null
-                        : l.product_id
-                  })}
+                aria-label="Type (catégorie STOCK)"
+                value={l.type_cat || ""}
+                onChange={(e) => onTypeChange(i, e.target.value || null)}
               >
-                <option value="product">Produit STOCK</option>
-                <option value="service">Service / frais</option>
+                <option value="">TYPE (catégorie STOCK)</option>
+                {CATEGORIES_BDD.map((c) => (
+                  <option key={c} value={c}>
+                    {libelleCategorie(c)}
+                  </option>
+                ))}
               </select>
-              {l.kind === "product" ? (
+              {/* MARQUE — filtrée par TYPE */}
+              {l.type_cat ? (
                 <>
                   <select
+                    key={`marque-${l.type_cat || ""}`}
                     className="champ min-h-11"
-                    value={l.product_id || ""}
-                    onChange={(e) => {
-                      const pid = e.target.value || null;
-                      const p = catalogue.find((x) => x.id === pid);
-                      majLigne(i, {
-                        product_id: pid,
-                        label: p ? p.nom : l.label,
-                        unit_price: p ? "0" : l.unit_price
-                      });
-                    }}
+                    aria-label="Marque"
+                    value={l.marque || ""}
+                    onChange={(e) => onMarqueChange(i, e.target.value || null)}
                   >
-                    <option value="">Sélectionner un produit…</option>
-                    {catalogue.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nom}{p.reference ? ` (${p.reference})` : ""}
-                      </option>
+                    <option value="">MARQUE</option>
+                    {marquesPour(l.type_cat, catalogue).map((m) => (
+                      <option key={m} value={m}>{m}</option>
                     ))}
                   </select>
-                  <input
-                    className="champ min-h-11 text-right"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="Qté"
-                    value={l.quantity}
-                    onChange={(e) =>
-                      majLigne(i, { quantity: e.target.value })}
-                  />
-                  <input
-                    className="champ min-h-11 text-right"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="PU HT"
-                    value={l.unit_price}
-                    onChange={(e) =>
-                      majLigne(i, { unit_price: e.target.value })}
-                  />
+                  {/* MODÈLE / DÉSIGNATION — filtré par TYPE + MARQUE */}
+                  {l.marque ? (
+                    <>
+                      <select
+                        key={`modele-${l.type_cat || ""}-${l.marque || ""}`}
+                        className="champ min-h-11"
+                        aria-label="Modèle / Désignation"
+                        value={l.modele || ""}
+                        onChange={(e) => onModeleChange(i, e.target.value || null)}
+                      >
+                        <option value="">MODÈLE / DÉSIGNATION</option>
+                        {modelesPour(l.type_cat, l.marque, catalogue).map((mo) => (
+                          <option key={mo} value={mo}>{mo}</option>
+                        ))}
+                      </select>
+                      {/* PRODUIT RÉEL — filtré par TYPE + MARQUE + MODÈLE */}
+                      {l.modele && (
+                        <>
+                          <select
+                            key={`produit-${l.type_cat || ""}-${l.marque || ""}-${l.modele || ""}`}
+                            className="champ min-h-11"
+                            aria-label="Produit réel"
+                            value={l.product_id || ""}
+                            onChange={(e) => onProduitChange(i, e.target.value || null)}
+                          >
+                            <option value="">PRODUIT RÉEL</option>
+                            {produitsPour(
+                              l.type_cat,
+                              l.marque,
+                              l.modele,
+                              catalogue
+                            ).map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.nom}{p.reference ? ` (${p.reference})` : ""}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            className="champ min-h-11 text-right"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="Qté"
+                            value={l.quantity}
+                            onChange={(e) =>
+                              majLigne(i, { quantity: e.target.value })}
+                          />
+                          <input
+                            className="champ min-h-11 text-right"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            placeholder="PU HT"
+                            value={l.unit_price}
+                            onChange={(e) =>
+                              majLigne(i, { unit_price: e.target.value })}
+                          />
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <input
+                      className="champ min-h-11"
+                      placeholder="Désignation du service/frais"
+                      value={l.label}
+                      onChange={(e) => majLigne(i, { label: e.target.value })}
+                    />
+                  )}
                 </>
               ) : (
                 <input
                   className="champ min-h-11"
-                  placeholder="Désignation du service/frais"
-                  value={l.label}
-                  onChange={(e) => majLigne(i, { label: e.target.value })}
+                  placeholder="Sélectionnez d'abord un TYPE (catégorie STOCK)"
+                  disabled
+                  value=""
                 />
               )}
+              {/* Remise % */}
               <input
                 className="champ min-h-11 text-right"
                 type="number"
@@ -310,6 +399,7 @@ export function DemandeAchatFormulaire({
                 onChange={(e) =>
                   majLigne(i, { discount_pct: e.target.value })}
               />
+              {/* TVA % */}
               <input
                 className="champ min-h-11 text-right"
                 type="number"
@@ -341,23 +431,23 @@ export function DemandeAchatFormulaire({
           </p>
         </div>
         <div className="sm:col-span-3 flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              onClick={onAnnuler}
-              className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn-or px-4 py-2 text-xs disabled:opacity-40"
-            >
-              {saving ? "Création…" : "Créer la demande"}
-            </button>
-          </div>
-        </form>
-      </div>
+          <button
+            type="button"
+            onClick={onAnnuler}
+            className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-or px-4 py-2 text-xs disabled:opacity-40"
+          >
+            {saving ? "Création…" : "Créer la demande"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
 

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test scripts/test-crm-csv.mjs scripts/test-onboarding.mjs scripts/test-csv-export.mjs scripts/test-crm.mjs scripts/test-pre-purchase.mjs scripts/test-invitations.mjs scripts/test-employes.mjs scripts/test-onboarding-contract.mjs scripts/test-activation.mjs scripts/test-permissions.mjs scripts/test-providers.mjs scripts/test-shell-pages.mjs scripts/test-employe-accueil.mjs scripts/test-catalogue-scanner.mjs scripts/test-migrations-51.mjs scripts/test-edge-functions-51.mjs scripts/test-excel-safe.mjs scripts/test-security-062.mjs scripts/test-maroc-geographie.mjs scripts/test-contract-rpc-067.mjs scripts/test-staging-reconciliation.mjs scripts/test-gv5-103.mjs scripts/test-contacts-form.mjs scripts/test-stock-guard.mjs scripts/test-ticket-impression.mjs scripts/test-pos-core.mjs scripts/test-credit-settlement.mjs scripts/test-panier-hydration.mjs scripts/test-stock-catalogue.mjs scripts/test-formulaires-validation.mjs scripts/test-catalogue-auto.mjs scripts/test-interventions-simplifiee.mjs scripts/test-comptes-actions.mts scripts/test-stockage.mts",
+    "test": "node --experimental-strip-types --test scripts/test-crm-csv.mjs scripts/test-onboarding.mjs scripts/test-csv-export.mjs scripts/test-crm.mjs scripts/test-pre-purchase.mjs scripts/test-invitations.mjs scripts/test-employes.mjs scripts/test-onboarding-contract.mjs scripts/test-activation.mjs scripts/test-permissions.mjs scripts/test-providers.mjs scripts/test-shell-pages.mjs scripts/test-employe-accueil.mjs scripts/test-catalogue-scanner.mjs scripts/test-migrations-51.mjs scripts/test-edge-functions-51.mjs scripts/test-excel-safe.mjs scripts/test-security-062.mjs scripts/test-maroc-geographie.mjs scripts/test-contract-rpc-067.mjs scripts/test-staging-reconciliation.mjs scripts/test-gv5-103.mjs scripts/test-contacts-form.mjs scripts/test-stock-guard.mjs scripts/test-ticket-impression.mjs scripts/test-pos-core.mjs scripts/test-credit-settlement.mjs scripts/test-panier-hydration.mjs scripts/test-stock-catalogue.mjs scripts/test-formulaires-validation.mjs scripts/test-catalogue-auto.mjs scripts/test-interventions-simplifiee.mjs scripts/test-comptes-actions.mts scripts/test-stockage.mts npx vitest run",
     "test:staging": "bash scripts/verify-staging-migrations.sh",
     "test:isolation": "node scripts/test-isolation-local.mjs",
     "test:activation-local": "node scripts/test-activation-local.mjs",
@@ -39,13 +39,18 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "^4",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
+    "jsdom": "^24.1.3",
     "supabase": "^3.3.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

@@ -4,9 +4,9 @@ import { FournisseursModule } from "@/components/suppliers-module";
 export default function FournisseursPage() {
   return (
     <ShellApp
-      actif="Fournisseurs"
+      actif="Fournisseurs & Achats"
       feature="suppliers"
-      salutation="Fournisseurs"
+      salutation="Fournisseurs & Achats"
       sousTitre="Commandes, réceptions et dettes"
     >
       <div className="apparaitre">
