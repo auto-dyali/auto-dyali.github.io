@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
+import { DataTable, StatutBadge, tonPourStatut, libellerStatut, type ColonneDataTable } from "@/components/data-table";
 import { peutAbandonner } from "@/lib/form-annulation";
 
 type Row = Record<string, unknown>;
@@ -682,10 +683,33 @@ h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:
     fenetre.print();
   }
 
-  return <><Header eyebrow="Documents Supabase" title="Facturation" description="Factures générées à partir des ventes — PDF via impression navigateur." /><ErrorBox error={error} /><section className="carte overflow-hidden"><Loading loading={loading} /><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Facture</th><th className="px-4 py-3">Vente</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Paiement</th><th className="px-4 py-3">Document</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => { const sale = row.sales as Row | null; return <tr key={String(row.id)}><td className="px-4 py-4 font-semibold text-[#DFE7E2]">{String(row.number)}</td><td className="px-4 py-4">{String(sale?.reference ?? "—")}</td><td className="px-4 py-4 text-[#A7B7A8]">{date(row.issued_at)}</td><td className="px-4 py-4 text-[#DFE7E2]">{money(row.total)}</td><td className="px-4 py-4 text-[#A7B7A8]">{money(sale?.paid_total)}</td><td className="px-4 py-4"><button type="button" onClick={() => imprimerFacture(row)} className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1.5 text-xs text-[#DFE7E2]">PDF / Imprimer</button></td></tr>; })}</tbody></table>{!loading && !rows.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune facture générée.</p>}</div></section></>;
+  const colonnes: ColonneDataTable<Row>[] = [
+    { cle: "number", libelle: "Facture", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#DFE7E2]">{String(r.number ?? "—")}</span> },
+    { cle: "sales", libelle: "Vente", valeur: (r) => String((r.sales as Row | null)?.reference ?? ""), render: (r) => String((r.sales as Row | null)?.reference ?? "—"), cellClass: "hidden md:table-cell" },
+    { cle: "issued_at", libelle: "Date", valeur: (r) => String(date(r.issued_at)), render: (r) => date(r.issued_at) },
+    { cle: "total", libelle: "Total", numerique: true, valeur: (r) => money(r.total), render: (r) => money(r.total) },
+    { cle: "paid_total", libelle: "Paiement", numerique: true, valeur: (r) => money((r.sales as Row | null)?.paid_total), render: (r) => money((r.sales as Row | null)?.paid_total), cellClass: "hidden lg:table-cell" },
+  ];
+  /* Session 3 « Next-Generation Premium » — système de tableaux entreprise :
+     recherche intégrée, pagination moderne, colonnes adaptées tablette,
+     cartes intelligentes smartphone, action PDF en colonne sticky. */
+  return <><Header eyebrow="Documents Supabase" title="Facturation" description="Factures générées à partir des ventes — PDF via impression navigateur." /><ErrorBox error={error} /><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une facture, une vente…" vide={{ titre: "Aucune facture générée", détail: "Les factures sont générées à partir des ventes enregistrées." }} actions={(r) => <button type="button" onClick={() => imprimerFacture(r)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs font-semibold text-[#DFE7E2] transition hover:bg-[#344440]">PDF / Imprimer</button>} /></>;
 }
 
-export function RapportsModule() { const { rows, loading, error } = useRows("sales", "id, reference, status, total, paid_total, created_at", "created_at"); const total = rows.reduce((sum, row) => sum + Number(row.total ?? 0), 0); const paid = rows.reduce((sum, row) => sum + Number(row.paid_total ?? 0), 0); return <><Header eyebrow="Pilotage Supabase" title="Rapports" description="Indicateurs calculés à partir des ventes enregistrées." /><ErrorBox error={error} /><div className="grid gap-4 sm:grid-cols-3"><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Chiffre d’affaires</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(total)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Encaissé</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(paid)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Ventes</p><p className="titre-or mt-2 text-2xl font-extrabold">{rows.length}</p></article></div><section className="carte mt-5 overflow-hidden"><Loading loading={loading} /><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Total</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-4 py-4">{String(row.reference)}</td><td className="px-4 py-4 text-[#A7B7A8]">{date(row.created_at)}</td><td className="px-4 py-4 text-[#DFE7E2]">{String(row.status)}</td><td className="px-4 py-4 text-[#DFE7E2]">{money(row.total)}</td></tr>)}</tbody></table></div></section></>; }
+export function RapportsModule() {
+  const { rows, loading, error } = useRows("sales", "id, reference, status, total, paid_total, created_at", "created_at");
+  const total = rows.reduce((sum, row) => sum + Number(row.total ?? 0), 0);
+  const paid = rows.reduce((sum, row) => sum + Number(row.paid_total ?? 0), 0);
+  /* Session 3 « Next-Generation Premium » — badges de statut premium sémantiques,
+     recherche intégrée, pagination moderne, cartes smartphone intelligentes. */
+  const colonnes: ColonneDataTable<Row>[] = [
+    { cle: "reference", libelle: "Référence", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#DFE7E2]">{String(r.reference ?? "—")}</span> },
+    { cle: "created_at", libelle: "Date", valeur: (r) => String(date(r.created_at)), render: (r) => date(r.created_at) },
+    { cle: "status", libelle: "Statut", cartePrimaire: true, valeur: (r) => libellerStatut(r.status as string), render: (r) => <StatutBadge label={libellerStatut(r.status as string)} ton={tonPourStatut(r.status as string)} /> },
+    { cle: "total", libelle: "Total", numerique: true, valeur: (r) => money(r.total), render: (r) => money(r.total) },
+  ];
+  return <><Header eyebrow="Pilotage Supabase" title="Rapports" description="Indicateurs calculés à partir des ventes enregistrées." /><ErrorBox error={error} /><div className="grid gap-4 sm:grid-cols-3"><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Chiffre d’affaires</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(total)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Encaissé</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(paid)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Ventes</p><p className="titre-or mt-2 text-2xl font-extrabold">{rows.length}</p></article></div><div className="mt-5"><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une vente (référence, statut)…" vide={{ titre: "Aucune vente enregistrée", détail: "Les ventes du point de vente apparaîtront ici dès la première vente." }} /></div></>;
+}
 
 export function RecentSalesModule() {
   const { rows, loading, error } = useRows("sales", "id, reference, status, total, paid_total, created_at");
