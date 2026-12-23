@@ -30,12 +30,12 @@ export default function TableauDeBordPage() {
 
         {/* Graphiques + alertes */}
         <section aria-label="Graphiques et alertes" className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-12">
-          <div className="neon-panel p-5 xl:col-span-5">
+          <div className="neon-panel ad-panel-satin p-5 xl:col-span-5">
             <h2 className="mb-3 text-sm font-extrabold text-[#F2F7F3]">Évolution Financière</h2>
             <CourbeCAReelle />
           </div>
 
-          <div className="neon-panel p-5 xl:col-span-4">
+          <div className="neon-panel ad-panel-satin p-5 xl:col-span-4">
             <h2 className="mb-3 text-sm font-extrabold text-[#F2F7F3]">Répartition des Activités</h2>
             <DonutCAReel />
           </div>

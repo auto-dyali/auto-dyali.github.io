@@ -4,7 +4,9 @@
  * Maquette Dashboard AUTO DYALI — blocs visuels.
  * Les données proviennent de Supabase (aucun chiffre de démonstration
  * présenté comme production). La couche visuelle reprend l'image de
- * référence : néon émeraude/or, hero véhicule, alertes, activité, accès rapide.
+ * référence : design system global (graphite profond, émeraude douce, champagne,
+ * relief satiné, aucune couleur fluorescente), hero véhicule, alertes, activité,
+ * accès rapide.
  */
 
 import { useEffect, useState } from "react";
@@ -152,19 +154,19 @@ export function DashboardAlertes() {
   }, []);
 
   return (
-    <section aria-label="Alertes importantes" className="neon-panel flex h-full min-h-72 flex-col p-5">
+    <section aria-label="Alertes importantes" className="neon-panel ad-panel-satin flex h-full min-h-72 flex-col p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#F2F7F3]">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="cloche" taille={20} /></span>
           Alertes Importantes
         </h2>
-        <Link href="/tableau-de-bord/stock" className="text-xs font-bold text-[#8dffce] hover:underline min-h-11 flex items-center gap-1">Voir tout <span aria-hidden>→</span></Link>
+        <Link href="/tableau-de-bord/stock" className="text-xs font-bold text-[#86c9a6] hover:underline min-h-11 flex items-center gap-1">Voir tout <span aria-hidden>→</span></Link>
       </div>
       {!chargee ? (
         <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement des alertes…</p>
       ) : alertes.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-10 text-center">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3dffb4] dashboard-alert-dot" aria-hidden />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#86c9a6] dashboard-alert-dot" aria-hidden />
           <p className="text-sm font-bold text-[#E8ECE8]">Aucune alerte</p>
           <p className="max-w-[240px] text-xs text-[#A7B7A8]">Les alertes stock, rendez-vous et interventions apparaîtront ici dès qu’elles existent.</p>
         </div>
@@ -172,7 +174,7 @@ export function DashboardAlertes() {
         <ul className="flex flex-1 flex-col gap-3">
           {alertes.map((a) => (
             <li key={a.id}>
-              <Link href={a.href} className="flex min-h-16 items-center gap-3 rounded-xl border border-white/5 bg-black/20 px-3 py-2 transition hover:border-[#31ffb0]/35">
+              <Link href={a.href} className="flex min-h-16 items-center gap-3 rounded-xl border border-white/5 bg-black/20 px-3 py-2 transition hover:border-[#8FB59B]/40">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${a.couleur}`}><Icone nom={a.icone} taille={20} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-[#F2F7F3]">{a.titre}</span>
@@ -230,7 +232,7 @@ export function DashboardActivite() {
           titre: `Vente #${v.reference}`,
           detail: `${heure(v.created_at)} · ${Number(v.total ?? 0).toLocaleString("fr-FR")} MAD`,
           statut: libelleStatutVente(v.status),
-          couleur: v.status === "paid" ? "bg-[#00d084]/20 text-[#8dffce]" : "bg-[#D6A34D]/20 text-[#F2D58A]",
+          couleur: v.status === "paid" ? "bg-[#5D9E7F]/20 text-[#9fc9b2]" : "bg-[#D6A34D]/20 text-[#F2D58A]",
           date: new Date(v.created_at).getTime(),
         });
       }
@@ -250,7 +252,7 @@ export function DashboardActivite() {
           titre: `Achat #${a.reference}`,
           detail: `${a.ordered_at} · ${Number(a.total_amount ?? 0).toLocaleString("fr-FR")} MAD`,
           statut: "Enregistré",
-          couleur: "bg-[#9b6bff]/20 text-[#D6C2FF]",
+          couleur: "bg-[#5B7FC7]/20 text-[#9FB7E0]",
           date: new Date(a.ordered_at).getTime(),
         });
       }
@@ -265,23 +267,23 @@ export function DashboardActivite() {
   }, []);
 
   return (
-    <section aria-label="Activité récente" className="neon-panel flex h-full min-h-72 flex-col p-5">
+    <section aria-label="Activité récente" className="neon-panel ad-panel-satin flex h-full min-h-72 flex-col p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#F2F7F3]">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#31ffb0]/10 text-[#8dffce]"><Icone nom="historique" taille={20} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8FB59B]/12 text-[#9fc9b2]"><Icone nom="historique" taille={20} /></span>
           Activité Récente
         </h2>
-        <Link href="/tableau-de-bord/historique-ventes" className="text-xs font-bold text-[#8dffce] hover:underline min-h-11 flex items-center gap-1">Voir tout <span aria-hidden>→</span></Link>
+        <Link href="/tableau-de-bord/historique-ventes" className="text-xs font-bold text-[#86c9a6] hover:underline min-h-11 flex items-center gap-1">Voir tout <span aria-hidden>→</span></Link>
       </div>
       {!chargee ? (
         <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement de l’activité…</p>
       ) : items.length === 0 ? (
         <p className="py-10 text-center text-xs text-[#A7B7A8]">Aucune activité récente — les ventes, interventions et achats s’afficheront ici.</p>
       ) : (
-        <ul className="relative flex flex-1 flex-col gap-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-[#31ffb0]/20">
+        <ul className="relative flex flex-1 flex-col gap-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-[#8FB59B]/25">
           {items.map((a) => (
             <li key={a.id} className="relative flex items-start gap-3 pl-6">
-              <span className="dashboard-timeline-dot absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-[#07180f] bg-[#3dffb4]" aria-hidden />
+              <span className="dashboard-timeline-dot absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-[#07180f] bg-[#86c9a6]" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-[#F2F7F3]">{a.titre}</p>
                 <p className="truncate text-[11px] text-[#A7B7A8]">{a.detail}</p>
@@ -305,7 +307,7 @@ export function DashboardAccesRapide() {
     { label: "Paramètres", href: "/tableau-de-bord/parametres", icone: "profil" },
   ];
   return (
-    <section aria-label="Accès Rapide" className="neon-panel neon-panel--gold flex h-full min-h-72 flex-col p-5">
+    <section aria-label="Accès Rapide" className="neon-panel neon-panel--gold ad-panel-satin ad-panel-satin--gold flex h-full min-h-72 flex-col p-5">
       <h2 className="mb-4 flex items-center gap-2 text-sm font-extrabold text-[#F2F7F3]">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="plus" taille={20} /></span>
         Accès Rapide
@@ -315,7 +317,7 @@ export function DashboardAccesRapide() {
           <Link
             key={a.label}
             href={a.href}
-            className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-[#31ffb0]/20 bg-black/25 px-3 py-4 text-center text-xs font-bold text-[#E8ECE8] transition hover:border-[#31ffb0]/45 hover:bg-[#31ffb0]/5"
+            className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-[#D6A34D]/25 bg-black/25 px-3 py-4 text-center text-xs font-bold text-[#E8ECE8] transition hover:border-[#D6A34D]/50 hover:bg-[#D6A34D]/8"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D6A34D]/12 text-[#F2D58A]"><Icone nom={a.icone} taille={22} /></span>
             {a.label}

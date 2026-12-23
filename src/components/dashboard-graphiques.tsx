@@ -11,7 +11,9 @@ import { CourbeCA, DonutServices } from "@/components/graphiques";
  * Aucune donnée fictive : si la base est vide, on l’indique explicitement.
  */
 
-const COULEURS = ["#31ffb0", "#d4b36a", "#5b8ee6", "#9aa5a0", "#00d084", "#f2d58a"];
+/* Refonte Session 3 — palette harmonisée au design system (émeraude douce,
+   champagne, bleu doux) : plus de #31ffb0/#00d084 fluorescents. */
+const COULEURS = ["#6fa88b", "#d4b36a", "#5b8ee6", "#9aa5a0", "#86c9a6", "#f2d58a"];
 
 const CATEGORIES_LABEL: Record<string, string> = {
   piece: "Pièces",
@@ -58,7 +60,7 @@ export function CourbeCAReelle() {
       }
       const benefices = parMoisVentes.map((v, i) => v - parMoisDepenses[i]);
       setSeries([
-        { label: "Chiffre d'affaires", donnees: parMoisVentes, couleur: "#31ffb0" },
+        { label: "Chiffre d'affaires", donnees: parMoisVentes, couleur: "#6fa88b" },
         { label: "Dépenses", donnees: parMoisDepenses, couleur: "#d4b36a" },
         { label: "Bénéfices", donnees: benefices, couleur: "#5b8ee6" },
       ]);

@@ -65,7 +65,11 @@ export function ModuleTable({
             {statuses.map((value) => <option key={value}>{value}</option>)}
           </select>
         )}
-        <button type="button" className="btn-or whitespace-nowrap px-5 py-2.5 text-sm" onClick={onAdd}>+ {actionLabel}</button>
+        {/* Session 3 — le bouton d'action n'est rendu que si un handler est
+            fourni (auparavant il s'affichait inerte quand `onAdd` absent). */}
+        {onAdd && (
+          <button type="button" className="btn-or whitespace-nowrap px-5 py-2.5 text-sm" onClick={onAdd}>+ {actionLabel}</button>
+        )}
       </div>
       {/* ===== VUE TABLETTE / PC : tableau à défilement horizontal local ===== */}
       <div className="table-wrap hidden sm:block">
