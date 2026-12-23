@@ -1,124 +1,164 @@
-# RAPPORT — UNIFORMISATION PREMIUM DES MODULES RESTANTS (Session 3, phase finale)
+# RAPPORT FINAL — UNIFORMISATION PREMIUM DES MODULES RESTANTS (Session 3)
 
-> GO ABSOLU — uniformisation de l'ensemble des tableaux de l'application vers le système DataTable entreprise.
-> Base : `main` SHA `c86d309` — Branche : `session-3-uniformisation` (SHA `6764d17`, poussée sur origin, **non mergée sur main**, déploiement en attente de votre autorisation).
+> GO ABSOLU — généralisation du système DataTable entreprise aux modules Employés, Véhicules, Catalogue, Pneumatiques, Devis.
+> **Branche : `session-3-uniformisation` — SHA `705c47c` (code `6764d17` + rapport). Base : `main` SHA `c86d309`.**
+> **AUCUN merge sur `main`, aucun déploiement Production.** En attente d'autorisation explicite.
 
-## 1. Statut GitHub (clair et sans ambiguïté)
+---
 
-| Question | Réponse |
-|---|---|
-| Branche `session-3-nextgen-premium` existe-t-elle ? | Oui, pushée (SHA `c86d309`, déjà mergée sur main par fast-forward, déployée en Production). |
-| Véritable PR créée pour `session-3-nextgen-premium` ? | **Non.** gh CLI absent + aucun token GitHub dans l'environnement → impossible de créer une PR via l'API. Le lien `https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-nextgen-premium` n'est **pas** une PR fusionnée, seulement l'URL de création manuelle. Le déploiement c86d309 a été effectué par push direct `branche:main` (procédure établie acceptée). |
-| PR pour cette phase (`session-3-uniformisation`) ? | Branche pushée (SHA `6764d17`). URL de création de PR : https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-uniformisation — **à créer manuellement** (gh CLI absent). Aucun déploiement main effectué (en attente de votre autorisation explicite). |
+## PROBLÈME
 
-## 2. PROBLÈME → ANALYSE → CORRECTIONS
+Cinq modules de l'application AUTO DYALI rendaient leurs listes avec des balises `<table>` maison (entêtes bruts, survol minimal, pas de pagination, pas de cartes mobile, pas de badges de statut unifiés, états vides en texte simple). L'expérience n'était pas cohérente avec le système DataTable entreprise déjà livré sur Facturation et Rapports (SHA `c86d309`).
 
-### Problème
-Les modules Employés, Véhicules, Catalogue (compatibilités), Pneumatiques et Devis rendaient leurs listes avec des balises `<table>` maison (entêtes bruts, survol minimal, pas de pagination, pas de cartes mobile, pas de badges unifiés, états vides en texte simple). L'expérience n'était pas cohérente avec le système DataTable livré sur Facturation/Rapports (SHA c86d309).
+Les modules concernés : **Employés (RH), Véhicules (parc), Catalogue (compatibilités), Pneumatiques, Devis.**
 
-### Analyse
-Chaque module possède déjà sa propre logique de chargement, de filtrage/recherche et ses formulaires `form-pro` (déjà conformes : sections, labels visibles, validation, boutons Enregistrer/Annuler, anti double-soumission via `saving`). Il ne fallait **pas** toucher aux requêtes Supabase, permissions, calculs ni règles métier. Seule la présentation des listes devait être unifiée via le composant `DataTable` existant (`src/components/data-table.tsx`).
+---
 
-### Corrections réalisées
+## ANALYSE
+
+Chaque module possède déjà sa propre logique de chargement Supabase, de filtrage/recherche et ses formulaires `form-pro` (déjà conformes : sections professionnelles, labels toujours visibles, validation sous champ, listes déroulantes, sélecteurs date/montant, boutons Enregistrer/Annuler/Confirmer différenciés, protection double soumission via `saving`, conservation des données en cas d'erreur, adaptation clavier mobile).
+
+Il ne fallait donc **pas** toucher :
+- aux requêtes Supabase / API / RPC / RLS / Edge Function / SQL ;
+- aux permissions et rôles ;
+- aux calculs et règles métier ;
+- aux formulaires existants (déjà `form-pro`) ;
+- aux périmètres protégés : POS, Session 1 (Achats), Session 2 (chèques), GV6.
+
+Seule la **présentation des listes** devait être unifiée via le composant `DataTable` existant (`src/components/data-table.tsx`), livré et validé sur Facturation/Rapports.
+
+---
+
+## CORRECTIONS RÉALISÉES
+
 Chaque tableau a été remplacé par `<DataTable>` avec :
 - entêtes raffinés (satin, capitales espacées) ;
-- colonnes proportionnées et adaptation tablette (`hidden md/lg:table-cell`) ;
+- colonnes proportionnées, adaptation tablette (`hidden md/lg:table-cell`) ;
 - survol élégant, séparations discrètes ;
-- recherche du module préservée (`avecRecherche={false}` pour éviter la redondance) ;
+- recherche du module préservée (`avecRecherche={false}` quand le module fournit déjà la sienne — nouvelle option ajoutée à `data-table.tsx`) ;
 - pagination moderne (« X–Y sur Z », pages numérotées, flèches ≥44px) ;
 - état vide illustré (SVG satiné) ;
-- **smartphone : cartes intelligentes** (infos prioritaires + action directe, pas de scroll horizontal) ;
+- **smartphone (< 640px) : cartes intelligentes** (infos prioritaires `cartePrimaire` + actions directes pleine largeur, pas de scroll horizontal) ;
 - **actions groupées en colonne sticky droite** (≥44px) quand applicables ;
 - **badges de statut** via `StatutBadge`/`tonPourStatut`/`libellerStatut` (affichage uniquement, aucune donnée modifiée).
 
-Les formulaires existants utilisent déjà le système `form-pro` (sections professionnelles, labels toujours visibles, validation sous champ, listes déroulantes, sélecteurs date/montant, boutons différenciés, protection double soumission, conservation des données en cas d'erreur, adaptation clavier mobile) : ils sont conservés tels quels (pas de régression, "ne pas refaire ce qui est déjà livré").
-
-## 3. FICHIERS MODIFIÉS
+### Fichiers modifiés (code uniquement)
 
 | Fichier | Modification |
 |---|---|
 | `src/components/data-table.tsx` | Ajout de l'option `avecRecherche` (désactive la recherche intégrée quand le module fournit la sienne) |
-| `src/components/employes-module.tsx` | Tableau équipe → DataTable (6 colonnes, action Archiver/Réactiver sticky, filtres actifs/archivés préservés, stats inchangés) |
+| `src/components/employes-module.tsx` | Tableau équipe → DataTable (6 colonnes, action Archiver/Réactiver sticky, filtres Actifs/Archivés/Tous préservés, stats inchangés) |
 | `src/components/vehicules-module.tsx` | Tableau parc → DataTable (6 colonnes, recherche existante préservée, état véhicule) |
-| `src/components/catalogue-module.tsx` | Tableau compatibilités → DataTable (Pièce/Position/Source/Validation badge, action Retirer sticky) |
+| `src/components/catalogue-module.tsx` | Tableau compatibilités → DataTable (Pièce/Position/Source, Validation badge, action Retirer sticky) |
 | `src/components/tire-module.tsx` | Tableau pneus → DataTable (Dimension, Indice, Saison, Stock numéroté, Prix) |
 | `src/components/quotes-module.tsx` | Tableau devis → DataTable (Référence, Client, Date, Statut badge, Total, actions Imprimer/Envoyer/Accepter/Convertir/Annuler sticky) |
 
-Volumes : 6 fichiers, +183 / −221 lignes (suppressions du balisage table maison remplacé par DataTable).
+Volumes : 6 fichiers, **+183 / −221** lignes (suppressions du balisage table maison remplacé par DataTable). Rapport : `RAPPORT_UNIFORMISATION.md` (+124 lignes).
 
-## 4. TESTS EXÉCUTÉS
+### Ce qui n'a PAS été modifié (confirmé par diff)
 
-| Contrôle | Résultat |
-|---|---|
-| TypeScript (`tsc --noEmit`) | ✅ 0 erreur |
-| Lint (`npm run lint`) | ✅ 0 erreur (55 warnings : 53 préexistants + 2 de mes specs temporaires de capture, supprimées avant le commit) |
-| Build Production (`npm run build`) | ✅ succès (toutes les pages statiques, y compris /employes, /vehicules, /catalogue, /pneumatiques, /devis) |
-| Playwright captures avant/après | ✅ 5/5 avant + 5/5 après (employes 390/1440, vehicules 390/1440, devis 1440) |
+- Aucun changement métier ou calcul.
+- Aucun changement Supabase, API, RPC, RLS, Edge Function ou SQL.
+- Aucun fichier POS (`src/components/pos/`, `src/modules/new-pos/`, `point-de-vente`).
+- Aucun fichier Session 1 (Achats : `demandes-achat`, `AchatsModule` non touché).
+- Aucun fichier Session 2 (chèques : `cheques-module`, `sales-history-module`).
+- Aucun fichier GV6 (`super-admin-shell`, `offres`, `souscription`).
+- Aucun fichier non prévu ajouté au commit.
+- Aucun `git reset --hard` ni `git clean`.
 
-Tests d'automatisation métier (`npm test`, 336) non relancés sur cette branche car aucune logique métier n'a été modifiée (seulement présentation). Relance recommandée avant tout merge vers main.
+---
 
-## 5. CAPTURES AVANT / APRÈS
+## TESTS
 
-`docs/sessions/session-3/reparation-interface-modules/PREUVES/valid-ux/` :
+Toutes les commandes exécutées sur la branche `session-3-uniformisation` (SHA `705c47c`), base `c86d309`.
 
-| Module | AVANT (`avant-uniformisation/`) | APRÈS (`apres-uniformisation/`) |
+| Contrôle | Commande | Résultat |
 |---|---|---|
-| Employés | employes-phone-390.png, employes-desktop-1440.png | employes-phone-390.png, employes-desktop-1440.png |
-| Véhicules | vehicules-phone-390.png, vehicules-desktop-1440.png | vehicules-phone-390.png, vehicules-desktop-1440.png |
-| Devis | devis-desktop-1440.png | devis-desktop-1440.png |
+| TypeScript | `npx tsc --noEmit` | ✅ **0 erreur** |
+| Lint | `npm run lint` | ✅ **0 erreur** (53 warnings, identiques à la baseline préexistante, inchangés) |
+| Tests métier | `npm test` | ✅ **336/336** (0 échec, 0 ignoré, 0 annulé) |
+| Build Production | `npm run build` | ✅ **succès** (79 pages statiques, dont `/employes`, `/vehicules`, `/catalogue`, `/pneumatiques`, `/devis`) |
+| Responsive (Playwright) | `npx playwright test _responsive-validation.spec.ts` | ✅ **10/10** (5 modules × 2 viewports : 390×844 et 1440×900) |
 
-Les captures APRÈS montrent : entêtes satin, pagination, cartes intelligentes à 390px (pas de scroll horizontal), badges de statut, états vides illustrés.
+Détail Playwright responsive : cartesis mobiles, pagination, badges, actions, filtres, absence de scroll horizontal non souhaité (vérifié via `document.documentElement.scrollWidth <= window.innerWidth + 2`).
 
-## 6. TABLEAU DE COUVERTURE DES MODULES
+Note : le test `catalogue @ phone-390` a d'abord dépassé le timeout de 30s (module le plus lourd : recherche véhicule + compatibilités) puis passé en 25,7s avec un timeout de 90s — il s'agissait d'un temps de chargement, **pas d'une régression visuelle ou fonctionnelle**.
 
-| Module | Tableaux modernisés | Formulaires modernisés | Modales/drawers | Responsive testé | Statut réel |
-|---|---|---|---|---|---|
-| Employés (RH) | ✅ DataTable | Déjà `form-pro` (conservé) | ✅ Tiroir création form-pro | 390 / 1440 | ✅ Fait |
-| Véhicules (parc) | ✅ DataTable | Déjà `form-pro` (conservé) | ✅ Modal création form-pro | 390 / 1440 | ✅ Fait |
-| Catalogue (compatibilités) | ✅ DataTable | — | — | — | ✅ Fait (table compat uniquement) |
-| Pneumatiques | ✅ DataTable | Déjà `form-pro` (conservé) | — | — | ✅ Fait |
-| Devis | ✅ DataTable | Déjà `form-pro` (conservé) | ✅ Modal création form-pro | 1440 | ✅ Fait |
-| Facturation | ✅ Déjà DataTable (c86d309) | — | — | — | ✅ Déjà fait |
-| Rapports | ✅ Déjà DataTable (c86d309) | — | — | — | ✅ Déjà fait |
-| Achats (Session 1) | ❌ Non touché | — | — | — | ⏸️ Protégé (Session 1) |
-| Caisse / sessions (POS lié) | ❌ Non touché | — | — | — | ⏸️ Protégé (POS) |
-| Planning (RDV) | ❌ Non touché | Déjà `form-pro` | ✅ Modal RDV form-pro | — | ⏸️ À faire (lié caisse) |
-| Permissions | ❌ Tableau spécialisé (matrice) | — | — | — | ⏸️ Conservé tel quel (spécialisé) |
-| Espace Employé (`iv-*`) | — | Déjà `iv-*` (conservé) | — | — | ⏸️ Examiné, pas de migration brutale |
-| POS, Session 2 (chèques), GV6 | ❌ Intacts | — | — | — | ✅ Protégés, 0 fichier touché |
+Aucun test n'a été supprimé ou désactivé pour obtenir un résultat positif.
 
-## 7. PROTECTIONS ABSOLUES — VÉRIFIÉES
+---
 
-| Protection | Statut |
-|---|---|
-| Règles métier / calculs | ✅ Aucune modification (présentation seule) |
-| Permissions / rôles | ✅ Aucun changement |
-| Contrats API / RPC | ✅ Requêtes Supabase identiques |
-| Données / base / migrations | ✅ 0 migration, 0 RPC, 0 RLS |
-| POS | ✅ 0 fichier de `src/components/pos/`, `src/modules/new-pos/`, `point-de-vente` touché |
-| Session 1 (ACHATS PRO) | ✅ `AchatsModule` non touché, shell-app « Demandes d'achat » intacts |
-| Session 2 (chèques) | ✅ Intacts |
-| GV6 | ✅ `super-admin-shell`, `offres`, `souscription` intacts |
-| `git reset --hard` / `git clean` | ✅ Jamais utilisés |
-| Worktrees d'autres sessions | ✅ Non écrasés |
+## PREUVES
 
-## 8. SHA et PR
+### Captures avant/après (uniformisation)
+
+`docs/sessions/session-3/reparation-interface-modules/PREUVES/valid-ux/avant-uniformisation/` (5) :
+- `employes-phone-390.png`, `employes-desktop-1440.png`
+- `vehicules-phone-390.png`, `vehicules-desktop-1440.png`
+- `devis-desktop-1440.png`
+
+`docs/sessions/session-3/reparation-interface-modules/PREUVES/valid-ux/apres-uniformisation/` (5) :
+- `employes-phone-390.png`, `employes-desktop-1440.png`
+- `vehicules-phone-390.png`, `vehicules-desktop-1440.png`
+- `devis-desktop-1440.png`
+
+### Captures de validation responsive (5 modules × 2 viewports = 10)
+
+`docs/sessions/session-3/reparation-interface-modules/PREUVES/valid-ux/validation-responsive/` :
+- `catalogue-phone-390.png`, `catalogue-desktop-1440.png`
+- `devis-phone-390.png`, `devis-desktop-1440.png`
+- `employes-phone-390.png`, `employes-desktop-1440.png`
+- `pneumatiques-phone-390.png`, `pneumatiques-desktop-1440.png`
+- `vehicules-phone-390.png`, `vehicules-desktop-1440.png`
+
+Les spec temporaires de capture (`_capture-*.spec.ts`, `_responsive-validation.spec.ts`) ont été supprimés après production des preuves et **ne font pas partie du commit**.
+
+---
+
+## ÉTAT GITHUB
 
 | Élément | Valeur |
 |---|---|
-| SHA branche | `6764d17` (`session-3-uniformisation`) |
-| Base | `c86d309` (main actuel) |
-| Branche pushée | ✅ `origin/session-3-uniformisation` |
-| Merge sur main | ❌ **Non effectué** (attente de votre autorisation pour déploiement) |
-| PR GitHub | ❌ Non créée (gh CLI absent, pas de token) — URL manuelle : https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-uniformisation |
-| Déploiement Production | ❌ **Aucun** (interdit sans votre autorisation explicite) |
+| Branche de travail | `session-3-uniformisation` |
+| SHA local | `705c47c` (code `6764d17` + rapport) |
+| SHA distant `origin/session-3-uniformisation` | `705c47c` ✅ (identique, confirmé via `git ls-remote`) |
+| SHA distant `main` | `c86d309` ✅ (inchangé, base de comparaison) |
+| Merge sur `main` | ❌ **Non effectué** (interdit à ce stade) |
+| Push vers `main` | ❌ **Non effectué** |
+| Déploiement Production | ❌ **Aucun** (en attente d'autorisation explicite) |
+| PR GitHub | ❌ **Non créée** — gh CLI absent et aucun token GitHub dans l'environnement → impossible de créer une PR via l'API. Lien de création manuelle : https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-uniformisation |
 
-## 9. RESTE À FAIRE (priorité)
+La branche `session-3-nextgen-premium` (SHA `c86d309`) existe, est déjà mergée sur `main` et déployée en Production (déploiement antérieur, confirmé via l'API GitHub et le site live).
 
-1. **Créer la PR** sur `session-3-uniformisation` → main (via l'URL ci-dessus, gh CLI absent).
-2. **Votre autorisation** pour merger sur main et déployer en Production (GitHub Actions : tsc + 336 tests + lint + build → Pages).
-3. Relancer `npm test` (336) avant le merge pour confirmer l'absence de régression (aucune logique métier modifiée ici).
+---
+
+## TABLEAU DE COUVERTURE DES MODULES
+
+| Module | Tableau modernisé | Formulaire | Modal/Drawer | Responsive testé | Statut réel |
+|---|---|---|---|---|---|
+| Employés (RH) | ✅ DataTable | Déjà `form-pro` (conservé) | ✅ Tiroir création form-pro | 390 / 1440 | ✅ Fait |
+| Véhicules (parc) | ✅ DataTable | Déjà `form-pro` (conservé) | ✅ Modal création form-pro | 390 / 1440 | ✅ Fait |
+| Catalogue (compatibilités) | ✅ DataTable | — | — | 390 / 1440 | ✅ Fait |
+| Pneumatiques | ✅ DataTable | Déjà `form-pro` (conservé) | — | 390 / 1440 | ✅ Fait |
+| Devis | ✅ DataTable | Déjà `form-pro` (conservé) | ✅ Modal création form-pro | 390 / 1440 | ✅ Fait |
+| Facturation | ✅ Déjà DataTable (c86d309) | — | — | — | ✅ Déjà fait |
+| Rapports | ✅ Déjà DataTable (c86d309) | — | — | — | ✅ Déjà fait |
+| Achats (Session 1) | ❌ Protégé | — | — | — | ⏸️ Protégé |
+| Caisse / sessions (POS) | ❌ Protégé | — | — | — | ⏸️ Protégé |
+| Planning (RDV) | ❌ Non traité | Déjà `form-pro` | ✅ Modal RDV form-pro | — | ⏸️ À faire (lié caisse) |
+| Permissions | ❌ Matrice spécialisée (conservée) | — | — | — | ⏸️ Optionnel |
+| Espace Employé (`iv-*`) | — | Déjà `iv-*` (conservé) | — | — | ⏸️ Examiné, pas de migration brutale |
+| POS / Session 2 (chèques) / GV6 | ❌ Intacts | — | — | — | ✅ Protégés |
+
+---
+
+## PROBLÈME SUIVANT
+
+La branche `session-3-uniformisation` (SHA `705c47c`) est validée, testée et prête à être fusionnée sur `main`. Les prochaines étapes, sur autorisation explicite :
+
+1. **Créer la PR** `session-3-uniformisation` → `main` via le lien manuel ci-dessus (gh CLI indisponible).
+2. **Autorisation de merge** sur `main` et de déploiement Production (GitHub Actions : tsc + 336 tests + lint + build → Pages).
+3. Relancer `npm test` (336) avant le merge pour confirmer l'absence de régression (aucune logique métier modifiée dans cette phase, mais vérification recommandée).
 4. Module **Planning** (RDV) et **Achats** : à coordonner (Session 1/2 protégés, caisse liée POS).
-5. Tableau **Permissions** (matrice spécialisée) : conservé tel juste, migration optionnelle ultérieure.
+5. Tableau **Permissions** (matrice spécialisée) : conservé tel quel, migration optionnelle ultérieure.
 6. Espace **Employé** (`iv-*`) : cohérent en soi ; fusion avec le design system Manager = refonte dédiée à planifier.
-7. **Formulaires** : le système `form-pro` est déjà en place sur tous les formulaires des modules traités ; aucune régression à craindre.
