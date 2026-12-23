@@ -1,10 +1,12 @@
 # PAQUET PRODUCTION CHATBOT — SHA256 (cible nxmsqqoflskfajqrqddw — NON APPLIQUÉ)
 # Vérification depuis la racine du dépôt : shasum -a 256 -c supabase/production/chatbot/SHA256SUMS.txt
 ef19edd7ed38644c00e9566c920133cc5ed76d4bee52af28980365b0467ad837  supabase/production/chatbot/CHECKLIST-SECRETS.md
-65c5c3efb0d9cd7efa36859592f01c9740c561a204b32f62c442e40074f064d2  supabase/production/chatbot/MANIFEST.md
-b69cee2bc317ee71f496405a0217ce943999aa80186cf7f6bf23aeb54181874f  supabase/production/chatbot/PLAN-DEPLOIEMENT.md
+21a66446e8d72ecf87d2882b6fe03ba8b093ce92403feee3602f137334c1e6f7  supabase/production/chatbot/IA-GRATUITE-ETUDE.md
+35b4391ca8fc3a1890a289cf3a55b2f3841b412ca12f8cd36a7fb1a312190d50  supabase/production/chatbot/MANIFEST.md
+2465c705dcbd6cb05bea9016dbb0aaba2bd85f871c715c3cbf5ce05bb27f419f  supabase/production/chatbot/PLAN-DEPLOIEMENT.md
 702a5c71b23f292413516620cebf6d94f7e2d2f23f1fd967a66fbb421d9bd336  supabase/production/chatbot/PLAN-ROLLBACK.md
 02d13eaf21a68b2e0dcf04aca1998293dcb16f88d11d79780450c448998f6f66  supabase/production/chatbot/VERIFICATION-STAGING.md
+85a8711da316a9353053a94f0cab9247d90047e9c25e33ccd167c95e5345faf4  supabase/production/chatbot/WHATSAPP-PREPARATION.md
 001ac8f6a65ff6b9cf9e254f9842f6f62504678d988c37bfa70f1354c91ce10d  supabase/production/chatbot/evidence/multi-tenant-staging-20261223.txt
 e03933ecc6ec5b75c4fb12f581394e9552072d02153f629ad8eb761b64ede60d  supabase/production/chatbot/evidence/postcheck-staging-20261223.txt
 76bb81371cd1386e7d376b7df104972e8e5fd57d11107f0224d80f21ec690960  supabase/production/chatbot/evidence/security-staging-20261223.txt

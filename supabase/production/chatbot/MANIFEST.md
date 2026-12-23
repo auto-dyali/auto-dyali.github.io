@@ -33,6 +33,8 @@ propriétaire, avec sauvegarde/PITR vérifiée et fenêtre de maintenance confir
 | `CHECKLIST-SECRETS.md` | Liste exhaustive des secrets Edge Functions (Meta, Ollama, Mistral), commandes de vérification **sans afficher les valeurs**, et rappel des blocages actuels. |
 | `PLAN-ROLLBACK.md` | Retour arrière fonctionnel immédiat (recommandé) et option destructrice documentée non exécutée. |
 | `VERIFICATION-STAGING.md` | Preuves réelles Staging du 2026-12-23 : migration, SQL, HTTP, UI Super Admin et PRO, RLS, bug corrigé, limites. |
+| `WHATSAPP-PREPARATION.md` | Préparation documentaire de la configuration Meta/WhatsApp (secrets requis, URL webhook, consentement STOP/OUI, procédure de test réel) — aucun secret, aucun envoi simulé. |
+| `IA-GRATUITE-ETUDE.md` | Étude des options d'IA open source sans abonnement (moteur local gratuit conservé comme repli, Ollama auto-hébergé sur serveur dédié, Mistral pay-per-use) — coûts et limites techniques, rien d'installé localement. |
 | `evidence/*` | Sorties brutes Staging (postcheck, sécurité, multi-tenant, résultats UI live) sans aucun secret. |
 | `SHA256SUMS.txt` | Empreintes SHA256 des fichiers du paquet (hors lui-même). |
 

@@ -29,6 +29,12 @@ La cible Production est écrite en dur pour éviter toute confusion avec Staging
       forfait et `public.permissions(role='manager', module='ai', can_view)` ;
       sans ligne `ai` pour un manager, le chatbot flottant reste masqué pour
       lui (comportement voulu, constaté et validé en Staging).
+- [ ] L'interface Super Admin (`/super-admin/whatsapp` et `/super-admin/chatbot`,
+      section « Droits IA des responsables ») permet d'accorder ou de révoquer
+      explicitement `permissions(ai, can_view=true)` par établissement (uniquement
+      pour le forfait gold). Aucun droit n'est ajouté automatiquement ; les rôles
+      caissier / employé ne sont jamais concernés ; l'isolation multi-tenant est
+      appliquée par la RLS de la table `permissions`.
 - [ ] Confirmer que `quotes` existe en Production ou accepter que l'intention
       « devis » réponde honnêtement sans données tant que la table est absente
       (constat Staging : table `quotes` absente ; non revérifié Production dans

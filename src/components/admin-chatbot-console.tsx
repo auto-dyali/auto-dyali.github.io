@@ -222,6 +222,19 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
   const [erreur, setErreur] = useState<string | null>(null);
   const [migrationManquante, setMigrationManquante] = useState(false);
   const [actions, setActions] = useState<Record<string, { saving?: boolean; ok?: string; erreur?: string }>>({});
+  const [droitsIA, setDroitsIA] = useState<
+    Array<{
+      establishment_id: string;
+      name: string | null;
+      plan: string | null;
+      chatbot: boolean;
+      ia: boolean;
+      hasAiPermission: boolean;
+      saving?: boolean;
+      ok?: string;
+      erreur?: string;
+    }>
+  >([]);
 
   const charger = useCallback(async () => {
     if (!supabase) {
@@ -258,6 +271,32 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
       const rows = (Array.isArray(rEtab.data) ? rEtab.data : []) as EtablissementRow[];
       setEtablissements(rows);
       setBrouillons(Object.fromEntries(rows.map((r) => [r.establishment_id, brouillonDepuisRow(r)])));
+
+      // Droits IA des responsables : lecture des lignes permissions(module='ai', role='manager').
+      // Seul le Super Admin peut les lire sur tous les établissements (RLS permissions_tenant_select).
+      try {
+        const { data: perms } = await supabase
+          .from("permissions")
+          .select("establishment_id, can_view")
+          .eq("role", "manager")
+          .eq("module", "ai");
+        const map = new Map<string, boolean>();
+        for (const p of (perms ?? [] as { establishment_id: string; can_view: boolean }[])) {
+          map.set(p.establishment_id, p.can_view === true);
+        }
+        setDroitsIA(
+          rows.map((r: EtablissementRow) => ({
+            establishment_id: r.establishment_id,
+            name: r.name,
+            plan: r.plan,
+            chatbot: r.chatbot_enabled === true,
+            ia: r.ai_enabled !== false,
+            hasAiPermission: map.get(r.establishment_id) === true,
+          })),
+        );
+      } catch {
+        setDroitsIA([]);
+      }
     }
 
     if (rEvents.error) {
@@ -361,6 +400,69 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
       await charger();
     } catch (e) {
       setActions((prev) => ({ ...prev, [row.establishment_id]: { erreur: erreurCourte(e) } }));
+    }
+  }
+
+  /**
+   * Octroie ou révoque le droit IA du responsable d'un établissement :
+   * permissions(establishment_id, role='manager', module='ai', can_view).
+   * Règle métier : modification explicite par établissement, jamais d'octroi
+   * automatique, seuls les responsables (role manager) sont concernés — jamais
+   * les caissiers ou employés. L'isolation multi-tenant est appliquée par la RLS
+   * de la table permissions (écriture réservée au Super Admin).
+   */
+  async function basculerDroitsIA(etabId: string, activer: boolean) {
+    const row = droitsIA.find((r) => r.establishment_id === etabId);
+    if (!row || row.saving) return;
+    if (!supabase) return;
+    if (!activer && !window.confirm("Révoquer le droit IA de ce responsable ? Le chatbot flottant lui sera masqué.")) {
+      return;
+    }
+    setDroitsIA((prev) =>
+      prev.map((r) =>
+        r.establishment_id === etabId ? { ...r, saving: true, ok: undefined, erreur: undefined } : r,
+      ),
+    );
+    try {
+      const { error } = await supabase.from("permissions").upsert(
+        {
+          establishment_id: etabId,
+          role: "manager",
+          module: "ai",
+          can_view: activer,
+          can_create: false,
+          can_edit: false,
+          can_delete: false,
+        },
+        { onConflict: "establishment_id,role,module" },
+      );
+      if (error) throw new Error(error.message);
+      // Journalisation best-effort (ne bloque pas l'action si RLS l'empêche).
+      try {
+        await supabase.from("audit_log").insert({
+          establishment_id: etabId,
+          action: "permissions.update",
+          entity: "permissions",
+          entity_id: etabId,
+          payload_json: { role: "manager", module: "ai", can_view: activer, acteur: "super_admin" },
+        });
+      } catch {
+        /* journalisation non bloquante */
+      }
+      setDroitsIA((prev) =>
+        prev.map((r) =>
+          r.establishment_id === etabId
+            ? { ...r, saving: false, hasAiPermission: activer, ok: activer ? "Droits IA accordés" : "Droits IA révoqués" }
+            : r,
+        ),
+      );
+      await charger();
+    } catch (e) {
+      setDroitsIA((prev) =>
+        prev.map((r) =>
+          r.establishment_id === etabId ? { ...r, saving: false, erreur: erreurCourte(e) } : r,
+        ),
+      );
     }
   }
 
@@ -671,6 +773,105 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                             </button>
                             {act?.ok && <p className="mt-1 max-w-[140px] text-[10px] text-[#9ED3B4]">{act.ok}</p>}
                             {act?.erreur && <p role="alert" className="mt-1 max-w-[160px] text-[10px] text-[#F0B7B2]">{act.erreur}</p>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* 3bis. Droits IA des responsables d'établissement (octroi explicite, jamais automatique) */}
+          <section className="carte overflow-hidden" aria-label="Droits IA des responsables" data-testid="chatbot-droits-ia">
+            <div className="border-b border-[#8FB59B]/10 p-5">
+              <h2 className="font-bold text-[#E8ECE8]">Droits IA des responsables d&rsquo;établissement</h2>
+              <p className="mt-1 text-xs text-[#A7B7A8]">
+                Le forfait <strong className="text-[#DFE7E2]">GOLD</strong> ouvre la fonctionnalité « AUTO DYALI AI », mais le responsable voit le chatbot
+                flottant <strong className="text-[#DFE7E2]">uniquement si une ligne de permission</strong>
+                <code className="text-[#DFE7E2]">permissions(ai, can_view=true)</code> existe pour son établissement.
+                L&rsquo;octroi est <strong className="text-[#DFE7E2]">explicite et contrôlé ici par le Super Admin</strong> : aucun droit n&rsquo;est ajouté automatiquement,
+                et les rôles caissier / employé ne sont jamais concernés. Chaque modification cible un seul établissement
+                (isolation multi-tenant, RLS de la table permissions).
+              </p>
+            </div>
+            {droitsIA.length === 0 ? (
+              <p className="p-5 text-sm text-[#A7B7A8]">Aucun établissement retourné (migration ou RPC indisponible).</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left text-sm">
+                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                    <tr>
+                      <th className="px-4 py-3">Établissement</th>
+                      <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3">Chatbot</th>
+                      <th className="px-4 py-3">Moteur IA (config)</th>
+                      <th className="px-4 py-3">Droit IA responsable</th>
+                      <th className="px-4 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#8FB59B]/10">
+                    {droitsIA.map((r) => {
+                      const eligib = r.plan === "gold";
+                      const act = r;
+                      return (
+                        <tr key={r.establishment_id} className="align-top">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#E8ECE8]">{r.name ?? "Établissement"}</p>
+                            <p className="text-[11px] text-[#A7B7A8]">{r.establishment_id}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] ${
+                                r.plan === "gold" ? "bg-[#5D9E7F]/15 text-[#9ED3B4]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                              }`}
+                            >
+                              {r.plan ?? "—"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] ${
+                                r.chatbot ? "bg-[#5D9E7F]/15 text-[#9ED3B4]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                              }`}
+                            >
+                              {r.chatbot ? "Activé" : "Désactivé"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] ${
+                                r.ia ? "bg-[#8FB59B]/15 text-[#DFE7E2]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                              }`}
+                            >
+                              {r.ia ? "Configuré" : "Non configuré"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] ${
+                                r.hasAiPermission ? "bg-[#5D9E7F]/15 text-[#9ED3B4]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                              }`}
+                            >
+                              {r.hasAiPermission ? "Accordé" : "Non accordé"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            {!eligib ? (
+                              <p className="text-[10px] text-[#8FB59B]">Non éligible (forfait ≠ gold)</p>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={act.saving === true}
+                                onClick={() => void basculerDroitsIA(r.establishment_id, !act.hasAiPermission)}
+                                className="rounded-lg border border-[#8FB59B]/40 px-3 py-1 text-[11px] text-[#DFE7E2] transition hover:bg-[#344440] disabled:opacity-40 whitespace-nowrap"
+                              >
+                                {act.saving ? "…" : act.hasAiPermission ? "Révoquer l'IA" : "Accorder l'IA"}
+                              </button>
+                            )}
+                            {act.ok && <p className="mt-1 max-w-[160px] text-[10px] text-[#9ED3B4]">{act.ok}</p>}
+                            {act.erreur && <p role="alert" className="mt-1 max-w-[180px] text-[10px] text-[#F0B7B2]">{act.erreur}</p>}
                           </td>
                         </tr>
                       );
