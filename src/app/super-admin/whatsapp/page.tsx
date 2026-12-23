@@ -20,6 +20,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Erreur } from "@/components/super-admin-page";
+import { AdminChatbotConsole } from "@/components/admin-chatbot-console";
 
 type InvitationStatut = {
   id: string;
@@ -92,8 +93,11 @@ export default function WhatsappPage() {
       <ModuleHeader
         surtitre="AUTO DYALI · Intégration centrale"
         titre="WhatsApp Business"
-        description="État réel de l'intégration et centre de suivi des communications. Aucun envoi n'est simulé."
+        description="Centre de contrôle WhatsApp + Chatbot IA : tableau de bord global, établissements, langues, moteur IA, transferts superviseur, événements et état réel de la connexion Meta. Aucun envoi n'est simulé."
       />
+
+      {/* Centre de contrôle IA + WhatsApp (RPC agrégées Super Admin, aucun contenu privé). */}
+      <AdminChatbotConsole variante="whatsapp" />
 
       <div className={`carte-premium mt-6 border-l-4 p-5 ${aucunEnvoiConfirme ? "border-[#C5716B]" : "border-[#5D9E7F]"}`}>
         <h2 className="font-bold text-[#E8ECE8]">
