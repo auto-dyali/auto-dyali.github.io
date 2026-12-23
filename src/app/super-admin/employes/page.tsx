@@ -218,7 +218,7 @@ export default function EmployeesPage() {
     if (err) setErreur(err);
     else {
       notifySuccess({ title: "Statut modifié", message: `« ${row.full_name} » ${row.is_active ? "suspendu" : "réactivé"}.` });
-      if (repli) setNotice("RPC admin_update_member_account absente : repli local utilisé (migration 0045 à appliquer).");
+      if (repli) setNotice("RPC admin_update_member_account absente : le repli local fonctionne (migration 0045 à appliquer en Production.)");
       await charger();
     }
     setTraitement(null);
@@ -277,7 +277,7 @@ export default function EmployeesPage() {
     });
     notifySuccess({
       title: "Employé créé",
-      message: `« ${nom} » ajouté au répertoire. Aucun mot de passe n'a été créé : la connexion employé nécessite une invitation.`,
+      message: `« ${nom} » ajouté au répertoire. Aucun mot de passe n'a été créé : la connexion employé nécessite une invitation (Edge Function onboard-tenant non configurée).`,
     });
     setFormOuvert(false);
     resetForm();
@@ -300,7 +300,7 @@ export default function EmployeesPage() {
     });
     setTraitement(null);
     if (err) { setErreur(err); return; }
-    if (repli) setNotice("RPC admin_update_member_account absente : repli local utilisé (migration 0045 à appliquer).");
+    if (repli) setNotice("RPC admin_update_member_account absente : le repli local fonctionne (migration 0045 à appliquer en Production.)");
     notifySuccess({ title: "Employé modifié", message: `« ${formFullName.trim()} » mis à jour.` });
     setFormOuvert(false);
     resetForm();

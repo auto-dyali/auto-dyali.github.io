@@ -4,6 +4,7 @@ import { useState, useEffect, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icone, type NomIcone } from "@/components/icones";
+import { PageNavPremium } from "@/components/page-nav-premium";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase-browser";
 import {
@@ -627,6 +628,10 @@ export function ShellApp({
         )}
 
         <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-0" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
+          {/* Session 3 (UX globale) — navigation premium sur les pages Manager.
+              Exclus : Point de vente (POS conserve SON design, consigne stricte)
+              et la racine Tableau de bord (le composant renvoie null). */}
+          {!estPosFixe && <PageNavPremium espace="manager" />}
           {moduleDemande ? (
             <ModuleVerrouille
               feature={feature!}

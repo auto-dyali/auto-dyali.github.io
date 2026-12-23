@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { PageNavPremium } from "@/components/page-nav-premium";
 import { createIntervention, addInterventionItem } from "@/modules/interventions/services/intervention.service";
 import { listerClients, listerVehicules, creerClient, creerVehicule } from "@/modules/new-pos/services/customers.service";
 import { marquesParCategorie, modelesParCategorie, filtrerParCategorie, OptionModele } from "@/modules/new-pos/core/catalogue-cascade";
@@ -392,6 +393,7 @@ export default function NouvelleInterventionPage() {
   return (
     <main className="iv-page">
       <div className="iv-shell iv-shell-narrow">
+        <PageNavPremium espace="employe" />
         <Link href="/employe/interventions/" className="iv-backlink">← Mes interventions</Link>
         <header className="iv-hero">
           <div className="iv-hero-main">

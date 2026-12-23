@@ -6,6 +6,7 @@ import type { Intervention, InterventionItem } from "@/modules/interventions/typ
 import { getIntervention, listInterventionItems, timerStart, timerPause, timerResume, timerFinish, finalizeIntervention, setInterventionLabor, addInterventionItem, removeInterventionItem, updateInterventionItem, updateIntervention } from "@/modules/interventions/services/intervention.service";
 import { formatInterventionStatus, interventionStatusColor, formatSeconds, finalizeErrorMessage } from "@/modules/interventions/utils/intervention-format";
 import { Icone } from "@/components/icones";
+import { PageNavPremium } from "@/components/page-nav-premium";
 import "../employe-interventions.css";
 import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
 import { listerClients, listerVehicules } from "@/modules/new-pos/services/customers.service";
@@ -148,6 +149,7 @@ export default function InterventionDetailPage() {
   return (
     <main className="iv-page">
       <div className="iv-shell iv-shell-narrow">
+        <PageNavPremium espace="employe" />
         <Link href="/employe/interventions/" className="iv-backlink">← Mes interventions</Link>
         <header className="iv-hero">
           <div className="iv-hero-main">
