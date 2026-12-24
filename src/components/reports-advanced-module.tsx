@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { writeWorkbook } from "@/lib/excel-safe";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
+import { DataTable, type ColonneDataTable } from "@/components/data-table";
 
 /**
  * Rapports avancés — §4 du cahier des charges (reports_basic / reports_finance).
@@ -229,11 +230,13 @@ export function ReportsAdvancedModule() {
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       {/* KPI */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Session 3 « Next-Generation Premium » — indicateurs en langage KPI
+          compact harmonisé (valeurs tabulaires, libellés en capitales). */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
-          <article key={k.label} className="carte p-5">
-            <p className="text-xs text-[#A7B7A8]">{k.label}</p>
-            <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : k.valeur}</p>
+          <article key={k.label} className="ad-kpi-compact rounded-xl border border-[#8FB59B]/12 p-3.5">
+            <p className="truncate text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]" title={k.label}>{k.label}</p>
+            <p className="mt-1.5 truncate text-lg font-extrabold text-[#E8ECE8] tabular-nums" title={k.valeur}>{loading ? "…" : k.valeur}</p>
           </article>
         ))}
       </div>
@@ -245,29 +248,21 @@ export function ReportsAdvancedModule() {
           {/* Top produits */}
           <section className="carte overflow-hidden">
             <h2 className="border-b border-[#8FB59B]/10 p-5 font-bold">Top 10 produits (CA)</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[480px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                  <tr>
-                    <th className="px-4 py-3">#</th>
-                    <th className="px-4 py-3">Produit</th>
-                    <th className="px-4 py-3 text-right">Qté</th>
-                    <th className="px-4 py-3 text-right">CA</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
-                  {topProduits.map((p, index) => (
-                    <tr key={`${p.nom}-${index}`}>
-                      <td className="px-4 py-3 text-[#A7B7A8]">{index + 1}</td>
-                      <td className="max-w-56 truncate px-4 py-3 text-[#E8ECE8]">{p.nom}</td>
-                      <td className="px-4 py-3 text-right text-[#A7B7A8]">{p.qte}</td>
-                      <td className="px-4 py-3 text-right font-bold text-[#DFE7E2]">{formatMad(p.ca)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!topProduits.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune vente détaillée sur la période.</p>}
-            </div>
+            {/* Session 3 « Next-Generation Premium » — système de tableaux
+                entreprise : recherche, cartes smartphone, état vide illustré. */}
+            <DataTable
+              colonnes={[
+                { cle: "rang", libelle: "#", render: (_p, index) => <span className="tabular-nums text-[#8da298]">{index + 1}</span> },
+                { cle: "nom", libelle: "Produit", cartePrimaire: true, render: (p) => <span className="block max-w-56 truncate text-[#E8ECE8]" title={p.nom}>{p.nom}</span> },
+                { cle: "qte", libelle: "Qté", numerique: true, render: (p) => <span className="text-[#A7B7A8]">{p.qte}</span> },
+                { cle: "ca", libelle: "CA", numerique: true, render: (p) => <span className="font-bold text-[#DFE7E2]">{formatMad(p.ca)}</span> },
+              ] as ColonneDataTable<{ nom: string; qte: number; ca: number }>[] }
+              lignes={topProduits}
+              cleId="nom"
+              parPage={10}
+              placeholderRecherche="Rechercher un produit…"
+              vide={{ titre: "Aucune vente détaillée sur la période", détail: "Le classement apparaîtra dès la première vente enregistrée." }}
+            />
           </section>
 
           {/* CA par catégorie */}

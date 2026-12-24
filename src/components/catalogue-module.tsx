@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ScanChamp } from "@/components/scan-champ";
 import { formatMad } from "@/lib/catalogue-test";
 import { ENERGIES, statistiquesCatalogue } from "@/lib/catalogue-auto";
+import { DataTable, type ColonneDataTable } from "@/components/data-table";
 
 /**
  * Catalogue automobile centralisé — §7 du cahier des charges.
@@ -37,6 +38,20 @@ type Compat = {
   verified: boolean;
   notes: string | null;
 };
+
+/* Catalogue — colonnes DataTable pour la liste des compatibilités (présentation uniquement). */
+const COLONNES_COMPAT: ColonneDataTable<Compat>[] = [
+  { cle: "piece", libelle: "Pièce", cartePrimaire: true, valeur: (c) => `${c.product_nom ?? ""} ${c.product_sku ?? ""}`.trim(), render: (c) => (
+    <div className="min-w-0">
+      <p className="font-semibold text-[#E8ECE8] truncate">{c.product_nom ?? "Produit supprimé"}</p>
+      <p className="text-[11px] text-[#A7B7A8] truncate">{c.product_sku}</p>
+    </div>
+  ) },
+  { cle: "position", libelle: "Position", valeur: (c) => c.position ?? "—" },
+  { cle: "source", libelle: "Source", valeur: (c) => c.source },
+  { cle: "validation", libelle: "Validation", valeur: (c) => c.verified ? "Validée" : "Non confirmée", render: (c) => <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${c.verified ? "bg-[#5D9E7F]/20 text-[#7FBF9E]" : "bg-[#8FB59B]/15 text-[#DFE7E2]"}`}>{c.verified ? "✓ Validée" : "Non confirmée"}</span> },
+];
+
 
 const FUEL_LABEL: Record<string, string> = { essence: "Essence", diesel: "Diesel", hybride: "Hybride", electrique: "Électrique", gpl: "GPL" };
 const TYPE_LABEL: Record<string, string> = { voiture: "Voiture", utilitaire: "Utilitaire", camion: "Camion", bus: "Bus", remorque: "Remorque", moto: "Moto", agricole: "Agricole", engin: "Engin" };
@@ -390,44 +405,19 @@ export function CatalogueModule() {
               </h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                  <tr>
-                    <th className="px-5 py-3">Pièce</th>
-                    <th className="px-5 py-3">Position</th>
-                    <th className="px-5 py-3">Source</th>
-                    <th className="px-5 py-3">Validation</th>
-                    <th className="px-5 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
-                  {compat.map((c) => (
-                    <tr key={c.id}>
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-[#E8ECE8]">{c.product_nom ?? "Produit supprimé"}</p>
-                        <p className="text-[11px] text-[#A7B7A8]">{c.product_sku}</p>
-                      </td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{c.position ?? "—"}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{c.source}</td>
-                      <td className="px-5 py-4">
-                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${c.verified ? "bg-[#5D9E7F]/20 text-[#7FBF9E]" : "bg-[#8FB59B]/15 text-[#DFE7E2]"}`}>
-                          {c.verified ? "✓ Validée" : "Non confirmée"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button type="button" onClick={() => void supprimerCompat(c)} className="rounded-lg border border-[#C5716B]/40 px-2.5 py-1.5 text-xs text-[#C5716B]">
-                          Retirer
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!compat.length && (
-                <p className="p-8 text-center text-sm text-[#A7B7A8]">
-                  Aucune compatibilité déclarée. Ajoutez une pièce à droite — source et validation obligatoires.
-                </p>
-              )}
+              <DataTable
+                colonnes={COLONNES_COMPAT}
+                lignes={compat}
+                cleId="id"
+                chargement={loading}
+                avecRecherche={false}
+                parPage={10}
+                vide={{ titre: "Aucune compatibilité déclarée.", détail: "Ajoutez une pièce à droite — source et validation obligatoires." }}
+                actions={(c) => (
+                  <button type="button" onClick={() => void supprimerCompat(c)} className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3 py-2 text-xs text-[#C5716B]">Retirer</button>
+                )}
+                libelleActions="Action"
+              />
             </div>
           </section>
 

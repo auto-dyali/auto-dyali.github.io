@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { DataTable, type ColonneDataTable } from "@/components/data-table";
 
 /**
  * Module pneumatiques AUTO DYALI — §8 du cahier des charges.
@@ -36,6 +37,22 @@ type SpecPneu = {
 type Prestation = { id: string; name: string; price: number; duration_min: number; is_active: boolean };
 
 const SAISON_LABEL: Record<string, string> = { ete: "Été", hiver: "Hiver", "4saisons": "4 saisons" };
+
+/* Pneumatiques — colonnes DataTable (présentation uniquement, calculs stock/prix inchangés). */
+const COLONNES_PNEUS: ColonneDataTable<ProduitPneu>[] = [
+  { cle: "pneu", libelle: "Pneu", cartePrimaire: true, valeur: (p) => `${p.spec?.fabricant ?? p.name} ${p.sku}`, render: (p) => (
+    <div className="min-w-0">
+      <span className="font-semibold text-[#E8ECE8] truncate">{p.spec?.fabricant ?? p.name}</span>
+      {p.spec?.modele && <span className="ml-2 text-xs text-[#A7B7A8] truncate">{p.spec.modele}</span>}
+      <span className="block text-[11px] text-[#A7B7A8] truncate">{p.sku}</span>
+    </div>
+  ) },
+  { cle: "dimension", libelle: "Dimension", valeur: (p) => p.spec ? `${p.spec.largeur}/${p.spec.hauteur}R${p.spec.diametre}` : "—" },
+  { cle: "indice", libelle: "Indice", valeur: (p) => `${p.spec?.indice_charge ?? "—"}${p.spec?.indice_vitesse ?? ""}` },
+  { cle: "saison", libelle: "Saison", valeur: (p) => SAISON_LABEL[p.spec?.saison ?? ""] ?? p.spec?.saison ?? "—" },
+  { cle: "stock", libelle: "Stock", numerique: true, valeur: (p) => String(Number(p.stock || 0)) },
+  { cle: "prix", libelle: "Prix", numerique: true, valeur: (p) => formatMad(Number(p.sale_price)), render: (p) => <span className="font-bold text-[#DFE7E2]">{formatMad(Number(p.sale_price))}</span> },
+];
 
 export function TireModule() {
   const [pneus, setPneus] = useState<ProduitPneu[]>([]);
@@ -270,43 +287,15 @@ export function TireModule() {
           {loading ? (
             <p className="py-8 text-center text-sm text-[#A7B7A8]">Chargement…</p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                  <tr>
-                    <th className="px-4 py-3">Pneu</th>
-                    <th className="px-4 py-3">Dimension</th>
-                    <th className="px-4 py-3">Indice</th>
-                    <th className="px-4 py-3">Saison</th>
-                    <th className="px-4 py-3 text-right">Stock</th>
-                    <th className="px-4 py-3 text-right">Prix</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
-                  {filtres.map((p) => (
-                    <tr key={p.id}>
-                      <td className="px-4 py-3">
-                        <span className="font-semibold text-[#E8ECE8]">{p.spec?.fabricant ?? p.name}</span>
-                        {p.spec?.modele && <span className="ml-2 text-xs text-[#A7B7A8]">{p.spec.modele}</span>}
-                        <span className="block text-[11px] text-[#A7B7A8]">{p.sku}</span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-[#DFE7E2]">
-                        {p.spec ? `${p.spec.largeur}/${p.spec.hauteur}R${p.spec.diametre}` : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-[#A7B7A8]">
-                        {p.spec?.indice_charge ?? "—"}{p.spec?.indice_vitesse ?? ""}
-                      </td>
-                      <td className="px-4 py-3 text-[#A7B7A8]">{p.spec ? SAISON_LABEL[p.spec.saison] ?? p.spec.saison : "—"}</td>
-                      <td className={`px-4 py-3 text-right font-bold ${Number(p.stock) > 0 ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
-                        {Number(p.stock) || 0}
-                      </td>
-                      <td className="px-4 py-3 text-right font-bold text-[#DFE7E2]">{formatMad(Number(p.sale_price))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!filtres.length && <p className="py-8 text-center text-sm text-[#A7B7A8]">Aucun pneu ne correspond. Créez une fiche avec « + Nouveau pneu ».</p>}
-            </div>
+            <DataTable
+              colonnes={COLONNES_PNEUS}
+              lignes={filtres}
+              cleId="id"
+              chargement={loading}
+              avecRecherche={false}
+              parPage={10}
+              vide={{ titre: "Aucun pneu ne correspond.", détail: "Créez une fiche avec « + Nouveau pneu »." }}
+            />
           )}
         </div>
 

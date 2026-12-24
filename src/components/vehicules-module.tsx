@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { SelectionVehicule, VEHICULE_VIDE, type ValeurVehicule } from "@/components/selection-vehicule";
+import { DataTable, type ColonneDataTable } from "@/components/data-table";
 
 const CARBURANT_PAR_ENERGIE: Record<string, string> = {
   essence: "essence",
@@ -36,6 +37,21 @@ const CARBURANTS = [
   { value: "hybride", label: "Hybride" },
   { value: "electrique", label: "Électrique" },
   { value: "gpl", label: "GPL" },
+];
+
+/* Parc véhicule — colonnes DataTable (présentation uniquement). */
+const COLONNES_VEHICULES: ColonneDataTable<Vehicle>[] = [
+  { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, valeur: (v) => `${v.brand} ${v.model} ${v.plate}`, render: (v) => (
+    <div className="min-w-0">
+      <p className="font-semibold text-[#E8ECE8] truncate">{v.brand} {v.model}</p>
+      <p className="text-xs text-[#A7B7A8] truncate">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
+    </div>
+  ) },
+  { cle: "client", libelle: "Client", valeur: (v) => v.clients?.full_name ?? "—" },
+  { cle: "year", libelle: "Année", valeur: (v) => String(v.year ?? "—") },
+  { cle: "mileage", libelle: "Kilométrage", numerique: true, valeur: (v) => Number(v.mileage).toLocaleString("fr-FR") + " km" },
+  { cle: "fuel_type", libelle: "Carburant", valeur: (v) => CARBURANTS.find((c) => c.value === v.fuel_type)?.label ?? v.fuel_type ?? "—" },
+  { cle: "status", libelle: "État", valeur: (v) => statusLabel[v.status] ?? v.status, render: (v) => <span className="rounded-full bg-[#344440] px-3 py-1 text-xs text-[#DFE7E2]">{statusLabel[v.status] ?? v.status}</span> },
 ];
 
 const FORM_VIDE = {
@@ -155,36 +171,15 @@ export function VehiculesModule() {
         {loading ? (
           <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des véhicules…</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-                <tr>
-                  <th className="px-4 py-3">Véhicule</th>
-                  <th className="px-4 py-3">Client</th>
-                  <th className="px-4 py-3">Année</th>
-                  <th className="px-4 py-3">Kilométrage</th>
-                  <th className="px-4 py-3">Carburant</th>
-                  <th className="px-4 py-3">État</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
-                {filtered.map((vehicle) => (
-                  <tr key={vehicle.id}>
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-[#E8ECE8]">{vehicle.brand} {vehicle.model}</p>
-                      <p className="text-xs text-[#A7B7A8]">{vehicle.plate}{vehicle.vin ? ` · VIN ${vehicle.vin}` : ""}</p>
-                    </td>
-                    <td className="px-4 py-4 text-[#E8ECE8]/80">{vehicle.clients?.full_name ?? "—"}</td>
-                    <td className="px-4 py-4 text-[#E8ECE8]/80">{vehicle.year ?? "—"}</td>
-                    <td className="px-4 py-4 text-[#E8ECE8]/80">{Number(vehicle.mileage).toLocaleString("fr-FR")} km</td>
-                    <td className="px-4 py-4 text-[#E8ECE8]/80">{CARBURANTS.find((c) => c.value === vehicle.fuel_type)?.label ?? vehicle.fuel_type ?? "—"}</td>
-                    <td className="px-4 py-4"><span className="rounded-full bg-[#344440] px-3 py-1 text-xs text-[#DFE7E2]">{statusLabel[vehicle.status] ?? vehicle.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun véhicule trouvé.</p>}
-          </div>
+          <DataTable
+            colonnes={COLONNES_VEHICULES}
+            lignes={filtered}
+            cleId="id"
+            chargement={loading}
+            avecRecherche={false}
+            parPage={10}
+            vide={{ titre: "Aucun véhicule trouvé.", détail: "Affinez votre recherche ou ajoutez un véhicule avec « + Nouveau véhicule »." }}
+          />
         )}
       </section>
 

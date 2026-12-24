@@ -270,8 +270,8 @@ export default function ComptesPage() {
               )}
             </div>
             <div className="flex justify-end gap-3 pt-3">
-              <button type="button" onClick={resetForm} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
-              <button type="submit" disabled={saving || !peutCreer} className="rounded-lg bg-[#5d9e7f] px-4 py-2 text-sm font-bold text-[#04120c] hover:bg-[#7fbf9e] disabled:opacity-60">{saving ? "Création…" : "Créer le compte"}</button>
+              <button type="button" onClick={resetForm} className="btn-sec min-h-11 rounded-lg px-4 text-sm">Annuler</button>
+              <button type="submit" disabled={saving || !peutCreer} className="btn-or min-h-11 px-5 text-sm">{saving ? "Création…" : "Créer le compte"}</button>
             </div>
           </form>
         </div>

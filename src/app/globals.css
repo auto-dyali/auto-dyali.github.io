@@ -112,10 +112,16 @@
   min-width: 3rem;
   padding: 0 1.125rem;
   border-radius: var(--radius-button);
-  background: linear-gradient(180deg, #34d399 0%, #10b981 52%, #047857 100%);
+  /* Refonte Session 3 — émeraude DOUCE non fluorescente, relief 3D satiné
+     unifié avec .btn-or (même stack d'ombres, même enfoncement au clic). */
+  background: linear-gradient(180deg, #6fa88b 0%, #55896f 52%, #43705a 100%);
   color: #04120c;
-  border: 1px solid rgba(141, 255, 206, 0.45);
-  box-shadow: var(--shadow-button);
+  border: 1px solid rgba(232, 236, 232, 0.20);
+  box-shadow:
+    0 4px 0 #2e4038,
+    0 12px 26px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.14);
   font-weight: 600;
   font-size: 0.9375rem;
   transition:
@@ -127,11 +133,15 @@
   cursor: pointer;
 }
 .btn-premium:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.07);
 }
 .btn-premium:active {
-  transform: translateY(1px);
-  box-shadow: none;
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #2e4038,
+    0 4px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 3px 8px rgba(0, 0, 0, 0.18);
 }
 .btn-premium:focus-visible {
   outline: 3px solid var(--color-accent);
@@ -172,7 +182,8 @@
   background: #3d4a47;
 }
 .btn-premium-secondary:active {
-  box-shadow: 0 1px 0 #26302e;
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #26302e, inset 0 2px 6px rgba(0, 0, 0, 0.22);
 }
 .btn-premium-secondary:focus-visible {
   outline: 3px solid var(--color-accent);
@@ -185,7 +196,8 @@
   filter: none;
 }
 
-/* Variante accent — champagne */
+/* Variante accent — CHAMPAGNE (corrigé : était un doublon émeraude
+   fluorescent du primaire ; l'accent est désormais distinct et lisible) */
 .btn-premium-accent {
   display: inline-flex;
   align-items: center;
@@ -194,10 +206,14 @@
   min-width: 3rem;
   padding: 0 1.125rem;
   border-radius: var(--radius-button);
-  background: linear-gradient(180deg, #34d399 0%, #10b981 52%, #047857 100%);
-  color: #04120c;
-  border: 1px solid rgba(141, 255, 206, 0.45);
-  box-shadow: var(--shadow-button);
+  background: linear-gradient(180deg, #ecd9a8 0%, #d9b96e 52%, #bd9a52 100%);
+  color: #1c1508;
+  border: 1px solid rgba(255, 243, 214, 0.45);
+  box-shadow:
+    0 4px 0 #7d6839,
+    0 12px 26px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.10);
   font-weight: 600;
   font-size: 0.9375rem;
   transition:
@@ -209,10 +225,15 @@
   cursor: pointer;
 }
 .btn-premium-accent:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.05);
 }
 .btn-premium-accent:active {
-  box-shadow: none;
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #7d6839,
+    0 4px 10px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 3px 8px rgba(0, 0, 0, 0.14);
 }
 .btn-premium-accent:focus-visible {
   outline: 3px solid var(--color-accent);
@@ -225,7 +246,8 @@
   filter: none;
 }
 
-/* Variante danger — rouge doux */
+/* Variante danger — rouge doux (JAMAIS le style primaire : suppression et
+   désactivation restent clairement différenciées, consigne mission) */
 .btn-premium-danger {
   display: inline-flex;
   align-items: center;
@@ -234,10 +256,14 @@
   min-width: 3rem;
   padding: 0 1.125rem;
   border-radius: var(--radius-button);
-  background: var(--color-danger);
+  background: linear-gradient(180deg, #d07d7a 0%, #c66a68 52%, #a9524f 100%);
   color: #ffffff;
   border: 1px solid rgba(198, 106, 104, 0.35);
-  box-shadow: var(--shadow-button);
+  box-shadow:
+    0 4px 0 #7c4a48,
+    0 12px 26px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.14);
   font-weight: 600;
   font-size: 0.9375rem;
   transition:
@@ -249,10 +275,15 @@
   cursor: pointer;
 }
 .btn-premium-danger:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.07);
 }
 .btn-premium-danger:active {
-  box-shadow: none;
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #7c4a48,
+    0 4px 10px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 3px 8px rgba(0, 0, 0, 0.20);
 }
 .btn-premium-danger:focus-visible {
   outline: 3px solid var(--color-accent);
@@ -410,17 +441,20 @@ option {
  * (le nom historique .btn-or est conservé dans toute l'application)
  * ------------------------------------------------------------------- */
 .btn-or {
+  /* Refonte Session 3 — émeraude DOUCE non fluorescente (les #34d399/#10b981
+     fluorescents sont remplacés), relief satiné unifié avec .btn-premium,
+     survol élégant (luminosité), enfoncement net au clic. */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 38%),
-    linear-gradient(180deg, #34d399 0%, #10b981 52%, #047857 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(180deg, #6fa88b 0%, #55896f 52%, #43705a 100%);
   color: #04120c;
   font-weight: 700;
-  border: 1px solid rgba(232, 236, 232, 0.16);
+  border: 1px solid rgba(232, 236, 232, 0.18);
   border-radius: 0.8rem;
   box-shadow:
-    0 4px 0 #33493f,
+    0 4px 0 #2e4038,
     0 12px 26px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 -6px 12px rgba(0, 0, 0, 0.14);
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
   transition: filter 0.16s ease, transform 0.12s ease, box-shadow 0.12s ease;
@@ -429,41 +463,39 @@ option {
   min-width: 3rem;
 }
 .btn-or:hover {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 38%),
-    linear-gradient(180deg, #678a7a 0%, #537368 52%, #466257 100%);
+  filter: brightness(1.07);
 }
 .btn-or:focus-visible {
   outline: none;
   box-shadow:
-    0 4px 0 #33493f,
+    0 4px 0 #2e4038,
     0 12px 26px rgba(0, 0, 0, 0.34),
-    0 0 0 3px rgba(167, 183, 168, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    0 0 0 3px rgba(208, 198, 174, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .btn-or-3d {
   box-shadow:
-    0 5px 0 #33493f,
+    0 5px 0 #2e4038,
     0 14px 30px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 -8px 14px rgba(0, 0, 0, 0.16);
   transform: translateY(0);
 }
 .btn-or-3d:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 7px 0 #33493f,
+    0 7px 0 #2e4038,
     0 18px 34px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 -8px 14px rgba(0, 0, 0, 0.16);
 }
 .btn-or-3d:active,
 .btn-or:active {
   transform: translateY(3px);
   box-shadow:
-    0 1px 0 #33493f,
+    0 1px 0 #2e4038,
     0 4px 10px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
     inset 0 3px 8px rgba(0, 0, 0, 0.22);
 }
 .btn-or:disabled {
@@ -679,12 +711,16 @@ label {
 .maquette-hero {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(49, 255, 176, 0.28);
+  /* Refonte Session 3 — hero Dashboard harmonisé au design system global :
+     bordure et halo satinés (sage/champagne), plus de néon fluorescent.
+     Usage exclusif Dashboard (dashboard-maquette) ; le POS n'utilise pas
+     .maquette-hero. */
+  border: 1px solid rgba(167, 183, 168, 0.20);
   border-radius: 1.35rem;
-  box-shadow: 0 0 0 1px rgba(212, 179, 106, 0.08), 0 22px 55px rgba(0, 0, 0, 0.42), 0 0 34px rgba(49, 255, 176, 0.12);
+  box-shadow: 0 0 0 1px rgba(212, 179, 106, 0.08), 0 22px 55px rgba(0, 0, 0, 0.42), 0 0 24px rgba(212, 179, 106, 0.06);
   background:
     linear-gradient(90deg, rgba(3, 10, 8, 0.92) 0%, rgba(3, 10, 8, 0.66) 46%, rgba(3, 10, 8, 0.18) 100%),
-    linear-gradient(180deg, rgba(0, 208, 132, 0.18), rgba(0, 0, 0, 0.24)),
+    linear-gradient(180deg, rgba(93, 158, 127, 0.14), rgba(0, 0, 0, 0.24)),
     #06130e;
 }
 .maquette-hero::before {
@@ -692,9 +728,9 @@ label {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, transparent 0 58%, rgba(49, 255, 176, 0.20) 58.2%, transparent 58.4%),
-    linear-gradient(90deg, transparent 0 74%, rgba(49, 255, 176, 0.16) 74.2%, transparent 74.4%),
-    linear-gradient(180deg, rgba(49, 255, 176, 0.10), transparent 32%);
+    linear-gradient(90deg, transparent 0 58%, rgba(143, 181, 155, 0.16) 58.2%, transparent 58.4%),
+    linear-gradient(90deg, transparent 0 74%, rgba(143, 181, 155, 0.13) 74.2%, transparent 74.4%),
+    linear-gradient(180deg, rgba(143, 181, 155, 0.08), transparent 32%);
   pointer-events: none;
 }
 .maquette-hero__image {
@@ -708,7 +744,8 @@ label {
   filter: saturate(1.25) contrast(1.05) brightness(0.72) hue-rotate(18deg);
 }
 .maquette-hero__logo {
-  text-shadow: 0 0 22px rgba(49, 255, 176, 0.45), 0 3px 0 rgba(0, 0, 0, 0.45);
+  /* Refonte Session 3 — lueur néon remplacée par une ombre portée satinée. */
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45), 0 3px 0 rgba(0, 0, 0, 0.45);
 }
 .maquette-hero__tagline {
   letter-spacing: 0.24em;
@@ -726,16 +763,35 @@ label {
   border-color: rgba(212, 179, 106, 0.34);
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), 0 0 18px rgba(212, 179, 106, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
+/* Refonte Session 3 — panneau satiné harmonisé au design system global.
+   CLASSE SCOPÉE : ajoutée uniquement aux panneaux du Dashboard Manager
+   (graphiques, alertes, activité, accès rapides). .neon-panel de base est
+   INTACT — le Mini-POS (qui l'utilise) conserve son design. */
+.ad-panel-satin {
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgba(93, 158, 127, 0.10), transparent 48%),
+    linear-gradient(160deg, rgba(10, 22, 19, 0.92), rgba(5, 15, 12, 0.94));
+  border: 1px solid rgba(167, 183, 168, 0.18);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.ad-panel-satin.ad-panel-satin--gold {
+  border-color: rgba(212, 179, 106, 0.30);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
 .neon-kpi {
   position: relative;
   overflow: hidden;
   min-height: 9.5rem;
   border-radius: 1.15rem;
-  border: 1px solid rgba(49, 255, 176, 0.34);
+  /* Refonte Session 3 — Dashboard harmonisé au design system global :
+     bordure satinée, halo émeraude DOUX (plus de vert fluorescent),
+     ombre satinée sans lueur néon. Usage exclusif Dashboard (carte-kpi) ;
+     le POS n'utilise PAS .neon-kpi (design POS préservé). */
+  border: 1px solid rgba(167, 183, 168, 0.18);
   background:
-    radial-gradient(130% 100% at 18% 0%, rgba(49, 255, 176, 0.16), transparent 48%),
-    linear-gradient(155deg, rgba(8, 36, 25, 0.94), rgba(3, 14, 10, 0.96));
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), 0 0 22px rgba(49, 255, 176, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    radial-gradient(130% 100% at 18% 0%, rgba(93, 158, 127, 0.13), transparent 48%),
+    linear-gradient(155deg, rgba(10, 24, 20, 0.94), rgba(4, 15, 11, 0.96));
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 .neon-kpi::after {
   content: "";
@@ -751,10 +807,10 @@ label {
 }
 .neon-kpi__value {
   color: #f7fbf8;
-  text-shadow: 0 0 18px rgba(49, 255, 176, 0.18);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
 .neon-kpi__up {
-  color: #3dffb4;
+  color: #86c9a6;
 }
 .neon-btn-gold {
   display: inline-flex;
@@ -1088,11 +1144,13 @@ label {
   }
 }
 
+/* Refonte Session 3 — lueurs néon remplacées par des halos satinés doux
+   (classes exclusives au Dashboard). */
 .dashboard-alert-dot {
-  box-shadow: 0 0 12px rgba(49, 255, 176, 0.35);
+  box-shadow: 0 0 8px rgba(134, 201, 166, 0.25);
 }
 .dashboard-timeline-dot {
-  box-shadow: 0 0 12px rgba(49, 255, 176, 0.32);
+  box-shadow: 0 0 8px rgba(134, 201, 166, 0.22);
 }
 
 @media (max-width: 1023px) {
@@ -1671,7 +1729,8 @@ label {
 a.kpi-card:hover {
   transform: translateY(-3px);
   border-color: rgba(212, 179, 106, 0.48);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 0 26px rgba(49, 255, 176, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  /* Refonte Session 3 — survol satiné champagne, lueur néon supprimée. */
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 179, 106, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 .kpi-card__sheen {
   position: absolute;
@@ -1732,7 +1791,7 @@ a.kpi-card:hover {
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: #f7fbf8;
-  text-shadow: 0 0 18px rgba(49, 255, 176, 0.16);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -1766,7 +1825,9 @@ a.kpi-card:hover .kpi-card__visual {
   font-size: 0.67rem;
   font-weight: 600;
   line-height: 1.25;
-  color: #3dffb4;
+  /* Refonte Session 3 — tendance positive en menthe douce (plus de #3dffb4
+     fluorescent) ; la descendante reste un rouge doux différencié. */
+  color: #86c9a6;
 }
 .kpi-card__trend.is-down { color: #f0a8a4; }
 .kpi-card__go {
@@ -2501,5 +2562,51 @@ a.kpi-card:hover .kpi-card__visual {
 @media (prefers-reduced-motion: no-preference) {
   .carte-2 {
     transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+}
+
+/* =====================================================================
+   SESSION 3 « NEXT-GENERATION PREMIUM » — DIRECTION ARTISTIQUE
+   Surfaces multicouches, profondeur subtile, éclairage discret,
+   ombres réalistes. Usage : dashboards hiérarchiques (KPI héros +
+   bandeaux compacts) et système de tableaux entreprise.
+   ===================================================================== */
+.ad-kpi-hero {
+  background:
+    radial-gradient(120% 140% at 12% -10%, rgba(93, 158, 127, 0.10), transparent 52%),
+    radial-gradient(90% 120% at 100% 0%, rgba(212, 179, 106, 0.06), transparent 45%),
+    linear-gradient(165deg, #2e3a38 0%, #2a3533 58%, #26302d 100%);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.ad-kpi-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 30%);
+  pointer-events: none;
+}
+.ad-kpi-compact {
+  background: linear-gradient(168deg, #2e3937 0%, #293432 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ad-kpi-compact {
+    transition: border-color 160ms ease, background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+  .ad-kpi-compact:hover {
+    transform: translateY(-2px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px rgba(0, 0, 0, 0.3);
+  }
+}
+/* Système de tableaux entreprise (DataTable) : séparation de lignes
+   discrète + survol élégant gérés par les classes du composant ; ce bloc
+   garantit le respect de prefers-reduced-motion pour les squelettes. */
+@media (prefers-reduced-motion: reduce) {
+  .ad-table .animate-pulse {
+    animation: none;
   }
 }
