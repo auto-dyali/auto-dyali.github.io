@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { DataTable, StatutBadge, tonPourStatut, libellerStatut, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 import { peutAbandonner } from "@/lib/form-annulation";
 
 type Row = Record<string, unknown>;
@@ -693,7 +694,7 @@ h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:
   /* Session 3 « Next-Generation Premium » — système de tableaux entreprise :
      recherche intégrée, pagination moderne, colonnes adaptées tablette,
      cartes intelligentes smartphone, action PDF en colonne sticky. */
-  return <><Header eyebrow="Documents Supabase" title="Facturation" description="Factures générées à partir des ventes — PDF via impression navigateur." /><ErrorBox error={error} /><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une facture, une vente…" vide={{ titre: "Aucune facture générée", détail: "Les factures sont générées à partir des ventes enregistrées." }} actions={(r) => <button type="button" onClick={() => imprimerFacture(r)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs font-semibold text-[#DFE7E2] transition hover:bg-[#344440]">PDF / Imprimer</button>} /></>;
+  return <><Header eyebrow="Documents Supabase" title="Facturation" description="Factures générées à partir des ventes — PDF via impression navigateur." /><ErrorBox error={error} /><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une facture, une vente…" vide={{ titre: "Aucune facture générée", détail: "Les factures sont générées à partir des ventes enregistrées." }} actions={(r) => <PremiumButton compact onClick={() => imprimerFacture(r)}>PDF / Imprimer</PremiumButton>} /></>;
 }
 
 export function RapportsModule() {

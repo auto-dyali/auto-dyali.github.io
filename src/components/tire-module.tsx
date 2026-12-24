@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import { DataTable, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 
 /**
  * Module pneumatiques AUTO DYALI — §8 du cahier des charges.
@@ -267,7 +268,9 @@ export function TireModule() {
               <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Catalogue pneumatiques</p>
               <h2 className="titre-or mt-1 text-xl font-extrabold">Pneus en stock</h2>
             </div>
-            <button type="button" onClick={() => setOuvert(true)} className="btn-or px-4 py-2 text-sm">+ Nouveau pneu</button>
+            <PremiumButton onClick={() => setOuvert(true)} icone={<span>+</span>}>
+              Nouveau pneu
+            </PremiumButton>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -443,10 +446,12 @@ export function TireModule() {
             <footer className="form-pro__foot">
               <p className="form-pro__footnote">* Champs obligatoires — la fiche est rattachée au stock réel du POS.</p>
               <div className="flex gap-3">
-                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_PNEU_VIDE))) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
-                <button type="submit" disabled={saving} className="btn-or px-5 py-2 text-sm disabled:opacity-40">
+                <PremiumButton variant="secondaire" type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_PNEU_VIDE))) setOuvert(false); }}>
+                  Annuler
+                </PremiumButton>
+                <PremiumButton type="submit" disabled={saving}>
                   {saving ? "Création…" : "Créer la fiche pneu"}
-                </button>
+                </PremiumButton>
               </div>
             </footer>
           </form>

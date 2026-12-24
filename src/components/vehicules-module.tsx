@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { SelectionVehicule, VEHICULE_VIDE, type ValeurVehicule } from "@/components/selection-vehicule";
 import { DataTable, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 
 const CARBURANT_PAR_ENERGIE: Record<string, string> = {
   essence: "essence",
@@ -153,7 +154,9 @@ export function VehiculesModule() {
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Véhicules</h1>
           <p className="mt-1 text-sm text-[#A7B7A8]">Fiches véhicules liées aux clients, à l’atelier et à l’historique d’entretien.</p>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="btn-or min-h-11 px-5 text-sm">+ Nouveau véhicule</button>
+        <PremiumButton onClick={() => setOpen(true)} icone={<span>+</span>}>
+          Nouveau véhicule
+        </PremiumButton>
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}

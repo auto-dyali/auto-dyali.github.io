@@ -6,6 +6,7 @@ import { ScanChamp } from "@/components/scan-champ";
 import { formatMad } from "@/lib/catalogue-test";
 import { ENERGIES, statistiquesCatalogue } from "@/lib/catalogue-auto";
 import { DataTable, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 
 /**
  * Catalogue automobile centralisé — §7 du cahier des charges.
@@ -485,14 +486,14 @@ export function CatalogueModule() {
               Une compatibilité non validée est affichée comme « non confirmée » — jamais présentée comme certaine.
             </p>
 
-            <button
+            <PremiumButton
               type="button"
               onClick={() => void declarerCompat()}
               disabled={saving || !produitSelectionne || !source.trim()}
-              className="btn-or mt-4 w-full px-4 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+              className="mt-4 w-full"
             >
               {saving ? "Enregistrement…" : "Déclarer la compatibilité"}
-            </button>
+            </PremiumButton>
           </aside>
         </div>
       )}
