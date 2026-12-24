@@ -86,6 +86,14 @@ describe("DemandeAchatFormulaire — intégration cascade STOCK", () => {
     user = userEvent.setup();
   });
 
+  /** Remplit le sujet puis soumet le formulaire ; retourne le payload capturé. */
+  async function soumettre(getPayload: () => PayloadAchat | null, sujet: string): Promise<PayloadAchat | null> {
+    const sujetInput = screen.getByPlaceholderText(/Achat de 10 filtres/i);
+    await user.type(sujetInput, sujet);
+    await user.click(screen.getByRole("button", { name: /créer la demande/i }));
+    return getPayload();
+  }
+
   it("affiche les 22 catégories canoniques dans le sélecteur TYPE", () => {
     renderFormulaire(CATALOGUE_TEST);
     const typeSelect = getTypeSelect();
@@ -132,7 +140,7 @@ describe("DemandeAchatFormulaire — intégration cascade STOCK", () => {
   });
 
   it("réinitialise marque, modèle et produit quand la catégorie change", async () => {
-    renderFormulaire(CATALOGUE_TEST);
+    const { getPayload } = renderFormulaire(CATALOGUE_TEST);
 
     await user.selectOptions(getTypeSelect(), "filtre");
     await user.selectOptions(getMarqueSelect(), "MANN");
@@ -142,21 +150,39 @@ describe("DemandeAchatFormulaire — intégration cascade STOCK", () => {
     // Changer de catégorie
     await user.selectOptions(getTypeSelect(), "batterie");
 
-    // Marque réinitialisée : valeur vide et MANN absent des options
+    // (a) Valeur du sélecteur dépendant : MARQUE réinitialisée à vide
     expect(getMarqueSelect().value).toBe('');
+
+    // (b) Disparition de l'ancienne sélection :
+    //     - MODÈLE et PRODUIT ne sont plus rendus (marque réinitialisée à null)
+    //     - un seul select MARQUE dans le DOM (clé `marque-${type_cat}` :
+    //       le changement de catégorie force le remontage, pas de doublon)
+    expect(screen.queryByRole("combobox", { name: /modèle|désignation/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /produit réel/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("combobox", { name: /^marque$/i })).toHaveLength(1);
+
+    // (c) Nouvelles options disponibles : marques de la nouvelle catégorie uniquement
     const newMarqueOptions = Array.from(getMarqueSelect().options).map(o => o.value).filter(v => v !== "");
     expect(newMarqueOptions).not.toContain('MANN');
     expect(newMarqueOptions).toContain('VARTA');
 
-    // Le select MODÈLE n'existe plus (marque = null)
-    expect(screen.queryByRole("combobox", { name: /modèle|désignation/i })).not.toBeInTheDocument();
+    // (d) Suppression de l'ancien product_id dans la ligne :
+    //     re-cascade complète sur « batterie » puis soumission du payload
+    await user.selectOptions(getMarqueSelect(), "VARTA");
+    const newModeleOptions = Array.from(getModeleSelect().options).map(o => o.value).filter(v => v !== "");
+    expect(newModeleOptions).toEqual(['Batterie 70Ah VARTA']);
+    await user.selectOptions(getModeleSelect(), "Batterie 70Ah VARTA");
+    await user.selectOptions(getProduitSelect(), "p-004");
 
-    // Le select PRODUIT n'existe plus
-    expect(screen.queryByRole("combobox", { name: /produit réel/i })).not.toBeInTheDocument();
+    const payload = await soumettre(getPayload, "Achat batterie");
+    expect(payload).not.toBeNull();
+    expect(payload?.lignes).toHaveLength(1);
+    expect(payload?.lignes[0].product_id).toBe("p-004");
+    expect(payload?.lignes[0].product_id).not.toBe("p-001");
   });
 
   it("réinitialise modèle et produit quand la marque change", async () => {
-    renderFormulaire(CATALOGUE_TEST);
+    const { getPayload } = renderFormulaire(CATALOGUE_TEST);
 
     await user.selectOptions(getTypeSelect(), "filtre");
     await user.selectOptions(getMarqueSelect(), "MANN");
@@ -166,21 +192,40 @@ describe("DemandeAchatFormulaire — intégration cascade STOCK", () => {
     // Changer de marque
     await user.selectOptions(getMarqueSelect(), "BOSCH");
 
-    // Marque = BOSCH
+    // La marque sélectionnée est conservée
     expect(getMarqueSelect().value).toBe('BOSCH');
 
-    // Modèle réinitialisé : valeur vide et "Filtre à huile MANN" absent
+    // (a) Valeur du sélecteur dépendant : MODÈLE réinitialisé à vide
     expect(getModeleSelect().value).toBe('');
+
+    // (b) Disparition de l'ancienne sélection :
+    //     - PRODUIT n'est plus rendu (modele réinitialisé à null)
+    //     - un seul select MODÈLE dans le DOM (clé `modele-${type}-${marque}` :
+    //       le changement de marque force le remontage, pas de doublon)
+    expect(screen.queryByRole("combobox", { name: /produit réel/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("combobox", { name: /modèle|désignation/i })).toHaveLength(1);
+
+    // (c) Nouvelles options disponibles : produits BOSCH uniquement,
+    //     les modèles MANN précédents ont disparu
     const newModeleOptions = Array.from(getModeleSelect().options).map(o => o.value).filter(v => v !== "");
     expect(newModeleOptions).not.toContain('Filtre à huile MANN');
+    expect(newModeleOptions).not.toContain('Filtre à habitacle MANN');
     expect(newModeleOptions).toContain('Filtre à huile BOSCH');
 
-    // Le select PRODUIT n'existe plus (modele = null)
-    expect(screen.queryByRole("combobox", { name: /produit réel/i })).not.toBeInTheDocument();
+    // (d) Suppression de l'ancien product_id dans la ligne :
+    //     re-cascade complète sur « BOSCH » puis soumission du payload
+    await user.selectOptions(getModeleSelect(), "Filtre à huile BOSCH");
+    await user.selectOptions(getProduitSelect(), "p-002");
+
+    const payload = await soumettre(getPayload, "Achat filtres BOSCH");
+    expect(payload).not.toBeNull();
+    expect(payload?.lignes).toHaveLength(1);
+    expect(payload?.lignes[0].product_id).toBe("p-002");
+    expect(payload?.lignes[0].product_id).not.toBe("p-001");
   });
 
   it("réinitialise le produit quand le modèle change", async () => {
-    renderFormulaire(CATALOGUE_TEST);
+    const { getPayload } = renderFormulaire(CATALOGUE_TEST);
 
     await user.selectOptions(getTypeSelect(), "filtre");
     await user.selectOptions(getMarqueSelect(), "MANN");
@@ -190,8 +235,28 @@ describe("DemandeAchatFormulaire — intégration cascade STOCK", () => {
     // Changer de modèle vers un autre modèle réellement disponible
     await user.selectOptions(getModeleSelect(), "Filtre à habitacle MANN");
 
-    // Produit réinitialisé
+    // (a) Valeur du sélecteur dépendant : PRODUIT réinitialisé à vide
     expect(getProduitSelect().value).toBe('');
+
+    // (b) Disparition de l'ancienne sélection : p-001 (ancien produit) absent
+    //     des options, et un seul select PRODUIT dans le DOM
+    //     (clé `produit-${type}-${marque}-${modele}` : remontage propre)
+    const produitOptions = Array.from(getProduitSelect().options).map(o => o.value).filter(v => v !== "");
+    expect(produitOptions).not.toContain('p-001');
+    expect(screen.getAllByRole("combobox", { name: /produit réel/i })).toHaveLength(1);
+
+    // (c) Nouvelles options disponibles : uniquement le produit du nouveau modèle
+    expect(produitOptions).toEqual(['p-003']);
+
+    // (d) Suppression de l'ancien product_id dans la ligne :
+    //     sélection du nouveau produit puis soumission du payload
+    await user.selectOptions(getProduitSelect(), "p-003");
+
+    const payload = await soumettre(getPayload, "Achat filtre habitacle");
+    expect(payload).not.toBeNull();
+    expect(payload?.lignes).toHaveLength(1);
+    expect(payload?.lignes[0].product_id).toBe("p-003");
+    expect(payload?.lignes[0].product_id).not.toBe("p-001");
   });
 
   it("transmet le product_id réel dans le payload de soumission", async () => {

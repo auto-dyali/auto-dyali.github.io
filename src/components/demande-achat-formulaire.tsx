@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { supabase } from "@/lib/supabase-browser";
 import { CATEGORIES_BDD, libelleCategorie } from "@/modules/new-pos/core/categories";
 import { marquesPour, modelesPour, produitsPour } from "@/lib/cascade-stock";
 import type { Produit } from "@/modules/new-pos/types";
@@ -141,7 +140,10 @@ export function DemandeAchatFormulaire({
     majLigne(i, {
       product_id,
       label: p ? p.nom : ligne.label,
-      unit_price: p ? String(p.prixUnitaireCent / 100) : ligne.unit_price
+      // Prix et TVA RÉELS du catalogue STOCK (purchase_price / tax_rate de la
+      // base) — jamais d'initialisation artificielle lorsqu'un prix réel existe.
+      unit_price: p ? String(p.prixUnitaireCent / 100) : ligne.unit_price,
+      tva_pct: p ? String(p.tauxTva) : ligne.tva_pct
     });
   };
 

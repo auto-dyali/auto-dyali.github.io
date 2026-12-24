@@ -14,7 +14,7 @@ import type { Produit } from "@/modules/new-pos/types";
 /* Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type Demandeur = { id: string; full_name: string; email: string | null };
+type Demandeur = { id: string; full_name: string; email: string | null; role: string | null };
 
 type DemandeAchat = {
   id: string;
@@ -35,6 +35,8 @@ type DemandeAchat = {
   converted_to_po_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Jointure PostgREST suppliers(name) — normalisée en supplier_name. */
+  suppliers?: { name: string | null } | null;
 };
 
 type LigneDemande = {
@@ -63,15 +65,51 @@ type EvenementDemande = {
 
 type StatutInfo = { label: string; classe: string };
 
-type ProduitBrut = {
+/** Ligne brute telle que retournée par la table `products` (colonnes réelles). */
+export type ProduitBrutDb = {
   id: string;
   name: string | null;
   brand: string | null;
   manufacturer_ref: string | null;
   sku: string | null;
   category: string | null;
+  /** Prix d'achat réel (numeric 10,2 — column purchase_price). */
+  purchase_price?: number | string | null;
+  /** Taux de TVA réel (column tax_rate). */
+  tax_rate?: number | string | null;
+  /** Stock réel (column stock). */
+  stock?: number | null;
   is_active?: boolean;
 };
+
+/**
+ * Mapping produit STOCK (base) →Produit (type POS) pour la cascade Achats.
+ *
+ * Règles métier (mission ACHATS PRO) :
+ *  - Le prix par défaut d'une DEMANDE D'ACHAT est le PRIX D'ACHAT RÉEL
+ *    (`purchase_price`), jamais une initialisation artificielle à zéro
+ *    lorsqu'un prix réel existe. Conversion en centimes (unité du type).
+ *  - La TVA et le stock proviennent des colonnes réelles (`tax_rate`, `stock`).
+ *  - La catégorie est normalisée en minuscules (contrainte base = 22 valeurs
+ *    CATEGORIES_BDD).
+ */
+export function produitBrutVersCatalogue(p: ProduitBrutDb): Produit {
+  const categorie = String(p.category ?? "autres").toLowerCase();
+  const prix = Number(p.purchase_price ?? 0);
+  return {
+    id: String(p.id),
+    nom: String(p.name ?? ""),
+    marque: p.brand ?? null,
+    modele: p.manufacturer_ref ?? null,
+    reference: (p.sku ? String(p.sku) : null) ?? p.manufacturer_ref ?? null,
+    categorie,
+    familles: [categorie],
+    prixUnitaireCent: Math.round((Number.isFinite(prix) ? prix : 0) * 100),
+    tauxTva: Number(p.tax_rate ?? 0),
+    stock: Number(p.stock ?? 0),
+    source: "bdd"
+  };
+}
 
 const STATUTS: Record<string, StatutInfo> = {
   brouillon:   { label: "Brouillon",            classe: "bg-[#344440]/15 text-[#DFE7E2]" },
@@ -84,7 +122,7 @@ const STATUTS: Record<string, StatutInfo> = {
 
 const URGENCES: Record<string, { label: string; classe: string }> = {
   basse:   { label: "Basse",   classe: "text-[#A7B7A8]" },
-  normale: { label: "Normale", classe: "text-[#DFE7E2]" },
+  normale: { label: "Normale", classe: "text-[#A7B7A8]" },
   haute:   { label: "Haute",   classe: "text-[#F2D58A]" },
   critique:{ label: "Critique",classe: "text-[#C5716B]" }
 };
@@ -99,7 +137,7 @@ const migrationManquante = (m: string) =>
   m.includes("does not exist") || m.includes("relation");
 
 function demandeurDe(id: string | null, demandeurs: Demandeur[]) {
-  return demandeurs.find((d) => d.id === id) ?? { id: "", full_name: "Inconnu", email: null };
+  return demandeurs.find((d) => d.id === id) ?? { id: "", full_name: "Inconnu", email: null, role: null };
 }
 
 function fournisseurDe(id: string | null, fournisseurs: { id: string; name: string }[]) {
@@ -108,10 +146,6 @@ function fournisseurDe(id: string | null, fournisseurs: { id: string; name: stri
 
 function catalogueProduit(id: string | null, catalogue: Produit[]) {
   return catalogue.find((p) => p.id === id);
-}
-
-function lignesDeDemande(requestId: string, lignesDb: LigneDemande[]) {
-  return lignesDb.filter((l) => l.request_id === requestId);
 }
 
 function evenementsDe(requestId: string, evenements: EvenementDemande[]) {
@@ -140,6 +174,17 @@ function urgenceInfo(ur: string): { label: string; classe: string } {
   return URGENCES[ur] ?? URGENCES.normale;
 }
 
+/** Matrice d'autorisations UI (le serveur re-vérifie tout via les RPC). */
+function actionsPour(d: DemandeAchat, uid: string | null, isManager: boolean) {
+  const estRequesteur = uid !== null && d.requester_id === uid;
+  const soumettable = d.status === "brouillon" && (estRequesteur || isManager);
+  const annulable = estRequesteur && (d.status === "brouillon" || d.status === "demandee");
+  const decisionManager = isManager && (d.status === "brouillon" || d.status === "demandee");
+  const convertible =
+    isManager && d.status === "validee" && !d.converted_to_po_id && Boolean(d.supplier_id);
+  return { estRequesteur, soumettable, annulable, decisionManager, convertible };
+}
+
 /* ------------------------------------------------------------------ */
 /* Composant : Liste des demandes                                     */
 /* ------------------------------------------------------------------ */
@@ -151,7 +196,10 @@ type DemandeAchatListeProps = {
   filtreUrgence: string;
   fournisseurs: { id: string; name: string }[];
   demandeurs: Demandeur[];
+  uid: string | null;
+  isManager: boolean;
   onSelect: (d: DemandeAchat) => void;
+  onSoumettre: (d: DemandeAchat) => void;
   onValider: (d: DemandeAchat) => void;
   onRefuser: (d: DemandeAchat) => void;
   onConvertir: (d: DemandeAchat) => void;
@@ -166,7 +214,10 @@ function DemandeAchatListe({
   filtreUrgence,
   fournisseurs,
   demandeurs,
+  uid,
+  isManager,
   onSelect,
+  onSoumettre,
   onValider,
   onRefuser,
   onConvertir,
@@ -183,11 +234,13 @@ function DemandeAchatListe({
         d.subject,
         d.request_key,
         d.supplier_name ?? "",
-        d.requester?.full_name ?? ""
-      ].join(" ").toLowerCase();
+        demandeurDe(d.requester_id, demandeurs).full_name
+      ]
+        .join(" ")
+        .toLowerCase();
       return haystack.includes(q);
     });
-  }, [demandes, filtreStatut, filtreRecherche, filtreUrgence]);
+  }, [demandes, filtreStatut, filtreRecherche, filtreUrgence, demandeurs]);
 
   return (
     <section className="carte overflow-hidden">
@@ -211,11 +264,14 @@ function DemandeAchatListe({
               const u = urgenceInfo(d.urgency);
               const demandeur = demandeurDe(d.requester_id, demandeurs);
               const four = fournisseurDe(d.supplier_id, fournisseurs);
+              const a = actionsPour(d, uid, isManager);
               return (
                 <tr key={d.id} className="group hover:bg-[#344440]/10">
                   <td className="px-4 py-3 font-semibold text-[#DFE7E2]">{d.request_key}</td>
                   <td className="px-4 py-3 text-[#A7B7A8]">{demandeur.full_name}</td>
-                  <td className="px-4 py-3 text-[#A7B7A8]">{four.name}</td>
+                  <td className="px-4 py-3 text-[#A7B7A8]">
+                    {d.supplier_id ? four.name : <span className="italic">Non affecté</span>}
+                  </td>
                   <td className="px-4 py-3 truncate max-w-[200px] text-[#DFE7E2]">{d.subject}</td>
                   <td className="px-4 py-3 text-[#A7B7A8]"><span className={u.classe}>{u.label}</span></td>
                   <td className="px-4 py-3 text-right text-[#DFE7E2]">{money(d.total_amount)}</td>
@@ -225,14 +281,25 @@ function DemandeAchatListe({
                       <button
                         type="button"
                         onClick={() => onSelect(d)}
-                        className="btn-sec px-2 py-1 text-xs disabled:opacity-40"
+                        className="btn-sec px-2 py-1 text-xs"
                       >
                         Voir
                       </button>
-                      {d.status === "demandee" && (
+                      {a.soumettable && (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => onSoumettre(d)}
+                          className="btn-sec px-2 py-1 text-xs disabled:opacity-40"
+                        >
+                          Soumettre
+                        </button>
+                      )}
+                      {a.decisionManager && (
                         <>
                           <button
                             type="button"
+                            disabled={saving}
                             onClick={() => onValider(d)}
                             className="btn-or px-2 py-1 text-xs disabled:opacity-40"
                           >
@@ -240,6 +307,7 @@ function DemandeAchatListe({
                           </button>
                           <button
                             type="button"
+                            disabled={saving}
                             onClick={() => onRefuser(d)}
                             className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40"
                           >
@@ -247,18 +315,20 @@ function DemandeAchatListe({
                           </button>
                         </>
                       )}
-                      {d.status === "validee" && (
+                      {a.convertible && (
                         <button
                           type="button"
+                          disabled={saving}
                           onClick={() => onConvertir(d)}
                           className="btn-sec px-2 py-1 text-xs disabled:opacity-40"
                         >
                           Créer BC
                         </button>
                       )}
-                      {(d.status === "brouillon" || d.status === "demandee") && (
+                      {a.annulable && (
                         <button
                           type="button"
+                          disabled={saving}
                           onClick={() => onAnnuler(d)}
                           className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40"
                         >
@@ -289,58 +359,55 @@ function DemandeAchatListe({
 /* ------------------------------------------------------------------ */
 
 type DemandeAchatDetailProps = {
-  selected: DemandeAchat | null;
+  selected: DemandeAchat;
   lignes: LigneDemande[];
   evenements: EvenementDemande[];
   fournisseurs: { id: string; name: string }[];
   catalogue: Produit[];
   demandeurs: Demandeur[];
+  uid: string | null;
+  isManager: boolean;
+  saving: boolean;
+  onSoumettre: (d: DemandeAchat) => void;
   onValider: (d: DemandeAchat) => void;
   onRefuser: (d: DemandeAchat) => void;
   onConvertir: (d: DemandeAchat) => void;
   onAnnuler: (d: DemandeAchat) => void;
+  onAffecter: (d: DemandeAchat, supplierId: string) => void;
   onFermer: () => void;
-  motifValider: string;
-  setMotifValider: (v: string) => void;
-  motifRefuser: string;
-  setMotifRefuser: (v: string) => void;
-  showValider: boolean;
-  setShowValider: (v: boolean) => void;
-  showRefuser: boolean;
-  setShowRefuser: (v: boolean) => void;
 };
 
 function DemandeAchatDetail({
-  selected,
+  selected: d,
   lignes,
   evenements,
   fournisseurs,
   catalogue,
   demandeurs,
+  uid,
+  isManager,
+  saving,
+  onSoumettre,
   onValider,
   onRefuser,
   onConvertir,
   onAnnuler,
-  onFermer,
-  motifValider,
-  setMotifValider,
-  motifRefuser,
-  setMotifRefuser,
-  showValider,
-  setShowValider,
-  showRefuser,
-  setShowRefuser
+  onAffecter,
+  onFermer
 }: DemandeAchatDetailProps) {
-  const d = selected;
-  if (!d) return null;
+  const [fournisseurAffecter, setFournisseurAffecter] = useState(d.supplier_id ?? "");
 
   const demandeur = demandeurDe(d.requester_id, demandeurs);
-  const four = fournisseurDe(d.supplier_id, fournisseurs);
-  const statutInfo = STATUTS[d.status] ?? STATUTS.brouillon;
-  const urgenceInfo = URGENCES[d.urgency] ?? URGENCES.normale;
+  const sInfo = statutInfo(d.status);
+  const uInfo = urgenceInfo(d.urgency);
   const lignesDemande = lignes.filter((l) => l.request_id === d.id);
   const evenementsDemande = evenementsDe(d.id, evenements);
   const total = totalDemande(lignesDemande);
+  const a = actionsPour(d, uid, isManager);
+  const bcRef = evenementsDemande.find(
+    (e) => e.event_type === "conversion" && e.payload && typeof e.payload === "object"
+  )?.payload as { reference?: string } | undefined;
+  const affectable = ["brouillon", "demandee", "validee"].includes(d.status);
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-5" role="dialog" aria-modal="true" aria-label="Détail de la demande">
@@ -361,16 +428,28 @@ function DemandeAchatDetail({
               </p>
             </div>
           </div>
-          <div className="text-right">
-            <span className={`rounded-full px-2 py-0.5 text-[10px] ${statutInfo.classe}`}>{statutInfo.label}</span>
-            <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] ${urgenceInfo.classe}`}>{urgenceInfo.label}</span>
+          <div className="flex items-start gap-3">
+            <div className="text-right">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] ${sInfo.classe}`}>{sInfo.label}</span>
+              <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] ${uInfo.classe}`}>{uInfo.label}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onFermer}
+              className="text-2xl leading-none text-[#A7B7A8]"
+              aria-label="Fermer le détail"
+            >
+              ×
+            </button>
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3 mb-6">
           <div className="carte p-4">
             <p className="text-xs text-[#A7B7A8]">Fournisseur</p>
-            <p className="font-semibold text-[#DFE7E2]">{four.name}</p>
+            <p className="font-semibold text-[#DFE7E2]">
+              {d.supplier_id ? fournisseurDe(d.supplier_id, fournisseurs).name : "Non affecté"}
+            </p>
           </div>
           <div className="carte p-4">
             <p className="text-xs text-[#A7B7A8]">Total estimé</p>
@@ -388,11 +467,50 @@ function DemandeAchatDetail({
           )}
           {d.refusal_reason && (
             <div className="carte p-4">
-              <p className="text-xs text-[#A7B7A8]">Motif de refus</p>
+              <p className="text-xs text-[#A7B7A8]">Motif de refus / annulation</p>
               <p className="text-[#DFE7E2]">{d.refusal_reason}</p>
             </div>
           )}
+          {d.status === "convertie" && bcRef?.reference && (
+            <div className="carte p-4">
+              <p className="text-xs text-[#A7B7A8]">Bon de commande</p>
+              <p className="font-semibold text-[#7FBF9E]">{bcRef.reference}</p>
+            </div>
+          )}
         </div>
+
+        {/* Affectation fournisseur (débloque la conversion en BC) */}
+        {affectable && (
+          <div className="carte p-4 mb-6">
+            <p className="text-xs text-[#A7B7A8] mb-2">
+              Fournisseur{" "}
+              {!d.supplier_id && (
+                <span className="text-[#F2D58A]">— requis pour la conversion en bon de commande</span>
+              )}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Fournisseur à affecter"
+                className="champ min-h-11 flex-1"
+                value={fournisseurAffecter}
+                onChange={(e) => setFournisseurAffecter(e.target.value)}
+              >
+                <option value="">— Choisir un fournisseur —</option>
+                {fournisseurs.map((f) => (
+                  <option key={f.id} value={f.id}>{f.name}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={!fournisseurAffecter || fournisseurAffecter === d.supplier_id || saving}
+                onClick={() => onAffecter(d, fournisseurAffecter)}
+                className="btn-sec px-3 py-2 text-xs disabled:opacity-40"
+              >
+                Affecter
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Lignes */}
         <div className="mb-6">
@@ -407,7 +525,8 @@ function DemandeAchatDetail({
                   <th className="px-4 py-3 text-right">PU HT</th>
                   <th className="px-4 py-3 text-right">Remise</th>
                   <th className="px-4 py-3 text-right">TVA</th>
-                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3 text-right">Total TTC</th>
+                  {catalogue.length > 0 && <th className="px-4 py-3">Réf. catalogue</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#8FB59B]/10">
@@ -423,13 +542,18 @@ function DemandeAchatDetail({
                       <td className="px-4 py-3 text-right text-[#A7B7A8]">{Number(l.unit_price).toFixed(2)}</td>
                       <td className="px-4 py-3 text-right text-[#A7B7A8]">{Number(l.discount_pct)}%</td>
                       <td className="px-4 py-3 text-right text-[#A7B7A8]">{Number(l.tva_pct)}%</td>
-                      <td className="px-4 py-3 text-right text-[#DFE7E2]">{tva.toFixed(2)}</td>
+                      <td className="px-4 py-3 text-right text-[#DFE7E2]">{(ht + tva).toFixed(2)}</td>
+                      {catalogue.length > 0 && (
+                        <td className="px-4 py-3 text-[#A7B7A8]">
+                          {p ? `${p.nom}${p.reference ? ` (${p.reference})` : ""}` : l.product_id ? "—" : "Service"}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
                 {!lignesDemande.length && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-[#A7B7A8]">Aucune ligne</td>
+                    <td colSpan={catalogue.length > 0 ? 8 : 7} className="px-4 py-8 text-center text-[#A7B7A8]">Aucune ligne</td>
                   </tr>
                 )}
               </tbody>
@@ -461,7 +585,9 @@ function DemandeAchatDetail({
                     <td className="px-4 py-3 text-[#DFE7E2]">
                       {e.payload && typeof e.payload === "object" && (e.payload as { motif?: string }).motif
                         ? (e.payload as { motif: string }).motif
-                        : "—"}
+                        : e.payload && typeof e.payload === "object" && (e.payload as { reference?: string }).reference
+                          ? `BC ${(e.payload as { reference: string }).reference}`
+                          : "—"}
                     </td>
                   </tr>
                 ))}
@@ -475,99 +601,64 @@ function DemandeAchatDetail({
           </div>
         </div>
 
-        {/* Actions Manager */}
-        {d.status === "demandee" && (
+        {/* Actions selon statut et rôle (le serveur re-vérifie via les RPC) */}
+        {(a.soumettable || a.decisionManager || a.annulable || a.convertible) && (
           <div className="grid gap-2 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => onValider(d)}
-              className="btn-or flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold sm:text-sm"
-            >
-              <span aria-hidden="true">✓</span> Valider la demande
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowRefuser(true)}
-              className="btn-sec flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-[#C5716B] sm:text-sm"
-            >
-              <span aria-hidden="true">✗</span> Refuser la demande
-            </button>
-          </div>
-        )}
-        {d.status === "validee" && !d.converted_to_po_id && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => onConvertir(d)}
-              className="btn-or flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold sm:text-sm"
-            >
-              <span aria-hidden="true">→</span> Créer un bon de commande
-            </button>
-          </div>
-        )}
-
-        {/* Modal validation */}
-        {showValider && selected && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Valider la demande">
-            <div className="carte w-full max-w-md p-6">
-              <h3 className="font-bold text-[#DFE7E2] mb-4">Valider la demande « {selected.subject} » ?</h3>
-              <textarea
-                className="champ min-h-[80px] w-full mb-4"
-                rows={3}
-                placeholder="Motif de validation (optionnel)"
-                value={motifValider}
-                onChange={(e) => setMotifValider(e.target.value)}
-              />
-              <div className="flex flex-wrap justify-end gap-2">
+            {a.soumettable && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => onSoumettre(d)}
+                className="btn-or flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold disabled:opacity-40 sm:text-sm"
+              >
+                <span aria-hidden="true">↑</span> Soumettre à validation
+              </button>
+            )}
+            {a.decisionManager && (
+              <>
                 <button
                   type="button"
-                  onClick={() => setShowValider(false)}
-                  className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+                  disabled={saving}
+                  onClick={() => onValider(d)}
+                  className="btn-or flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold disabled:opacity-40 sm:text-sm"
                 >
-                  Annuler
+                  <span aria-hidden="true">✓</span> Valider la demande
                 </button>
                 <button
                   type="button"
-                  onClick={() => onValider(selected)}
-                  className="btn-or px-4 py-2 text-xs disabled:opacity-40"
+                  disabled={saving}
+                  onClick={() => onRefuser(d)}
+                  className="btn-sec flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-[#C5716B] disabled:opacity-40 sm:text-sm"
                 >
-                  Confirmer la validation
+                  <span aria-hidden="true">✗</span> Refuser la demande
                 </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Modal refus */}
-        {showRefuser && selected && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Refuser la demande">
-            <div className="carte w-full max-w-md p-6">
-              <h3 className="font-bold text-[#DFE7E2] mb-4">Refuser la demande « {selected.subject} » ?</h3>
-              <p className="text-sm text-[#A7B7A8] mb-4">Un motif de refus est obligatoire.</p>
-              <textarea
-                className="champ min-h-[80px] w-full mb-4"
-                rows={3}
-                placeholder="Motif du refus…"
-                value={motifRefuser}
-                onChange={(e) => setMotifRefuser(e.target.value)}
-              />
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowRefuser(false)}
-                  className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRefuser(selected)}
-                  className="btn-sec px-4 py-2 text-xs text-[#C5716B] disabled:opacity-40"
-                >
-                  Confirmer le refus
-                </button>
-              </div>
-            </div>
+              </>
+            )}
+            {a.annulable && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => onAnnuler(d)}
+                className="btn-sec flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-[#C5716B] disabled:opacity-40 sm:text-sm"
+              >
+                <span aria-hidden="true">⌀</span> Annuler la demande
+              </button>
+            )}
+            {a.convertible && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => onConvertir(d)}
+                className="btn-or flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold disabled:opacity-40 sm:text-sm"
+              >
+                <span aria-hidden="true">→</span> Créer un bon de commande
+              </button>
+            )}
+            {d.status === "validee" && !d.converted_to_po_id && isManager && !d.supplier_id && (
+              <p className="sm:col-span-3 text-xs text-[#F2D58A]" role="status">
+                Un fournisseur est requis pour créer le bon de commande : utilisez « Affecter » ci-dessus.
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -591,16 +682,30 @@ export function DemandeAchatModule() {
   const [notice, setNotice] = useState<string | null>(null);
   const [infoMigration, setInfoMigration] = useState<string | null>(null);
 
+  /* Utilisateur courant (uid + rôle) pour le gating UI */
+  const [uid, setUid] = useState<string | null>(null);
+  const [roleCourant, setRoleCourant] = useState<string | null>(null);
+  const isManager = roleCourant === "manager" || roleCourant === "saas_admin";
+
   /* États de formulaire */
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  /* Sélection / détail */
-  const [selected, setSelected] = useState<DemandeAchat | null>(null);
+  /* Sélection / détail : identifiant seul en état ; la demande affichée est
+     DÉRIVÉE des données chargées (toujours à jour après un rechargement,
+     sans effet de synchronisation ni setState en cascade). */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(
+    () => (selectedId ? demandes.find((d) => d.id === selectedId) ?? null : null),
+    [demandes, selectedId]
+  );
   const [showValider, setShowValider] = useState(false);
   const [motifValider, setMotifValider] = useState("");
   const [showRefuser, setShowRefuser] = useState(false);
   const [motifRefuser, setMotifRefuser] = useState("");
+  const [showAnnuler, setShowAnnuler] = useState(false);
+  const [motifAnnuler, setMotifAnnuler] = useState("");
+  const [showConvertir, setShowConvertir] = useState(false);
 
   /* Filtres */
   const [filtreStatut, setFiltreStatut] = useState("tous");
@@ -620,11 +725,24 @@ export function DemandeAchatModule() {
     setLoading(true);
     setErreur(null);
 
+    // Établissement courant : indispensable pour isoler le catalogue STOCK.
+    const { data: profile, error: profileErr } = await supabase.rpc("get_my_profile");
+    const establishmentId = (profile as { establishment_id: string }[] | null)?.[0]
+      ?.establishment_id;
+    if (profileErr || !establishmentId) {
+      setErreur("Établissement introuvable : catalogue et demandes indisponibles.");
+      setLoading(false);
+      return;
+    }
+
     const [
       demRes,
       fourRes,
       catRes,
-      userRes
+      userRes,
+      lignesRes,
+      eventsRes,
+      authRes
     ] = await Promise.all([
       supabase
         .from("supplier_purchase_requests")
@@ -633,42 +751,42 @@ export function DemandeAchatModule() {
       supabase.from("suppliers").select("id, name").order("name"),
       supabase
         .from("products")
-        .select("id, name, sku, brand, manufacturer_ref, category")
+        .select("id, name, sku, brand, manufacturer_ref, category, purchase_price, tax_rate, stock")
         .eq("is_active", true)
+        .eq("establishment_id", establishmentId)
         .order("name")
         .limit(1000),
-      supabase.from("profiles").select("id, full_name, email").order("full_name")
+      supabase.from("profiles").select("id, full_name, email, role").order("full_name"),
+      supabase.from("supplier_purchase_request_lines").select("*"),
+      supabase.from("supplier_purchase_request_events").select("*").order("created_at"),
+      supabase.auth.getUser().catch(() => ({ data: { user: null } }))
     ]);
 
     if (demRes.error) {
       if (migrationManquante(demRes.error.message ?? "")) {
-        setInfoMigration("Tables de demandes d’achat absentes : appliquez la migration 0092 dans le SQL Editor Supabase.");
+        setInfoMigration("Tables de demandes d’achat absentes : appliquez les migrations 0092 et 0093 dans le SQL Editor Supabase.");
       } else {
         setErreur(demRes.error.message);
       }
       setDemandes([]);
     } else {
-      setDemandes((demRes.data ?? []) as DemandeAchat[]);
+      const rows = (demRes.data ?? []) as DemandeAchat[];
+      setDemandes(rows.map((r) => ({ ...r, supplier_name: r.suppliers?.name ?? null })));
     }
 
     if (!fourRes.error) setFournisseurs((fourRes.data ?? []) as { id: string; name: string }[]);
     if (!catRes.error) {
-      const cat: Produit[] = (catRes.data ?? []).map((p: ProduitBrut) => ({
-        id: String(p.id),
-        nom: String(p.name ?? ""),
-        marque: p.brand ?? null,
-        modele: p.manufacturer_ref ?? null,
-        reference: String(p.sku ?? "") || (p.manufacturer_ref ?? null),
-        categorie: String(p.category ?? "autres").toLowerCase(),
-        familles: [String(p.category ?? "autres").toLowerCase()],
-        prixUnitaireCent: 0,
-        tauxTva: 20,
-        stock: 0,
-        source: "bdd"
-      }));
-      setCatalogue(cat);
+      setCatalogue(((catRes.data ?? []) as ProduitBrutDb[]).map(produitBrutVersCatalogue));
     }
-    if (!userRes.error) setDemandeurs((userRes.data ?? []) as Demandeur[]);
+    if (!userRes.error) {
+      const profs = (userRes.data ?? []) as Demandeur[];
+      setDemandeurs(profs);
+      const authUid = (authRes.data?.user?.id as string | undefined) ?? null;
+      setUid(authUid);
+      setRoleCourant(profs.find((p) => p.id === authUid)?.role ?? null);
+    }
+    if (!lignesRes.error) setLignesDb((lignesRes.data ?? []) as LigneDemande[]);
+    if (!eventsRes.error) setEvenements((eventsRes.data ?? []) as EvenementDemande[]);
 
     setLoading(false);
   }, []);
@@ -678,29 +796,60 @@ export function DemandeAchatModule() {
     void charger();
   }, [charger]);
 
+  /* Échap : ferme la modale du dessus, puis le détail, puis le formulaire. */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showValider) setShowValider(false);
+      else if (showRefuser) setShowRefuser(false);
+      else if (showAnnuler) setShowAnnuler(false);
+      else if (showConvertir) setShowConvertir(false);
+      else if (showForm) setShowForm(false);
+      else if (selectedId) setSelectedId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showValider, showRefuser, showAnnuler, showConvertir, showForm, selectedId]);
+
+  /* Indicateurs (KPI) calculés sur les demandes de l'établissement. */
+  const kpis = useMemo(() => {
+    const by = (...sts: string[]) => demandes.filter((d) => sts.includes(d.status)).length;
+    return [
+      { label: "Total", value: demandes.length },
+      { label: "En attente", value: by("brouillon", "demandee") },
+      { label: "Validées", value: by("validee") },
+      { label: "Converties", value: by("convertie") },
+      { label: "Refusées / annulées", value: by("refusee", "annulee") }
+    ];
+  }, [demandes]);
+
   /* ------------------------------------------------------------------ */
-  /* Filtres                                                            */
+  /* RPC : création (Employé / Manager)                                 */
   /* ------------------------------------------------------------------ */
 
-  const filtrees = useMemo(() => {
-    const q = filtreRecherche.trim().toLowerCase();
-    return demandes.filter((d) => {
-      if (filtreStatut !== "tous" && d.status !== filtreStatut) return false;
-      if (filtreUrgence !== "tous" && d.urgency !== filtreUrgence) return false;
-      if (!q) return true;
-      const haystack = [
-        d.subject,
-        d.request_key,
-        d.supplier_name ?? "",
-        d.requester?.full_name ?? ""
-      ].join(" ").toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [demandes, filtreStatut, filtreRecherche, filtreUrgence]);
+  function rpcManquante(msg: string, fn: string): boolean {
+    return (
+      msg.includes(fn) &&
+      (msg.includes("does not exist") || msg.includes("function") || msg.includes("schema cache"))
+    );
+  }
 
-  /* ------------------------------------------------------------------ */
-  /* RPC : créer une demande (Employé / Manager)                        */
-  /* ------------------------------------------------------------------ */
+  /** Extrait un message lisible d'une Error ou d'un objet { message } (erreurs RPC PostgREST). */
+  function messageError(e: unknown): string {
+    if (e instanceof Error) return e.message;
+    if (e && typeof e === "object" && typeof (e as { message?: unknown }).message === "string") {
+      return (e as { message: string }).message;
+    }
+    return "";
+  }
+
+  function erreurRpc(e: unknown, libelle: string, fn?: string): string {
+    const msg = messageError(e);
+    if (fn && rpcManquante(msg, fn)) {
+      return `${libelle} bloquée : RPC ${fn} indisponible (migrations 0092/0093 non appliquées).`;
+    }
+    return msg || `${libelle} impossible.`;
+  }
 
   async function creerDemande(payload: {
     supplier_id: string | null;
@@ -722,11 +871,6 @@ export function DemandeAchatModule() {
     setErreur(null);
     setNotice(null);
     try {
-      const { data: profile } = await supabase.rpc("get_my_profile");
-      const establishmentId = (profile as { establishment_id: string }[] | null)?.[0]
-        ?.establishment_id;
-      if (!establishmentId) throw new Error("Établissement introuvable.");
-
       const { data, error } = await supabase.rpc("creer_demande_achat", {
         p_supplier_id: payload.supplier_id,
         p_subject: payload.subject,
@@ -734,18 +878,19 @@ export function DemandeAchatModule() {
         p_notes: payload.notes,
         p_lignes: payload.lignes
       });
-      if (error) {
-        const msg = error.message ?? "";
-        if (rpcManquante(msg, "creer_demande_achat")) {
-          throw new Error(
-            "Création bloquée : RPC creer_demande_achat indisponible (migration 0092 non appliquée)."
-          );
-        }
-        throw new Error(msg);
-      }
-      const res = data as { ok?: boolean; request_id?: string } | null;
+      if (error) throw new Error(erreurRpc(error, "Création", "creer_demande_achat"));
+      const res = data as { ok?: boolean; request_id?: string; request_key?: string; deduplicated?: boolean } | null;
       if (!res?.ok || !res.request_id) throw new Error("Demande non confirmée par le serveur.");
-      setNotice(`Demande ${res.request_id} créée (brouillon).`);
+      if (res.deduplicated) {
+        // Déduplication serveur (même demandeur + sujet, brouillon < 15 s) :
+        // aucune nouvelle demande n'a été créée — on ouvre l'existante.
+        setNotice("Cette demande existe déjà. La demande existante a été ouverte.");
+        setShowForm(false);
+        await charger();
+        setSelectedId(res.request_id);
+        return;
+      }
+      setNotice(`Demande ${res.request_key ?? res.request_id} créée (brouillon). Soumettez-la puis un Manager la validera.`);
       setShowForm(false);
       await charger();
     } catch (e) {
@@ -756,42 +901,41 @@ export function DemandeAchatModule() {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Actions Manager                                                    */
+  /* Actions métier (modales — plus de prompt/confirm natifs)           */
   /* ------------------------------------------------------------------ */
 
-  function rpcManquante(msg: string, fn: string): boolean {
-    return (
-      msg.includes(fn) &&
-      (msg.includes("does not exist") || msg.includes("function") || msg.includes("schema cache"))
-    );
+  async function executerSoumission(d: DemandeAchat) {
+    if (!supabase || saving) return;
+    setSaving(true);
+    setErreur(null);
+    setNotice(null);
+    try {
+      const { error } = await supabase.rpc("soumettre_demande_achat", { p_request_id: d.id });
+      if (error) throw new Error(erreurRpc(error, "Soumission", "soumettre_demande_achat"));
+      setNotice(`Demande ${d.request_key} soumise à validation.`);
+      await charger();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Soumission impossible.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  async function validerDemande(d: DemandeAchat) {
+  async function executerValidation(d: DemandeAchat) {
     if (!supabase || saving) return;
-    const motif = prompt(`Motif de validation de la demande "${d.subject}" ?`);
-    if (motif === null) return;
     setSaving(true);
     setErreur(null);
     setNotice(null);
     try {
       const { error } = await supabase.rpc("valider_demande_achat", {
         p_request_id: d.id,
-        p_motif: motif.trim() || "Validé sans motif"
+        p_motif: motifValider.trim() || "Validé sans motif"
       });
-      if (error) {
-        const msg = error.message ?? "";
-        if (rpcManquante(msg, "valider_demande_achat")) {
-          throw new Error(
-            "Validation bloquée : RPC valider_demande_achat indisponible (migration 0092 non appliquée)."
-          );
-        }
-        throw new Error(msg);
-      }
+      if (error) throw new Error(erreurRpc(error, "Validation", "valider_demande_achat"));
       setNotice(`Demande ${d.request_key} validée.`);
-      await charger();
-      setSelected(null);
       setShowValider(false);
       setMotifValider("");
+      await charger();
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Validation impossible.");
     } finally {
@@ -799,10 +943,9 @@ export function DemandeAchatModule() {
     }
   }
 
-  async function refuserDemande(d: DemandeAchat) {
+  async function executerRefus(d: DemandeAchat) {
     if (!supabase || saving) return;
-    const motif = prompt(`Motif du refus de la demande "${d.subject}" ?`);
-    if (motif === null || !motif.trim()) {
+    if (!motifRefuser.trim()) {
       setErreur("Un motif de refus est obligatoire.");
       return;
     }
@@ -812,22 +955,13 @@ export function DemandeAchatModule() {
     try {
       const { error } = await supabase.rpc("refuser_demande_achat", {
         p_request_id: d.id,
-        p_motif: motif.trim()
+        p_motif: motifRefuser.trim()
       });
-      if (error) {
-        const msg = error.message ?? "";
-        if (rpcManquante(msg, "refuser_demande_achat")) {
-          throw new Error(
-            "Refus bloqué : RPC refuser_demande_achat indisponible (migration 0092 non appliquée)."
-          );
-        }
-        throw new Error(msg);
-      }
+      if (error) throw new Error(erreurRpc(error, "Refus", "refuser_demande_achat"));
       setNotice(`Demande ${d.request_key} refusée.`);
-      await charger();
-      setSelected(null);
       setShowRefuser(false);
       setMotifRefuser("");
+      await charger();
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Refus impossible.");
     } finally {
@@ -835,28 +969,42 @@ export function DemandeAchatModule() {
     }
   }
 
-  async function convertirEnCommande(d: DemandeAchat) {
+  async function executerAnnulation(d: DemandeAchat) {
     if (!supabase || saving) return;
-    if (!confirm(`Convertir la demande "${d.request_key}" en bon de commande ?`)) return;
     setSaving(true);
     setErreur(null);
     setNotice(null);
     try {
-      const { error } = await supabase.rpc("convertir_demande_en_commande", {
+      const { error } = await supabase.rpc("annuler_demande_achat", {
+        p_request_id: d.id,
+        p_motif: motifAnnuler.trim()
+      });
+      if (error) throw new Error(erreurRpc(error, "Annulation", "annuler_demande_achat"));
+      setNotice(`Demande ${d.request_key} annulée.`);
+      setShowAnnuler(false);
+      setMotifAnnuler("");
+      await charger();
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : "Annulation impossible.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function executerConversion(d: DemandeAchat) {
+    if (!supabase || saving) return;
+    setSaving(true);
+    setErreur(null);
+    setNotice(null);
+    try {
+      const { data, error } = await supabase.rpc("convertir_demande_en_commande", {
         p_request_id: d.id
       });
-      if (error) {
-        const msg = error.message ?? "";
-        if (rpcManquante(msg, "convertir_demande_en_commande")) {
-          throw new Error(
-            "Conversion bloquée : RPC convertir_demande_en_commande indisponible (migration 0092 non appliquée)."
-          );
-        }
-        throw new Error(msg);
-      }
-      setNotice("Bon de commande créé depuis la demande.");
+      if (error) throw new Error(erreurRpc(error, "Conversion", "convertir_demande_en_commande"));
+      const res = data as { ok?: boolean; reference?: string } | null;
+      setNotice(res?.reference ? `Bon de commande ${res.reference} créé depuis la demande.` : "Bon de commande créé depuis la demande.");
+      setShowConvertir(false);
       await charger();
-      setSelected(null);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Conversion impossible.");
     } finally {
@@ -864,35 +1012,45 @@ export function DemandeAchatModule() {
     }
   }
 
-  async function annulerDemande(d: DemandeAchat) {
+  async function executerAffectation(d: DemandeAchat, supplierId: string) {
     if (!supabase || saving) return;
-    const motif = prompt(`Motif de l’annulation de "${d.subject}" ?`);
-    if (motif === null) return;
     setSaving(true);
     setErreur(null);
     setNotice(null);
     try {
-      const { error } = await supabase.rpc("annuler_demande_achat", {
+      const { error } = await supabase.rpc("affecter_fournisseur_demande", {
         p_request_id: d.id,
-        p_motif: motif.trim()
+        p_supplier_id: supplierId
       });
-      if (error) {
-        const msg = error.message ?? "";
-        if (rpcManquante(msg, "annuler_demande_achat")) {
-          throw new Error(
-            "Annulation bloquée : RPC annuler_demande_achat indisponible (migration 0092 non appliquée)."
-          );
-        }
-        throw new Error(msg);
-      }
-      setNotice(`Demande ${d.request_key} annulée.`);
+      if (error) throw new Error(erreurRpc(error, "Affectation fournisseur", "affecter_fournisseur_demande"));
+      setNotice(`Fournisseur affecté à la demande ${d.request_key}.`);
       await charger();
-      setSelected(null);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Annulation impossible.");
+      setErreur(e instanceof Error ? e.message : "Affectation impossible.");
     } finally {
       setSaving(false);
     }
+  }
+
+  /* Ouverture des modales d'action (depuis la liste ou le détail). */
+  function ouvrirValidation(d: DemandeAchat) {
+    setSelectedId(d.id);
+    setMotifValider("");
+    setShowValider(true);
+  }
+  function ouvrirRefus(d: DemandeAchat) {
+    setSelectedId(d.id);
+    setMotifRefuser("");
+    setShowRefuser(true);
+  }
+  function ouvrirAnnulation(d: DemandeAchat) {
+    setSelectedId(d.id);
+    setMotifAnnuler("");
+    setShowAnnuler(true);
+  }
+  function ouvrirConversion(d: DemandeAchat) {
+    setSelectedId(d.id);
+    setShowConvertir(true);
   }
 
   /* ------------------------------------------------------------------ */
@@ -944,9 +1102,21 @@ export function DemandeAchatModule() {
         </p>
       )}
 
+      {/* Indicateurs */}
+      {!loading && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Indicateurs des demandes">
+          {kpis.map((k) => (
+            <div key={k.label} className="carte p-4">
+              <p className="text-xs text-[#A7B7A8]">{k.label}</p>
+              <p className="mt-1 text-xl font-extrabold text-[#DFE7E2]">{k.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Filtres */}
       <section className="carte p-5">
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-3">
           <select
             value={filtreStatut}
             onChange={(e) => setFiltreStatut(e.target.value)}
@@ -973,35 +1143,46 @@ export function DemandeAchatModule() {
             <option value="haute">Haute</option>
             <option value="critique">Critique</option>
           </select>
-          <input
-            type="search"
-            value={filtreRecherche}
-            onChange={(e) => setFiltreRecherche(e.target.value)}
-            placeholder="Rechercher : sujet, clé, fournisseur, demandeur…"
-            className="champ min-h-11 w-full pl-10"
-            aria-label="Rechercher une demande"
-          />
-          <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7B7A8]">
-            ⌕
-          </span>
+          <div className="relative">
+            <input
+              type="search"
+              value={filtreRecherche}
+              onChange={(e) => setFiltreRecherche(e.target.value)}
+              placeholder="Rechercher : sujet, clé, fournisseur, demandeur…"
+              className="champ min-h-11 w-full pl-10"
+              aria-label="Rechercher une demande"
+            />
+            <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7B7A8]">
+              ⌕
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* Liste */}
-      <DemandeAchatListe
-        demandes={filtrees}
-        filtreStatut={filtreStatut}
-        filtreRecherche={filtreRecherche}
-        filtreUrgence={filtreUrgence}
-        fournisseurs={fournisseurs}
-        demandeurs={demandeurs}
-        onSelect={setSelected}
-        onValider={validerDemande}
-        onRefuser={refuserDemande}
-        onConvertir={convertirEnCommande}
-        onAnnuler={annulerDemande}
-        saving={saving}
-      />
+      {/* Liste / chargement */}
+      {loading ? (
+        <div className="carte p-8 text-center text-sm text-[#A7B7A8]" role="status">
+          Chargement des demandes…
+        </div>
+      ) : (
+        <DemandeAchatListe
+          demandes={demandes}
+          filtreStatut={filtreStatut}
+          filtreRecherche={filtreRecherche}
+          filtreUrgence={filtreUrgence}
+          fournisseurs={fournisseurs}
+          demandeurs={demandeurs}
+          uid={uid}
+          isManager={isManager}
+          onSelect={(d) => setSelectedId(d.id)}
+          onSoumettre={(d) => void executerSoumission(d)}
+          onValider={ouvrirValidation}
+          onRefuser={ouvrirRefus}
+          onConvertir={ouvrirConversion}
+          onAnnuler={ouvrirAnnulation}
+          saving={saving}
+        />
+      )}
 
       {/* Formulaire de création */}
       {showForm && (
@@ -1015,7 +1196,7 @@ export function DemandeAchatModule() {
             <DemandeAchatFormulaire
               catalogue={catalogue}
               fournisseurs={fournisseurs}
-              onSubmit={creerDemande}
+              onSubmit={(p) => void creerDemande(p)}
               onAnnuler={() => setShowForm(false)}
               saving={saving}
             />
@@ -1026,26 +1207,174 @@ export function DemandeAchatModule() {
       {/* Détail de la demande */}
       {selected && (
         <DemandeAchatDetail
+          key={selected.id}
           selected={selected}
           lignes={lignesDb}
           evenements={evenements}
           fournisseurs={fournisseurs}
           catalogue={catalogue}
           demandeurs={demandeurs}
-          onValider={validerDemande}
-          onRefuser={refuserDemande}
-          onConvertir={convertirEnCommande}
-          onAnnuler={annulerDemande}
-          onFermer={() => setSelected(null)}
-          motifValider={motifValider}
-          setMotifValider={setMotifValider}
-          motifRefuser={motifRefuser}
-          setMotifRefuser={setMotifRefuser}
-          showValider={showValider}
-          setShowValider={setShowValider}
-          showRefuser={showRefuser}
-          setShowRefuser={setShowRefuser}
+          uid={uid}
+          isManager={isManager}
+          saving={saving}
+          onSoumettre={(d) => void executerSoumission(d)}
+          onValider={ouvrirValidation}
+          onRefuser={ouvrirRefus}
+          onConvertir={ouvrirConversion}
+          onAnnuler={ouvrirAnnulation}
+          onAffecter={(d, s) => void executerAffectation(d, s)}
+          onFermer={() => setSelectedId(null)}
         />
+      )}
+
+      {/* Modale : validation (motif optionnel) */}
+      {showValider && selected && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Valider la demande">
+          <div className="carte w-full max-w-md p-6">
+            <h3 className="font-bold text-[#DFE7E2] mb-4">Valider la demande « {selected.subject} » ?</h3>
+            <label className="form-field mb-4">
+              <span>Motif de validation (optionnel)</span>
+              <textarea
+                autoFocus
+                className="champ min-h-[80px] w-full"
+                rows={3}
+                placeholder="Ex: Budget validé, conforme à la demande…"
+                value={motifValider}
+                onChange={(e) => setMotifValider(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowValider(false)}
+                className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+                disabled={saving}
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void executerValidation(selected)}
+                className="btn-or px-4 py-2 text-xs disabled:opacity-40"
+                disabled={saving}
+              >
+                {saving ? "Validation…" : "Confirmer la validation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale : refus (motif obligatoire) */}
+      {showRefuser && selected && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Refuser la demande">
+          <div className="carte w-full max-w-md p-6">
+            <h3 className="font-bold text-[#DFE7E2] mb-4">Refuser la demande « {selected.subject} » ?</h3>
+            <p className="text-sm text-[#A7B7A8] mb-4">Un motif de refus est obligatoire.</p>
+            <label className="form-field mb-4">
+              <span>Motif du refus *</span>
+              <textarea
+                autoFocus
+                className="champ min-h-[80px] w-full"
+                rows={3}
+                placeholder="Ex: Budget non prévu ce trimestre…"
+                value={motifRefuser}
+                onChange={(e) => setMotifRefuser(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRefuser(false)}
+                className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+                disabled={saving}
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => void executerRefus(selected)}
+                className="btn-sec px-4 py-2 text-xs text-[#C5716B] disabled:opacity-40"
+                disabled={saving}
+              >
+                {saving ? "Refus…" : "Confirmer le refus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale : annulation (motif optionnel) */}
+      {showAnnuler && selected && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Annuler la demande">
+          <div className="carte w-full max-w-md p-6">
+            <h3 className="font-bold text-[#DFE7E2] mb-4">Annuler la demande « {selected.subject} » ?</h3>
+            <label className="form-field mb-4">
+              <span>Motif de l’annulation (optionnel)</span>
+              <textarea
+                autoFocus
+                className="champ min-h-[80px] w-full"
+                rows={3}
+                placeholder="Ex: Plus nécessaire…"
+                value={motifAnnuler}
+                onChange={(e) => setMotifAnnuler(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAnnuler(false)}
+                className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+                disabled={saving}
+              >
+                Revenir
+              </button>
+              <button
+                type="button"
+                onClick={() => void executerAnnulation(selected)}
+                className="btn-sec px-4 py-2 text-xs text-[#C5716B] disabled:opacity-40"
+                disabled={saving}
+              >
+                {saving ? "Annulation…" : "Confirmer l’annulation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale : confirmation de conversion en BC */}
+      {showConvertir && selected && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Convertir en bon de commande">
+          <div className="carte w-full max-w-md p-6">
+            <h3 className="font-bold text-[#DFE7E2] mb-4">
+              Convertir la demande « {selected.request_key} » en bon de commande ?
+            </h3>
+            <p className="text-sm text-[#A7B7A8] mb-6">
+              Un bon de commande fournisseur (brouillon) sera créé pour le montant de{" "}
+              <strong className="text-[#DFE7E2]">{money(selected.total_amount)}</strong>.
+              La réception et le stock resteront pilotés par le flux fournisseurs existant.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowConvertir(false)}
+                className="btn-sec px-4 py-2 text-xs disabled:opacity-40"
+                disabled={saving}
+              >
+                Revenir
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => void executerConversion(selected)}
+                className="btn-or px-4 py-2 text-xs disabled:opacity-40"
+                disabled={saving}
+              >
+                {saving ? "Conversion…" : "Confirmer la conversion"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
