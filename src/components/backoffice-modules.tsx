@@ -609,51 +609,15 @@ export function PlanningModule() {
   );
 }
 
-export function AchatsModule() {
-  const { rows, setRows, loading, error } = useRows("purchase_orders", "id, reference, status, ordered_at, expected_at, total_amount, paid_amount, suppliers(name)");
-  const { rows: suppliers } = useRows("suppliers", "id, name", "name");
-  const [open, setOpen] = useState(false); const [saving, setSaving] = useState(false); const [erreurForm, setErreurForm] = useState<string | null>(null); const [form, setForm] = useState({ supplierId: "", total: "", expected: "" });
-  async function add(event: FormEvent) {
-    event.preventDefault();
-    if (!supabase || saving) return;
-    setSaving(true); setErreurForm(null);
-    try {
-      const { data: profile, error: profileError } = await supabase.rpc("get_my_profile");
-      const establishmentId = profile?.[0]?.establishment_id;
-      if (profileError || !establishmentId) throw new Error("Établissement introuvable.");
-      const reference = `ACH-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}`;
-      const { data, error: insertError } = await supabase
-        .from("purchase_orders")
-        .insert({ establishment_id: establishmentId, supplier_id: form.supplierId, reference, expected_at: form.expected || null, total_amount: Number(form.total), status: "draft" })
-        .select("id, reference, status, ordered_at, expected_at, total_amount, paid_amount, suppliers(name)")
-        .single();
-      if (insertError) throw new Error(insertError.message);
-      setRows((current) => [data as Row, ...current]);
-      setOpen(false);
-      setForm({ supplierId: "", total: "", expected: "" });
-    } catch (e) {
-      setErreurForm(e instanceof Error ? e.message : "Enregistrement impossible.");
-    } finally {
-      setSaving(false);
-    }
-  }
-  return <><Header eyebrow="Approvisionnement Supabase" title="Achats" description="Commandes fournisseurs et suivi des réceptions." /><ErrorBox error={error} /><div className="mb-5 flex justify-end"><button type="button" className="btn-or px-4 py-2 text-sm" onClick={() => setOpen(true)}>+ Nouvelle commande</button></div><section className="carte overflow-hidden"><Loading loading={loading} /><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Commande</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Statut</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-4 py-4 font-semibold text-[#DFE7E2]">{String(row.reference)}</td><td className="px-4 py-4">{String((row.suppliers as Row | null)?.name ?? "—")}</td><td className="px-4 py-4 text-[#A7B7A8]">{date(row.ordered_at)}</td><td className="px-4 py-4 text-[#DFE7E2]">{money(row.total_amount)}</td><td className="px-4 py-4 text-[#A7B7A8]">{String(row.status)}</td></tr>)}</tbody></table>{!loading && !rows.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune commande fournisseur.</p>}</div></section>{open && <Modal title="Nouvelle commande" close={() => setOpen(false)}><form onSubmit={add} className="grid gap-4">
-              <label className="form-field">
-                <span>Fournisseur *</span>
-                <ComboRecherche required value={form.supplierId} ariaLabel="Sélectionner le fournisseur" placeholder="Sélectionner le fournisseur…" options={suppliers.map((supplier) => ({ value: String(supplier.id), label: String(supplier.name) }))} onChange={(supplierId) => setForm({ ...form, supplierId })} />
-              </label>
-              <label className="form-field">
-                <span>Montant estimé HT (MAD) *</span>
-                <input required type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} />
-              </label>
-              <label className="form-field">
-                <span>Réception prévue</span>
-                <input type="date" className="champ" value={form.expected} onChange={(e) => setForm({ ...form, expected: e.target.value })} />
-              </label>
-              {erreurForm && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-3 py-2 text-xs text-[#C5716B]">{erreurForm}</p>}
-              <div className="sm:col-span-2"><Submit saving={saving} onAnnuler={() => setOpen(false)} libelle="Créer la commande" confirmeAbandon={() => Boolean(form.supplierId || form.total)} /></div>
-            </form></Modal>}</>;
-}
+// AchatsModule RETIRÉ (mission ACHATS PRO V2, P0-C — consolidation du doublon) :
+// la page /tableau-de-bord/achats redirige vers l'entrée officielle
+// « Fournisseurs & Achats » (/tableau-de-bord/fournisseurs), seul dashboard
+// achats. Les fonctionnalités utiles de l'ancien module (création de commande
+// fournisseur, suivi) sont couvertes de façon transactionnelle et plus
+// complète par FournisseursModule (RPC creer_bon_commande /
+// creer_commande_directe, réceptions, factures, paiements, avoirs).
+// L'insert DIRECT purchase_orders d'AchatsModule (réf. ACH-…, hors RPC)
+// disparaît : la création canonique passe par les RPC 0079.
 
 export function FacturationModule() {
   const { rows, loading, error } = useRows("invoices", "id, number, issued_at, total, sales(reference, status, paid_total)", "issued_at");
