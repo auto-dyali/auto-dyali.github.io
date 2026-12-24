@@ -25,8 +25,8 @@ function Loading({ loading }: { loading: boolean }) { return loading ? <p classN
 
 function Modal({ title, close, children, large = false }: { title: string; close: () => void; children: ReactNode; large?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={`carte form-pro my-auto w-full ${large ? "max-w-2xl" : "max-w-md"} max-h-[calc(100dvh-2rem)] overflow-y-auto`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`carte form-pro my-auto w-full ${large ? "max-w-2xl" : "max-w-md"} max-h-[calc(100dvh-14rem)] overflow-y-auto`}>
         <header className="form-pro__head">
           <div className="min-w-0">
             <p className="form-pro__eyebrow">AUTO DYALI · action rapide</p>

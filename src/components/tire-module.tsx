@@ -340,8 +340,8 @@ export function TireModule() {
 
       {/* Tiroir création — fiche pneu */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-pneu-titre">
-          <form onSubmit={(e) => void creerPneu(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-pneu-titre">
+          <form onSubmit={(e) => void creerPneu(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-14rem)] overflow-y-auto">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Catalogue pneumatique · fiche produit</p>

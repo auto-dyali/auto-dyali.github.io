@@ -2671,7 +2671,7 @@ export function FournisseursModule() {
                 )}
                 {docPreview && typeof document !== "undefined" && createPortal(
                   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Aperçu document" onClick={(e)=>{ if(e.target===e.currentTarget) setDocPreview(null); }}>
-                    <div className="carte my-4 w-full max-w-5xl max-h-[calc(100dvh-2rem)] overflow-auto p-4">
+                    <div className="carte my-4 w-full max-w-5xl max-h-[calc(100dvh-14rem)] overflow-auto p-4">
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Aperçu document</p><p className="font-semibold text-[#DFE7E2]">{docPreview.name}</p></div>
                         <div className="flex gap-2"><a className="btn-sec px-3 py-2 text-xs" href={docPreview.url} target="_blank" rel="noopener noreferrer">Ouvrir / Télécharger</a><button type="button" className="btn-sec px-3 py-2 text-xs" onClick={()=>setDocPreview(null)}>Fermer</button></div>
@@ -2696,8 +2696,8 @@ export function FournisseursModule() {
 
       {/* Modale création — fiche fournisseur professionnelle */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-four-titre">
-          <form onSubmit={(e) => void creerFournisseur(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-four-titre">
+          <form onSubmit={(e) => void creerFournisseur(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-14rem)] overflow-y-auto">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Achats · fiche fournisseur</p>
