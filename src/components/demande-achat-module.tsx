@@ -9,6 +9,7 @@ import {
 import { supabase } from "@/lib/supabase-browser";
 import { DemandeAchatFormulaire } from "@/components/demande-achat-formulaire";
 import type { Produit } from "@/modules/new-pos/types";
+import { produitBrutVersCatalogue, type ProduitBrutDb } from "@/lib/produit-catalogue";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                              */
@@ -65,51 +66,12 @@ type EvenementDemande = {
 
 type StatutInfo = { label: string; classe: string };
 
-/** Ligne brute telle que retournée par la table `products` (colonnes réelles). */
-export type ProduitBrutDb = {
-  id: string;
-  name: string | null;
-  brand: string | null;
-  manufacturer_ref: string | null;
-  sku: string | null;
-  category: string | null;
-  /** Prix d'achat réel (numeric 10,2 — column purchase_price). */
-  purchase_price?: number | string | null;
-  /** Taux de TVA réel (column tax_rate). */
-  tax_rate?: number | string | null;
-  /** Stock réel (column stock). */
-  stock?: number | null;
-  is_active?: boolean;
-};
-
-/**
- * Mapping produit STOCK (base) →Produit (type POS) pour la cascade Achats.
- *
- * Règles métier (mission ACHATS PRO) :
- *  - Le prix par défaut d'une DEMANDE D'ACHAT est le PRIX D'ACHAT RÉEL
- *    (`purchase_price`), jamais une initialisation artificielle à zéro
- *    lorsqu'un prix réel existe. Conversion en centimes (unité du type).
- *  - La TVA et le stock proviennent des colonnes réelles (`tax_rate`, `stock`).
- *  - La catégorie est normalisée en minuscules (contrainte base = 22 valeurs
- *    CATEGORIES_BDD).
- */
-export function produitBrutVersCatalogue(p: ProduitBrutDb): Produit {
-  const categorie = String(p.category ?? "autres").toLowerCase();
-  const prix = Number(p.purchase_price ?? 0);
-  return {
-    id: String(p.id),
-    nom: String(p.name ?? ""),
-    marque: p.brand ?? null,
-    modele: p.manufacturer_ref ?? null,
-    reference: (p.sku ? String(p.sku) : null) ?? p.manufacturer_ref ?? null,
-    categorie,
-    familles: [categorie],
-    prixUnitaireCent: Math.round((Number.isFinite(prix) ? prix : 0) * 100),
-    tauxTva: Number(p.tax_rate ?? 0),
-    stock: Number(p.stock ?? 0),
-    source: "bdd"
-  };
-}
+// Mapping produit STOCK → Produit MUTUALISÉ dans src/lib/produit-catalogue
+// (mission ACHATS PRO V2, P0-B : une seule règle pour Demandes d'achat et
+// Fournisseurs & Achats — prix d'achat réel, TVA réelle, stock réel).
+// Re-exporté ici pour compatibilité avec les imports/tests existants.
+export { produitBrutVersCatalogue };
+export type { ProduitBrutDb };
 
 const STATUTS: Record<string, StatutInfo> = {
   brouillon:   { label: "Brouillon",            classe: "bg-[#344440]/15 text-[#DFE7E2]" },
