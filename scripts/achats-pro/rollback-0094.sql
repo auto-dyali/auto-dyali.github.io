@@ -1,0 +1,60 @@
+-- =============================================================================
+-- ROLLBACK 0094 — HARMONISATION SCHÉMA ACHATS (MANUEL, CAS ÉCHÉANT)
+--
+-- 0094 étant ADDITIF, le rollback ne supprime QUE les objets que 0094 A
+-- CRÉÉS sur la base concernée — jamais un objet préexistant. Les deux
+-- sections ci-dessous sont MUTUELLEMENT EXCLUSIVES : exécuter la section de
+-- la base visée uniquement (l'autre détruirait des objets préexistants).
+--
+-- Constats de référence (24/12/2026) :
+--   STAGING    : purchase_orders.order_kind/source_channel/ordered_by_name et
+--                supplier_invoice_items PRÉEXISTANTS (0079 ad hoc / 0072) ;
+--                0094 y a créé les 7 colonnes suppliers + 2 fonctions + trigger.
+--   PRODUCTION : suppliers + ad_notes_meta/ad_sync_contact_meta/trg_suppliers_ad_meta
+--                PRÉEXISTANTS (0044) ; 0094 y aurait créé les 3 colonnes
+--                purchase_orders + supplier_invoice_items.
+--
+-- AVERTISSEMENT : drop column = perte des valeurs saisies depuis l'application
+-- de 0094 dans ces colonnes (en Production : 0 BC → sans objet ; en Staging :
+-- le backfill [[AD]] est reconstituable par la ré-application de 0094).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- SECTION 1 — ROLLBACK CÔTÉ STAGING UNIQUEMENT
+-- (supprime ce que 0094 y a créé : colonnes suppliers + fonctions + trigger)
+-- -----------------------------------------------------------------------------
+-- begin;
+-- drop trigger if exists trg_suppliers_ad_meta on public.suppliers;
+-- drop function if exists public.ad_sync_contact_meta();
+-- drop function if exists public.ad_notes_meta(text);
+-- alter table public.suppliers drop column if exists category;
+-- alter table public.suppliers drop column if exists ice;
+-- alter table public.suppliers drop column if exists rc;
+-- alter table public.suppliers drop column if exists address;
+-- alter table public.suppliers drop column if exists city;
+-- alter table public.suppliers drop column if exists payment_terms;
+-- alter table public.suppliers drop column if exists delivery_delay;
+-- commit;
+
+-- -----------------------------------------------------------------------------
+-- SECTION 2 — ROLLBACK CÔTÉ PRODUCTION UNIQUEMENT
+-- (supprime ce que 0094 y aurait créé : colonnes purchase_orders + table
+--  supplier_invoice_items. NE PAS toucher suppliers/fonctions/trigger : ils
+--  préexistent via 0044.)
+-- -----------------------------------------------------------------------------
+-- begin;
+-- drop table if exists public.supplier_invoice_items;  -- la policy et les index partent avec la table
+-- alter table public.purchase_orders drop column if exists ordered_by_name;
+-- alter table public.purchase_orders drop column if exists source_channel;
+-- alter table public.purchase_orders drop column if exists order_kind;
+-- commit;
+
+-- -----------------------------------------------------------------------------
+-- VÉRIFICATION POST-ROLLBACK (lecture seule) :
+--   STAGING    : postcheck-0094 → les contrôles suppliers/fonctions/trigger
+--                doivent revenir en ECHEC, les contrôles purchase_orders /
+--                supplier_invoice_items rester OK (préexistants).
+--   PRODUCTION : postcheck-0094 → les contrôles purchase_orders /
+--                supplier_invoice_items doivent revenir en ECHEC, les
+--                contrôles suppliers/fonctions/trigger rester OK (0044).
+-- -----------------------------------------------------------------------------
