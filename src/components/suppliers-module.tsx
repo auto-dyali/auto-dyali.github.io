@@ -22,6 +22,7 @@ import { marquesPour, modelesPour, produitsPour } from "@/lib/cascade-stock";
 import { produitBrutVersCatalogue } from "@/lib/produit-catalogue";
 import { round2, totalHT, totalTTC, totalTTCFromPrixNet } from "@/lib/achats-totaux";
 import { construireRapprochement, resumerRapprochement } from "@/lib/achats-rapprochement";
+import { ModaleAction, ModaleMotif } from "@/components/achats/modales-achats";
 
 /**
  * Fournisseurs — §5 du cahier des charges.
@@ -629,10 +630,19 @@ export function FournisseursModule() {
     }
   }
 
-  async function annulerCommande(c: Commande) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    if (!confirm(`Annuler la commande ${c.reference} ?`)) return;
+  /** P1-B : confirmation par modale professionnelle (plus de confirm() natif). */
+  function annulerCommande(c: Commande) {
+    if (!supabase || !selection || saving || traitement) return;
+    demanderConfirmation({
+      titre: "Annuler la commande",
+      message: `Annuler la commande ${c.reference} ?\n\nAnnulation impossible si la commande a déjà été (partiellement) réceptionnée — contrôle serveur conservé.`,
+      libelleConfirmer: "Annuler la commande",
+      danger: true,
+      action: () => executerAnnulationCommande(c)
+    });
+  }
+  async function executerAnnulationCommande(c: Commande): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(c.id); setError(null); setNotice(null);
     try {
       // Protection : pas d'annulation si déjà réceptionnée / partielle reçue
@@ -645,8 +655,9 @@ export function FournisseursModule() {
       setNotice(`Commande ${c.reference} annulée.`);
       setBcDetail(null);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Annulation impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Annulation impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   async function marquerCommande() {
@@ -1074,10 +1085,17 @@ export function FournisseursModule() {
     finally { setSaving(false); }
   }
 
-  async function validerRetour(retourId: string, reference: string) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    if (!confirm(`Valider le retour ${reference} ? La sortie stock sera appliquée côté serveur (transactionnelle) uniquement si la RPC est disponible.`)) return;
+  function validerRetour(retourId: string, reference: string) {
+    if (!supabase || !selection || saving || traitement) return;
+    demanderConfirmation({
+      titre: "Valider le retour",
+      message: `Valider le retour ${reference} ?\n\nLa sortie stock sera appliquée côté serveur (transactionnelle, RPC validate_supplier_return) uniquement si la RPC est disponible.`,
+      libelleConfirmer: "Valider le retour",
+      action: () => executerValidationRetour(retourId, reference)
+    });
+  }
+  async function executerValidationRetour(retourId: string, reference: string): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(retourId); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("validate_supplier_return", { p_return_id: retourId });
@@ -1092,17 +1110,19 @@ export function FournisseursModule() {
       if (!res?.ok) throw new Error("Validation retour non confirmée. Aucune sortie stock appliquée.");
       setNotice(res?.already_validated ? `Retour ${reference} déjà validé (aucun doublon).` : `Retour ${reference} validé. Sortie stock tracée (${Number(res?.moved_lines ?? 0)} ligne(s)).`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Validation retour impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Validation retour impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
-  async function utiliserAvoir(avoirId: string, numero: string) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    const montantStr = prompt(`Montant à utiliser/rembourser sur l'avoir ${numero} (MAD) ?`);
-    if (!montantStr) return;
-    const montant = Number(montantStr);
-    const type = confirm("OK = utilisation sur facture/dette. Annuler = enregistrer comme remboursement fournisseur.") ? "utilisation" : "remboursement";
+  /** P1-B : modale dédiée (montant + type d'opération) — remplace prompt() et
+   *  l'anti-pattern confirm()-comme-sélecteur. Validation locale : 0 < montant ≤ solde. */
+  function utiliserAvoir(a: Avoir) {
+    if (!supabase || !selection || saving || traitement) return;
+    setAvoirUsage({ avoir: a, montant: "", type: "utilisation", erreur: null });
+  }
+  async function executerUsageAvoir(avoirId: string, numero: string, montant: number, type: "utilisation" | "remboursement"): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(avoirId); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("apply_supplier_credit_note_usage", { p_credit_note_id: avoirId, p_amount: montant, p_usage_type: type, p_supplier_invoice_id: null, p_note: null });
@@ -1115,14 +1135,22 @@ export function FournisseursModule() {
       if (!res?.ok) throw new Error("Opération avoir non confirmée.");
       setNotice(`${type === "utilisation" ? "Utilisation" : "Remboursement"} enregistré sur ${numero}. Solde restant: ${Number(res?.remaining ?? 0).toFixed(2)} MAD.`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Opération avoir impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Opération avoir impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
-  async function validerAvoir(avoirId: string, numero: string) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    if (!confirm(`Valider l'avoir ${numero} ? Il deviendra utilisable pour paiement/remboursement.`)) return;
+  function validerAvoir(avoirId: string, numero: string) {
+    if (!supabase || !selection || saving || traitement) return;
+    demanderConfirmation({
+      titre: "Valider l'avoir",
+      message: `Valider l'avoir ${numero} ? Il deviendra utilisable pour paiement/remboursement.`,
+      libelleConfirmer: "Valider l'avoir",
+      action: () => executerValidationAvoir(avoirId, numero)
+    });
+  }
+  async function executerValidationAvoir(avoirId: string, numero: string): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(avoirId); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1132,8 +1160,9 @@ export function FournisseursModule() {
       if (error) throw new Error(error.message);
       setNotice(`Avoir ${numero} validé.`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Validation avoir impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Validation avoir impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   // ===========================================================================
@@ -1141,13 +1170,21 @@ export function FournisseursModule() {
   // (décisions métier 1.1, 1.3, 1.8 et corrections §2)
   // ===========================================================================
 
-  async function changerStatutBL(bl: BL, statut: "controle" | "valide" | "refuse" | "annule") {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
+  function changerStatutBL(bl: BL, statut: "controle" | "valide" | "refuse" | "annule") {
+    if (!supabase || !selection || saving || traitement) return;
     const autorises = bl.status === "enregistre" ? ["controle", "valide", "refuse", "annule"]
       : bl.status === "controle" ? ["valide", "refuse", "annule"] : [];
     if (!autorises.includes(statut)) { setError(`Transition BL interdite : ${bl.status} → ${statut}.`); return; }
-    if (!confirm(`Passer le BL ${bl.internal_reference} en statut « ${statut} » ?`)) return;
+    demanderConfirmation({
+      titre: "Changer le statut du BL",
+      message: `Passer le BL ${bl.internal_reference} en statut « ${statut} » ?`,
+      libelleConfirmer: `Passer en « ${statut} »`,
+      danger: statut === "annule" || statut === "refuse",
+      action: () => executerChangementStatutBL(bl, statut)
+    });
+  }
+  async function executerChangementStatutBL(bl: BL, statut: "controle" | "valide" | "refuse" | "annule"): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(bl.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1159,8 +1196,9 @@ export function FournisseursModule() {
       if (error) throw new Error(error.message);
       setNotice(`BL ${bl.internal_reference} : statut « ${statut} ».`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Transition BL impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Transition BL impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   /**
@@ -1172,10 +1210,17 @@ export function FournisseursModule() {
    * lignes. Le stock ne bouge que via la validation de réception (RPC v2,
    * Manager uniquement — décision 1.2).
    */
-  async function creerCommandeDirecteDepuisBL(bl: BL) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    if (!confirm(`Créer une COMMANDE DIRECTE de rapprochement depuis le BL ${bl.internal_reference} ?\n\nAucun faux BC ne sera créé : une véritable commande directe (achat téléphonique) sera enregistrée avec les produits STOCK réels du BL, puis reliée au BL. Le stock ne bouge qu'à la validation de la réception physique.`)) return;
+  function creerCommandeDirecteDepuisBL(bl: BL) {
+    if (!supabase || !selection || saving || traitement) return;
+    demanderConfirmation({
+      titre: "Créer une commande directe de rapprochement",
+      message: `Créer une COMMANDE DIRECTE de rapprochement depuis le BL ${bl.internal_reference} ?\n\nAucun faux BC ne sera créé : une véritable commande directe (achat téléphonique) sera enregistrée avec les produits STOCK réels du BL, puis reliée au BL. Le stock ne bouge qu'à la validation de la réception physique.`,
+      libelleConfirmer: "Créer la commande directe",
+      action: () => executerCreationCD(bl)
+    });
+  }
+  async function executerCreationCD(bl: BL): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(bl.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("creer_commande_directe_depuis_bl", { p_delivery_note_id: bl.id });
@@ -1188,21 +1233,19 @@ export function FournisseursModule() {
       if (!res?.ok) throw new Error("Création non confirmée par le serveur.");
       setNotice(`Commande directe ${res.reference} créée depuis le BL ${bl.internal_reference} (${res.lines ?? 0} ligne(s), statut « Commandée »). Utilisez ensuite « Réceptionner via BL ».`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Création CD de rapprochement impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Création CD de rapprochement impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   /** Décision 1.3 : enregistrer un paiement (partiel ou total) sur une facture. */
-  async function enregistrerPaiement(f: FactureF) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    const reste = Math.max(0, Number(f.total || 0) - Number(f.paid_amount || 0));
-    const montantStr = prompt(`Paiement sur la facture ${f.number} — solde dû : ${reste.toFixed(2)} MAD.\nMontant du paiement ?`);
-    if (!montantStr) return;
-    const montant = Number(montantStr);
-    if (!montant || montant <= 0) { setError("Montant de paiement invalide."); return; }
-    const mode = prompt("Mode (espece, cheque, virement, carte, traites, autre) ?", "virement") ?? "virement";
-    const refPaiement = prompt("Référence du paiement (n° chèque, virement...) ?", "") || null;
+  /** P1-B : modale dédiée (montant + mode SELECT aux valeurs CHECK de la base + référence). */
+  function enregistrerPaiement(f: FactureF) {
+    if (!supabase || !selection || saving || traitement) return;
+    setPaiement({ facture: f, reste: Math.max(0, Number(f.total || 0) - Number(f.paid_amount || 0)), montant: "", mode: "virement", reference: "", erreur: null });
+  }
+  async function executerPaiement(f: FactureF, montant: number, mode: string, refPaiement: string | null): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(f.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("enregistrer_paiement_facture", {
@@ -1222,19 +1265,28 @@ export function FournisseursModule() {
       if (!res?.ok) throw new Error("Paiement non confirmé par le serveur.");
       setNotice(`Paiement de ${montant.toFixed(2)} MAD enregistré sur ${f.number}. Solde restant : ${Number(res.solde_restant ?? 0).toFixed(2)} MAD.`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Enregistrement du paiement impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Enregistrement du paiement impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   /** Décision 1.8 : gérer les statuts de facture (sans contourner la comptabilité). */
-  async function changerStatutFacture(f: FactureF, statut: string) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
+  function changerStatutFacture(f: FactureF, statut: string) {
+    if (!supabase || !selection || saving || traitement) return;
     if (statut === "annulee" && Number(f.paid_amount || 0) > 0) {
       setError("Facture avec paiements enregistrés : annulation refusée (historique comptable conservé). Utilisez un avoir.");
       return;
     }
-    if (!confirm(`Passer la facture ${f.number} en statut « ${statut} » ?`)) return;
+    demanderConfirmation({
+      titre: "Changer le statut de la facture",
+      message: `Passer la facture ${f.number} en statut « ${statut} » ?`,
+      libelleConfirmer: `Passer en « ${statut} »`,
+      danger: statut === "annulee" || statut === "contestee",
+      action: () => executerChangementStatutFacture(f, statut)
+    });
+  }
+  async function executerChangementStatutFacture(f: FactureF, statut: string): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(f.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1245,19 +1297,28 @@ export function FournisseursModule() {
       if (error) throw new Error(error.message);
       setNotice(`Facture ${f.number} : statut « ${statut} ».`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Transition facture impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Transition facture impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   /** Décision 1.8 : annuler un retour — uniquement si aucune opération incompatible. */
-  async function annulerRetour(r: RetourF) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
+  function annulerRetour(r: RetourF) {
+    if (!supabase || !selection || saving || traitement) return;
     if (r.status === "valide" || r.status === "annule") {
       setError(r.status === "valide" ? "Retour validé : sortie stock déjà effectuée — annulation impossible (contre-passation à étudier, décision 1.4)." : "Retour déjà annulé.");
       return;
     }
-    if (!confirm(`Annuler le retour ${r.reference} ? (aucun mouvement de stock n a été effectué tant qu'il n'est pas validé)`)) return;
+    demanderConfirmation({
+      titre: "Annuler le retour",
+      message: `Annuler le retour ${r.reference} ? (aucun mouvement de stock n'a été effectué tant qu'il n'est pas validé)`,
+      libelleConfirmer: "Annuler le retour",
+      danger: true,
+      action: () => executerAnnulationRetour(r)
+    });
+  }
+  async function executerAnnulationRetour(r: RetourF): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(r.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1274,8 +1335,9 @@ export function FournisseursModule() {
       if (error) throw new Error(error.message);
       setNotice(`Retour ${r.reference} annulé (historique conservé).`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Annulation du retour impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Annulation du retour impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   /** Décision 1.8 : annuler/contester un avoir selon son état et son utilisation. */
@@ -1291,7 +1353,16 @@ export function FournisseursModule() {
         return;
       }
     }
-    if (!confirm(`Passer l'avoir ${a.number} en statut « ${statut} » ?`)) return;
+    demanderConfirmation({
+      titre: "Changer le statut de l'avoir",
+      message: `Passer l'avoir ${a.number} en statut « ${statut} » ?`,
+      libelleConfirmer: `Passer en « ${statut} »`,
+      danger: statut === "annule",
+      action: () => executerChangementStatutAvoir(a, statut)
+    });
+  }
+  async function executerChangementStatutAvoir(a: Avoir, statut: "conteste" | "annule"): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(a.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1303,17 +1374,27 @@ export function FournisseursModule() {
       if (error) throw new Error(error.message);
       setNotice(`Avoir ${a.number} : statut « ${statut} ».`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Transition avoir impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Transition avoir impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   /** Décision 1.D / section 3 : ARCHIVAGE LOGIQUE — aucune suppression physique.
    *  Le document est masqué des actifs, fichier + ligne + auteur + date + motif
    *  conservés (migration 0082). Restauration possible. */
-  async function archiverDocument(doc: SupplierDoc) {
+  function archiverDocument(doc: SupplierDoc) {
     if (!supabase || !selection) return;
-    const motif = prompt(`Archiver le document « ${doc.file_name} » ?\n\nIl sera masqué des documents actifs mais CONSERVÉ (fichier, ligne, auteur, date, motif). Saisissez le motif d'archivage :`);
-    if (motif === null) return;
+    demanderMotif({
+      titre: "Archiver le document",
+      message: `Archiver le document « ${doc.file_name} » ?\n\nIl sera masqué des documents actifs mais CONSERVÉ (fichier, ligne, auteur, date, motif).`,
+      libelleConfirmer: "Archiver",
+      motifLabel: "Motif d'archivage",
+      motifObligatoire: false,
+      action: (motif) => executerArchivage(doc, motif)
+    });
+  }
+  async function executerArchivage(doc: SupplierDoc, motif: string): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setDocBusy(doc.id + "arch"); setError(null); setNotice(null);
     try {
       const { data: userData } = await supabase.auth.getUser();
@@ -1329,8 +1410,9 @@ export function FournisseursModule() {
       }
       setNotice(`Document « ${doc.file_name} » archivé (conservé — consultable via « Voir archivés »).`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Archivage du document impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Archivage du document impossible."); return false; }
     finally { setDocBusy(null); }
+    return true;
   }
 
   async function restaurerDocument(doc: SupplierDoc) {
@@ -1353,11 +1435,20 @@ export function FournisseursModule() {
    * (retours validés attribués déjà déduits — pas de double retrait),
    * autres réceptions de la commande intactes, motif + auteur conservés.
    */
-  async function annulerReception(r: Reception) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    const motif = prompt(`Annuler la réception ${r.id.slice(0, 8)} du ${new Date(r.received_at).toLocaleDateString("fr-FR")} ?\n\nUne contre-passation contrôlée sera créée : mouvements de stock inverses traçables (originaux conservés), stock restant vérifié, retours déjà validés NON retirés une seconde fois, autres réceptions de la commande intactes.\n\nMotif (obligatoire) :`);
-    if (!motif || !motif.trim()) return;
+  function annulerReception(r: Reception) {
+    if (!supabase || !selection || saving || traitement) return;
+    demanderMotif({
+      titre: "Annuler la réception",
+      message: `Annuler la réception ${r.id.slice(0, 8)} du ${new Date(r.received_at).toLocaleDateString("fr-FR")} ?\n\nUne contre-passation contrôlée sera créée : mouvements de stock inverses traçables (originaux conservés), stock restant vérifié, retours déjà validés NON retirés une seconde fois, autres réceptions de la commande intactes.`,
+      libelleConfirmer: "Annuler la réception",
+      danger: true,
+      motifLabel: "Motif d'annulation",
+      motifObligatoire: true,
+      action: (motif) => executerAnnulationReception(r, motif)
+    });
+  }
+  async function executerAnnulationReception(r: Reception, motif: string): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(r.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("annuler_reception", { p_reception_id: r.id, p_motif: motif.trim() });
@@ -1370,8 +1461,9 @@ export function FournisseursModule() {
       if (!res?.ok) throw new Error("Annulation non confirmée par le serveur. Aucun mouvement de stock effectué.");
       setNotice(`Réception annulée — contre-passation : ${res.mouvements_inverse ?? 0} mouvement(s) inverse(s), ${Number(res.quantite_restituee ?? 0)} unité(s) retracées (mouvements originaux et historique conservés).`);
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Annulation de réception impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Annulation de réception impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   // --- Détails dépliables : lignes de réception et lignes BL ------------------
@@ -1453,6 +1545,96 @@ export function FournisseursModule() {
   const [rappelChargement, setRappelChargement] = useState(false);
   const [rappelErreur, setRappelErreur] = useState<string | null>(null);
   const [rappelDetailOuvert, setRappelDetailOuvert] = useState<Record<string, boolean>>({});
+
+  /* --- P1-B : modales professionnelles (remplacent prompt()/confirm()/alert()) --- */
+  type DemandeConfirmation = {
+    titre: string;
+    message: string;
+    libelleConfirmer?: string;
+    danger?: boolean;
+    action: () => Promise<boolean>;
+  };
+  const [confirmation, setConfirmation] = useState<DemandeConfirmation | null>(null);
+  const [confirmationBusy, setConfirmationBusy] = useState(false);
+
+  type DemandeMotif = {
+    titre: string;
+    message: string;
+    libelleConfirmer?: string;
+    danger?: boolean;
+    motifLabel: string;
+    motifPlaceholder?: string;
+    motifObligatoire?: boolean;
+    action: (motif: string) => Promise<boolean>;
+  };
+  const [demandeMotif, setDemandeMotif] = useState<(DemandeMotif & { motif: string }) | null>(null);
+  const [motifBusy, setMotifBusy] = useState(false);
+
+  const [avoirUsage, setAvoirUsage] = useState<{ avoir: Avoir; montant: string; type: "utilisation" | "remboursement"; erreur: string | null } | null>(null);
+  const [avoirUsageBusy, setAvoirUsageBusy] = useState(false);
+  const [paiement, setPaiement] = useState<{ facture: FactureF; reste: number; montant: string; mode: string; reference: string; erreur: string | null } | null>(null);
+  const [paiementBusy, setPaiementBusy] = useState(false);
+
+  function demanderConfirmation(d: DemandeConfirmation) {
+    setError(null);
+    setConfirmation(d);
+  }
+  function demanderMotif(d: Omit<DemandeMotif, "motif">) {
+    setError(null);
+    setDemandeMotif({ ...d, motif: "" });
+  }
+  function avoirRestant(a: Avoir): number {
+    return Math.max(0, Number(a.amount_ttc || 0) - Number(a.amount_used || 0) - Number((a as any).amount_refunded || 0));
+  }
+
+  async function executerConfirmation() {
+    if (!confirmation || confirmationBusy) return;
+    setConfirmationBusy(true);
+    try {
+      const ok = await confirmation.action();
+      if (ok) setConfirmation(null);
+    } finally {
+      setConfirmationBusy(false);
+    }
+  }
+  async function executerMotif() {
+    if (!demandeMotif || motifBusy) return;
+    if (demandeMotif.motifObligatoire && !demandeMotif.motif.trim()) return;
+    setMotifBusy(true);
+    try {
+      const ok = await demandeMotif.action(demandeMotif.motif);
+      if (ok) setDemandeMotif(null);
+    } finally {
+      setMotifBusy(false);
+    }
+  }
+  async function executerUsageAvoirModale() {
+    if (!avoirUsage || avoirUsageBusy) return;
+    const restant = avoirRestant(avoirUsage.avoir);
+    const montant = Number(avoirUsage.montant);
+    if (!montant || montant <= 0) { setAvoirUsage((p) => (p ? { ...p, erreur: "Montant invalide (> 0 attendu)." } : p)); return; }
+    if (montant > restant + 0.0001) { setAvoirUsage((p) => (p ? { ...p, erreur: "Montant supérieur au solde restant (" + restant.toFixed(2) + " MAD)." } : p)); return; }
+    setAvoirUsageBusy(true);
+    try {
+      const ok = await executerUsageAvoir(avoirUsage.avoir.id, avoirUsage.avoir.number, montant, avoirUsage.type);
+      if (ok) setAvoirUsage(null);
+    } finally {
+      setAvoirUsageBusy(false);
+    }
+  }
+  async function executerPaiementModale() {
+    if (!paiement || paiementBusy) return;
+    const montant = Number(paiement.montant);
+    if (!montant || montant <= 0) { setPaiement((p) => (p ? { ...p, erreur: "Montant de paiement invalide (> 0 attendu)." } : p)); return; }
+    if (montant > paiement.reste + 0.0001) { setPaiement((p) => (p ? { ...p, erreur: "Montant supérieur au solde dû (" + paiement.reste.toFixed(2) + " MAD)." } : p)); return; }
+    setPaiementBusy(true);
+    try {
+      const ok = await executerPaiement(paiement.facture, montant, paiement.mode, paiement.reference.trim() || null);
+      if (ok) setPaiement(null);
+    } finally {
+      setPaiementBusy(false);
+    }
+  }
 
   const lignesRapprochement = useMemo(() => {
     if (!rappelData) return [];
@@ -1679,11 +1861,20 @@ export function FournisseursModule() {
   }
 
   /** Décision 1.C : contre-écriture tracée (correction sans suppression). */
-  async function contreEcrirePaiement(p: PaiementRec) {
-    if (!supabase || !selection) return;
-    if (saving || traitement) return;
-    const motif = prompt(`Contre-écriture du paiement du ${new Date(p.payment_date).toLocaleDateString("fr-FR")} (${Number(p.amount).toFixed(2)} MAD, ${p.mode}) ?\nLe paiement ORIGINAL est conservé ; une écriture inverse tracée sera créée.\n\nMotif :`);
-    if (!motif || !motif.trim()) return;
+  function contreEcrirePaiement(p: PaiementRec) {
+    if (!supabase || !selection || saving || traitement) return;
+    demanderMotif({
+      titre: "Contre-écriture du paiement",
+      message: `Contre-écriture du paiement du ${new Date(p.payment_date).toLocaleDateString("fr-FR")} (${Number(p.amount).toFixed(2)} MAD, ${p.mode}) ?\nLe paiement ORIGINAL est conservé ; une écriture inverse tracée sera créée.`,
+      libelleConfirmer: "Contre-écriture",
+      danger: true,
+      motifLabel: "Motif de contre-écriture",
+      motifObligatoire: true,
+      action: (motif) => executerContreEcriture(p, motif)
+    });
+  }
+  async function executerContreEcriture(p: PaiementRec, motif: string): Promise<boolean> {
+    if (!supabase || !selection) return false;
     setTraitement(p.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("contre_ecrir_paiement", { p_payment_id: p.id, p_motif: motif.trim() });
@@ -1696,8 +1887,9 @@ export function FournisseursModule() {
       if (!res?.ok) throw new Error("Contre-écriture non confirmée par le serveur.");
       setNotice("Contre-écriture enregistrée (paiement original conservé, historique tracé).");
       await ouvrirFiche(selection);
-    } catch (e) { setError(e instanceof Error ? e.message : "Contre-écriture impossible."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Contre-écriture impossible."); return false; }
     finally { setTraitement(null); }
+    return true;
   }
 
   async function toggleFacDetail(f: FactureF) {
@@ -2390,7 +2582,7 @@ export function FournisseursModule() {
                           <select className="champ" value={blForm.purchase_order_id} onChange={e=>setBlForm({...blForm,purchase_order_id:e.target.value})}><option value="">Associer à une commande (optionnel — BL sans BC possible)</option>{commandes.map(c=>(<option key={c.id} value={c.id}>{c.reference}{c.order_kind === 'commande_directe' ? ' · commande directe' : ''}</option>))}</select>
                           <div className="flex gap-2">
                             <input className="champ flex-1" placeholder="Code-barres / QR" value={blForm.barcode} onChange={e=>setBlForm({...blForm,barcode:e.target.value})} />
-                            <button type="button" className="btn-sec px-2 py-1 text-xs" onClick={async()=>{ try { const BD=(window as any).BarcodeDetector; if(!BD){ alert("Scan caméra non disponible sur cet appareil/navigateur. Saisie manuelle requise."); return;} const det=new BD({formats:["qr_code","ean_13","code_128","code_39","ean_8","upc_a"]}); const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}); const video=document.createElement("video"); video.srcObject=stream; await video.play(); await new Promise(r=>setTimeout(r,800)); const canvas=document.createElement("canvas"); canvas.width=video.videoWidth||640; canvas.height=video.videoHeight||480; canvas.getContext("2d")?.drawImage(video,0,0); stream.getTracks().forEach(t=>t.stop()); const codes=await det.detect(canvas); if(codes?.[0]?.rawValue) setBlForm(f=>({...f, barcode: codes[0].rawValue})); else alert("Aucun code détecté. Réessayez ou saisissez manuellement."); } catch { alert("Scan caméra indisponible. Saisie manuelle requise."); } }}>Scan</button>
+                            <button type="button" className="btn-sec px-2 py-1 text-xs" onClick={async()=>{ try { const BD=(window as any).BarcodeDetector; if(!BD){ setError("Scan caméra non disponible sur cet appareil/navigateur. Saisie manuelle requise."); return;} const det=new BD({formats:["qr_code","ean_13","code_128","code_39","ean_8","upc_a"]}); const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}); const video=document.createElement("video"); video.srcObject=stream; await video.play(); await new Promise(r=>setTimeout(r,800)); const canvas=document.createElement("canvas"); canvas.width=video.videoWidth||640; canvas.height=video.videoHeight||480; canvas.getContext("2d")?.drawImage(video,0,0); stream.getTracks().forEach(t=>t.stop()); const codes=await det.detect(canvas); if(codes?.[0]?.rawValue) setBlForm(f=>({...f, barcode: codes[0].rawValue})); else setError("Aucun code détecté. Réessayez ou saisissez manuellement."); } catch { setError("Scan caméra indisponible. Saisie manuelle requise."); } }}>Scan</button>
                           </div>
                           <label className="text-xs text-[#A7B7A8] sm:col-span-2">Import PDF/photo (référence document ; OCR préparation, non opérationnel)
                             <input className="champ mt-1" type="file" accept="application/pdf,image/*" onChange={e=>{ const f=e.target.files?.[0] ?? null; setBlFile(f); setBlForm({...blForm, document_name: f?f.name:""}); }} />
@@ -2665,7 +2857,7 @@ export function FournisseursModule() {
                     </div>)}
                     {showAvoirForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="N° avoir fournisseur *" value={avoirForm.number} onChange={e=>setAvoirForm({...avoirForm,number:e.target.value})} /><input className="champ" type="date" value={avoirForm.credit_date} onChange={e=>setAvoirForm({...avoirForm,credit_date:e.target.value})} /><input className="champ" placeholder="Montant HT" value={avoirForm.amount_ht} onChange={e=>setAvoirForm({...avoirForm,amount_ht:e.target.value})} /><input className="champ" placeholder="TVA" value={avoirForm.vat_amount} onChange={e=>setAvoirForm({...avoirForm,vat_amount:e.target.value})} /><input className="champ" placeholder="Montant TTC (auto HT+TVA si vide)" value={avoirForm.amount_ttc} onChange={e=>setAvoirForm({...avoirForm,amount_ttc:e.target.value})} /><select className="champ" value={avoirForm.status} onChange={e=>setAvoirForm({...avoirForm,status:e.target.value})}><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="valide">Validé</option><option value="conteste">Contesté</option><option value="annule">Annulé</option></select><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerAvoirFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer l'avoir"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Avoir jamais considéré reçu avant confirmation. Solde restant = TTC - utilisé. Anti-doublon numéro (DB).</p></div></div>)}
                     <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Retours</p><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Motif / liens (BL/Réception/Facture)</th><th className="px-4 py-3">Montant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{retoursF.map((r)=>{ const detail = retDetail?.id===r.id ? retDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.reason||"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(r.total_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleRetDetail(r)}>{detail?"Masquer":"Détail"}</button>{(r.status!=="valide" && r.status!=="annule") && <button type="button" disabled={traitement===r.id} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void validerRetour(r.id, r.reference)}>{traitement===r.id?"Validation…":"Valider retour"}</button>}{(r.status==="en_attente"||r.status==="expedie") && <button type="button" disabled={traitement===r.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void annulerRetour(r)}>Annuler</button>}{(r.status==="valide"||r.status==="annule") && <span className="text-xs text-[#A7B7A8]">—</span>}</div></td></tr>{detail && (<tr><td colSpan={6} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes du retour (sortie stock uniquement après validation — RPC 0073) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Désignation</th><th className="py-0.5 pr-2 text-right">Qté</th><th className="py-0.5 pr-2 text-right">PU HT</th><th className="py-0.5 pr-2 text-right">Remise %</th><th className="py-0.5 text-right">TVA %</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.qte}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.pu.toFixed(2)}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.remise}</td><td className="py-0.5 text-right text-[#A7B7A8]">{l.tva}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7B7A8]">Aucune ligne.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!retoursF.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun retour.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Validation retour = RPC serveur <code>validate_supplier_return</code> (transactionnelle, sortie stock uniquement après validation, anti-doublon).</p></div>
-                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{avoirs.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{a.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#F2D58A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#DFE7E2]">{a.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a.id, a.number)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button>}{!["conteste","annule"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"conteste")}>Contester</button>}{!["annule","conteste"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"annule")}>Annuler</button>}</div></td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p></div>
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{avoirs.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{a.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#F2D58A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#DFE7E2]">{a.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button>}{!["conteste","annule"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"conteste")}>Contester</button>}{!["annule","conteste"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"annule")}>Annuler</button>}</div></td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p></div>
                   </div>
                 )}
 
@@ -2980,6 +3172,150 @@ export function FournisseursModule() {
           </form>
         </div>
       )}
-    </section>
+      {/* P1-B : modales professionnelles (remplacent prompt()/confirm()/alert()) */}
+      {confirmation && (
+        <ModaleAction
+          ouvert
+          titre={confirmation.titre}
+          message={confirmation.message}
+          libelleConfirmer={confirmation.libelleConfirmer}
+          danger={confirmation.danger}
+          busy={confirmationBusy}
+          erreur={error}
+          onConfirmer={() => void executerConfirmation()}
+          onFermer={() => {
+            if (!confirmationBusy) setConfirmation(null);
+          }}
+        />
+      )}
+      {demandeMotif && (
+        <ModaleMotif
+          ouvert
+          titre={demandeMotif.titre}
+          message={demandeMotif.message}
+          libelleConfirmer={demandeMotif.libelleConfirmer}
+          danger={demandeMotif.danger}
+          motifLabel={demandeMotif.motifLabel}
+          motifPlaceholder={demandeMotif.motifPlaceholder}
+          motifObligatoire={demandeMotif.motifObligatoire}
+          motif={demandeMotif.motif}
+          onMotifChange={(v) => setDemandeMotif((p) => (p ? { ...p, motif: v } : p))}
+          busy={motifBusy}
+          erreur={error}
+          onConfirmer={() => void executerMotif()}
+          onFermer={() => {
+            if (!motifBusy) setDemandeMotif(null);
+          }}
+        />
+      )}
+      {avoirUsage && (
+        <ModaleAction
+          ouvert
+          titre={`Avoir ${avoirUsage.avoir.number} — utilisation / remboursement`}
+          message={`Solde restant : ${formatMad(avoirRestant(avoirUsage.avoir))}. Montant contrôlé localement puis côté serveur (RPC transactionnelle anti-dépassement).`}
+          libelleConfirmer={avoirUsage.type === "utilisation" ? "Enregistrer l'utilisation" : "Enregistrer le remboursement"}
+          busy={avoirUsageBusy}
+          erreur={avoirUsage.erreur}
+          onConfirmer={() => void executerUsageAvoirModale()}
+          onFermer={() => {
+            if (!avoirUsageBusy) setAvoirUsage(null);
+          }}
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-avoir-montant">Montant (MAD)</label>
+              <input
+                id="modale-avoir-montant"
+                className="champ w-full"
+                type="number"
+                min="0.01"
+                step="0.01"
+                max={avoirRestant(avoirUsage.avoir)}
+                value={avoirUsage.montant}
+                onChange={(e) => setAvoirUsage((p) => (p ? { ...p, montant: e.target.value, erreur: null } : p))}
+              />
+            </div>
+            <fieldset>
+              <legend className="mb-1 block text-xs text-[#A7B7A8]">Type d&apos;opération</legend>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2 text-sm text-[#DFE7E2]">
+                  <input
+                    type="radio"
+                    name="modale-avoir-type"
+                    checked={avoirUsage.type === "utilisation"}
+                    onChange={() => setAvoirUsage((p) => (p ? { ...p, type: "utilisation", erreur: null } : p))}
+                  />
+                  Utilisation (facture / dette)
+                </label>
+                <label className="flex items-center gap-2 text-sm text-[#DFE7E2]">
+                  <input
+                    type="radio"
+                    name="modale-avoir-type"
+                    checked={avoirUsage.type === "remboursement"}
+                    onChange={() => setAvoirUsage((p) => (p ? { ...p, type: "remboursement", erreur: null } : p))}
+                  />
+                  Remboursement fournisseur
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </ModaleAction>
+      )}
+      {paiement && (
+        <ModaleAction
+          ouvert
+          titre={`Paiement — facture ${paiement.facture.number}`}
+          message={`Solde dû : ${formatMad(paiement.reste)}. Paiement partiel ou total — RPC transactionnelle avec verrou anti-double-paiement.`}
+          libelleConfirmer="Enregistrer le paiement"
+          busy={paiementBusy}
+          erreur={paiement.erreur}
+          onConfirmer={() => void executerPaiementModale()}
+          onFermer={() => {
+            if (!paiementBusy) setPaiement(null);
+          }}
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-montant">Montant (MAD)</label>
+              <input
+                id="modale-paiement-montant"
+                className="champ w-full"
+                type="number"
+                min="0.01"
+                step="0.01"
+                max={paiement.reste}
+                value={paiement.montant}
+                onChange={(e) => setPaiement((p) => (p ? { ...p, montant: e.target.value, erreur: null } : p))}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-mode">Mode de règlement</label>
+              <select
+                id="modale-paiement-mode"
+                className="champ w-full"
+                value={paiement.mode}
+                onChange={(e) => setPaiement((p) => (p ? { ...p, mode: e.target.value } : p))}
+              >
+                <option value="espece">Espèces</option>
+                <option value="cheque">Chèque</option>
+                <option value="virement">Virement</option>
+                <option value="carte">Carte</option>
+                <option value="traites">Traités</option>
+                <option value="autre">Autre</option>
+              </select>
+              <p className="mt-1 text-[10px] text-[#A7B7A8]">Valeurs alignées sur la contrainte de base supplier_payments (mode_check).</p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-ref">Référence (n° chèque, virement…)</label>
+              <input
+                id="modale-paiement-ref"
+                className="champ w-full"
+                value={paiement.reference}
+                onChange={(e) => setPaiement((p) => (p ? { ...p, reference: e.target.value } : p))}
+              />
+            </div>
+          </div>
+        </ModaleAction>
+      )}    </section>
   );
 }
