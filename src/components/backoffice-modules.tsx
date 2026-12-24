@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { DataTable, StatutBadge, tonPourStatut, libellerStatut, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 import { peutAbandonner } from "@/lib/form-annulation";
 
 type Row = Record<string, unknown>;
@@ -386,6 +387,16 @@ const CANAUX_RDV: Record<string, string> = {
   walkin: "Sans rendez-vous",
 };
 
+/* Planning (RDV) — colonnes DataTable (présentation uniquement, statuts/calculs inchangés). */
+const COLONNES_RDV: ColonneDataTable<Rdv>[] = [
+  { cle: "slot_start", libelle: "Horaire", cartePrimaire: true, valeur: (r) => `${date(r.slot_start)} ${heure(r.slot_start)}`, render: (r) => <><span className="font-semibold text-[#DFE7E2]">{date(r.slot_start)}</span><span className="block text-xs text-[#A7B7A8]">{heure(r.slot_start)} → {heure(r.slot_end)}</span></> },
+  { cle: "client", libelle: "Client", valeur: (r) => r.clients?.full_name ?? "Client au comptoir", render: (r) => <>{r.clients?.full_name ?? "Client au comptoir"}{r.notes && <span className="mt-1 block max-w-[200px] text-xs text-[#A7B7A8]">{r.notes}</span>}</> },
+  { cle: "vehicle", libelle: "Véhicule", cellClass: "hidden lg:table-cell", valeur: (r) => r.vehicles ? `${r.vehicles.brand} ${r.vehicles.model} ${r.vehicles.plate}` : "—" },
+  { cle: "employee", libelle: "Technicien", cellClass: "hidden md:table-cell", valeur: (r) => r.employees?.full_name ?? "Non affecté" },
+  { cle: "channel", libelle: "Canal", cellClass: "hidden lg:table-cell", valeur: (r) => CANAUX_RDV[r.channel] ?? r.channel, dansCarte: false },
+  { cle: "status", libelle: "Statut", valeur: (r) => STATUT_RDV[r.status]?.label ?? r.status, render: (r) => { const s = STATUT_RDV[r.status]; const ton = r.status === "confirmed" ? "info" : r.status === "done" ? "succes" : r.status === "no_show" ? "attention" : "danger"; return <StatutBadge label={s?.label ?? r.status} ton={ton as "info" | "succes" | "attention" | "danger"} />; } },
+];
+
 export function PlanningModule() {
   const [rdvs, setRdvs] = useState<Rdv[]>([]);
   const [clients, setClients] = useState<Row[]>([]);
@@ -516,51 +527,23 @@ export function PlanningModule() {
         <button type="button" className="btn-or px-4 py-2 text-sm" onClick={() => setOpen(true)}>+ Nouveau rendez-vous</button>
       </div>
 
-      <section className="carte overflow-hidden">
-        <p className="border-b border-[#8FB59B]/10 p-5 text-xs text-[#A7B7A8]">{visibles.length} rendez-vous affichés</p>
-        <Loading loading={loading} />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
-              <tr><th className="px-4 py-3">Horaire</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Véhicule</th><th className="px-4 py-3">Technicien</th><th className="px-4 py-3">Canal</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Actions</th></tr>
-            </thead>
-            <tbody className="divide-y divide-[#8FB59B]/10">
-              {visibles.map((rdv) => {
-                const statut = STATUT_RDV[rdv.status] ?? { label: rdv.status, classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" };
-                return (
-                  <tr key={rdv.id}>
-                    <td className="px-4 py-4">
-                      <p className="font-semibold text-[#DFE7E2]">{date(rdv.slot_start)}</p>
-                      <p className="text-xs text-[#A7B7A8]">{heure(rdv.slot_start)} → {heure(rdv.slot_end)}</p>
-                    </td>
-                    <td className="px-4 py-4">
-                      {rdv.clients?.full_name ?? "Client au comptoir"}
-                      {rdv.notes && <p className="mt-1 max-w-[200px] text-xs text-[#A7B7A8]">{rdv.notes}</p>}
-                    </td>
-                    <td className="px-4 py-4 text-[#A7B7A8]">{rdv.vehicles ? `${rdv.vehicles.brand} ${rdv.vehicles.model} · ${rdv.vehicles.plate}` : "—"}</td>
-                    <td className="px-4 py-4 text-[#A7B7A8]">{rdv.employees?.full_name ?? "Non affecté"}</td>
-                    <td className="px-4 py-4 text-xs text-[#A7B7A8]">{CANAUX_RDV[rdv.channel] ?? rdv.channel}</td>
-                    <td className="px-4 py-4">
-                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statut.classe}`}>{statut.label}</span>
-                    </td>
-                    <td className="px-4 py-4">
-                      {rdv.status === "confirmed" ? (
-                        <div className="flex flex-wrap gap-2">
-                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "done")} className="rounded-lg border border-[#8FB59B]/30 px-2.5 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#8FB59B]/10">Terminé</button>
-                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "no_show")} className="rounded-lg border border-[#C79A6B]/30 px-2.5 py-1.5 text-xs text-[#C79A6B] hover:bg-[#C79A6B]/10">Absent</button>
-                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "cancelled")} className="rounded-lg border border-[#C5716B]/30 px-2.5 py-1.5 text-xs text-[#C5716B] hover:bg-[#C5716B]/10">Annuler</button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-[#A7B7A8]">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {!loading && !visibles.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun rendez-vous pour ce filtre.</p>}
-        </div>
+      <section>
+        <p className="mb-2 px-1 text-xs text-[#A7B7A8]">{visibles.length} rendez-vous affichés</p>
+        <DataTable
+          colonnes={COLONNES_RDV}
+          lignes={visibles}
+          chargement={loading}
+          avecRecherche={false}
+          parPage={12}
+          vide={{ titre: "Aucun rendez-vous pour ce filtre.", détail: "Modifiez le filtre ou créez un rendez-vous." }}
+          actions={(rdv) => rdv.status === "confirmed" ? (
+            <div className="flex flex-wrap gap-2">
+              <PremiumButton variant="secondaire" compact disabled={saving} onClick={() => void changerStatut(rdv, "done")}>Terminé</PremiumButton>
+              <PremiumButton variant="tertiaire" compact disabled={saving} onClick={() => void changerStatut(rdv, "no_show")}>Absent</PremiumButton>
+              <PremiumButton variant="danger" compact disabled={saving} onClick={() => void changerStatut(rdv, "cancelled")}>Annuler</PremiumButton>
+            </div>
+          ) : <span className="text-xs text-[#A7B7A8]">—</span>}
+        />
       </section>
 
       {open && (
