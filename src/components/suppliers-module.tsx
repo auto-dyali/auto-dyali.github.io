@@ -21,6 +21,7 @@ import type { Produit } from "@/modules/new-pos/types";
 import { marquesPour, modelesPour, produitsPour } from "@/lib/cascade-stock";
 import { produitBrutVersCatalogue } from "@/lib/produit-catalogue";
 import { round2, totalHT, totalTTC, totalTTCFromPrixNet } from "@/lib/achats-totaux";
+import { construireRapprochement, resumerRapprochement } from "@/lib/achats-rapprochement";
 
 /**
  * Fournisseurs — §5 du cahier des charges.
@@ -52,10 +53,10 @@ type Commande = {
 };
 
 type FactureF = { id: string; number: string; invoice_date: string; due_date: string | null; total: number; paid_amount: number; status: string; purchase_order_id: string | null; delivery_note_id?: string | null; reception_id?: string | null };
-type RetourF = { id: string; reference: string; reason: string; total_amount: number; status: string; created_at: string };
+type RetourF = { id: string; reference: string; reason: string; total_amount: number; status: string; created_at: string; purchase_order_id: string | null; linked_bl_id?: string | null; linked_reception_id?: string | null };
 type BL = { id: string; internal_reference: string; supplier_reference: string | null; document_date: string | null; status: string; purchase_order_id: string | null };
 type SupplierDoc = { id: string; document_type: string; related_id: string | null; file_name: string; storage_bucket: string; storage_path: string; mime_type: string | null; size_bytes: number | null; created_at: string; uploaded_by?: string | null; archive_le?: string | null; archive_par?: string | null; archive_motif?: string | null };
-type Reception = { id: string; received_at: string; status: string; delivery_note_id: string | null; received_by: string | null; annulation_de_reception_id?: string | null; motif_annulation?: string | null };
+type Reception = { id: string; received_at: string; status: string; delivery_note_id: string | null; purchase_order_id: string | null; received_by: string | null; annulation_de_reception_id?: string | null; motif_annulation?: string | null };
 type Avoir = { id: string; number: string; credit_date: string; amount_ht: number; vat_amount: number; amount_ttc: number; amount_used: number; amount_refunded?: number; status: string; supplier_return_id: string | null; supplier_invoice_id: string | null };
 type BcItem = { id: string; label: string; quantity: number; received_quantity: number; unit_price: number; product_id: string | null; discount_pct?: number | string | null; tva_pct?: number | string | null };
 
@@ -122,6 +123,35 @@ const STATUTS_PO: Record<string, { label: string; classe: string }> = {
   received: { label: "Reçue", classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
   cancelled: { label: "Annulée", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
 };
+
+/* --- P1-A : rapprochement à trois pièces (src/lib/achats-rapprochement) --- */
+type RappelItemPo = { id: string; purchase_order_id: string; product_id: string | null; label: string; quantity: number; unit_price: number; discount_pct?: number | string | null; tva_pct?: number | string | null };
+type RappelItemRec = { reception_id: string; purchase_order_item_id: string | null; product_id: string | null; quantity_received: number };
+type RappelItemFac = { invoice_id: string; product_id: string | null; label: string; quantity: number; unit_price: number; discount_pct?: number | string | null; tva_amount?: number | string | null; ttc_amount?: number | string | null };
+type RappelItemRet = { return_id: string; product_id: string | null; quantity: number };
+type RappelData = { po: RappelItemPo[]; rec: RappelItemRec[]; fac: RappelItemFac[]; ret: RappelItemRet[] };
+
+const RAPPROCHEMENT_STYLES: Record<string, { label: string; classe: string }> = {
+  conforme: { label: "Conforme", classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
+  ecart: { label: "Écart", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
+  en_cours: { label: "En cours", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
+  annulee: { label: "Annulée", classe: "bg-[#344440] text-[#A7B7A8]" }
+};
+const RAPPROCHEMENT_RELEMENT: Record<string, string> = {
+  a_payer: "À payer", partiellement_payee: "Partiellement réglée", payee: "Réglée", contestee: "Contestée", annulee: "Annulée"
+};
+const RAPPROCHEMENT_ECARTS: Record<string, string> = {
+  quantite_recue_sup: "Quantité reçue > commandée",
+  quantite_recu_inf: "Quantité reçue < commandée",
+  quantite_facturee_sup: "Quantité facturée > reçue",
+  quantite_facturee_inf: "Facture partielle / manquante",
+  prix: "Prix unitaire",
+  remise: "Remise",
+  tva: "TVA",
+  retour_excessif: "Retour excessif",
+  total_ttc: "Total TTC inexpliqué"
+};
+const RAPPROCHEMENT_ORIGINES: Record<string, string> = { bc: "BC", reception: "Réception", facture: "Facture", retour: "Retour" };
 
 
 export function FournisseursModule() {
@@ -398,15 +428,15 @@ export function FournisseursModule() {
     if (!supabase) return;
     setSelection(fournisseur);
     setChargementFiche(true);
-    setCommandes([]); setFacturesF([]); setRetoursF([]); setAvoirs([]); setBls([]); setReceptions([]); setDocs([]); setBcDetail(null); setDocPreview(null); setRecepBl(null); setSoldeF(null); setSuiviProduits(null); setBlDetail(null); setRecepDetail(null); setPaiements(null); setVoirArchives(false); setFacDetail(null); setRetDetail(null);
+    setCommandes([]); setFacturesF([]); setRetoursF([]); setAvoirs([]); setBls([]); setReceptions([]); setDocs([]); setBcDetail(null); setDocPreview(null); setRecepBl(null); setSoldeF(null); setSuiviProduits(null); setBlDetail(null); setRecepDetail(null); setPaiements(null); setVoirArchives(false); setFacDetail(null); setRetDetail(null); setRappelData(null); setRappelErreur(null); setRappelDetailOuvert({});
     const [cmdRes, facRes, retRes, avRes, blRes, recRes, docRes] = await Promise.all([
       // order_kind requis (migration 0065) pour distinguer BC officiel et commande directe.
       supabase.from("purchase_orders").select("id, reference, status, ordered_at, expected_at, received_at, total_amount, paid_amount, order_kind").eq("supplier_id", fournisseur.id).order("ordered_at", { ascending: false }).limit(50),
       supabase.from("supplier_invoices").select("id, number, invoice_date, due_date, total, paid_amount, status, purchase_order_id").eq("supplier_id", fournisseur.id).order("invoice_date", { ascending: false }).limit(50),
-      supabase.from("supplier_returns").select("id, reference, reason, total_amount, status, created_at").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
+      supabase.from("supplier_returns").select("id, reference, reason, total_amount, status, created_at, purchase_order_id, linked_bl_id, linked_reception_id").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
       supabase.from("supplier_credit_notes").select("id, number, credit_date, amount_ht, vat_amount, amount_ttc, amount_used, status, supplier_return_id, supplier_invoice_id").eq("supplier_id", fournisseur.id).order("credit_date", { ascending: false }).limit(50),
       supabase.from("supplier_delivery_notes").select("id, internal_reference, supplier_reference, document_date, status, purchase_order_id").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(50),
-      supabase.from("supplier_receptions").select("id, received_at, status, delivery_note_id, received_by, annulation_de_reception_id, motif_annulation").eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50),
+      supabase.from("supplier_receptions").select("id, received_at, status, delivery_note_id, purchase_order_id, received_by, annulation_de_reception_id, motif_annulation").eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50),
       supabase.from("supplier_documents").select("id, document_type, related_id, file_name, storage_bucket, storage_path, mime_type, size_bytes, created_at, uploaded_by, archive_le, archive_par, archive_motif").eq("supplier_id", fournisseur.id).order("created_at", { ascending: false }).limit(100),
     ]);
     if (!cmdRes.error) setCommandes((cmdRes.data ?? []) as Commande[]);
@@ -428,7 +458,7 @@ export function FournisseursModule() {
     if (recRes.error && (recRes.error.message ?? "").includes("annulation")) {
       // Migration 0081 non appliquée : reprise sans les colonnes d'annulation.
       const retry = await supabase.from("supplier_receptions")
-        .select("id, received_at, status, delivery_note_id, received_by")
+        .select("id, received_at, status, delivery_note_id, purchase_order_id, received_by")
         .eq("supplier_id", fournisseur.id).order("received_at", { ascending: false }).limit(50);
       if (!retry.error) recData = retry.data ?? [];
     }
@@ -1415,6 +1445,97 @@ export function FournisseursModule() {
   };
   const [suiviProduits, setSuiviProduits] = useState<SuiviProduit[] | null>(null);
   const [suiviChargement, setSuiviChargement] = useState(false);
+
+  /* --- P1-A : rapprochement à trois pièces — lignes chargées paresseusement
+         à l'ouverture de l'onglet « historique » (pas de surcharge au chargement
+         de la fiche ; les en-têtes sont déjà sélectionnés). --- */
+  const [rappelData, setRappelData] = useState<RappelData | null>(null);
+  const [rappelChargement, setRappelChargement] = useState(false);
+  const [rappelErreur, setRappelErreur] = useState<string | null>(null);
+  const [rappelDetailOuvert, setRappelDetailOuvert] = useState<Record<string, boolean>>({});
+
+  const lignesRapprochement = useMemo(() => {
+    if (!rappelData) return [];
+    return construireRapprochement({
+      commandes,
+      itemsCommande: rappelData.po,
+      receptions,
+      itemsReception: rappelData.rec,
+      factures: facturesF,
+      itemsFacture: rappelData.fac,
+      retours: retoursF,
+      itemsRetour: rappelData.ret,
+      bls
+    });
+  }, [commandes, receptions, facturesF, retoursF, bls, rappelData]);
+  const resumeRapprochement = useMemo(() => resumerRapprochement(lignesRapprochement), [lignesRapprochement]);
+
+  async function chargerRappels() {
+    if (!supabase || !selection || rappelChargement) return;
+    setRappelChargement(true);
+    setRappelErreur(null);
+    try {
+      const poIds = commandes.map((c) => c.id);
+      const recIds = receptions.map((r) => r.id);
+      const facIds = facturesF.map((f) => f.id);
+      const retIds = retoursF.map((r) => r.id);
+      if (!poIds.length && !recIds.length && !facIds.length && !retIds.length) {
+        setRappelData({ po: [], rec: [], fac: [], ret: [] });
+        return;
+      }
+      // Lignes BC — discount_pct/tva_pct (0096) ; reprise sans elles si migration absente.
+      let poData: RappelItemPo[] = [];
+      if (poIds.length) {
+        const { data, error } = await supabase.from("purchase_order_items")
+          .select("id, purchase_order_id, product_id, label, quantity, unit_price, discount_pct, tva_pct")
+          .in("purchase_order_id", poIds).limit(2000);
+        if (error && (error.message ?? "").includes("does not exist")) {
+          const retry = await supabase.from("purchase_order_items")
+            .select("id, purchase_order_id, product_id, label, quantity, unit_price")
+            .in("purchase_order_id", poIds).limit(2000);
+          if (retry.error) throw new Error(retry.error.message);
+          poData = (retry.data ?? []) as RappelItemPo[];
+        } else if (error) {
+          throw new Error(error.message);
+        } else {
+          poData = (data ?? []) as RappelItemPo[];
+        }
+      }
+      const [recRes, facRes, retRes] = await Promise.all([
+        recIds.length
+          ? supabase.from("supplier_reception_items").select("reception_id, purchase_order_item_id, product_id, quantity_received").in("reception_id", recIds).limit(4000)
+          : Promise.resolve({ data: [] as unknown[], error: null }),
+        facIds.length
+          ? supabase.from("supplier_invoice_items").select("invoice_id, product_id, label, quantity, unit_price, discount_pct, tva_amount, ttc_amount").in("invoice_id", facIds).limit(4000)
+          : Promise.resolve({ data: [] as unknown[], error: null }),
+        retIds.length
+          ? supabase.from("supplier_return_items").select("return_id, product_id, quantity").in("return_id", retIds).limit(2000)
+          : Promise.resolve({ data: [] as unknown[], error: null })
+      ]);
+      if (recRes.error) throw new Error(recRes.error.message);
+      if (facRes.error) throw new Error(facRes.error.message);
+      if (retRes.error) throw new Error(retRes.error.message);
+      setRappelData({
+        po: poData,
+        rec: (recRes.data ?? []) as RappelItemRec[],
+        fac: (facRes.data ?? []) as RappelItemFac[],
+        ret: (retRes.data ?? []) as RappelItemRet[]
+      });
+    } catch (e) {
+      setRappelErreur(e instanceof Error ? e.message : "Chargement du rapprochement impossible.");
+    } finally {
+      setRappelChargement(false);
+    }
+  }
+
+  useEffect(() => {
+    if (ongletFiche === "historique" && selection && supabase && !rappelData && !rappelChargement && !rappelErreur) {
+      // Convention du fichier (cf. effet charger() initial) : déclenchement différé.
+      // eslint-disable-next-line
+      void chargerRappels();
+    }
+  }, [ongletFiche, selection, rappelData, rappelChargement, rappelErreur]);
+
   async function chargerSuiviProduits() {
     if (!supabase || !selection) return;
     setSuiviChargement(true); setError(null);
@@ -2551,33 +2672,82 @@ export function FournisseursModule() {
                 {ongletFiche === "historique" && (
                   <div className="space-y-4">
                     <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
-                      <p className="font-semibold text-[#DFE7E2]">Vue unifiée BC → BL → Réception → Facture</p>
+                      <p className="font-semibold text-[#DFE7E2]">Rapprochement à trois pièces — BC → Réceptions → Factures</p>
+                      {rappelChargement && <p className="mt-2 text-xs" role="status">Chargement des lignes du rapprochement…</p>}
+                      {rappelErreur && <p className="mt-2 text-xs text-[#C5716B]" role="alert">{rappelErreur}</p>}
                       <div className="mt-3 overflow-x-auto">
-                        <table className="w-full min-w-[980px] text-left text-xs">
-                          <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">BC</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">BL liés</th><th className="px-3 py-2">Réceptions</th><th className="px-3 py-2">Factures liées</th><th className="px-3 py-2 text-right">Commandé TTC</th><th className="px-3 py-2 text-right">Facturé TTC</th><th className="px-3 py-2 text-right">Écart</th></tr></thead>
+                        <table className="w-full min-w-[1240px] text-left text-xs">
+                          <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]">
+                            <tr>
+                              <th className="px-3 py-2">BC</th>
+                              <th className="px-3 py-2">Statut BC</th>
+                              <th className="px-3 py-2">Rapprochement</th>
+                              <th className="px-3 py-2 text-right">Cmdé</th>
+                              <th className="px-3 py-2 text-right">Reçu</th>
+                              <th className="px-3 py-2 text-right">Retourné</th>
+                              <th className="px-3 py-2 text-right">Facturé</th>
+                              <th className="px-3 py-2">BL / Réceptions</th>
+                              <th className="px-3 py-2">Factures (règlement)</th>
+                              <th className="px-3 py-2 text-right">TTC commandé</th>
+                              <th className="px-3 py-2 text-right">TTC facturé</th>
+                              <th className="px-3 py-2 text-right">Écart TTC</th>
+                              <th className="px-3 py-2">Écarts</th>
+                            </tr>
+                          </thead>
                           <tbody className="divide-y divide-[#8FB59B]/10">
-                            {commandes.map(c=>{
-                              const blLinked = bls.filter(b=>b.purchase_order_id===c.id);
-                              const recLinked = receptions.filter(r=>blLinked.some(b=>b.id===r.delivery_note_id));
-                              const facLinked = facturesF.filter(f=>f.purchase_order_id===c.id);
-                              const factureTotal = facLinked.reduce((s,f)=>s+Number(f.total||0),0);
-                              const ecart = factureTotal - Number(c.total_amount||0);
-                              return (<tr key={c.id}><td className="px-3 py-2 font-semibold text-[#DFE7E2]">{c.reference}</td><td className="px-3 py-2">{(STATUTS_PO[c.status]??STATUTS_PO.draft).label}</td><td className="px-3 py-2">{blLinked.length ? blLinked.map(b=>b.internal_reference).join(", ") : "—"}</td><td className="px-3 py-2">{recLinked.length}</td><td className="px-3 py-2">{facLinked.length ? facLinked.map(f=>f.number).join(", ") : "—"}</td><td className="px-3 py-2 text-right text-[#DFE7E2]">{formatMad(Number(c.total_amount||0))}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{factureTotal?formatMad(factureTotal):"—"}</td><td className={`px-3 py-2 text-right font-semibold ${Math.abs(ecart)<0.01?"text-[#7FBF9E]":"text-[#F2D58A]"}`}>{factureTotal?formatMad(ecart):"—"}</td></tr>);
+                            {lignesRapprochement.map((l) => {
+                              const ouverts = !!rappelDetailOuvert[l.commandeId];
+                              const style = RAPPROCHEMENT_STYLES[l.statutRapprochement] ?? RAPPROCHEMENT_STYLES.en_cours;
+                              return (
+                              <Fragment key={l.commandeId}>
+                                <tr>
+                                  <td className="px-3 py-2 font-semibold text-[#DFE7E2]">{l.reference}</td>
+                                  <td className="px-3 py-2">{(STATUTS_PO[l.statutPo] ?? STATUTS_PO.draft).label}</td>
+                                  <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${style.classe}`}>{style.label}</span></td>
+                                  <td className="px-3 py-2 text-right">{l.quantites.commande}</td>
+                                  <td className="px-3 py-2 text-right">{l.quantites.recue}</td>
+                                  <td className="px-3 py-2 text-right">{l.quantites.retournee}</td>
+                                  <td className="px-3 py-2 text-right">{l.quantites.facturee}</td>
+                                  <td className="px-3 py-2">{l.nbBlLies} BL · {l.nbReceptionsValidees} réception(s) validée(s)</td>
+                                  <td className="px-3 py-2">{l.factures.length ? l.factures.map((f) => `${f.number} — ${(RAPPROCHEMENT_RELEMENT[f.status] ?? f.status)}${f.reste > 0 ? ` · reste ${formatMad(f.reste)}` : ""}`).join(" ; ") : "—"}</td>
+                                  <td className="px-3 py-2 text-right text-[#DFE7E2]">{formatMad(l.montants.commandeTtc)}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{l.montants.factureTtc ? formatMad(l.montants.factureTtc) : "—"}</td>
+                                  <td className={`px-3 py-2 text-right font-semibold ${l.montants.factureTtc ? (Math.abs(l.montants.ecartTtc) < 0.01 ? "text-[#7FBF9E]" : "text-[#F2D58A]") : "text-[#A7B7A8]"}`}>{l.montants.factureTtc ? formatMad(l.montants.ecartTtc) : "—"}</td>
+                                  <td className="px-3 py-2">
+                                    {l.ecarts.length === 0 ? <span className="text-[#7FBF9E]">aucun</span> : (
+                                      <button type="button" className="text-xs font-semibold text-[#F2D58A] underline decoration-[#D4A843]/40" onClick={() => setRappelDetailOuvert((m) => ({ ...m, [l.commandeId]: !m[l.commandeId] }))}>
+                                        {ouverts ? "Masquer" : `${l.ecarts.length} écart(s)`}
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                                {ouverts && l.ecarts.length > 0 && (
+                                  <tr><td colSpan={13} className="bg-[#2D3A38]/60 px-3 py-2">
+                                    <ul className="list-disc space-y-1 pl-5">
+                                      {l.ecarts.map((e, i) => (
+                                        <li key={i}><span className="font-semibold text-[#F2D58A]">[{RAPPROCHEMENT_ECARTS[e.type] ?? e.type} · origine {(RAPPROCHEMENT_ORIGINES[e.origine] ?? e.origine)}]</span> {e.detail}</li>
+                                      ))}
+                                    </ul>
+                                  </td></tr>
+                                )}
+                              </Fragment>
+                              );
                             })}
                           </tbody>
                         </table>
-                        {!commandes.length && <p className="p-3 text-sm">Aucune commande.</p>}
+                        {!lignesRapprochement.length && <p className="p-3 text-sm">Aucune commande.</p>}
                       </div>
-                      <p className="mt-3 text-xs">Détail ligne-à-ligne (prix commandé/facturé, remise, TVA, HT/TTC, écarts/anomalies) : disponible via détail BC + lignes BL/réception (0059) et factures (0020). Plusieurs BL/réceptions par BC supportés.</p>
+                      <p className="mt-3 text-xs">Sources de vérité : « Reçu » = réceptions VALIDÉES uniquement (les réceptions annulées sont contre-passées — 0081) ; « Retourné » = retours validés uniquement ; « Facturé » = factures hors annulées (les factures contestées restent affichées mais ne comptent pas — une pièce n'est jamais conforme automatiquement en cas d'écart). Rapprochement via les liens existants (purchase_order_item_id, purchase_order_id) — aucun document doublon.</p>
                     </div>
                     <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
                       <p className="font-semibold text-[#DFE7E2]">Synthèse</p>
                       <ul className="mt-2 list-disc space-y-1 pl-5">
+                        <li>Rapprochement : <span className="text-[#7FBF9E]">{resumeRapprochement.conforme} conforme(s)</span>, <span className="text-[#C5716B]">{resumeRapprochement.ecart} avec écart(s) ({resumeRapprochement.totalEcarts} anomalie(s) au total)</span>, {resumeRapprochement.enCours} en cours, {resumeRapprochement.annulee} annulée(s).</li>
                         <li>Commandes (BC) : {commandes.length} — total {formatMad(commandes.reduce((s,c)=>s+Number(c.total_amount||0),0))}</li>
                         <li>Bons de livraison (BL) : {bls.length}</li>
-                        <li>Réceptions validées : {receptions.length} (traçabilité RPC 0059)</li>
-                        <li>Factures : {facturesF.length} — reste {formatMad(facturesF.reduce((s,f)=>s+Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)),0))}</li>
-                        <li>Retours : {retoursF.length} — Avoirs : {avoirs.length} (solde restant {formatMad(avoirs.reduce((s,a)=>s+Math.max(0,Number(a.amount_ttc||0)-Number(a.amount_used||0)),0))})</li>
+                        <li>Réceptions validées : {receptions.filter((r) => r.status === "validee").length} (traçabilité RPC 0059)</li>
+                        <li>Factures : {facturesF.length} — {resumeRapprochement.facturesApayer} à payer, {resumeRapprochement.facturesPartielles} partiellement réglée(s), {resumeRapprochement.facturesPayees} réglée(s) — reste dû total {formatMad(resumeRapprochement.resteAPayer)}</li>
+                        <li>Retours : {retoursF.length} — Avoirs : {avoirs.length} (solde restant {formatMad(avoirs.reduce((s,a)=>s+Math.max(0,Number(a.amount_ttc||0)-Number(a.amount_used||0)-Number((a as any).amount_refunded||0)),0))})</li>
                       </ul>
                     </div>
                     <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
