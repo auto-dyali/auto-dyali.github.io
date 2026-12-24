@@ -380,15 +380,20 @@ begin
   end loop;
 
   -- Commande fournisseur (brouillon ; le flux réception existant prend le relais)
-  -- 0093-R2 : order_kind 'bon_commande' (défaut du flux BC existant — une
-  -- demande convertie est un bon de commande, pas une commande directe
-  -- téléphonique) et statut enum explicite.
+  -- 0093-R3 (correctif Production) : la colonne order_kind N'EXISTE PAS dans
+  -- purchase_orders en Production (elle n'existe qu'en Staging : divergence de
+  -- schéma héritée de 0092, jamais exercée en Production car 0 BC). Le flux BC
+  -- existant creer_bon_commande n'insère PAS order_kind non plus — c'est la
+  -- convention Production. On omet donc order_kind : en Staging le défaut de
+  -- colonne ('bon_commande') s'applique, en Production la colonne absente n'est
+  -- pas renseignée. Statut enum 'draft' explicite conservé (colonne presente
+  -- dans les deux schémas).
   insert into public.purchase_orders (
     establishment_id, supplier_id, reference, status, ordered_at,
-    expected_at, total_amount, paid_amount, order_kind, created_by
+    expected_at, total_amount, paid_amount, created_by
   ) values (
     v_establishment_id, v_supplier_id, v_reference, 'draft'::public.po_status, now(),
-    now() + interval '7 days', v_total, 0, 'bon_commande', v_actor_id
+    now() + interval '7 days', v_total, 0, v_actor_id
   ) returning id into v_po_id;
 
   -- 0093 : INSERT corrigé — purchase_order_items ne possède ni kind,
