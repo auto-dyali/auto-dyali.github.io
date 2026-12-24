@@ -18,7 +18,7 @@ export type NomIcone = | "ca" | "benefice" | "depenses" | "cle" | "commun"
   | "historique" | "cloche" | "profil" | "scanner" | "plus" | "oeil" | "deconnexion" | "imprimante"
   | "dashboard" | "building" | "users" | "card" | "layers" | "shield"
   | "play" | "pause" | "reprendre" | "valider" | "outil" | "corbeille" | "crayon"
-  | "whatsapp";
+  | "whatsapp" | "ia";
 
 const chemins: Record<NomIcone, JSX.Element> = {
   // KPIs
@@ -232,6 +232,14 @@ const chemins: Record<NomIcone, JSX.Element> = {
     <>
       <path d="M10 3.2a6.8 6.8 0 0 0-5.85 10.24L3.2 16.8l3.5-.9A6.8 6.8 0 1 0 10 3.2Z" />
       <path d="M7.7 7.4c.15-.45.5-.6.9-.45l.75.3.4 1.35-.7.55c.35.7.95 1.3 1.65 1.65l.55-.7 1.35.4.3.75c.15.4 0 .75-.45.9-1.95.5-5.25-2.8-4.7-4.75Z" />
+    </>
+  ),
+  // Chatbot IA (étincelles) — icône dédiée, distincte de WhatsApp.
+  ia: (
+    <>
+      <path d="M9 3.2l1.35 3.65L14 8.2l-3.65 1.35L9 13.2 7.65 9.55 4 8.2l3.65-1.35L9 3.2Z" />
+      <path d="M15 11.5l.75 1.95 1.95.75-1.95.75L15 16.9l-.75-1.95-1.95-.75 1.95-.75.75-1.95Z" />
+      <path d="M4.8 14.2l.4 1 .95.4-.95.4-.4 1-.4-1-.95-.4.95-.4.4-1Z" />
     </>
   ),
 };
