@@ -30,16 +30,13 @@ import { Vide, Erreur } from "@/components/super-admin-page";
 type StorageFile = {
   id: string;
   establishment_id: string;
-  bucket: string;
+  category: string;
+  bucket_id: string;
   object_path: string;
-  file_name: string;
-  mime_type: string | null;
   size_bytes: number;
-  uploaded_at: string;
   uploaded_by: string | null;
-  document_type: string | null;
-  reference_id: string | null;
-  reference_table: string | null;
+  created_at: string;
+  deleted_at: string | null;
 };
 
 type EstablishmentStorage = {
@@ -63,10 +60,7 @@ const UPLOAD_CATEGORIES = [
   { id: "autres", label: "Autres pièces jointes de l'établissement", accept: ".pdf,.png,.jpg,.jpeg,.webp,.tiff,.doc,.docx" },
 ];
 
-const DOCUMENT_TYPES = [
-  "client_document", "devis", "facture", "fournisseur_document",
-  "bon_commande", "cheque", "justificatif", "photo", "piece_jointe", "autre",
-];
+
 
 export default function StockagePage() {
   const [files, setFiles] = useState<StorageFile[]>([]);
@@ -76,10 +70,7 @@ export default function StockagePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [uploading, setUploading] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
-  const [selectedBucket, setSelectedBucket] = useState<string>("documents");
-  const [selectedDocType, setSelectedDocType] = useState<string>("autre");
-  const [selectedRefTable, setSelectedRefTable] = useState<string>("");
-  const [selectedRefId, setSelectedRefId] = useState<string>("");
+  const [selectedBucket, setSelectedBucket] = useState<string>("photos_vehicules");
   const { success: notifySuccess, error: notifyError } = useNotification();
 
   async function charger() {
@@ -89,7 +80,7 @@ export default function StockagePage() {
     try {
       // Récupérer les fichiers de l'établissement (RLS filtre par current_establishment_id())
       const [fRes, eRes] = await Promise.all([
-        supabase.from("storage_files").select("*").order("uploaded_at", { ascending: false }),
+        supabase.from("establishment_storage_files").select("*").is("deleted_at", null).order("created_at", { ascending: false }),
         supabase.rpc("get_my_profile"),
       ]);
       if (fRes.error) throw fRes.error;
@@ -137,16 +128,16 @@ export default function StockagePage() {
     }
   }
 
-  // ---------- Upload via Edge Function ----------
+  // ---------- Upload direct vers Supabase Storage + enregistrement RPC ----------
   async function uploadFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!supabase) return;
 
-    const bucket = selectedBucket;
-    const bucketInfo = UPLOAD_CATEGORIES.find((b) => b.id === bucket);
+    const category = selectedBucket;
+    const bucketInfo = UPLOAD_CATEGORIES.find((b) => b.id === category);
     if (!bucketInfo) {
-      setErreur("Bucket introuvable.");
+      setErreur("Catégorie introuvable.");
       return;
     }
 
@@ -154,18 +145,39 @@ export default function StockagePage() {
     setErreur(null);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("bucket", bucket);
-      formData.append("document_type", selectedDocType);
-      if (selectedRefTable) formData.append("reference_table", selectedRefTable);
-      if (selectedRefId) formData.append("reference_id", selectedRefId);
+      // Récupérer l'établissement de l'utilisateur
+      const { data: profileData } = await supabase.rpc("get_my_profile");
+      const profile = (profileData ?? [])[0];
+      const establishmentId = profile?.establishment_id;
+      if (!establishmentId) {
+        throw new Error("Établissement introuvable.");
+      }
 
-      const { error: uploadError } = await supabase.functions.invoke("upload-storage", {
-        body: formData,
-      });
+      // Construire le chemin : {establishment_id}/{categorie}/{horodatage}-{nom_assaini}
+      const timestamp = Date.now();
+      const sanitized_name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const object_path = `${establishmentId}/${category}/${timestamp}-${sanitized_name}`;
+
+      // Upload direct vers le bucket `etablissements`
+      const { error: uploadError } = await supabase.storage
+        .from("etablissements")
+        .upload(object_path, file, {
+          cacheControl: "3600",
+          upsert: false,
+        });
 
       if (uploadError) throw uploadError;
+
+      // Enregistrer dans le registre via RPC
+      const { error: registerError } = await supabase.rpc("register_establishment_storage_file", {
+        p_establishment_id: establishmentId,
+        p_category: category,
+        p_bucket_id: "etablissements",
+        p_object_path: object_path,
+        p_size_bytes: file.size,
+      });
+
+      if (registerError) throw registerError;
 
       setNotice(`Fichier « ${file.name} » uploadé avec succès.`);
       notifySuccess({ title: "Upload réussi", message: `Fichier « ${file.name} » enregistré.` });
@@ -186,7 +198,7 @@ export default function StockagePage() {
   async function downloadFile(file: StorageFile) {
     if (!supabase) return;
     const { data, error } = await supabase.storage
-      .from(file.bucket)
+      .from(file.bucket_id)
       .createSignedUrl(file.object_path, 300);
     if (error) {
       notifyError({ title: "Erreur de téléchargement", message: error.message });
@@ -195,26 +207,24 @@ export default function StockagePage() {
     window.open(data.signedUrl, "_blank");
   }
 
-  // ---------- Suppression ----------
+  // ---------- Suppression (soft delete via RPC) ----------
   async function supprimerFile(file: StorageFile) {
-    if (!window.confirm(`Supprimer « ${file.file_name} » ?`)) return;
+    if (!window.confirm(`Retirer « ${file.object_path.split("/").pop()} » ? (le fichier ne sera plus visible)`)) return;
     if (!supabase) return;
 
     setDeleting((prev) => new Set([...prev, file.id]));
     setErreur(null);
 
     try {
-      const formData = new FormData();
-      formData.append("file_id", file.id);
-
-      const { error: deleteError } = await supabase.functions.invoke("delete-storage", {
-        body: formData,
+      const { error: deleteError } = await supabase.rpc("retire_establishment_storage_file", {
+        p_bucket_id: file.bucket_id,
+        p_object_path: file.object_path,
       });
 
       if (deleteError) throw deleteError;
 
-      setNotice(`Fichier « ${file.file_name} » supprimé.`);
-      notifySuccess({ title: "Suppression réussie", message: `Fichier « ${file.file_name} » supprimé.` });
+      setNotice(`Fichier « ${file.object_path.split("/").pop()} » retiré.`);
+      notifySuccess({ title: "Retrait réussi", message: `Fichier « ${file.object_path.split("/").pop()} » retiré.` });
       await charger();
     } catch (err) {
       notifyError({ title: "Erreur de suppression", message: err instanceof Error ? err.message : "Erreur inconnue" });
@@ -315,30 +325,14 @@ export default function StockagePage() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-[#F2F7F3]">Upload de fichier</h2>
             </div>
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#A7B7A8]">Bucket</span>
-                <select value={selectedBucket} onChange={(e) => setSelectedBucket(e.target.value)} className="champ mt-1 min-h-10">
+                <span className="text-xs text-[#A7B7A8]">Catégorie</span>
+                <select value={selectedBucket} onChange={(e) => setSelectedBucket(e.target.value)} className="champ mt-1 min-h-11">
                   {UPLOAD_CATEGORIES.map((b) => (
                     <option key={b.id} value={b.id}>{b.label}</option>
                   ))}
                 </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#A7B7A8]">Type de document</span>
-                <select value={selectedDocType} onChange={(e) => setSelectedDocType(e.target.value)} className="champ mt-1 min-h-10">
-                  {DOCUMENT_TYPES.map((t) => (
-                    <option key={t} value={t}>{t}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#A7B7A8]">Table liée</span>
-                <input type="text" value={selectedRefTable} onChange={(e) => setSelectedRefTable(e.target.value)} placeholder="clients, devis, factures…" className="champ mt-1 min-h-10" />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#A7B7A8]">ID liée</span>
-                <input type="text" value={selectedRefId} onChange={(e) => setSelectedRefId(e.target.value)} placeholder="UUID…" className="champ mt-1 min-h-10" />
               </label>
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-[#A7B7A8]">Fichier</span>
@@ -347,7 +341,7 @@ export default function StockagePage() {
                   accept={UPLOAD_CATEGORIES.find((b) => b.id === selectedBucket)?.accept || "*"}
                   onChange={uploadFile}
                   disabled={uploading.size > 0}
-                  className="champ mt-1 min-h-10"
+                  className="champ mt-1 min-h-11"
                 />
               </div>
             </div>
@@ -373,8 +367,7 @@ export default function StockagePage() {
                 <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
                   <tr>
                     <th className="px-5 py-3">Fichier</th>
-                    <th className="px-5 py-3">Bucket</th>
-                    <th className="px-5 py-3">Type</th>
+                    <th className="px-5 py-3">Catégorie</th>
                     <th className="px-5 py-3">Taille</th>
                     <th className="px-5 py-3">Uploadé le</th>
                     <th className="px-5 py-3 text-right">Actions</th>
@@ -384,13 +377,12 @@ export default function StockagePage() {
                   {files.map((f) => (
                     <tr key={f.id}>
                       <td className="px-5 py-4">
-                        <p className="font-semibold text-[#F2F7F3]">{f.file_name}</p>
+                        <p className="font-semibold text-[#F2F7F3]">{f.object_path.split("/").pop()}</p>
                         <p className="text-[11px] text-[#A7B7A8]">{f.object_path}</p>
                       </td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{f.bucket}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{f.document_type ?? "—"}</td>
+                      <td className="px-5 py-4 text-[#A7B7A8]">{f.category}</td>
                       <td className="px-5 py-4 text-[#A7B7A8]">{formatSize(f.size_bytes)}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{formatDate(f.uploaded_at)}</td>
+                      <td className="px-5 py-4 text-[#A7B7A8]">{formatDate(f.created_at)}</td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
