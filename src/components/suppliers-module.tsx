@@ -754,6 +754,7 @@ export function FournisseursModule() {
   }
   async function executerAnnulationCommande(c: Commande): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(c.id); setError(null); setNotice(null);
     try {
       // Protection : pas d'annulation si déjà réceptionnée / partielle reçue
@@ -1207,6 +1208,7 @@ export function FournisseursModule() {
   }
   async function executerValidationRetour(retourId: string, reference: string): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(retourId); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("validate_supplier_return", { p_return_id: retourId });
@@ -1234,6 +1236,7 @@ export function FournisseursModule() {
   }
   async function executerUsageAvoir(avoirId: string, numero: string, montant: number, type: "utilisation" | "remboursement"): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(avoirId); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("apply_supplier_credit_note_usage", { p_credit_note_id: avoirId, p_amount: montant, p_usage_type: type, p_supplier_invoice_id: null, p_note: null });
@@ -1262,6 +1265,7 @@ export function FournisseursModule() {
   }
   async function executerValidationAvoir(avoirId: string, numero: string): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(avoirId); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1296,6 +1300,7 @@ export function FournisseursModule() {
   }
   async function executerChangementStatutBL(bl: BL, statut: "controle" | "valide" | "refuse" | "annule"): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(bl.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1332,6 +1337,7 @@ export function FournisseursModule() {
   }
   async function executerCreationCD(bl: BL): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(bl.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("creer_commande_directe_depuis_bl", { p_delivery_note_id: bl.id });
@@ -1357,6 +1363,7 @@ export function FournisseursModule() {
   }
   async function executerPaiement(f: FactureF, montant: number, mode: string, refPaiement: string | null): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(f.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("enregistrer_paiement_facture", {
@@ -1398,6 +1405,7 @@ export function FournisseursModule() {
   }
   async function executerChangementStatutFacture(f: FactureF, statut: string): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(f.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1430,6 +1438,7 @@ export function FournisseursModule() {
   }
   async function executerAnnulationRetour(r: RetourF): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(r.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1474,6 +1483,7 @@ export function FournisseursModule() {
   }
   async function executerChangementStatutAvoir(a: Avoir, statut: "conteste" | "annule"): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(a.id); setError(null); setNotice(null);
     try {
       const { data: profileRows } = await supabase.rpc("get_my_profile");
@@ -1560,6 +1570,7 @@ export function FournisseursModule() {
   }
   async function executerAnnulationReception(r: Reception, motif: string): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(r.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("annuler_reception", { p_reception_id: r.id, p_motif: motif.trim() });
@@ -2014,6 +2025,7 @@ export function FournisseursModule() {
   }
   async function executerContreEcriture(p: PaiementRec, motif: string): Promise<boolean> {
     if (!supabase || !selection) return false;
+    if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(p.id); setError(null); setNotice(null);
     try {
       const { data, error } = await supabase.rpc("contre_ecrir_paiement", { p_payment_id: p.id, p_motif: motif.trim() });
