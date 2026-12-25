@@ -16,9 +16,12 @@ import {
  *   - le forfait effectif est LU côté serveur via la RPC `my_plan()`
  *     (source unique : `plan_effectif()` = abonnement courant en vigueur sinon
  *     forfait attribué). Il n'est JAMAIS déduit des fonctionnalités actives.
- *   - les fonctionnalités sont lues via `my_features()` (forfait effectif ∩
- *     permissions granulaires). Le contrôle serveur reste assuré par
- *     `has_feature()` / les RLS (migration 0009 + alignement 0102).
+ *   - les fonctionnalités sont lues via `my_features()` = matrice
+ *     `plan_features` du forfait EFFECTIF (migration 0103 : plus d'intersection
+ *     avec `public.permissions` — c'est elle qui bloquait la propagation PSR).
+ *     Le contrôle serveur reste assuré par `has_feature()` / les RLS.
+ *   - les ACTIONS par rôle (voir/créer/éditer/supprimer) restent pilotées par
+ *     `my_permissions()` (granularité distincte de l'ouverture d'un module).
  *
  * Politique en cas d'échec (hors ligne, RPC indisponible) : on n'ouvre JAMAIS
  * les fonctions premium à l'aveugle, et on n'invente JAMAIS un forfait « standard »

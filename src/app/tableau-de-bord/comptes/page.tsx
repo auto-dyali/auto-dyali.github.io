@@ -74,12 +74,13 @@ export default function ComptesPage() {
     try {
       setLoading(true);
       setErreur(null);
-      const { data: features } = await supabase.rpc("my_features");
-      const actives = new Set<string>();
-      for (const ligne of ((features as { feature_key: string; enabled: boolean }[] | null) ?? [])) {
-        if (ligne.enabled) actives.add(ligne.feature_key);
-      }
-      const plan = actives.has("ai") || actives.has("multisite") ? "gold" : actives.has("workshop") ? "silver" : "standard";
+      // Forfait EFFECTIF — source de vérité serveur (RPC my_plan, 0102/0103).
+      // Jamais déduit des fonctionnalités (bug PSR : `workshop` filtré par les
+      // permissions granulaires → déduction « standard » alors que le forfait
+      // est GOLD). Repli conservateur « standard » si le serveur ne répond pas
+      // (n'ouvre JAMAIS les limites GOLD à l'aveugle en cas d'échec).
+      const { data: planData } = await supabase.rpc("my_plan");
+      const plan = planData === "silver" || planData === "gold" ? planData : "standard";
 
       // quotas per-role (V2) - source de vérité DB
       let quotaManager = plan === "gold" ? 5 : plan === "silver" ? 3 : 1;

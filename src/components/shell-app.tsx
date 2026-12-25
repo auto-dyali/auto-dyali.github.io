@@ -123,7 +123,11 @@ function ModuleVerrouille({
   } else if (planRequis && PLAN_ORDER[plan] < PLAN_ORDER[planRequis]) {
     motif = `Ce module nécessite le forfait ${PLAN_LABEL[planRequis]}. Votre forfait actuel est ${PLAN_LABEL[plan]}.`;
   } else {
-    motif = `Ce module fait partie de votre forfait ${PLAN_LABEL[plan]} mais n'est pas activé pour votre établissement (permissions granulaires). Contactez votre Super Admin pour l'activer.`;
+    // Depuis 0103, l'ouverture d'un module est pilotée par la matrice
+    // `plan_features` du forfait effectif. Atteindre cette branche signifie une
+    // incohérence (module listé au forfait mais non renvoyé actif par le
+    // serveur) : on affiche un motif honnête, jamais une formule inventée.
+    motif = `Ce module est inclus dans votre forfait ${PLAN_LABEL[plan]} mais son activation n'est pas confirmée par le serveur. Rafraîchissez la page ; si le problème persiste, contactez le support.`;
   }
 
   const offrirUpgrade = peutDemander && plan !== "gold";

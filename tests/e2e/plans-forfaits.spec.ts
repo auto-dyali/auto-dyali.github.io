@@ -102,18 +102,21 @@ test.describe("Forfaits AUTO DYALI — source de vérité + mise à niveau (Mana
     await page.screenshot({ path: `${SHOTS}/module-verrouille-requis.png`, fullPage: false });
   });
 
-  test("ModuleVerrouille : module du forfait mais permissions granulaires → motif dédié", async ({ page }) => {
-    // plan=silver (workshop inclus dans le forfait) MAIS workshop absent des
-    // fonctionnalités actives (permissions granulaires) → motif « permissions ».
+  test("ModuleVerrouille : module du forfait mais serveur non confirmé → motif honnête", async ({ page }) => {
+    // Depuis 0103, l'ouverture d'un module est pilotée par la matrice
+    // `plan_features` du forfait effectif. Ce cas simule une incohérence
+    // (matrice : workshop ∈ SILVER, mais my_features ne le renvoie pas actif) :
+    // le motif doit être honnête, sans inventer de forfait ni blâmer à tort
+    // les « permissions granulaires » (mécanisme supprimé de my_features).
     await setup(page, { plan: "silver", features: BASE_FEATURES });
     await connexion(page);
     await page.goto("/tableau-de-bord/atelier");
     await page.waitForTimeout(800);
     const motif = page.getByTestId("module-verrouille-motif");
     await expect(motif).toBeVisible();
-    await expect(motif).toContainText("permissions granulaires");
-    await expect(motif).toContainText("SILVER");
-    await page.screenshot({ path: `${SHOTS}/module-verrouille-permissions.png`, fullPage: false });
+    await expect(motif).toContainText("inclus dans votre forfait SILVER");
+    await expect(motif).toContainText("activation n'est pas confirmée");
+    await page.screenshot({ path: `${SHOTS}/module-verrouille-incoherence.png`, fullPage: false });
   });
 
   test("« Demander une mise à niveau » : modale + enregistrement réel (RPC) + confirmation", async ({ page }) => {
