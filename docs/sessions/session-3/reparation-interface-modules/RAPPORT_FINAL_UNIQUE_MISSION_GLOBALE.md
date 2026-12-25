@@ -1,8 +1,9 @@
 # RAPPORT FINAL CONSOLIDÉ — MISSION GLOBALE AUTO DYALI (Session 3) — DÉFINITIF
 
-> BRANCHE : `session-3-premium-global` — SHA initial : `758a43a` — **SHA final : `a3a1b2d`**
+> BRANCHE : `session-3-premium-global` — SHA initial : `758a43a` — **SHA final unique : `bc1dc8d`** (complet `bc1dc8d1507247b0b982f44b33bcc796707a8edd`)
 > Staging : `yocufscgninxiihwiepa` · Production : `nxmsqqoflskfajqrqddw` (**NON TOUCHÉE**, main en ligne `af46586`)
-> Ce rapport REMPLACE et CONSOLIDE `RAPPORT_FINAL_UNIQUE_MISSION_GLOBALE.md` (v1, SHA `a2dd7ca`).
+> **Réconciliation SHA** : histoire **linéaire** `758a43a → 87bbbee → a2dd7ca → a3a1b2d → 1e97f9c → bc1dc8d` — `a3a1b2d` et `1e97f9c` sont déjà dans l'histoire (aucune divergence à réconcilier). SHA final unique = `bc1dc8d`.
+> Ce rapport REMPLACE et CONSOLIDE les versions précédentes (v1 `a2dd7ca`, v2 `1e97f9c`).
 > Périmètre : cause racine modales/tableaux (Manager + Employé + Super Admin) + finalisation Stockage Fichiers (quota serveur, circuit canonique, isolation).
 
 ---
@@ -48,6 +49,11 @@ Diagnostic complet (voir BLOCAGES) : comptes auth et identités **structurelleme
 
 - **Edge Function `upload-storage`** : contrôle quota **EXACT** `used_bytes + taille_fichier > quota_du_plan` → refus `403 QUOTA_DEPASSE` **avant toute écriture Storage** (lecture du fichier d'abord). Plus de `percent >= 100` arrondi. **Zéro fichier orphelin** (quota avant upload + nettoyage auto si l'enregistrement échoue). Redéployée Staging.
 - **Frontend `stockage/page.tsx`** : circuit canonique — l'upload passe par l'Edge Function `upload-storage` (au lieu de `storage.upload` direct + RPC). Le quota est donc imposé côté serveur de façon authoritative. Extraction du message métier (`QUOTA_DEPASSE`) depuis le corps d'erreur. Identité/établissement résolus **côté serveur**.
+
+### 2bis. Concurrence — contrôle quota ATOMIQUE dans le RPC (P0)
+
+- **Migration `20261225120000_storage_quota_atomic_check.sql`** (numérotation timestamp, idempotente `CREATE OR REPLACE`) : la fonction `register_establishment_storage_file` verrouille la ligne établissement (`SELECT ... FOR UPDATE`) pendant le contrôle quota + l'insertion. Les enregistrements concurrents d'un même établissement sont **sérialisés** → deux uploads simultanés près de la limite ne peuvent plus dépasser le quota ensemble (corrige la **course TOCTOU** entre le contrôle pré-upload de l'Edge Function et l'enregistrement). Le RPC ajoute le **contrôle quota exact** `used_bytes + taille > quota` → `QUOTA_DEPASSE` (errcode `53100`). **Autorité finale côté serveur.**
+- **Défense en profondeur** : Edge Function (rejet rapide pré-upload, zéro orphelin) + RPC atomique (autorité finale, anti-concurrence).
 
 ### 3. Protections respectées (aucun fichier touché)
 
@@ -134,6 +140,11 @@ Comptes créés (données fictives, Staging uniquement) : 2 établissements (A, 
 | `deleted_at` renseigné, fichier non actif | ✅ PASS |
 | `establishment_storage_status` (quota plan standard = 1 Go) | ✅ PASS |
 | **Quota serveur exact** (Edge Function : `used_bytes + taille > quota` → refus avant écriture) | ✅ **IMPLÉMENTÉ** (code + redéployé Staging) |
+| **Quota atomique RPC — sous quota** → inscription OK | ✅ **PASS (Staging réel)** |
+| **Quota atomique RPC — 2 Go > quota 1 Go** → `QUOTA_DEPASSE` errcode `53100` | ✅ **PASS (Staging réel)** |
+| **Isolation RPC — Manager B enregistre pour étab A** → `ACCES_REFUSE` errcode `42501` | ✅ **PASS (Staging réel)** |
+| **Concurrence** (verrou `FOR UPDATE` sérialise les enregistrements) | ✅ **IMPLÉMENTÉ** (verrou PostgreSQL standard ; test de vraie concurrence simultanée = E2E bloqué GoTrue, logique de sérialisation vérifiée par conception + contrôle quota exact testé) |
+| Logique quota unitaire (`test-stockage.mts` : conversions Go/Mo, seuils 80/95 %, catégories) | ✅ PASS (dans 336/336) |
 
 ---
 
@@ -184,13 +195,15 @@ Comptes créés (données fictives, Staging uniquement) : 2 établissements (A, 
 | 1 | **P0** | Cause racine modales (`.apparaitre` transform figée) | ✅ **APPLIQUÉE** (`backwards`) |
 | 2 | **P0** | Modales partagées (scroll unique, sizing) | ✅ **APPLIQUÉE** (13 fichiers) |
 | 3 | **P0** | Isolation multi-établissements Stockage | ✅ **VÉRIFIÉE** (RLS : B ne voit pas A) |
-| 4 | **P0** | **Quota IMPOSÉ côté serveur** + circuit canonique d'upload | ✅ **APPLIQUÉE** (Edge Function quota exact + frontend aligné) — **désormais NON reporté** |
-| 5 | **P1** | Portail React (`createPortal`) pour modales (ceinture de sécurité contre tout futur ancêtre à transform) | ⚠️ REPORTÉ — la cause CSS est supprimée ; portail défensif = refactor lourd (15+ fichiers), risque > bénéfice immédiat |
-| 6 | **P1** | Tests visuels automatisés en CI (Playwright responsive multi-dims) | ⚠️ REPORTÉ — specs créées et validées manuellement (8/8, 24/24, 28/28) ; intégration CI = coût temps d'exécution, à planifier |
-| 7 | **P1** | Purge administrative des fichiers orphelins Storage (la suppression physique n'a volontairement aucune policy DELETE API) | ⚠️ REPORTÉ — décision d'architecture (protection contre la perte) ; purge via Edge Function service_role à planifier |
-| 8 | **P2** | Uniformiser TOUS les tableaux via `DataTable` (stock, crm utilisent des patterns inline conformes mais non unifiés) | ⚠️ REPORTÉ — fonctionnels (pas de bug), unification = confort |
-| 9 | **P2** | Accessibilité modales : focus-trap + restitution du focus à la fermeture | ⚠️ REPORTÉ — `aria-modal` déjà présent, amélioration continue |
-| 10 | **P2** | Pré-check quota client (UX) avant ouverture du sélecteur de fichier | ⚠️ REPORTÉ — le quota est affiché (cartes établissement) et imposé serveur ; pré-check UX optionnel |
+| 4 | **P0** | **Quota IMPOSÉ côté serveur** + circuit canonique d'upload | ✅ **APPLIQUÉE** (Edge Function quota exact + frontend aligné) — **NON reporté** |
+| 4bis | **P0** | **Concurrence** : contrôle quota **atomique** dans le RPC (verrou `FOR UPDATE` sérialise les uploads concurrents) | ✅ **APPLIQUÉE + TESTÉE Staging** (migration `20261225120000` : sous quota OK, 2 Go > 1 Go → `QUOTA_DEPASSE` 53100, isolation RPC 42501) |
+| 5 | **P1** | **Contournement upload direct vers Storage** (un utilisateur authentifié peut uploader hors Edge Function → fichier orphelin dans SON dossier, quota inscrit non impacté mais espace Storage consommé). Correctif : **trigger sur `storage.objects`** (bucket `etablissements`) vérifiant le quota à l'INSERT + **purge périodique des orphelins** (fichiers Storage non registerés) | ⚠️ **REPORTÉ (design fourni)** — l'isolation est garantie (RLS Storage : dossier propre uniquement) et le quota *inscrit* est protégé (RPC atomique) ; le trigger `storage.objects` est risqué (table interne Supabase) et **non testable E2E** (GoTrue) → à implémenter sur Staging sain. Impact réel : espace Storage (orphelins), PAS une fuite inter-établissements ni un dépassement du quota inscrit. |
+| 6 | **P1** | Portail React (`createPortal`) pour modales (ceinture de sécurité contre tout futur ancêtre à transform) | ⚠️ REPORTÉ — la cause CSS est supprimée ; portail défensif = refactor lourd (15+ fichiers), risque > bénéfice immédiat |
+| 7 | **P1** | Tests visuels automatisés en CI (Playwright responsive multi-dims) | ⚠️ REPORTÉ — specs créées et validées manuellement (8/8, 24/24, 28/28) ; intégration CI = coût temps d'exécution, à planifier |
+| 8 | **P1** | Purge administrative des fichiers orphelins Storage (la suppression physique n'a volontairement aucune policy DELETE API) | ⚠️ REPORTÉ — décision d'architecture (protection contre la perte) ; purge via Edge Function service_role à planifier |
+| 9 | **P2** | Uniformiser TOUS les tableaux via `DataTable` (stock, crm utilisent des patterns inline conformes mais non unifiés) | ⚠️ REPORTÉ — fonctionnels (pas de bug), unification = confort |
+| 10 | **P2** | Accessibilité modales : focus-trap + restitution du focus à la fermeture | ⚠️ REPORTÉ — `aria-modal` déjà présent, amélioration continue |
+| 11 | **P2** | Pré-check quota client (UX) avant ouverture du sélecteur de fichier | ⚠️ REPORTÉ — le quota est affiché (cartes établissement) et imposé serveur ; pré-check UX optionnel |
 
 **Justification des reports** : aucun report P0. Les reports P1/P2 sont motivés par le rapport bénéfice/risque (refactor lourd ou coût CI) ou par des décisions d'architecture délibérées (pas de DELETE API). Le P0 #4 (quota serveur), explicitement exigé, est **implémenté**.
 
@@ -203,7 +216,29 @@ Comptes créés (données fictives, Staging uniquement) : 2 établissements (A, 
 | SHA initial de la mission (dans cette session) | `758a43a` |
 | Commit fix cause racine modales | `87bbbee` |
 | Commit quota serveur + circuit canonique | `a3a1b2d` |
-| **SHA final** | **`a3a1b2d`** (poussé sur `origin/session-3-premium-global`) |
+| Commit rapport v2 | `1e97f9c` |
+| Commit quota atomique RPC (concurrence) | `bc1dc8d` |
+| **SHA final unique** | **`bc1dc8d`** (complet `bc1dc8d1507247b0b982f44b33bcc796707a8edd`, poussé sur `origin/session-3-premium-global`) |
+
+**Réconciliation** : histoire **linéaire** (aucune divergence) — `a3a1b2d` et `1e97f9c` sont dans l'histoire avant `bc1dc8d`. SHA final unique = `bc1dc8d`.
+
+### Suite de validation complète (sur `bc1dc8d`)
+
+| Commande | Résultat |
+|---|---|
+| `npx tsc --noEmit` (pas de script `npm run typecheck` — équivalent) | ✅ 0 erreur |
+| `npm run lint` | ✅ 0 erreur |
+| `npm test` | ✅ **336/336** |
+| `npm run build` | ✅ succès |
+| `git diff --check` | ✅ 0 conflit/espace blanc |
+| Playwright (8/8 modales, 24/24 responsive 8 dim, 28/28 couverture 14 modules) | ✅ PASS (sessions dédiées) |
+
+### PR de livraison
+
+gh CLI **absent** et **aucun token GitHub** dans l'environnement → création de PR via API impossible. **URL de création manuelle** (ouverture par le propriétaire) :
+`https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-premium-global`
+
+Branche distante vérifiée : `origin/session-3-premium-global` = `bc1dc8d`. Main en ligne inchangé : `af46586`.
 
 ---
 
@@ -227,13 +262,20 @@ Comptes créés (données fictives, Staging uniquement) : 2 établissements (A, 
 
 ### Blocage 1 — GoTrue Staging « Database error querying schema » (infrastructure)
 
-**Diagnostic complet réalisé** :
+**Diagnostic complet réalisé (preuves réelles)** :
 - Comptes auth créés par SQL : **structurellement valides** (instance_id, aud, role, is_sso_user, deleted_at, banned_until, email_confirmed_at conformes) ; identités `auth.identities` présentes (email, provider, uid).
-- **Comparaison avec le compte seed** `manager.test@autodyali-staging.local` (00000000-...-020) : champs **identiques** → le problème n'est pas spécifique aux comptes créés.
+- **Comparaison exhaustive toutes colonnes avec le compte seed** `manager.test@autodyali-staging.local` (00000000-...-020) : `raw_app_meta_data` **identique** (`{"provider":"email","providers":["email"]}`), champs cœur identiques → le problème n'est **pas** spécifique aux comptes créés.
 - Schéma auth **sain** : tables complètes (identities, sessions, mfa_*, refresh_tokens, audit_log_entries, etc.), **0 trigger custom**, **0 fonction invalide**, `schema_migrations` cohérent (dernière 20261116120000).
-- Erreur **générale et persistante** (deux tentatives, même `error_code: unexpected_failure`).
+- **Tests multi-endpoints GoTrue (preuves)** :
+  - `POST /auth/v1/signup` avec `@autodyali-test.local` → `400 email_address_invalid` ;
+  - `POST /auth/v1/signup` avec **`@example.com` (domaine standard valide)** → **`400 email_address_invalid` aussi** → la **validation email de GoTrue rejette même des emails valides** = GoTrue mal configuré/défaillant ;
+  - `POST /auth/v1/recover` → `500 unexpected_failure "Unable to process request"` ;
+  - `POST /auth/v1/token?grant_type=password` → `500 "Database error querying schema"`.
+- `supabase/config.toml` = config **locale** (`site_url=127.0.0.1`, `local_smtp`) → **pas** la config du Staging hébergé → la cause n'est **pas** dans le périmètre projet.
 
-**Cause réelle identifiée** : problème d'**infrastructure plateforme GoTrue** du projet Staging (GoTrue ne parvient pas à interroger le schéma auth), **non corrigeable par SQL** depuis cette session, et **sans lien** avec le code Stockage ni les comptes de test.
+**Cause réelle identifiée** : l'**instance GoTrue du projet Staging est défaillante au niveau plateforme** (validation email cassée — rejette même `@example.com` — + sign-in/recovery en 500). **Externe à Supabase SQL** (ni code projet, ni migrations, ni comptes de test). **Non corrigeable par SQL** depuis cette session.
+
+**Indication explicite demandée** : le blocage est **externe au périmètre Supabase SQL du projet**. Un **environnement Staging sain** (GoTrue réparé/redémarré côté plateforme Supabase, ou support Supabase) est **requis avant validation E2E authentifiée**. Production **ne sera pas modifiée** pour résoudre un problème Staging.
 
 **Actions exactes pour lever** :
 1. Investiguer les logs GoTrue du Staging (`error_id: 01a2abf6-...`) côté plateforme Supabase, ou
@@ -251,10 +293,12 @@ Aucun déploiement Production sans autorisation explicite. Plan prêt (`PLAN_DEP
 ## CONCLUSION
 
 - **Cause racine des modales coupées identifiée et corrigée** (`.apparaitre` transform figée → containing block neutralisant `position: fixed`), + modales partagées à scroll unique. **Validé 8/8 modales + 24/24 responsive (8 dimensions) + 28/28 couverture (14 modules).**
-- **Stockage** : **quota IMPOSÉ côté serveur** (contrôle exact avant écriture, zéro orphelin), circuit canonique d'upload (Edge Function), **isolation multi-établissements vérifiée (RLS)**, soft delete et quota fonctionnels. Migration 0049 appliquée Staging, Edge Functions déployées.
-- **GoTrue Staging** : cause réelle identifiée (infrastructure plateforme, pas un bug Stockage/données), contournement documenté, impact sécurité faible (isolation déjà prouvée au niveau SQL).
-- **Régression** : tsc 0, 336/336, lint 0, build OK.
-- **Protections** : POS, Session 1, Session 2, GV6 intacts. Coordination achats-pro confirmée.
-- **Production** : prête, **non déployée** (GO requis). Main en ligne inchangé (`af46586`).
+- **Stockage** : **quota IMPOSÉ côté serveur** (Edge Function exact + **RPC atomique anti-concurrence** `FOR UPDATE`), circuit canonique d'upload, **isolation multi-établissements vérifiée** (RLS Storage + RLS table + **RPC** : Manager B → étab A refusé 42501), soft delete et quota fonctionnels. **Tests Staging réels** : sous quota OK, 2 Go > 1 Go → `QUOTA_DEPASSE` 53100, isolation 42501. Migration 0049 + 20261225120000 appliquées Staging, Edge Functions déployées.
+- **GoTrue Staging** : cause réelle identifiée par preuves multi-endpoints (validation email rejette même `@example.com`, sign-in/recovery 500) = **infrastructure plateforme externe au SQL projet**. environnement Staging sain requis avant E2E authentifié. Impact sécurité faible (isolation + quota prouvés au niveau SQL/RPC).
+- **Régression** : tsc 0, 336/336, lint 0, build OK, `git diff --check` 0.
+- **Protections** : POS, Session 1, Session 2, GV6 intacts. Coordination achats-pro/chatbot confirmée (périmètres disjoints).
+- **Production** : prête, **non déployée** (GO requis). Main en ligne inchangé (`af46586`). SHA final unique `bc1dc8d`.
 
-**Verdict : GO PRÉPARATION PRODUCTION. Tous les P0 traités (dont quota serveur). Déploiement en attente d'autorisation explicite.**
+**Verdict : GO PRÉPARATION PRODUCTION. Tous les P0 traités** (cause racine modales, isolation, quota serveur + atomique concurrence). **P1 restants documentés avec designs** (contournement upload direct → trigger Storage + purge orphelins ; portail React ; CI visuels) — à implémenter sur Staging sain (GoTrue réparé). **Déploiement en attente d'autorisation explicite.**
+
+**Réserve honnête** : la validation E2E authentifiée HTTP (upload via Edge Function avec JWT réel) reste **bloquée par l'infrastructure GoTrue du Staging** (externe au projet). La logique quota/isolation/concurrence est toutefois **vérifiée au niveau SQL/RPC sur Staging réel** (tests réels ci-dessus), et la couverture UI est validée par Playwright (mocks). Un environnement Staging sain est requis pour la validation E2E HTTP complète.
