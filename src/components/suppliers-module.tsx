@@ -16,6 +16,11 @@ import {
 import { CATEGORIES_BDD, libelleCategorie } from "@/modules/new-pos/core/categories";
 import { marqueDe } from "@/modules/new-pos/core/catalogue-cascade";
 import type { Produit } from "@/modules/new-pos/types";
+// P0-B (mission ACHATS PRO V2) : mutualisation — cascade STOCK partagée,
+// mapping produits réel, règles financières canoniques (une seule source).
+import { marquesPour, modelesPour, produitsPour } from "@/lib/cascade-stock";
+import { produitBrutVersCatalogue } from "@/lib/produit-catalogue";
+import { round2, totalHT, totalTTC, totalTTCFromPrixNet } from "@/lib/achats-totaux";
 
 /**
  * Fournisseurs — §5 du cahier des charges.
@@ -52,7 +57,7 @@ type BL = { id: string; internal_reference: string; supplier_reference: string |
 type SupplierDoc = { id: string; document_type: string; related_id: string | null; file_name: string; storage_bucket: string; storage_path: string; mime_type: string | null; size_bytes: number | null; created_at: string; uploaded_by?: string | null; archive_le?: string | null; archive_par?: string | null; archive_motif?: string | null };
 type Reception = { id: string; received_at: string; status: string; delivery_note_id: string | null; received_by: string | null; annulation_de_reception_id?: string | null; motif_annulation?: string | null };
 type Avoir = { id: string; number: string; credit_date: string; amount_ht: number; vat_amount: number; amount_ttc: number; amount_used: number; amount_refunded?: number; status: string; supplier_return_id: string | null; supplier_invoice_id: string | null };
-type BcItem = { id: string; label: string; quantity: number; received_quantity: number; unit_price: number; product_id: string | null };
+type BcItem = { id: string; label: string; quantity: number; received_quantity: number; unit_price: number; product_id: string | null; discount_pct?: number | string | null; tva_pct?: number | string | null };
 
 type DoublonFournisseur = {
   id: string;
@@ -155,6 +160,10 @@ export function FournisseursModule() {
   const [showCdForm, setShowCdForm] = useState(false);
   const [bcLines, setBcLines] = useState<BcLine[]>([emptyBcLine()]);
   const [catalogProducts, setCatalogProducts] = useState<Produit[]>([]);
+  // KPI « Commandes en attente » : comptage RÉEL en base (était toujours 0 :
+  // il filtrait une liste chargée seulement à l'ouverture d'une fiche, avec
+  // des statuts "ordered"/"partial" absents de l'enum po_status).
+  const [commandesEnAttente, setCommandesEnAttente] = useState<number | null>(null);
 
   type BlLine = { label: string; quantity_delivered: string; quantity_accepted: string; quantity_refused: string; unit_price: string; tva_pct: string; anomaly: string; product_id?: string | null; purchase_order_item_id?: string | null; kind?: 'product'|'service'; typeCat?: string; marque?: string; modele?: string; search?: string };
   const emptyBlLine = (): BlLine => ({ label: "", quantity_delivered: "1", quantity_accepted: "1", quantity_refused: "0", unit_price: "0", tva_pct: "0", anomaly: "", product_id: null, purchase_order_item_id: null, kind: 'product', typeCat: '', marque: '', modele: '' });
@@ -178,12 +187,9 @@ export function FournisseursModule() {
   const [retourLines, setRetourLines] = useState<RetourLine[]>([emptyRetourLine()]);
   const catalogue = catalogProducts;
 
-  /** Marques réelles pour une catégorie STOCK (CATEGORIES_BDD). */
-  const marquesPour = (categorie: string): string[] =>
-    [...new Set(catalogue.filter(p => p.categorie === categorie).map(marqueDe))].sort((a, b) => a.localeCompare(b, 'fr'));
-  /** Modèles/désignations réels d'une catégorie STOCK + marque. */
-  const modelesPour = (categorie: string, marque: string): string[] =>
-    [...new Set(catalogue.filter(p => p.categorie === categorie && marqueDe(p) === marque).map(p => p.nom).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  // Cascade STOCK MUTUALISÉE (P0-B) : marquesPour/modelesPour/produitsPour
+  // proviennent de src/lib/cascade-stock.ts (source unique, testée). Les appels
+  // passent désormais le catalogue en paramètre : marquesPour(cat, catalogue).
 
   /**
    * Cascade STOCK 4 niveaux : TYPE → MARQUE → MODÈLE/DÉSIGNATION → PRODUIT RÉEL.
@@ -193,7 +199,7 @@ export function FournisseursModule() {
    */
   function ChampCascadeStock({ line, onPatch }: {
     line: { typeCat?: string; marque?: string; modele?: string; product_id?: string | null; label?: string };
-    onPatch: (patch: { typeCat?: string; marque?: string; modele?: string; product_id?: string | null; label?: string }) => void;
+    onPatch: (patch: { typeCat?: string; marque?: string; modele?: string; product_id?: string | null; label?: string; unit_price?: string; tva_pct?: string }) => void;
   }) {
     const typeCat = line.typeCat || '';
     const marque = line.marque || '';
@@ -207,26 +213,29 @@ export function FournisseursModule() {
         {typeCat && (
           <select aria-label="MARQUE" className="champ" value={marque} onChange={e => onPatch({ marque: e.target.value, modele: '', product_id: null })}>
             <option value="">MARQUE</option>
-            {marquesPour(typeCat).map(m => <option key={m} value={m}>{m}</option>)}
+            {marquesPour(typeCat, catalogue).map(m => <option key={m} value={m}>{m}</option>)}
           </select>
         )}
         {marque && (
           <>
             <select aria-label="MODÈLE" className="champ" value={modele} onChange={e => {
               const m = e.target.value;
-              const found = catalogue.find(p => p.categorie === typeCat && marqueDe({ marque: p.marque }) === marque && p.nom === m);
-              onPatch({ modele: m, product_id: found?.id ?? null, label: found ? found.nom : line.label });
+              const found = produitsPour(typeCat, marque, m, catalogue)[0] ?? null;
+              // P0-B : pré-remplissage PRIX D'ACHAT RÉEL + TVA RÉELLE du produit
+              // (colonnes purchase_price/tax_rate du catalogue STOCK — plus de
+              // 0 ni de 20 artificiels quand une donnée réelle existe).
+              onPatch({ modele: m, product_id: found?.id ?? null, label: found ? found.nom : line.label, ...(found ? { unit_price: String(found.prixUnitaireCent / 100), tva_pct: String(found.tauxTva) } : {}) });
             }}>
               <option value="">MODÈLE / DÉSIGNATION</option>
-              {modelesPour(typeCat, marque).map(m => <option key={m} value={m}>{m}</option>)}
+              {modelesPour(typeCat, marque, catalogue).map(m => <option key={m} value={m}>{m}</option>)}
             </select>
             <select aria-label="PRODUIT RÉEL" className="champ" value={line.product_id || ''} disabled={!modele} onChange={e => {
               const pid = e.target.value || null;
               const p = catalogue.find(x => x.id === pid);
-              onPatch({ product_id: pid, label: p ? p.nom : line.label });
+              onPatch({ product_id: pid, label: p ? p.nom : line.label, ...(p ? { unit_price: String(p.prixUnitaireCent / 100), tva_pct: String(p.tauxTva) } : {}) });
             }}>
               <option value="">PRODUIT RÉEL</option>
-              {catalogue.filter(p => p.categorie === typeCat && marqueDe({ marque: p.marque }) === marque && p.nom === modele).map(p => (
+              {produitsPour(typeCat, marque, modele, catalogue).map(p => (
                 <option key={p.id} value={p.id}>{p.nom}{p.reference ? ` (${p.reference})` : ''}{p.codeBarres ? ` · ${p.codeBarres}` : ''}</option>
               ))}
             </select>
@@ -243,7 +252,7 @@ export function FournisseursModule() {
   const [bcDetail, setBcDetail] = useState<{ commande: Commande; items: BcItem[] } | null>(null);
   const [loadingBc, setLoadingBc] = useState(false);
   const [bcEditMode, setBcEditMode] = useState(false);
-  const [bcEditLines, setBcEditLines] = useState<{ id?: string; label: string; quantity: string; unit_price: string; product_id?: string | null; typeCat?: string; marque?: string; modele?: string }[]>([]);
+  const [bcEditLines, setBcEditLines] = useState<{ id?: string; label: string; quantity: string; unit_price: string; product_id?: string | null; discount_pct?: string; tva_pct?: string; typeCat?: string; marque?: string; modele?: string }[]>([]);
   const [recepLines, setRecepLines] = useState<{ purchase_order_item_id: string; delivery_note_item_id?: string | null; label: string; ordered: number; already: number; accepted: string; refused: string; damaged: string; comment: string }[]>([]);
   const [showRecepDetail, setShowRecepDetail] = useState(false);
   const [recepBl, setRecepBl] = useState<{ id: string; internal_reference: string } | null>(null);
@@ -265,12 +274,12 @@ export function FournisseursModule() {
     const modele = e.target.value;
     const line = factureLines[idx];
     const found = catalogue.find(p => (!line.typeCat || p.categorie === line.typeCat) && marqueDe({ marque: p.marque }) === line.marque && p.nom === modele);
-    setFactureLines(factureLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label, search: '' } : x));
+    setFactureLines(factureLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label, ...(found ? { unit_price: String(found.prixUnitaireCent / 100), tva_pct: String(found.tauxTva) } : {}), search: '' } : x));
   }
   function handleFactureProduitChange(e: React.ChangeEvent<HTMLSelectElement>, idx: number) {
     const pid = e.target.value || null;
     const found = pid ? catalogue.find(p => p.id === pid) : null;
-    setFactureLines(factureLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: found?.nom ?? x.label } : x));
+    setFactureLines(factureLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: found?.nom ?? x.label, ...(found ? { unit_price: String(found.prixUnitaireCent / 100), tva_pct: String(found.tauxTva) } : {}) } : x));
   }
   function handleFactureLabelChange(e: React.ChangeEvent<HTMLInputElement>, idx: number) {
     setFactureLines(factureLines.map((x, i) => i === idx ? { ...x, label: e.target.value } : x));
@@ -308,12 +317,12 @@ export function FournisseursModule() {
     const modele = e.target.value;
     const line = retourLines[idx];
     const found = catalogue.find(p => (!line.typeCat || p.categorie === line.typeCat) && marqueDe({ marque: p.marque }) === line.marque && p.nom === modele);
-    setRetourLines(retourLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label, search: '' } : x));
+    setRetourLines(retourLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label, ...(found ? { unit_price: String(found.prixUnitaireCent / 100), tva_pct: String(found.tauxTva) } : {}), search: '' } : x));
   }
   function handleRetourProduitChange(e: React.ChangeEvent<HTMLSelectElement>, idx: number) {
     const pid = e.target.value || null;
     const found = pid ? catalogue.find(p => p.id === pid) : null;
-    setRetourLines(retourLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: found?.nom ?? x.label } : x));
+    setRetourLines(retourLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: found?.nom ?? x.label, ...(found ? { unit_price: String(found.prixUnitaireCent / 100), tva_pct: String(found.tauxTva) } : {}) } : x));
   }
   function handleRetourLabelChange(e: React.ChangeEvent<HTMLInputElement>, idx: number) {
     setRetourLines(retourLines.map((x, i) => i === idx ? { ...x, label: e.target.value } : x));
@@ -340,29 +349,23 @@ export function FournisseursModule() {
       setLoading(false);
       return;
     }
-    const [supRes, prodRes] = await Promise.all([
+    const [supRes, prodRes, attRes] = await Promise.all([
       supabase.from("suppliers").select("id, name, contact_name, phone, email, notes, balance_due").order("name"),
-      supabase.from("products").select("id, name, sku, brand, barcode, category, manufacturer_ref").eq("is_active", true).order("name").limit(1000),
+      // P0-B : colonnes RÉELLES du catalogue STOCK (prix d'achat, TVA, stock, unité).
+      supabase.from("products").select("id, name, sku, brand, barcode, category, manufacturer_ref, purchase_price, tax_rate, stock, unit").eq("is_active", true).order("name").limit(1000),
+      // KPI « Commandes en attente » : comptage RÉEL (RLS = établissement courant).
+      // « En attente » = commandées, pas encore entièrement reçues (sent +
+      // partially_received — valeurs réelles de l'enum po_status).
+      supabase.from("purchase_orders").select("id", { count: "exact", head: true }).in("status", ["sent", "partially_received"]),
     ]);
     if (supRes.error && !supRes.error.message.includes("does not exist")) setError(supRes.error.message);
     else setFournisseurs((supRes.data ?? []) as Fournisseur[]);
     if (!prodRes.error) {
-      const produits: Produit[] = (prodRes.data ?? []).map((p: any): Produit => ({
-        id: String(p.id),
-        nom: String(p.name ?? ''),
-        marque: p.brand ?? null,
-        modele: p.manufacturer_ref ?? null,
-        reference: String(p.sku ?? '') || (p.manufacturer_ref ?? null),
-        codeBarres: p.barcode ?? null,
-        categorie: String(p.category ?? 'autres').toLowerCase(),
-        familles: [String(p.category ?? 'autres').toLowerCase()],
-        prixUnitaireCent: 0,
-        tauxTva: 20,
-        stock: Number(p.stock ?? 0),
-        source: 'bdd',
-      }));
-      setCatalogProducts(produits);
+      // Mapping MUTUALISÉ (src/lib/produit-catalogue) : prix d'achat réel, TVA
+      // réelle, stock réel, barcode/unité réels — aucune valeur artificielle.
+      setCatalogProducts((prodRes.data ?? []).map((p: any): Produit => produitBrutVersCatalogue(p)));
     }
+    if (!attRes.error) setCommandesEnAttente(attRes.count ?? 0);
     setLoading(false);
   }
 
@@ -504,7 +507,7 @@ export function FournisseursModule() {
     try {
       const commande = commandes.find(c => c.id === bl.purchase_order_id);
       if (!commande) { setError("Commande associée au BL introuvable. Rechargez la fiche fournisseur."); return; }
-      const { data, error } = await supabase.from("purchase_order_items").select("id,label,quantity,received_quantity,unit_price,product_id").eq("purchase_order_id", commande.id).order("id", { ascending: true });
+      const { data, error } = await supabase.from("purchase_order_items").select("id,label,quantity,received_quantity,unit_price,product_id,discount_pct,tva_pct").eq("purchase_order_id", commande.id).order("id", { ascending: true });
       if (error) throw new Error(error.message);
       const items = (data ?? []) as BcItem[];
       const { data: blItemsData, error: blErr } = await supabase.from("supplier_delivery_note_items").select("id, product_id, label").eq("delivery_note_id", bl.id);
@@ -532,7 +535,7 @@ export function FournisseursModule() {
       setBcDetail({ commande, items });
       setBcEditLines(items.map(it => {
         const p = it.product_id ? catalogue.find(x => x.id === it.product_id) : null;
-        return { id: it.id, label: it.label, quantity: String(it.quantity), unit_price: String(it.unit_price), product_id: it.product_id, typeCat: p?.categorie ?? '', marque: p ? (marqueDe({ marque: p.marque }) || '') : '', modele: p?.nom ?? '' };
+        return { id: it.id, label: it.label, quantity: String(it.quantity), unit_price: String(it.unit_price), product_id: it.product_id, discount_pct: String(it.discount_pct ?? 0), tva_pct: String(it.tva_pct ?? 0), typeCat: p?.categorie ?? '', marque: p ? (marqueDe({ marque: p.marque }) || '') : '', modele: p?.nom ?? '' };
       }));
       setRecepLines(newRecepLines);
       setRecepBl({ id: bl.id, internal_reference: bl.internal_reference });
@@ -654,11 +657,14 @@ export function FournisseursModule() {
       }
       if (valid.length > 0) {
         // product_id réellement lié (cascade STOCK) — null = ligne service/frais (pas de stock).
-        const payload = valid.map(l => ({ establishment_id: establishmentId, purchase_order_id: bcDetail.commande.id, product_id: l.product_id ?? null, label: l.label.trim(), quantity: Number(l.quantity||0), received_quantity: 0, unit_price: Number(l.unit_price||0) }));
+        const payload = valid.map(l => ({ establishment_id: establishmentId, purchase_order_id: bcDetail.commande.id, product_id: l.product_id ?? null, label: l.label.trim(), quantity: Number(l.quantity||0), received_quantity: 0, unit_price: Number(l.unit_price||0), discount_pct: Number(l.discount_pct||0), tva_pct: Number(l.tva_pct||0) }));
         const { error: insErr } = await supabase.from("purchase_order_items").insert(payload);
         if (insErr) throw new Error(insErr.message);
       }
-      const newTotal = valid.reduce((s,l)=>s + Number(l.quantity||0)*Number(l.unit_price||0), 0);
+      // Recalcul CANONIQUE du total TTC (src/lib/achats-totaux) : PU saisi = net
+      // unitaire (remise déjà incorporée, convention BC), TVA de ligne incluse,
+      // arrondi par ligne — identique au calcul serveur (creer_bon_commande).
+      const newTotal = totalTTCFromPrixNet(valid.map(l => ({ quantity: Number(l.quantity||0), unit_price: Number(l.unit_price||0), tva_pct: Number(l.tva_pct||0) })));
       await supabase.from("purchase_orders").update({ total_amount: newTotal }).eq("id", bcDetail.commande.id);
       setNotice("Lignes BC mises à jour.");
       setBcEditMode(false);
@@ -672,14 +678,14 @@ export function FournisseursModule() {
     if (!supabase) return;
     setLoadingBc(true); setError(null); setBcEditMode(false);
     try {
-      const { data, error } = await supabase.from("purchase_order_items").select("id,label,quantity,received_quantity,unit_price,product_id").eq("purchase_order_id", c.id).order("id", { ascending: true });
+      const { data, error } = await supabase.from("purchase_order_items").select("id,label,quantity,received_quantity,unit_price,product_id,discount_pct,tva_pct").eq("purchase_order_id", c.id).order("id", { ascending: true });
       if (error) throw new Error(error.message);
       const items = (data ?? []) as BcItem[];
       setBcDetail({ commande: c, items });
       setRecepBl(null);
       setBcEditLines(items.map(it => {
         const p = it.product_id ? catalogue.find(x => x.id === it.product_id) : null;
-        return { id: it.id, label: it.label, quantity: String(it.quantity), unit_price: String(it.unit_price), product_id: it.product_id, typeCat: p?.categorie ?? '', marque: p ? (marqueDe({ marque: p.marque }) || '') : '', modele: p?.nom ?? '' };
+        return { id: it.id, label: it.label, quantity: String(it.quantity), unit_price: String(it.unit_price), product_id: it.product_id, discount_pct: String(it.discount_pct ?? 0), tva_pct: String(it.tva_pct ?? 0), typeCat: p?.categorie ?? '', marque: p ? (marqueDe({ marque: p.marque }) || '') : '', modele: p?.nom ?? '' };
       }));
       setRecepLines(items.map(it => {
         const remaining = Math.max(0, Number(it.quantity||0) - Number(it.received_quantity||0));
@@ -709,13 +715,15 @@ export function FournisseursModule() {
   }
 
   function calcBcTotals(lines: { quantity: string; unit_price: string; discount_pct: string; tva_pct: string }[]) {
-    let ht = 0; let tva = 0;
-    for (const l of lines) {
-      const q = Number(l.quantity || 0); const pu = Number(l.unit_price || 0); const rem = Number(l.discount_pct || 0); const tv = Number(l.tva_pct || 0);
-      const lineHt = q * pu * (1 - rem / 100);
-      ht += lineHt; tva += lineHt * (tv / 100);
-    }
-    return { ht, tva, ttc: ht + tva };
+    // Convention CANONIQUE (src/lib/achats-totaux, alignée sur creer_bon_commande
+    // et compute_request_total) : arrondi PAR LIGNE, quantité/remise/TVA incluses.
+    const mapped = lines.map(l => ({
+      quantity: Number(l.quantity || 0), unit_price: Number(l.unit_price || 0),
+      discount_pct: Number(l.discount_pct || 0), tva_pct: Number(l.tva_pct || 0)
+    }));
+    const ht = totalHT(mapped);
+    const ttc = totalTTC(mapped);
+    return { ht, tva: round2(ttc - ht), ttc };
   }
 
   /** True si l'erreur vient d'une RPC absente (migration non appliquée). */
@@ -1842,7 +1850,7 @@ export function FournisseursModule() {
         <article className="carte p-5">
           <p className="text-xs text-[#A7B7A8]">Commandes en attente</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
-            {loading ? "…" : commandes.filter((c) => c.status === "ordered" || c.status === "partial").length}
+            {loading ? "…" : commandesEnAttente ?? 0}
           </p>
         </article>
       </div>
@@ -2234,12 +2242,13 @@ export function FournisseursModule() {
                                   </div>
                                   <div className="grid gap-2">
                                     <input className="champ" placeholder="Qté" value={l.quantity} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} />
-                                    <input className="champ" placeholder="PU HT" value={l.unit_price} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} />
+                                    <input className="champ" placeholder="PU HT (net)" value={l.unit_price} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} />
+                                    <input aria-label="TVA %" className="champ" placeholder="TVA %" value={l.tva_pct ?? ""} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} />
                                     <button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setBcEditLines(bcEditLines.filter((_,i)=>i!==idx))}>Supprimer</button>
                                   </div>
                                 </div>
                               ))}
-                              <div className="flex gap-2"><button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcEditLines([...bcEditLines,{label:"",quantity:"1",unit_price:"0",product_id:null,typeCat:'',marque:'',modele:''}])}>+ Ligne</button><button type="button" disabled={saving} className="btn-or px-3 py-1.5 text-xs disabled:opacity-40" onClick={()=>void sauvegarderLignesBc()}>{saving?"Enregistrement…":"Enregistrer les lignes"}</button></div>
+                              <div className="flex gap-2"><button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcEditLines([...bcEditLines,{label:"",quantity:"1",unit_price:"0",product_id:null,discount_pct:"0",tva_pct:"0",typeCat:'',marque:'',modele:''}])}>+ Ligne</button><button type="button" disabled={saving} className="btn-or px-3 py-1.5 text-xs disabled:opacity-40" onClick={()=>void sauvegarderLignesBc()}>{saving?"Enregistrement…":"Enregistrer les lignes"}</button></div>
                             </div>
                           )}
                           <p className="mt-2 text-xs text-[#A7B7A8]">Rapprochement BC/BL : livré/accepté/refusé/anomalies détaillés disponibles après migration 0059 (lignes BL). Réception restante validée uniquement via RPC transactionnelle (anti-doublon, livraisons partielles/multiples).</p>
@@ -2301,20 +2310,20 @@ export function FournisseursModule() {
                                               <>
                                                 <select aria-label="MARQUE" className="champ" value={l.marque || ''} disabled={!l.typeCat} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, marque: e.target.value, modele: '', product_id: null } : x))}>
                                                   <option value="">MARQUE</option>
-                                                  {l.typeCat ? marquesPour(l.typeCat).map(m => <option key={m} value={m}>{m}</option>) : null}
+                                                  {l.typeCat ? marquesPour(l.typeCat, catalogue).map(m => <option key={m} value={m}>{m}</option>) : null}
                                                 </select>
                                                 <select aria-label="MODÈLE" className="champ" value={l.modele || ''} disabled={!l.marque} onChange={e => {
                                                   const modele = e.target.value;
                                                   const found = catalogue.find(p => (!l.typeCat || p.categorie === l.typeCat) && marqueDe({ marque: p.marque }) === l.marque && p.nom === modele);
-                                                  setBlLines(blLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label } : x));
+                                                  setBlLines(blLines.map((x, i) => i === idx ? { ...x, modele, product_id: found?.id ?? null, label: found?.nom ?? x.label, ...(found ? { unit_price: String(found.prixUnitaireCent / 100), tva_pct: String(found.tauxTva) } : {}) } : x));
                                                 }}>
                                                   <option value="">MODÈLE / DÉSIGNATION</option>
-                                                  {l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque).map(m => <option key={m} value={m}>{m}</option>) : null}
+                                                  {l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque, catalogue).map(m => <option key={m} value={m}>{m}</option>) : null}
                                                 </select>
                                                 <select aria-label="PRODUIT RÉEL" className="champ" value={l.product_id || ''} disabled={!l.modele} onChange={e => {
                                                   const pid = e.target.value || null;
                                                   const p = catalogue.find(x => x.id === pid);
-                                                  setBlLines(blLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: p ? p.nom : x.label } : x));
+                                                  setBlLines(blLines.map((x, i) => i === idx ? { ...x, product_id: pid, label: p ? p.nom : x.label, ...(p ? { unit_price: String(p.prixUnitaireCent / 100), tva_pct: String(p.tauxTva) } : {}) } : x));
                                                 }}>
                                                   <option value="">PRODUIT RÉEL</option>
                                                   {catalogue.filter(p => (!l.typeCat || p.categorie === l.typeCat) && marqueDe({ marque: p.marque }) === l.marque && p.nom === l.modele).map(p => (
@@ -2404,10 +2413,10 @@ export function FournisseursModule() {
                                       <select aria-label="TYPE" className="champ" value={l.typeCat||''} onChange={e=>handleFactureTypeCatChange(e,idx)}><option value="">TYPE (catégorie STOCK)</option>{CATEGORIES_BDD.map(c=><option key={c} value={c}>{libelleCategorie(c)}</option>)}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select aria-label="MARQUE" className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleFactureMarqueChange(e,idx)}><option value="">MARQUE</option>{l.typeCat ? marquesPour(l.typeCat).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
+                                      <select aria-label="MARQUE" className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleFactureMarqueChange(e,idx)}><option value="">MARQUE</option>{l.typeCat ? marquesPour(l.typeCat, catalogue).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select aria-label="MODÈLE" className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleFactureModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
+                                      <select aria-label="MODÈLE" className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleFactureModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque, catalogue).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
                                       <select aria-label="PRODUIT RÉEL" className="champ" value={l.product_id||''} disabled={!l.modele} onChange={e=>handleFactureProduitChange(e,idx)}><option value="">PRODUIT RÉEL</option>{catalogue.filter(p=>(!l.typeCat || p.categorie===l.typeCat)&&marqueDe({marque:p.marque})===l.marque&&p.nom===l.modele).map(p=><option key={p.id} value={p.id}>{p.nom}{p.reference?` (${p.reference})`:''}{p.codeBarres?` · ${p.codeBarres}`:''}</option>)}</select>
@@ -2501,10 +2510,10 @@ export function FournisseursModule() {
                                       <select aria-label="TYPE" className="champ" value={l.typeCat||''} onChange={e=>handleRetourTypeCatChange(e,idx)}><option value="">TYPE (catégorie STOCK)</option>{CATEGORIES_BDD.map(c=><option key={c} value={c}>{libelleCategorie(c)}</option>)}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select aria-label="MARQUE" className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleRetourMarqueChange(e,idx)}><option value="">MARQUE</option>{l.typeCat ? marquesPour(l.typeCat).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
+                                      <select aria-label="MARQUE" className="champ" value={l.marque||''} disabled={!l.typeCat} onChange={e=>handleRetourMarqueChange(e,idx)}><option value="">MARQUE</option>{l.typeCat ? marquesPour(l.typeCat, catalogue).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
-                                      <select aria-label="MODÈLE" className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleRetourModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
+                                      <select aria-label="MODÈLE" className="champ" value={l.modele||''} disabled={!l.marque} onChange={e=>handleRetourModeleChange(e,idx)}><option value="">MODÈLE / DÉSIGNATION</option>{l.typeCat && l.marque ? modelesPour(l.typeCat, l.marque, catalogue).map(m=><option key={m} value={m}>{m}</option>) : null}</select>
                                     </td>
                                     <td className="py-1 pr-2">
                                       <select aria-label="PRODUIT RÉEL" className="champ" value={l.product_id||''} disabled={!l.modele} onChange={e=>handleRetourProduitChange(e,idx)}><option value="">PRODUIT RÉEL</option>{catalogue.filter(p=>(!l.typeCat || p.categorie===l.typeCat)&&marqueDe({marque:p.marque})===l.marque&&p.nom===l.modele).map(p=><option key={p.id} value={p.id}>{p.nom}{p.reference?` (${p.reference})`:''}{p.codeBarres?` · ${p.codeBarres}`:''}</option>)}</select>

@@ -90,6 +90,13 @@ declare -a AUTORISES=(
   "0047_storage_quota_and_usage|supabase/migrations/0047_storage_quota_and_usage_prepared_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0047_storage_quota_rollback.sql"
   "0048_production_missing_admin_rpcs|supabase/migrations/0048_production_missing_admin_rpcs.sql|supabase/rollbacks/auto-d/0048_production_missing_admin_rpcs_rollback.sql"
   "ops-fix-manager-login-rls|ops/fix-manager-login-rls.sql|supabase/rollbacks/auto-d/fix-manager-login-rls.sql"
+  # ACHATS PRO V2 — GO propriétaire 24/12/2026 (Option A : migrations Production
+  # AVANT intégration main/déploiement). Harmonisation schéma + correctif
+  # financier factures + remise/TVA lignes BC. Rollbacks rejoués sur STAGING
+  # (round-trip : empreintes restaurées au bit près puis migrations ré-appliquées).
+  "0094_supplier_schema_harmonization|supabase/migrations/0094_supplier_schema_harmonization.sql|scripts/achats-pro/rollback-0094.sql"
+  "0095_fix_creer_facture_fournisseur_line_totals|supabase/migrations/0095_fix_creer_facture_fournisseur_line_totals.sql|scripts/achats-pro/rollback-0095.sql"
+  "0096_purchase_order_items_discount_tva|supabase/migrations/0096_purchase_order_items_discount_tva.sql|scripts/achats-pro/rollback-0096.sql"
 )
 FICHIER=""
 ROLLBACK=""

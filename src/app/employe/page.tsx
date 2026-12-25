@@ -148,6 +148,7 @@ export default function EmployePage() {
           <NavLink href="/employe/interventions/nouvelle/" icon="plus" label="Nouvelle intervention" />
           <NavLink href="/employe/interventions/?filter=transmise" icon="historique" label="Historique" />
           <NavLink href="/employe/scanner/" icon="barcode" label="Scanner" />
+          <NavLink href="/employe/demandes-achat/" icon="carton" label="Demandes d'achat" />
           <NavLink href="/employe/plus/" icon="pointage" label="Pointage" />
           <NavLink href="/employe/#profil" icon="profil" label="Profil" />
           <button type="button" className="iv-navlink" onClick={() => void onLogout()}>
