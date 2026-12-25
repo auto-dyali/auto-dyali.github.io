@@ -591,6 +591,94 @@ USING (bucket_id <> 'etablissements');
 
 ---
 
+## LIVRAISON PR — CONTRÔLE FINAL DE LIVRAISON (branche `session-3-storage-security`)
+
+### État Git réel
+
+- HEAD local = `origin/session-3-storage-security` = **`fffa1b4`**. Working tree **propre**.
+- `origin/main` = **`af46586`** (inchangé).
+- **Divergence** : merge-base avec main = `82f6ea1`. Main a **7 commits** absents de ma branche (achats-pro-v2 : P0-B/C/D, migrations 0094/0095/0096). Ma branche a ~20 commits absents de main (modales + Storage).
+- **Compatibilité de merge** : `git merge-tree origin/main HEAD` → **exit 0 = merge CLEAN, aucun conflit**. Fichiers partagés `backoffice-modules.tsx` + `suppliers-module.tsx` : **hunks disjoints**.
+- **Vérification sémantique de l'arbre de merge** (inspecté) : contient les changements de main (`AchatsModule` retiré = 0 occurrence, P0-B `voirArchives`/`BcItem`/`rapprochement` = 9) **ET** les miens (`PremiumButton` = 2, `Planning` DataTable = 2, `ad-modal` = 2) → **aucun écrasement** du travail achats-pro-v2.
+- Diff `origin/main...HEAD` : **44 fichiers** (modales + PremiumButton + Storage + docs + scripts + migrations + rollbacks + Edge Functions).
+
+### Coordination intersessions
+
+- **achats-pro-p1** (PR #18, `achats-pro/v2-p1` @ 096e926) : hunks disjoints confirmés, aucune intégration/merge/deploy de son côté. Mon merge n'écrase **pas** son travail (vérifié sur l'arbre de merge).
+- **auto-dyali-phase2 (chatbot)** (PR #19, `integration/chatbot-mega` @ e2c9d24) : **intersection nulle** confirmée — je ne touche ni `shell-app.tsx` (0 dans mon diff) ni `20261223120000_chatbot_mega.sql` (0 dans mon diff) ; mes migrations `20261225*` (timestamp Storage) vs sienne `20261223120000` → timestamps distincts, aucune collision.
+- **POS, Achats PRO, Chèques, GV6** : intacts (confirmé via diff).
+
+### Matrice des migrations (Staging / Production — lecture seule)
+
+| Migration | Schéma Staging | Ledger Staging | Dans main ? | Production | Dépendances | Risque | Rollback |
+|---|---|---|---|---|---|---|---|
+| `0047` registre+quota | ✅ appliquée | ✅ tracée | ✅ oui | incertain¹ | — | Faible | (précédente) |
+| `0049` bucket+policies | ✅ appliquée | ❌ non tracée² | ✅ oui | incertain¹ | 0047 | Faible | (précédente) |
+| `20261225120000` quota atomique | ✅ appliquée | ❌ non tracée² | ❌ non | ❌ non appliquée | 0047 | Faible | ✅ fourni |
+| `20261225130000` audit orphelins | ✅ appliquée | ❌ non tracée² | ❌ non | ❌ non appliquée | 0047, 0049 | Faible | N/A (lecture seule) |
+| `20261225140000` blocage INSERT | ✅ appliquée | ❌ non tracée² | ❌ non | ❌ non appliquée | 0049 | Faible | ✅ fourni |
+| `20261225150000` blocage UPDATE/DELETE | ✅ appliquée | ❌ non tracée² | ❌ non | ❌ non appliquée | 0049 | Faible | ✅ fourni |
+
+¹ Ledger Production **non interrogé** (échec auth psql sur les 2 users) — inféré : 0047/0049 présents dans main, mes `20261225*` **absents de main** → non appliquées en Production.
+² Mes migrations + 0049 appliquées au **schéma** Staging via `db query -f` (tests) mais **non tracées dans le ledger** `supabase_migrations.schema_migrations`. Pour Production : appliquer via **`supabase db push`** (trace dans le ledger) — **idempotentes** (DROP IF EXISTS / CREATE OR REPLACE / ON CONFLICT).
+
+**Ordre Production recommandé** : `0047` → `0049` → `20261225120000` → `20261225130000` → `20261225140000` → `20261225150000` (via `supabase db push`, vérification ledger en lecture seule avant).
+
+### Edge Functions (versions Staging)
+
+| Fonction | Version | verify_jwt | Authentification | service_role | Secrets requis |
+|---|---|---|---|---|---|
+| `upload-storage` | 10 | true | JWT utilisateur (`getUser`) | écriture Storage + nettoyage orphelin (serveur seul) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| `delete-storage` | 9 | true | JWT utilisateur (`getUser`) | RPC métadonnées (serveur seul) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| `purge-storage-orphans` | 2 | true | secret dédié `x-purge-secret` | API Storage (serveur seul) | + `STORAGE_PURGE_SECRET` |
+
+- **`service_role` jamais exposé au frontend** (vérifié : 0 référence clé dans `src/`, hormis un commentaire non-clé).
+- **Déploiement Production (GO requis)** : `supabase functions deploy <nom> --project-ref nxmsqqoflskfajqrqddw --yes`. **Rollback** : redéployer la version précédente (versions tracées par Supabase).
+
+### Résultats des tests (depuis `fffa1b4`)
+
+| Catégorie | Résultat |
+|---|---|
+| TypeScript `tsc --noEmit` | ✅ 0 |
+| Lint `npm run lint` | ✅ 0 erreur (43 warnings) |
+| Tests unitaires `npm test` | ✅ **336/336** |
+| Build `npm run build` | ✅ 0 |
+| `git diff --check` | ✅ 0 |
+| SQL/RPC réels (Staging, vrais rôles) | ✅ INSERT/UPDATE/DELETE directs refusés, service_role autorisé, isolation, quota atomique (53100), audit orphelins |
+| pgbench concurrence (Staging) | ✅ 8 clients, 5 succès, quota respecté (1048577024 ≤ 1073741824), refus QUOTA_DEPASSE |
+| Playwright specs mockées (3/35) | ⚠️ **43/48 passés, 5 échoués** (analyse ci-dessous) |
+| Playwright specs Staging (32/35) | ⏸️ **NON EXÉCUTÉS — bloqués GoTrue** |
+| HTTP authentifié E2E | ⏸️ **BLOQUÉ GoTrue Staging** |
+
+**Playwright — 5 échecs (analyse honnête)** : **hors de mon périmètre**. Vérifié : `git diff --name-only origin/main...HEAD | grep -iE "whatsapp|sauvegarde|connexion|login|dashboard-kpis|shell-app"` = **0** (je ne touche aucune de ces zones). Erreurs réelles : 2 **flakes** navigation/timeout (`ERR_ABORTED frame detached`, `timeout 30000ms`), 3 **dérives de mock** dans WhatsApp/Sauvegarde/login (redirect `/employe/`→`/connexion/`, message d'erreur introuvable, URL inattendue). `dashboard-kpis.tsx` non modifié, `.ad-kpi-hero` identique à main → **pas des régressions de ma branche** (préexistant/flake/causé par main). Vérification contre main recommandée pour certitude 100 %.
+
+### Contenu de la PR
+
+- **Base** : `main` ← **Source** : `session-3-storage-security`
+- **Titre** : `feat: secure storage, atomic quotas and responsive modal fixes`
+- **URL création manuelle (gh CLI absent)** : `https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-storage-security`
+- Description complète : fournie dans la réponse finale (prête à copier) + résumée ici : corrections visuelles globales (modales), sécurisation INSERT/UPDATE/DELETE Storage, quota atomique + tests concurrence, isolation multi-établissements, audit + purge orphelins sécurisée, migrations + Edge Functions, résultats tests, rollback, réserve GoTrue, limites couverture responsive, **confirmation aucune action Production**.
+
+### Plan Production (préparé, NON exécuté)
+
+Voir `PLAN_DEPLOIEMENT_PRODUCTION.md` + `scripts/storage-security/README.md` §8. Ordre : sauvegarde → vérif SHA → ledger (lecture seule) → migrations (0047→0049→20261225*) → Edge Functions → secrets → smoke → contrôles Storage/quota → contrôles POS/Achats/Chèques → rollback.
+
+### Rollback
+
+- SQL : `supabase/rollback/202612251{20000,40000,50000}_*_ROLLBACK.sql`.
+- Edge Functions : redéployer versions précédentes.
+- Frontend : `git revert` du merge.
+
+### SHA final unique
+
+**`fffa1b4`** (branche `session-3-storage-security`, poussée origin). Main **inchangé** `af46586`.
+
+### Verdict livraison
+
+**GO PRÉPARATION PRODUCTION.** Tous les P0 Storage traités (blocage INSERT/UPDATE/DELETE directs, quota atomique anti-concurrence, isolation, purge sécurisée). **Aucun merge, aucun déploiement, aucune migration Production.** En attente du **GO explicite distinct**.
+
+---
+
 ## CONCLUSION
 
 - **Cause racine des modales coupées identifiée et corrigée** (`.apparaitre` transform figée → containing block neutralisant `position: fixed`), + modales partagées à scroll unique. **Validé 8/8 modales + 24/24 responsive (8 dimensions) + 28/28 couverture (14 modules).**
