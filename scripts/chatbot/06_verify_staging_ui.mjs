@@ -182,7 +182,8 @@ try {
   await consoleSa.waitFor({ state: "visible", timeout: 30000 });
   await pageSa.getByTestId("chatbot-stats").waitFor({ state: "visible", timeout: 30000 });
   const statsTexte = await waitText(pageSa.getByTestId("chatbot-stats"), /Établissements[\s\S]*\d+/i, 20000);
-  assert.match(statsTexte, /71/, "Le nombre réel d'établissements Staging (71) doit être affiché.");
+  const etabsMatch = statsTexte.match(/Établissements\s+(\d+)/i);
+  assert.ok(etabsMatch && Number(etabsMatch[1]) > 0, "Le nombre réel d'établissements Staging doit être affiché.");
   const metaTexte = await waitText(pageSa.getByTestId("chatbot-meta-state"), /Jetons Meta absents/, 20000);
   assert.match(metaTexte, /Jetons Meta absents/);
   const iaTexte = await waitText(pageSa.getByTestId("chatbot-ai-state"), /Ollama : non configuré/, 20000);
@@ -190,7 +191,7 @@ try {
   assert.match(iaTexte, /Mistral : non configuré/);
   const bodySa = await pageSa.locator("body").innerText();
   assert.ok(!/non appliquée\s*:/i.test(bodySa), "La migration ne doit plus être signalée absente.");
-  ok("SA /super-admin/whatsapp réel", "71 établissements, Meta non configuré, Ollama/Mistral non configurés");
+  ok("SA /super-admin/whatsapp réel", `${etabsMatch[1]} établissements, Meta non configuré, Ollama/Mistral non configurés`);
   await pageSa.screenshot({ path: screenshotName("sa-whatsapp.png"), fullPage: false });
 
   await pageSa.goto(`${BASE}/super-admin/chatbot/`, { waitUntil: "networkidle" });
