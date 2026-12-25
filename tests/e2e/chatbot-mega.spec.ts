@@ -575,6 +575,14 @@ test.describe('AUTO DYALI PRO — chatbot IA flottant partagé', () => {
     await expect(boutonChatbot(page)).toHaveCount(0);
   });
 
+  test('caissier : aucun chatbot même si le forfait ai est activé (règle métier : seuls les managers)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await connexionPro(page, { role: 'caissier', ai: true });
+    await page.goto('/tableau-de-bord/clients/');
+    await expect(page.locator('body')).toBeVisible();
+    await expect(boutonChatbot(page)).toHaveCount(0);
+  });
+
   test('mobile 390×844 : fenêtre flottante responsive et utilisable', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await connexionPro(page, { role: 'manager', ai: true });

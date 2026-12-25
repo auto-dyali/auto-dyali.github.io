@@ -13,6 +13,9 @@
  * SÉCURITÉ :
  *   - JWT utilisateur vérifié ; rôle et establishment_id lus en base (jamais
  *     depuis le corps de la requête) ;
+ *   - action `generate` : rôle manager requis, puis le droit ai exigé pour
+ *     l'établissement du profil (permissions row
+ *     role='manager', module='ai', can_view=true).
  *   - clés API / URL Ollama / jetons Meta lus EXCLUSIVEMENT dans les secrets
  *     Supabase (`Deno.env`) — jamais renvoyés, jamais journalisés ;
  *   - quota quotidien par établissement (`daily_limit`, 0 = illimité) ;
@@ -212,12 +215,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (role === "saas_admin") {
       return json(403, { ok: false, code: "saas_admin_local_only", error: "Le Super Admin utilise les statistiques agrégées locales." });
     }
-    if (role !== "manager" && role !== "caissier") {
+    if (role !== "manager") {
       return json(403, { ok: false, code: "forbidden_role", error: "Assistant IA non autorisé pour ce rôle." });
     }
     const establishmentId = (profil as { establishment_id?: string | null }).establishment_id ?? null;
     if (!establishmentId) {
       return json(403, { ok: false, code: "no_establishment", error: "Aucun établissement rattaché à ce profil." });
+    }
+
+    // Contrôle serveur (droit ai) : l'action `generate` est réservée au rôle
+    // manager ET à l'établissement du profil, qui doit disposer de la ligne
+    // permissions(role='manager', module='ai', can_view=true). La lecture passe
+    // par le client utilisateur (RLS) : seules les lignes de
+    // current_establishment_id() sont visibles.
+    const { data: aiPerm, error: aiPermError } = await userClient
+      .from("permissions")
+      .select("id")
+      .eq("establishment_id", establishmentId)
+      .eq("role", "manager")
+      .eq("module", "ai")
+      .eq("can_view", true)
+      .limit(1)
+      .maybeSingle();
+    if (aiPermError || !aiPerm) {
+      return json(403, { ok: false, code: "ai_not_enabled", error: "Droit IA non accordé pour ce rôle et établissement." });
     }
 
     const question = tronquerTexte(String(body.question ?? ""), 1500);

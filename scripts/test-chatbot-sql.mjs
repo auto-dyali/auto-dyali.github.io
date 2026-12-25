@@ -199,6 +199,12 @@ test("chatbot-ai : quota, sortie masquée, promesse non confirmée vérifiée, r
   vrai(/fallback:\s*true/.test(ai), "repli");
   vrai(/role === "saas_admin"/.test(ai), "super admin limité au local");
 });
+test("chatbot-ai : action generate exige le rôle manager ET le droit ai (permissions role='manager', module='ai', can_view=true)", () => {
+  vrai(/if \(role !== "manager"\)/.test(ai), "rôle manager requis");
+  vrai(/\.eq\("role", "manager"\)/.test(ai) && /\.eq\("module", "ai"\)/.test(ai) && /\.eq\("can_view", true\)/.test(ai), "ligne permissions (role='manager', module='ai', can_view=true) requise");
+  vrai(/ai_not_enabled/.test(ai), "code de refus ai_not_enabled");
+  vrai(/\.eq\("establishment_id", establishmentId\)/.test(ai), "scoped à l'établissement du profil");
+});
 test("webhook WhatsApp : vérification GET, signature HMAC, consentement/STOP, envoi seulement si secrets", () => {
   vrai(/hub\.verify_token/.test(wa) && /hub\.challenge/.test(wa), "vérification GET");
   vrai(/x-hub-signature-256/.test(wa), "signature Meta");

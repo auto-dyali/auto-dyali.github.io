@@ -184,10 +184,12 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
   const role: RoleChatbot = (profil.role ?? (mode === "super-admin" ? "saas_admin" : "manager")) as RoleChatbot;
 
   // Visibilité : PRO = fonctionnalité "ai" du forfait (ou Super Admin) ;
-  // Super Admin = toujours dans son espace. Un employé / client ne voit rien.
+  // Super Admin = toujours dans son espace. Règle métier : employé /
+  // caissier / client ne voient rien (seuls les managers et le Super Admin
+  // restent concernés).
   const autorise = mode === "super-admin"
     ? !profil.loading && profil.role === "saas_admin"
-    : !profil.loading && (profil.role === "saas_admin" || (profil.role !== null && profil.role !== "employee" && profil.role !== "client" && droits.allows("ai")));
+    : !profil.loading && (profil.role === "saas_admin" || (profil.role !== null && profil.role !== "employee" && profil.role !== "client" && profil.role !== "caissier" && droits.allows("ai")));
   const persistancePossible = role !== "saas_admin" && Boolean(supabase);
 
   const salutation = useMemo<MessageUI>(() => ({
