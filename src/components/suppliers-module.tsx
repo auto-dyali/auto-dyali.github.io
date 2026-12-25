@@ -203,6 +203,12 @@ export function FournisseursModule() {
   const [avoirs, setAvoirs] = useState<Avoir[]>([]);
   const [bls, setBls] = useState<BL[]>([]);
   const [docs, setDocs] = useState<SupplierDoc[]>([]);
+  // DOIT précéder pgDocs (plus bas) : le filtre docs.filter(d => voirArchives ? …)
+  // est évalué immédiatement — une déclaration après provoquerait une erreur
+  // TDZ (« Cannot access 'voirArchives' before initialization ») dès qu'un
+  // fournisseur possède au moins un document (bug détecté par la validation
+  // navigateur Playwright, revue finale P1).
+  const [voirArchives, setVoirArchives] = useState(false);
   const [docPreview, setDocPreview] = useState<{name:string; url:string; mime:string} | null>(null);
   const [docBusy, setDocBusy] = useState<string | null>(null);
 
@@ -1982,7 +1988,6 @@ export function FournisseursModule() {
   // --- Historique des paiements (décision 1.C) --------------------------------
   type PaiementRec = { id: string; invoice_id: string | null; payment_date: string; amount: number; mode: string; reference: string | null; notes: string | null; contre_ecrit_de: string | null; motif: string | null; created_by: string | null; created_at: string };
   const [paiements, setPaiements] = useState<PaiementRec[] | null>(null);
-  const [voirArchives, setVoirArchives] = useState(false);
   const [nomsProfils, setNomsProfils] = useState<Record<string, string>>({});
   type FacLineDetail = { label: string; qte: number; pu: number; remise: number; tva: number; ttc: number };
   const [facDetail, setFacDetail] = useState<{ id: string; lignes: FacLineDetail[] } | null>(null);

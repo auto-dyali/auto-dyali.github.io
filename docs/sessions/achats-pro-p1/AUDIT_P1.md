@@ -209,3 +209,131 @@ financier : total_bc == total_demande).
   tables utilisent les classes responsives existantes (sm:/xl:, flex-wrap, overflow-x).
 - P2 (évaluation fournisseurs, comparaison prix, analyse délais, alertes, prévision) :
   non planifié — hors périmètre P1.
+
+## Revue finale P1 — mission GO GLOBAL (SHA base 9a74008 → correctif f4cf8a7 + suite)
+
+### §1 Coordination / Git
+- Refs re-vérifiées : `main` = `af465868` (inchangé) ; `achats-pro/v2-p1` = `9a74008` au départ, propre ;
+  `session-3-premium-global` = `a2dd7cac` (Stockage en cours) ; `integration/chatbot-mega` = `b5eba89`.
+- Peers contactés (send_message) : session-3 (`session-b3d662bc00affd831027ec61`) → ACK, zones disjointes
+  confirmées (leurs modales = overlay/panel « Nouveau fournisseur » uniquement ; mes modales = inline Tailwind
+  ailleurs ; pas de hunk commun). phase2 (`session-ce8c1ff1f29643f97afc54b6`) = propriétaire chatbot-mega.
+- Aucun `git add .` / `git reset --hard` / `git clean`. Aucun fichier d'une autre session touché.
+
+### §2 CORRECTION BLOQUANTE — annulation facture avec paiements (serveur)
+**PROBLÈME** : l'interdiction n'existait QUE dans le frontend (`suppliers-module.tsx`).
+**ANALYSE / chemins réels (STAGING, vérifiés)** : ACL réelles `supplier_invoices` =
+`{postgres=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}` (UPDATE **et DELETE**
+accordés) + RLS tenant (`trg_supplier_invoices_tenant`, RLS activée) → trou exact = UPDATE direct
+PostgREST/SQL `status='annulee'` (ou DELETE) sur une facture payée, sans contrôle serveur. Fonctions :
+`enregistrer_paiement_facture` (0076) pose uniquement a_payer/partiellement_payee/payee (jamais `annulee`) et
+verrouille la facture `FOR UPDATE` (concurrence paiement/annulation déjà sérialisée au niveau ligne) ;
+`contre_ecrir_paiement` (0076) idem ; `creer_facture_fournisseur` INSERT ; `attacher_receptions_a_facture` maj
+`reception_id` seule. Aucun trigger/contrôle d'annulation.
+**CORRECTION** : migration additive `0097_supplier_invoices_guard_annulation.sql` (nommage équivalent au
+`0097_secure_supplier_invoice_cancellation.sql` demandé — 0097 libre, coordonné ; même objet). Trigger
+`BEFORE UPDATE OR DELETE` FOR EACH ROW, fonction `SECURITY INVOKER` (RLS tenant préservée, pas de fuite),
+`search_path=pg_catalog,public` :
+- annulation (transition → `annulee`) BLOQUÉE si `solde_effectif = greatest(paid_amount, Σ supplier_payments.amount) + Σ supplier_credit_note_usages.amount > 0` ;
+  suit le solde RÉEL (contre-écriture intégrale → solde nul → annulable) ; avoirs utilisés = règlement → bloqué.
+- DELETE bloqué si solde effectif > 0 (traçabilité ; paiements/contre-écritures JAMAIS modifiés). Facture sans
+  règlement = supprimable.
+- S'applique à TOUT rôle/chemin (PostgREST, SQL, RPC, postgres). Aucune donnée/ACL/RLS/fonction existante modifiée.
+**SQL complet** : `supabase/migrations/0097_supplier_invoices_guard_annulation.sql` ·
+`scripts/achats-pro/{precheck,postcheck,rollback}-0097.sql` · `scripts/achats-pro/test-0097-{phase1,race-setup,race-a,race-b1,race-b2,race-clean}.sql`.
+**STAGING** : precheck (garde absent, tenant/RLS/ACL OK) → application SHA256 `8118f01e…fb3da3bf` → postcheck 8/8 OK
+(tgtype=27 BEFORE UPDATE OR DELETE ROW, invoker, search_path, RLS/ACL/tenant intacts).
+
+**TESTS AVANT/APRÈS (rôles applicatifs RÉELS, STAGING)**
+- AVANT : annulation d'une facture payée possible par UPDATE direct (trou confirmé par audit ACL/RLS).
+- APRÈS (phase 1, transaction + ROLLBACK, 11 preuves) : sans paiement → annulation OK (métier) ; paiement 50
+  puis annulation (rôle `authenticated` + JWT manager) → **refusée par le garde** ; contre-écriture −50
+  (solde réel 0) → annulation OK ; facture payée 100 → annulation **et** suppression refusées (applicatif ET
+  postgres) ; avoir utilisé 30 lié à la facture → annulation **et** suppression refusées ; autre établissement
+  (JWT `000…020`) → 0 ligne modifiée, aucune fuite du message (RLS) ; paiement sur facture annulée → refusé.
+- APRÈS (phase 2 concurrence, 2 connexions réelles) : A verrouille la facture (`FOR UPDATE`) + paie 100 ;
+  B1 annule PENDANT le verrou → `55P03 lock_timeout` (sérialisé, aucune incohérence) ; B2 annule APRÈS commit
+  du paiement → refus garde (« 100.00 MAD »). Résidu 0/0.
+- Rollback PROUVÉ sur STAGING (transactionnel, zéro fenêtre) : DROP dans tx → garde 0/0 (tenant intact 1) ;
+  ROLLBACK tx → garde 1/1 revenu.
+- Audit P1-E re-joué (étape 7 adaptée : annulation avec solde refusée par garde + paiement sur facture annulée
+  refusé via fixture sans paiement) : **20/20 preuves OK**, zéro résidu.
+- Smokes P0 re-passés : `smoke-0093` 0 échec ; `smoke-4ops-0094` 0 échec.
+
+### §3 Validation navigateur RÉELLE (Playwright, 100 % mocks, AUCUNE donnée réelle)
+**Harness** : `.env.local` gitignoré (URL factice `https://e2e-mock.supabase.co` interceptée par glob
+`https://*.supabase.co/**` — aucun appel réseau réel) ; fixtures `tests/e2e/fixtures-achats-p1.ts` (monde
+cohérent : 2 fournisseurs, 2 BC, 1 BL, 1 réception, 4 factures dont partiellement payée/payée/sans paiement/annulée,
+2 paiements, 1 retour, 1 avoir, 1 usage, 1 document) ; spec `tests/e2e/achats-pro-p1-fournisseurs.spec.ts`.
+**Exécution** : `npx playwright test tests/e2e/achats-pro-p1-fournisseurs.spec.ts` → **7/7 PASS (3.3 min)**.
+**Écrans/flux couverts (captures réelles)** : liste fournisseurs (recherche/tri/pagination serveur) ; fiche
+8 onglets (Bons de commande, BL, Réceptions, Factures, Retours & avoirs, Historique/rapprochement P1-A,
+Documents, Informations) ; détail facture → lignes + **Paiements de cette facture** (migration 0076 affichée) ;
+garde UI visible (facture payée sans bouton Annuler, facture sans paiement avec Annuler) ; dashboard ;
+demandes d'achat Manager ; demandes d'achat Employé.
+**Viewports** : 1920×1080, 1366×768, 768×1024, 390×844, 360×740 — assertion `overflow horizontal ≤ 2px` à
+chaque capture (liste + chaque onglet fiche + détail facture + dashboard + demandes). Aucun overflow détecté.
+**Captures** : `docs/sessions/achats-pro-p1/PREUVES/e2e/<viewport>/*.png` (12 captures × 5 viewports + 1 employé × 2).
+**Bug réel trouvé & corrigé pendant la validation** : `Cannot access 'voirArchives' before initialization`
+(TDZ runtime) — `pgDocs` référençait `voirArchives` avant sa déclaration (crash de la fiche dès qu'un
+fournisseur avait des documents). Correctif : déclaration `voirArchives` déplacée avant `pgDocs`
+(`src/components/suppliers-module.tsx`) + non-régression tsc/19 tests achats/7 E2E verts.
+**Limites honnêtes** : E2E sur DONNÉES MOCKÉES (pas de comptes réels, pas de backend réel) — prouve le rendu
+navigateur réel, la navigation, les modales, les onglets, l'affichage paiements/rapprochement et l'absence
+d'overflow ; ne prouve PAS l'écriture bout-en-bout contre Supabase réel (couverte par smokes SQL + audit P1-E
+rôles réels sur STAGING). Aucun test sur appareil physique.
+
+### §4 Rapprochement / KPI — justification (P1-A/P1-D, revue)
+- Source moteur : `src/lib/achats-rapprochement.ts` (fonctions pures, 24 tests) — `statutLigneBC` (non_recue /
+  partielle / recue / excedent), `statutFactureLigne` (non_facturee / partielle / facturee / sur_facturee),
+  `construireRapprochement` (groupes par BC, agrégation quantités/prix/écarts), `statutSyntheseBC`,
+  `calculerKpisGlobaux`. Formules : qty commandée/reçue/facturée par `purchase_order_item_id` (réception)
+  et par `product_id` (facture, P1 limitation documentée) ; écart qty = facturée−commandée ; écart montant =
+  Σ(facturé×PU_facture) − Σ(commandé×PU_BC). Pas de jointure SQL → pas de double comptage par join.
+- Cas couverts (tests) : BC sans réception/facture, partielle, complète, excédent réception (>commandé),
+  facturation partielle/excessive, écart prix/remise/TVA (via PU facturé vs BC), retours (qty_retournee,
+  `statutRetourLigne` : conforme/sur_retour/retour_sans_reception), absence de lignes, commande sans items,
+  arrondi 20.10.
+- KPI dashboard (P1-D) : counts `head:true` (fournisseurs, commandes en cours, retards expected_at<today,
+  retours en cours) + selects bornés (factures 1000, items 5000, avoirs 1000, BC 1000) — **cohérents avec les
+  listes** (mêmes tables/statuts), aucune donnée doublée (pas de join) ; **limite de troncature documentée**
+  (>1000 factures/BC ou >5000 lignes : KPI plafonné — le module affiche le volume réel via count/pagination).
+  `Dettes (balance_due)` trompeur SUPPRIMÉ. Aucune formule inventée.
+
+### §5 Non-régression finale (après correctif TDZ + 0097)
+- `npm run test:unit` : 86/86 PASS (8 fichiers) — 1 run parallèle initial flaky (1 échec) puis 2 relances isolées vertes.
+- `npm run test` (node --test) : 336/336 PASS, 0 fail.
+- `npx tsc --noEmit` : 0 erreur.
+- `npm run lint` : 0 erreur, 41 warnings préexistants (inchangés).
+- `npm run build` : OK (export statique complet).
+- `git diff --check` : OK.
+- E2E Playwright (mocks, 5 viewports + employé) : 7/7 PASS.
+- Smokes P0 STAGING : 0093 0 échec, 4-ops 0 échec. Audit P1-E : 20/20. 0097 phase1+race : OK, résidu 0.
+
+### §6 Dossier PR (préparation — PR NON ouverte, merge NON fait)
+- Branche : `achats-pro/v2-p1` (base `main af46586`, inchangée). Pas de merge main nécessaire (main n'a pas bougé).
+- Diff complet à relire : `git diff --stat af46586..HEAD` (code P1 A→E + garde 0097 + harnais E2E + docs).
+- Migrations : 0097 additive (STAGING appliquée + prouvée) ; rollback `scripts/achats-pro/rollback-0097.sql` testé
+  transactionnellement. 0094/0095/0096 déjà en Production (P0). **Aucune migration appliquée en Production ici.**
+- Secrets : aucun (aucune clé/secret commité ; `.env.local` gitignoré ; `.env.example` inchangé valeurs réelles).
+- Conflit connu : `src/components/suppliers-module.tsx` partagé avec session-3 (zones disjointes, confirmé par pair)
+  et potentiellement chatbot-mega sur d'autres fichiers — merge 3-way manuel recommandé sur ce fichier.
+- Titre PR suggéré : `feat+fix(achats-pro): P1 premium (rapprochement/KPI/modales/pagination) + garde serveur annulation facture 0097`
+- Description / test plan / risques / procédure déploiement : à reprendre de ce journal + `docs/sessions/achats-pro-v2/*`.
+
+### §7 Risques résiduels / bloqueurs
+- `supplier_invoices` garde 0097 vérifie les paiements (`supplier_payments`) et usages avoirs liés (`supplier_credit_note_usages`)
+  — conforme au modèle réel. Les remboursements (`amount_refunded` sur l'avoir) ne sont pas liés à une facture :
+  ils ne rendent pas une facture « réglée » → hors périmètre du garde facture (cohérent).
+- KPI bornés (1000/5000) : troncature possible sur très gros volume (documenté).
+- Rapprochement facture↔BC rapproché par `product_id` (pas `purchase_order_item_id`) — limitation P1 documentée.
+- E2E = mocks (pas d'écriture Supabase réelle bout-en-bout) ; aucune validation appareil physique.
+- Production NON modifiée par cette mission (0097 NON appliquée en Production) — déploiement/merge/Prod = GO distinct requis.
+- Flaky Vitest observé 1× en run parallèle (repassé vert isolé) — à surveiller.
+
+**Verdict revue finale (argumenté) : GO pour OUVERTURE DE PR (revue) — NO-GO pour merge/déploiement/écriture Production sans GO explicite.**
+Justification GO PR : trou sécurité financier bloquant CORRIGÉ côté serveur (trigger 0097, prouvé rôles réels +
+concurrence 55P03, rollback réversible), non-régressions vertes (86/86 + 336/336 + tsc + build + lint 0 err +
+smokes P0 + audit P1-E 20/20), rendu navigateur réel validé 5 viewports (7/7) avec bug TDZ réel détecté et corrigé.
+Justification NO-GO deploy/prod : 0097 appliquée STAGING uniquement ; PR non revue ; conflits inter-branches à arbitrer
+(session-3/chatbot-mega) ; aucune autorisation merge/deploy/prod donnée.
