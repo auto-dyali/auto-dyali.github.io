@@ -122,3 +122,90 @@ seulement. Isolation établissement vérifiée (smoke P0 étape 14).
 ## 7. Non-régression P0 (à re-prouver après P1)
 Smokes STAGING : 0093 (22 étapes), 4-ops, 0096, financier (254.75) ; Production : smoke complet 14/14
 (déjà prouvé post-migrations — à re-prouver si une migration P1 est un jour appliquée en Prod, GO distinct).
+
+---
+
+## JOURNAL DES TRAVAUX P1 (24-25/12/2026, GO propriétaire « Option A »)
+
+Branche : `achats-pro/v2-p1` (base `main af46586`) — poussée sur origin.
+**Aucune migration SQL P1** (travaux frontend + audit uniquement ; schéma P0 intact).
+**Production NON touchée. Aucun merge main. Aucun déploiement.**
+
+### P1-A — Rapprochement trois pièces (commit c8ca992)
+- `src/lib/achats-rapprochement.ts` (moteur PUR, 24 tests Vitest) : sources de
+  vérité (réceptions VALIDEES uniquement / retours valides / factures hors annulées,
+  contestées affichées mais non comptées), écarts typés avec origine + détail
+  (quantités reçu sup/inf, facturé sup/inf, prix, remise, TVA effective, retour
+  excessif, total TTC inexpliqué), statuts conforme/ecart/en_cours/annulee —
+  jamais « conforme » automatiquement en cas d'écart ni par défaut (BC sans lignes).
+- UI : onglet « historique » REMPLACÉ (vue unique, pas de doublon) — tableau
+  rapprochement (quantités cmdé/reçu/retourné/facturé, BL/réceptions, factures avec
+  statut de règlement + reste dû, TTC, écarts dépliables type+origine+détail),
+  synthèse enrichie (resumerRapprochement), lignes chargées PARESSEUSEMENT à
+  l'ouverture de l'onglet (.in sur ids déjà chargés, retry sans discount_pct/tva_pct).
+- Selects étendus : receptions + purchase_order_id, retours + purchase_order_id/
+  linked_bl_id/linked_reception_id (colonnes vérifiées STAGING+Production).
+
+### P1-B — Modales professionnelles (commit 4644212 + correctif gardes bd4cbf9)
+- `src/components/achats/modales-achats.tsx` (11 tests) : ModaleAction (dialog/
+  aria-modal, Échap/×/overlay, busy « En cours… », erreur role=alert, danger,
+  confirmerDesactive) + ModaleMotif (obligatoire/facultatif).
+- 16 interactions natives remplacées (0 restant — vérifié grep) : 8 confirmations
+  simples, 3 motifs (archivage facultatif, annulation réception obligatoire,
+  contre-écriture obligatoire), paiement (montant + MODE EN SELECT aux valeurs CHECK
+  supplier_payments + référence, validation 0 < montant ≤ solde dû), avoir (montant +
+  TYPE EN RADIO — remplace l'anti-pattern confirm()-comme-sélecteur, validation ≤ solde),
+  3 alert() scan → setError.
+- Pattern opener/executor Promise<boolean> ; gardes métier existantes préservées ;
+  gardes anti-double-soumission dans les 12 exécuteurs (règle du dépôt
+  test-formulaires-validation.mjs — defense in depth au busy des modales).
+
+### P1-C — Pagination/tri/filtres (commit 2663070)
+- `src/components/achats/pagination-achats.tsx` (8 tests) : usePagination (clamp,
+  reset par clé en phase de rendu) + BarrePagination accessible.
+- Liste fournisseurs : pagination CÔTÉ SERVEUR (range+count 25/page), tri serveur
+  (nom A→Z/Z→A, solde dû ↓, récents), recherche serveur ilike (name/contact/tel/
+  email + ice/city/catégorie — assainissement syntaxe or(), repli auto si colonnes
+  dédiées absentes), debounce 300 ms, compteur total réel, KPI dettes = agrégat
+  toutes pages.
+- 7 tables de fiche : pagination client + barres ; BC : filtre statut (po_status réel)
+  + tri (récentes/anciennes/référence/montant) ; Factures : filtre statut + compteur.
+
+### P1-D — Dashboard 9 KPI RÉELS (commit 9fcf804)
+Fournisseurs (count) · Commandes en cours (draft+sent+partially_received) ·
+Réceptions en retard (expected_at < aujourd'hui) · Factures à traiter (+dont en retard) ·
+TTC facturé (+HT = TTC−Σ TVA lignes) · Réglé · Reste dû · Avoirs disponibles (+retours
+en cours) · Écarts TTC BC→factures (détail ligne à ligne dans l'historique de fiche).
+Nettoyage audit : KPI « Dettes » (balance_due jamais alimenté — trompeur) remplacé ;
+requêtes au chargement = en-têtes/counts légers uniquement.
+
+### P1-E — Audit financier (commit ac10d26)
+`scripts/achats-pro/audit-p1e-financier.sql` — 15/15 preuves OK (STAGING, transaction
++ ROLLBACK, zéro résidu vérifié) : arrondis/remises/TVA (254.75 canonique), réception
+(+4/+2) + double réception refusée, facture 149.70 identités exactes (0095), doublon
+numéro refusé, paiements partiels/totaux/surpaiement refusé/contre-écriture tracée
+(Σ 49.70, statut recalculé), facture annulée → paiement refusé, retour validé (stock
+−1) + re-validation sans doublon + qty excessive refusée (retournable = reçu − retourné),
+avoir usage 30/50 + dépassement refusé + remboursement (used+refunded = 50, statut solde),
+get_supplier_balance (formule documentée), isolation inter-établissements (BC+paiement
+refusés), permissions employé (paiement/réception/retour refusés).
+
+### Régressions (finales)
+336/336 node · 86/86 Vitest · tsc 0 · lint 0 erreur (41 warnings préexistants) ·
+build OK · git diff --check OK · smokes P0 re-passés (0093 : 0 échec, 4-ops : RESULTAT,
+financier : total_bc == total_demande).
+
+### Coordination sessions (avant commit/push)
+- phase2 (chatbot) : info P1 + vérification 0093 R3 intact sur leur branche ; ils
+  attendent le GO propriétaire pour la PR — aucun fichier partagé modifié de mon côté.
+- session-3 : info P1 ; leurs hunks non mergés (suppliers-module l.2671/2696,
+  backoffice Modal/PremiumButton) sont dans des zones distinctes ; ils finalisent
+  Stockage et n'ont pas confirmé d'intégration — branche non intégrée (règle respectée).
+
+### Limitations réelles
+- E2E navigateur authentifié : impossible (aucun identifiant, création de comptes
+  interdite) — compensé par smoke SQL 15/15 + audits P0 + 86 tests Vitest.
+- Tests responsive sur appareils réels : non exécutés (environnement) — barres/KPI/
+  tables utilisent les classes responsives existantes (sm:/xl:, flex-wrap, overflow-x).
+- P2 (évaluation fournisseurs, comparaison prix, analyse délais, alertes, prévision) :
+  non planifié — hors périmètre P1.
