@@ -431,6 +431,7 @@ export function CartesMobileDataTable<T>({
   chargement = false,
   vide,
   actions,
+  renduExtra,
   onLigneClick,
   cleId = "id",
 }: {
@@ -439,6 +440,9 @@ export function CartesMobileDataTable<T>({
   chargement?: boolean;
   vide?: { titre: string; détail?: string };
   actions?: (ligne: T) => ReactNode;
+  /** Contenu additionnel par carte (détail dépliable, badges…), entre la
+   *  grille secondaire et les actions. Défaut : absent. */
+  renduExtra?: (ligne: T, index: number) => ReactNode;
   onLigneClick?: (ligne: T) => void;
   cleId?: string;
 }) {
@@ -480,6 +484,9 @@ export function CartesMobileDataTable<T>({
                   </div>
                 ))}
               </dl>
+            )}
+            {renduExtra && (
+              <div className="mt-3 border-t border-[#8FB59B]/10 pt-3">{renduExtra(ligne, indexLigne)}</div>
             )}
             {actions && (
               <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">

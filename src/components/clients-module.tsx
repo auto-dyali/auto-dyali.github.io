@@ -23,6 +23,7 @@ import {
   validerClient,
   type TypeClient,
 } from "@/lib/contact-form";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 /**
  * Clients — fiche complète (§5 du cahier des charges).
@@ -94,6 +95,14 @@ function typeClientDe(client: Client): TypeClient {
 function metaClientDe(client: Client): Record<string, string> {
   return decoderNotes(client.notes).meta;
 }
+
+/** Libellés lisibles des segments client (tableau desktop ET cartes mobile). */
+const SEGMENTS_CLIENT_LABELS: Record<"nouveau" | "regulier" | "fidele" | "inactif", string> = {
+  nouveau: "Nouveau",
+  regulier: "Régulier",
+  fidele: "Fidèle",
+  inactif: "Inactif",
+};
 
 type VehiculeClient = { id: string; plate: string; brand: string; model: string; year: number | null };
 
@@ -578,6 +587,87 @@ export function ClientsModule() {
     }
   }
 
+  /* ----- Vue smartphone : cartes clients (mêmes données que le tableau) --- */
+  const cartesClients: ColonneDataTable<Client>[] = [
+    { cle: "nom", libelle: "Client", cartePrimaire: true, render: (c) => <span className="font-semibold text-[#E8ECE8]">{c.full_name}</span> },
+    { cle: "code", libelle: "Code", cartePrimaire: true, render: (c) => (c.phone ? `${c.code} · ${c.phone}` : c.code) },
+    { cle: "type", libelle: "Type", render: (c) => LIBELLE_TYPE_CLIENT[typeClientDe(c)] },
+    { cle: "segment", libelle: "Segment", render: (c) => SEGMENTS_CLIENT_LABELS[c.segment ?? "nouveau"] },
+    { cle: "vehicules", libelle: "Véhicules", numerique: true, render: (c) => String(c.vehicles?.length ?? 0) },
+    {
+      cle: "totalVentes",
+      libelle: "Total ventes",
+      numerique: true,
+      render: (c) => {
+        const a = agregatsParClient[c.id];
+        return a ? formatMad(a.totalVentesCent / 100) : "—";
+      },
+    },
+    {
+      cle: "totalPaye",
+      libelle: "Total payé",
+      numerique: true,
+      render: (c) => {
+        const a = agregatsParClient[c.id];
+        return a ? formatMad(a.totalPayeCent / 100) : "—";
+      },
+    },
+    {
+      cle: "credit",
+      libelle: "Crédit restant",
+      numerique: true,
+      render: (c) => {
+        const s = Number(c.balance_due ?? 0);
+        return <span className={`font-bold ${s > 0.001 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>{formatMad(s)}</span>;
+      },
+    },
+    { cle: "ice", libelle: "ICE", render: (c) => metaClientDe(c).ice || "—" },
+  ];
+
+  /** Actions client — même logique métier que la colonne « Action » desktop. */
+  function actionsClient(c: Client) {
+    const solde = Number(c.balance_due ?? 0);
+    const deplie = clientDeplie === c.id;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => void basculerDepliage(c)}
+          aria-expanded={deplie}
+          className="btn-sec min-h-10 px-3 py-1.5 text-xs"
+        >
+          {deplie ? "Masquer la flotte" : `Flotte (${c.vehicles?.length ?? 0})`}
+        </button>
+        <button type="button" onClick={() => void ouvrirFiche(c)} className="btn-sec min-h-10 px-3 py-1.5 text-xs">
+          Fiche client
+        </button>
+        {solde > 0.001 && (
+          <button type="button" onClick={() => setReglementClient(c)} className="btn-or min-h-10 px-3 py-1.5 text-xs">
+            Règlement global
+          </button>
+        )}
+      </>
+    );
+  }
+
+  /** Détail flotte dépliable dans la carte mobile (équivalent de la ligne
+   *  dépliable desktop) — mêmes états de chargement et callbacks. */
+  function renduExtraFlotte(c: Client) {
+    if (clientDeplie !== c.id) return null;
+    if (chargementCredits === c.id && !creditsParClient[c.id]) {
+      return <p className="py-2 text-center text-sm text-[#A7B7A8]">Chargement de la flotte…</p>;
+    }
+    return (
+      <SousTableauFlotte
+        client={c}
+        credits={creditsParClient[c.id] ?? null}
+        onOuvrirFicheVehicule={(vehiculeId) => setFicheVehicule({ clientId: c.id, clientNom: c.full_name, vehiculeId })}
+        onRegler={() => setReglementClient(c)}
+        onReglerVehicule={() => setReglementClient(c)}
+      />
+    );
+  }
+
   return (
     <section className="space-y-6">
       {/* KPI réels */}
@@ -630,7 +720,8 @@ export function ClientsModule() {
         {loading ? (
           <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des clients…</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
                 <tr>
@@ -651,9 +742,6 @@ export function ClientsModule() {
                   const deplie = clientDeplie === c.id;
                   const credits = creditsParClient[c.id];
                   const agregats = agregatsParClient[c.id];
-                  const segmentLabel: Record<"nouveau" | "regulier" | "fidele" | "inactif", string> = {
-                    nouveau: "Nouveau", regulier: "Régulier", fidele: "Fidèle", inactif: "Inactif",
-                  };
                   const nbVehicules = c.vehicles?.length ?? 0;
                   return (
                     <Fragment key={c.id}>
@@ -674,7 +762,7 @@ export function ClientsModule() {
                           <p className="mt-1 flex flex-wrap items-center gap-1.5">
                             <span className="badge-pro">{LIBELLE_TYPE_CLIENT[type]}</span>
                             <span className={`badge-pro ${c.segment === "inactif" ? "badge-pro--muted" : "badge-pro--vert"}`}>
-                              {segmentLabel[c.segment ?? "nouveau"]}
+                              {SEGMENTS_CLIENT_LABELS[c.segment ?? "nouveau"]}
                             </span>
                             {solde > 0.001 && (
                               <span className="badge-pro" style={{ borderColor: "rgba(214,182,111,.45)", color: "#F2D58A", background: "rgba(214,182,111,.12)" }}>
@@ -730,6 +818,14 @@ export function ClientsModule() {
               <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun client ne correspond — créez-le avec « + Nouveau client ».</p>
             )}
           </div>
+          <CartesMobileDataTable
+            colonnes={cartesClients}
+            lignes={clientsFiltres}
+            vide={{ titre: "Aucun client ne correspond", détail: "Créez-le avec « + Nouveau client »." }}
+            actions={actionsClient}
+            renduExtra={renduExtraFlotte}
+          />
+          </>
         )}
       </section>
 
@@ -1129,6 +1225,41 @@ function alerteEcheanceLocale(echeance: string | null): { label: string; couleur
  * « Ouvrir la fiche » et « Régler ». Les ventes sans véhicule associé ont leur
  * propre rubrique. Aucune dette n'est attribuée à un véhicule arbitrairement.
  */
+type CreditVehiculeLigne = CreditsClient["vehicules"][number];
+
+/** Colonnes de la vue smartphone (cartes) de la flotte — mêmes données que le
+ *  tableau des véhicules de SousTableauFlotte. */
+const VEHICULE_CREDITS_CARTES: ColonneDataTable<CreditVehiculeLigne>[] = [
+  { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, render: (v) => <span className="font-semibold text-[#E8ECE8]">{v.brand} {v.model}</span> },
+  { cle: "plate", libelle: "Immatriculation", cartePrimaire: true, render: (v) => <span className="font-mono">{v.plate}</span> },
+  { cle: "totalVentes", libelle: "Total ventes", numerique: true, render: (v) => afMAD(v.totalVentesCent) },
+  { cle: "totalPaye", libelle: "Total payé", numerique: true, render: (v) => afMAD(v.totalPayeCent) },
+  {
+    cle: "credit",
+    libelle: "Crédit restant",
+    numerique: true,
+    render: (v) => (
+      <span className={`font-bold ${v.creditRestantCent > 0 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>
+        {afMAD(v.creditRestantCent)}
+      </span>
+    ),
+  },
+  {
+    cle: "echeance",
+    libelle: "Échéance",
+    render: (v) => {
+      const alerte = alerteEcheanceLocale(v.echeance);
+      return alerte ? (
+        <span className="font-bold" style={{ color: alerte.couleur }}>
+          {alerte.label}
+        </span>
+      ) : (
+        "—"
+      );
+    },
+  },
+];
+
 function SousTableauFlotte({
   client,
   credits,
@@ -1165,7 +1296,8 @@ function SousTableauFlotte({
       )}
 
       {vehicules.length > 0 && (
-        <div className="overflow-x-auto">
+        <>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[720px] text-left text-xs">
             <thead className="bg-[#344440]/50 text-[10px] uppercase text-[#A7B7A8]">
               <tr>
@@ -1217,6 +1349,23 @@ function SousTableauFlotte({
             </tbody>
           </table>
         </div>
+        <CartesMobileDataTable
+          colonnes={VEHICULE_CREDITS_CARTES}
+          lignes={vehicules}
+          actions={(v) => (
+            <>
+              <button type="button" onClick={() => onOuvrirFicheVehicule(v.id)} className="btn-sec min-h-10 px-2.5 py-1 text-[11px]">
+                Ouvrir la fiche
+              </button>
+              {v.creditRestantCent > 0 && (
+                <button type="button" onClick={onReglerVehicule} className="btn-or min-h-10 px-2.5 py-1 text-[11px]">
+                  Régler
+                </button>
+              )}
+            </>
+          )}
+        />
+        </>
       )}
 
       {sansVehicule.length > 0 && (
