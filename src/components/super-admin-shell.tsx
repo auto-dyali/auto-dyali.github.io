@@ -124,6 +124,7 @@ type IconName =
   | "gear"
   | "whatsapp"
   | "bot"
+  | "ia"
   | "sub";
 
 function IconeNav({ nom, taille = 20 }: { nom: IconName; taille?: number }) {
@@ -284,6 +285,13 @@ function IconeNav({ nom, taille = 20 }: { nom: IconName; taille?: number }) {
       <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2}>
         <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l1.9-5.5A8.5 8.5 0 1 1 21 11.5z" />
         <path d="M8.5 9.5c0 3.6 2.9 6.5 6.5 6.5 0.7 0 1.3-0.6 1.3-1.3 0-0.3-0.1-0.6-0.3-0.8l-1.2-0.6c-0.3-0.1-0.5-0.1-0.7 0l-0.9 0.5a5.4 5.4 0 0 1-2.3-2.3l0.5-0.9c0.1-0.2 0.1-0.4 0-0.7l-0.6-1.2c-0.2-0.2-0.5-0.3-0.8-0.3-0.7 0-1.3 0.6-1.3 1.3z" />
+      </svg>
+    ),
+    ia: (
+      <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2}>
+        <path d="M9 3.2l1.35 3.65L14 8.2l-3.65 1.35L9 13.2 7.65 9.55 4 8.2l3.65-1.35L9 3.2Z" />
+        <path d="M15 11.5l.75 1.95 1.95.75-1.95.75L15 16.9l-.75-1.95-1.95-.75 1.95-.75.75-1.95Z" />
+        <path d="M4.8 14.2l.4 1 .95.4-.95.4-.4 1-.4-1-.95-.4.95-.4.4-1Z" />
       </svg>
     ),
     bot: (
@@ -473,7 +481,7 @@ export function SuperAdminShell({
                   aria-label="Chatbot IA"
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded bg-[var(--theme-accent,#8fb59b)]/15 text-[var(--theme-accent,#8fb59b)]">
-                    <IconeNav nom="bot" />
+                    <IconeNav nom="ia" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate">Chatbot IA</p>

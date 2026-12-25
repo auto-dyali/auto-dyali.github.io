@@ -1,0 +1,45 @@
+BEGIN
+psql:scripts/chatbot/03_postcheck.sql:113: NOTICE:  POSTCHECK OK : tables, RLS, politiques, colonnes, RPC et privilèges conformes.
+DO
+COMMIT
+=== Détail des politiques RLS ===
+           tablename           |           policyname            |  cmd   |      roles      
+-------------------------------+---------------------------------+--------+-----------------
+ chatbot_ai_config             | chatbot_ai_config_saas_all      | ALL    | {authenticated}
+ chatbot_ai_config             | chatbot_ai_config_tenant_select | SELECT | {authenticated}
+ chatbot_conversations         | chatbot_conversations_insert    | INSERT | {authenticated}
+ chatbot_conversations         | chatbot_conversations_select    | SELECT | {authenticated}
+ chatbot_conversations         | chatbot_conversations_update    | UPDATE | {authenticated}
+ chatbot_events                | chatbot_events_insert           | INSERT | {authenticated}
+ chatbot_events                | chatbot_events_select           | SELECT | {authenticated}
+ chatbot_messages              | chatbot_messages_insert         | INSERT | {authenticated}
+ chatbot_messages              | chatbot_messages_select         | SELECT | {authenticated}
+ chatbot_transfers             | chatbot_transfers_insert        | INSERT | {authenticated}
+ chatbot_transfers             | chatbot_transfers_select        | SELECT | {authenticated}
+ chatbot_transfers             | chatbot_transfers_update        | UPDATE | {authenticated}
+ establishment_whatsapp_config | tenant_isolation                | ALL    | {public}
+(13 rows)
+
+=== Privilèges tables chatbot ===
+        relname        | anon_select | auth_select | service_select | rls 
+-----------------------+-------------+-------------+----------------+-----
+ chatbot_ai_config     | f           | t           | t              | t
+ chatbot_conversations | f           | t           | t              | t
+ chatbot_events        | f           | t           | t              | t
+ chatbot_messages      | f           | t           | t              | t
+ chatbot_transfers     | f           | t           | t              | t
+(5 rows)
+
+=== Privilèges fonctions RPC chatbot ===
+                                     fonction                                     | security_definer | anon_exec | auth_exec | service_exec 
+----------------------------------------------------------------------------------+------------------+-----------+-----------+--------------
+ admin_chatbot_stats()                                                            | t                | f         | t         | t
+ admin_list_chatbot_establishments()                                              | t                | f         | t         | t
+ admin_list_chatbot_events(integer)                                               | t                | f         | t         | t
+ admin_list_chatbot_transfers(integer)                                            | t                | f         | t         | t
+ admin_update_chatbot_config(uuid,boolean,boolean,text,boolean,text,text,integer) | t                | f         | t         | t
+ admin_update_chatbot_transfer(uuid,text)                                         | t                | f         | t         | t
+ chatbot_est_manager_courant()                                                    | t                | f         | t         | t
+(7 rows)
+
+POSTCHECK TERMINÉ
