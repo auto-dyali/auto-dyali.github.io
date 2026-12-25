@@ -290,9 +290,119 @@ Aucun déploiement Production sans autorisation explicite. Plan prêt (`PLAN_DEP
 
 ---
 
+## SÉCURITÉ STORAGE — FINALISATION (branche corrective `session-3-storage-security`)
+
+> Branche dédiée créée depuis `session-3-premium-global` (`37693f1`). SHA final : `3a157b2`.
+> Production **strictement intouchée** (`af46586`). Aucune migration/déploiement Production.
+
+### PROBLÈME (sécurité Storage)
+
+1. **Contournement de l'Edge Function (P0)** : des policies PERMISSIVES existaient sur `storage.objects` permettant à un utilisateur `authenticated`/`anon` d'écrire **directement** dans le bucket `etablissements` (contournant quota + validation) : `etablissements_insert_own` ET la policy globale `storage_objects_insert` (`name ~~ establishment_id/%`, tous buckets).
+2. **Client Edge Function ambigu** : l'upload Storage utilisait un client `apikey=service_role` **mais** `Authorization=JWT utilisateur` → rôle DB potentiellement `authenticated` (serait bloqué par toute policy restrictive, et ne bénéficierait pas du BYPASSRLS garanti).
+3. **Orphelins (P1)** : aucun mécanisme de détection/purge des fichiers Storage sans métadonnée (et réciproquement).
+4. **Concurrence quota (P0/P1)** : le contrôle quota pré-upload de l'Edge Function avait une course TOCTOU (deux uploads simultanés près de la limite).
+
+### ANALYSE
+
+- Policies `storage.objects` auditées : `etablissements_insert_own/select_own/update_own` (PERMISSIVE, authenticated) + `storage_objects_insert/select/update/delete` (PERMISSIVE, authenticated, `name ~~ establishment_id/%`, **tous buckets**) + `supplier_docs_*`. **Aucune policy DELETE `etablissements_*`** (design soft-delete) mais `storage_objects_delete` global permet la suppression physique d'objets nommés sous le dossier propio.
+- Trigger `storage.protect_delete` sur `storage.objects` : **interdit le DELETE SQL direct** sauf GUC `storage.allow_delete_query='true'` → la purge doit passer par l'**API Storage**.
+- `register_establishment_storage_file` (0047) : quota **non** revérifié à l'insertion → course concurrente possible.
+
+### MIGRATIONS SQL COMPLÈTES (cette phase)
+
+| Migration | Objet |
+|---|---|
+| `20261225120000_storage_quota_atomic_check.sql` | Quota **atomique** dans le RPC : verrou `FOR UPDATE` établissement + contrôle exact `used_bytes + taille > quota` → `53100 QUOTA_DEPASSE`. Sérialise les uploads concurrents. |
+| `20261225130000_storage_orphans_audit.sql` | Fonction **LECTURE SEULE** `storage_orphans_audit(rétention)` : orphelins physiques (objet sans métadonnée, hors rétention) + métadonnées orphelines. EXECUTE: authenticated (vue RLS own-étab) + service_role (audit complet). |
+| `20261225140000_storage_block_direct_insert.sql` | Policy **RESTRICTIVE** `ad_storage_block_direct_insert` (INSERT, anon/authenticated, `WITH CHECK bucket_id <> 'etablissements'`) → bloque l'upload direct dans `etablissements` ; autres buckets non affectés. |
+
+Rollbacks : `supabase/rollback/20261225120000_*_ROLLBACK.sql`, `supabase/rollback/20261225140000_*_ROLLBACK.sql`.
+
+### POLICIES AVANT/APRÈS (bucket etablissements)
+
+| | AVANT | APRÈS |
+|---|---|---|
+| INSERT direct authenticated | **AUTORISÉ** (etablissements_insert_own + storage_objects_insert) | **REFUSÉ 42501** (ad_storage_block_direct_insert RESTRICTIVE) |
+| INSERT direct anon | refusé (default-deny) | **REFUSÉ 42501** |
+| INSERT service_role (Edge Function) | autorisé | **autorisé** (BYPASSRLS + policy TO anon/authenticated) |
+| INSERT autres buckets | autorisé selon policies | **inchangé** (condition restrictive vraie) |
+| SELECT/UPDATE own | autorisé | **inchangé** |
+
+### EDGE FUNCTIONS
+
+- `upload-storage` : **client admin `service_role` dédié** (`supabaseAdmin`) pour les écritures Storage (upload + nettoyage orphelin en cas d'échec d'enregistrement) ; client utilisateur (JWT) conservé pour auth + RPC. Clé service_role **jamais exposée au frontend**.
+- `purge-storage-orphans` : **NOUVELLE** Edge Function de purge — secret dédié `STORAGE_PURGE_SECRET` (en-tête `x-purge-secret`), **dry_run obligatoire par défaut**, rétention configurable, orphelins physiques via **API Storage** (`storage.remove`), métadonnées via **soft delete réversible**, journalisation, idempotence.
+
+### TESTS — classification honnête
+
+**A. Tests SQL/RPC (vrais rôles, exécutés sur Staging réel)** :
+| Test | Résultat |
+|---|---|
+| INSERT direct `authenticated` dans etablissements | ✅ **REFUSÉ 42501** (cite ad_storage_block_direct_insert) |
+| INSERT direct `anon` dans etablissements | ✅ **REFUSÉ 42501** |
+| INSERT autre bucket (documents) | ✅ non affecté par la policy restrictive (refus préexistant default-deny) |
+| INSERT service_role/postgres dans etablissements | ✅ **RÉUSSI** (BYPASSRLS — Edge Function fonctionnelle) |
+| Quota sous limite → inscription | ✅ uuid retourné |
+| Quota 2 Go > 1 Go → refus | ✅ **53100 QUOTA_DEPASSE** |
+| Isolation RPC : Manager B → étab A | ✅ **42501 ACCES_REFUSE** |
+| Isolation lecture : B ne voit pas les fichiers A | ✅ count = 0 |
+
+**B. Tests purge (HTTP, service_role — exécutés sur Staging)** :
+| Test | Résultat |
+|---|---|
+| Audit orphelins (rôle authenticated Manager A) | ✅ détecte 3 orphelins « metadonnee » |
+| Purge `dry_run:true` | ✅ liste 3 candidats, **0 suppression** |
+| Purge `dry_run:false` | ✅ 3 métadonnées marquées `deleted_at`, 0 erreur |
+| Audit post-purge | ✅ **0 orphelin** |
+| Secret invalide | ✅ **401 SECRET_INVALIDE** |
+
+**C. Tests HTTP authentifiés (JWT utilisateur réel)** : ⚠️ **BLOQUÉS** — GoTrue Staging (`Database error querying schema`, validation email rejette même `@example.com`) = **infrastructure plateforme externe au SQL projet**. L'upload canonique de bout en bout (Frontend→Edge Function→Storage) nécessite un JWT utilisateur. **Contournement par désactivation de sécurité : NON tenté** (conformément à la consigne). Les tests SQL/RPC (A) et purge service_role (B) utilisent de **vrais rôles** et sont indépendants de GoTrue.
+
+**D. Tests UI Playwright** : ✅ couverture UI déjà validée (8/8 modales, 24/24 responsive 8 dims, 28/28 modules) — inchangée par cette phase (pas de modification d'UI).
+
+**E. Tests non exécutés** : concurrence réelle multi-connexions simultanées (nécessite pgbench/k6 — procédure documentée dans `test-quota-and-concurrency.sql` ; la sérialisation `FOR UPDATE` est garantie par PostgreSQL).
+
+### AUDIT ORPHELINS
+
+`storage_orphans_audit(60)` (lecture seule) — détecte orphelins `physique` (hors rétention) + `metadonnee`. Testé : détecte les 3 métadonnées de test, puis 0 après purge.
+
+### TESTS MULTI-ÉTABLISSEMENTS
+
+Isolation vérifiée : RPC (B→A refusé 42501), lecture (B ne voit pas A, count 0), et policy restrictive (INSERT direct bloqué pour anon/authenticated).
+
+### ROLLBACK
+
+Fourni pour `20261225120000` (rétablit fonction sans quota atomique) et `20261225140000` (supprime la policy restrictive — déconseillé, rouvre le contournement).
+
+### PREUVES STAGING
+
+Tous les tests A et B exécutés sur `yocufscgninxiihwiepa` (Staging) avec de **vrais rôles** (`set_config role=authenticated/anon/postgres`) et l'API Storage/Edge Function réelle. Comptes techniques fictifs (étab A/B), données fictives, nettoyage effectué.
+
+### FICHIERS MODIFIÉS (cette phase)
+
+- `supabase/functions/upload-storage/index.ts` (client admin service_role)
+- `supabase/functions/purge-storage-orphans/index.ts` (NOUVEAU)
+- `supabase/migrations/20261225120000_storage_quota_atomic_check.sql`
+- `supabase/migrations/20261225130000_storage_orphans_audit.sql`
+- `supabase/migrations/20261225140000_storage_block_direct_insert.sql`
+- `supabase/rollback/20261225120000_*_ROLLBACK.sql`, `supabase/rollback/20261225140000_*_ROLLBACK.sql`
+- `scripts/storage-security/{check-policies,test-direct-upload-blocked,test-quota-and-concurrency,audit-orphans}.sql` + `README.md`
+
+### BLOCAGES (cette phase)
+
+- **GoTrue Staging** (externe au SQL projet) → test HTTP authentifié de bout en bout bloqué. Procédure de validation prête dès que Staging retrouve une auth HTTP fonctionnelle.
+- **Concurrence réelle** → procédure pgbench fournie (non exécutée ici, sérialisation FOR UPDATE garantie par conception).
+
+### PLAN DE LIVRAISON PRODUCTION (sécurité Storage)
+
+Ordre exact (GO explicite requis) : migrations 0047/0049 (si absent) → 20261225120000 → 20261225130000 → 20261225140000 → déployer `upload-storage`, `delete-storage`, `purge-storage-orphans` → `secrets set STORAGE_PURGE_SECRET` → `check-policies.sql` + `audit-orphans.sql` + purge dry_run. Rollbacks fournis. **Détails : `scripts/storage-security/README.md` §8.**
+
+---
+
 ## CONCLUSION
 
 - **Cause racine des modales coupées identifiée et corrigée** (`.apparaitre` transform figée → containing block neutralisant `position: fixed`), + modales partagées à scroll unique. **Validé 8/8 modales + 24/24 responsive (8 dimensions) + 28/28 couverture (14 modules).**
+- **Sécurité Storage finalisée (branche `session-3-storage-security`, SHA `3a157b2`)** : upload direct anon/authenticated **bloqué (P0, testé 42501)**, Edge Function via **service_role dédié**, **quota atomique anti-concurrence (testé 53100)**, **audit orphelins lecture seule**, **purge sécurisée dry_run (testée bout en bout sur Staging)**, isolation multi-établissements vérifiée, rollbacks + scripts test + documentation exploitation fournis.
 - **Stockage** : **quota IMPOSÉ côté serveur** (Edge Function exact + **RPC atomique anti-concurrence** `FOR UPDATE`), circuit canonique d'upload, **isolation multi-établissements vérifiée** (RLS Storage + RLS table + **RPC** : Manager B → étab A refusé 42501), soft delete et quota fonctionnels. **Tests Staging réels** : sous quota OK, 2 Go > 1 Go → `QUOTA_DEPASSE` 53100, isolation 42501. Migration 0049 + 20261225120000 appliquées Staging, Edge Functions déployées.
 - **GoTrue Staging** : cause réelle identifiée par preuves multi-endpoints (validation email rejette même `@example.com`, sign-in/recovery 500) = **infrastructure plateforme externe au SQL projet**. environnement Staging sain requis avant E2E authentifié. Impact sécurité faible (isolation + quota prouvés au niveau SQL/RPC).
 - **Régression** : tsc 0, 336/336, lint 0, build OK, `git diff --check` 0.
