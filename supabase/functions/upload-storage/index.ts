@@ -72,22 +72,7 @@ Deno.serve(async (req: Request) => {
       return fail(403, "ETABLISSEMENT_INTROUVABLE", "Aucun établissement associé.");
     }
 
-    // 2. Vérifier le quota AVANT upload
-    const { data: quotaData, error: quotaError } = await supabase.rpc("establishment_storage_status", {
-      p_establishment_id: establishmentId,
-    });
-
-    if (quotaError) {
-      return fail(500, "QUOTA_ERREUR", "Impossible de vérifier le quota.");
-    }
-
-    const quota = quotaData as { quota_mb: number | null; used_bytes: number; percent: number | null };
-    
-    if (quota.quota_mb !== null && quota.percent !== null && quota.percent >= 100) {
-      return fail(403, "QUOTA_DEPASSE", `Quota de stockage dépassé (${quota.percent}%). Supprimez des fichiers avant d'uploader.`);
-    }
-
-    // 3. Récupérer les données du formulaire
+    // 2. Récupérer et valider les données du formulaire
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     const category = formData.get("category") as string | null;
@@ -103,6 +88,27 @@ Deno.serve(async (req: Request) => {
     const validCategories = ["photos_vehicules", "documents_clients", "devis", "factures", "fournisseurs", "cheques", "autres"];
     if (!validCategories.includes(category)) {
       return fail(400, "CATEGORIE_INVALIDE", `Catégorie invalide. Valeurs autorisées : ${validCategories.join(", ")}.`);
+    }
+
+    // 3. Quota IMPOSÉ CÔTÉ SERVEUR — contrôle EXACT avant toute écriture Storage :
+    //    used_bytes + taille du fichier > quota du plan → refus (aucun fichier orphelin).
+    const { data: quotaData, error: quotaError } = await supabase.rpc("establishment_storage_status", {
+      p_establishment_id: establishmentId,
+    });
+
+    if (quotaError) {
+      return fail(500, "QUOTA_ERREUR", "Impossible de vérifier le quota.");
+    }
+
+    const quota = quotaData as { quota_mb: number | null; used_bytes: number; percent: number | null };
+
+    if (quota.quota_mb !== null) {
+      const quotaBytes = quota.quota_mb * 1048576;
+      const usedBytes = quota.used_bytes ?? 0;
+      if (usedBytes + file.size > quotaBytes) {
+        const libre = Math.max(quotaBytes - usedBytes, 0);
+        return fail(403, "QUOTA_DEPASSE", `Quota de stockage insuffisant. Espace libre : ${libre} octets, fichier demandé : ${file.size} octets. Supprimez des fichiers avant d'uploader.`);
+      }
     }
 
     // 4. Construire le chemin : {establishment_id}/{categorie}/{timestamp}-{nom_assaini}

@@ -145,39 +145,39 @@ export default function StockagePage() {
     setErreur(null);
 
     try {
-      // Récupérer l'établissement de l'utilisateur
-      const { data: profileData } = await supabase.rpc("get_my_profile");
-      const profile = (profileData ?? [])[0];
-      const establishmentId = profile?.establishment_id;
-      if (!establishmentId) {
-        throw new Error("Établissement introuvable.");
-      }
+      // CIRCUIT CANONIQUE D'UPLOAD — l'Edge Function `upload-storage` impose le
+      // quota CÔTÉ SERVEUR (contrôle exact `used_bytes + taille fichier > quota`
+      // → refus AVANT toute écriture Storage, donc aucun fichier orphelin),
+      // uploade vers le bucket privé `etablissements`, enregistre dans le
+      // registre `establishment_storage_files`, et nettoie tout fichier orphelin
+      // en cas d'échec d'enregistrement. L'identité et l'établissement sont
+      // résolus côté serveur (jamais depuis le frontend).
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("category", category);
 
-      // Construire le chemin : {establishment_id}/{categorie}/{horodatage}-{nom_assaini}
-      const timestamp = Date.now();
-      const sanitized_name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const object_path = `${establishmentId}/${category}/${timestamp}-${sanitized_name}`;
-
-      // Upload direct vers le bucket `etablissements`
-      const { error: uploadError } = await supabase.storage
-        .from("etablissements")
-        .upload(object_path, file, {
-          cacheControl: "3600",
-          upsert: false,
-        });
-
-      if (uploadError) throw uploadError;
-
-      // Enregistrer dans le registre via RPC
-      const { error: registerError } = await supabase.rpc("register_establishment_storage_file", {
-        p_establishment_id: establishmentId,
-        p_category: category,
-        p_bucket_id: "etablissements",
-        p_object_path: object_path,
-        p_size_bytes: file.size,
+      const { data, error } = await supabase.functions.invoke("upload-storage", {
+        body: formData,
       });
 
-      if (registerError) throw registerError;
+      if (error) {
+        // Extraire le message métier renvoyé par l'Edge Function (ex. QUOTA_DEPASSE)
+        let message = error.message;
+        try {
+          const ctx = (error as unknown as { context?: Response }).context;
+          if (ctx && typeof ctx.json === "function") {
+            const body = (await ctx.json()) as { error?: string; code?: string };
+            if (body?.error) message = body.error;
+          }
+        } catch {
+          /* corps illisible : on garde error.message */
+        }
+        throw new Error(message);
+      }
+
+      if (data && (data as { ok?: boolean }).ok === false) {
+        throw new Error((data as { error?: string }).error ?? "Échec de l'upload.");
+      }
 
       setNotice(`Fichier « ${file.name} » uploadé avec succès.`);
       notifySuccess({ title: "Upload réussi", message: `Fichier « ${file.name} » enregistré.` });
