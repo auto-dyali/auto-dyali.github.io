@@ -159,6 +159,25 @@ const RAPPROCHEMENT_ORIGINES: Record<string, string> = { bc: "BC", reception: "R
 const PAGE_TAILLE_FOURNISSEURS = 25;
 type TriFournisseurs = "name_asc" | "name_desc" | "balance_desc" | "created_desc";
 
+/* P1-D : KPI achats — agrégats RÉELS de l'établissement (RLS), aucun compteur
+ * statique. Sources : purchase_orders (counts), supplier_invoices(+items TVA),
+ * supplier_credit_notes, supplier_returns. Cohérence avec les listes détaillées
+ * garantie par l'origine commune des données (mêmes tables, même RLS). */
+type KpiAchats = {
+  fournisseurs: number;
+  commandesEnCours: number;
+  receptionsEnRetard: number;
+  facturesAtraiter: number;
+  facturesEnRetard: number;
+  ttcFacture: number;
+  htFacture: number;
+  paye: number;
+  resteDu: number;
+  avoirsDisponibles: number;
+  retoursEnCours: number;
+  ecartsTtc: number;
+};
+
 
 export function FournisseursModule() {
   const [fournisseurs, setFournisseurs] = useState<Fournisseur[]>([]);
@@ -172,7 +191,6 @@ export function FournisseursModule() {
   const [pageFournisseurs, setPageFournisseurs] = useState(1);
   const [totalFournisseurs, setTotalFournisseurs] = useState(0);
   const [triFournisseurs, setTriFournisseurs] = useState<TriFournisseurs>("name_asc");
-  const [dettesGlobales, setDettesGlobales] = useState<number | null>(null);
   const premierChargementFournisseurs = useRef(true);
   const [ouvert, setOuvert] = useState(false);
   const [erreurs, setErreurs] = useState<string[]>([]);
@@ -202,10 +220,8 @@ export function FournisseursModule() {
   const [showCdForm, setShowCdForm] = useState(false);
   const [bcLines, setBcLines] = useState<BcLine[]>([emptyBcLine()]);
   const [catalogProducts, setCatalogProducts] = useState<Produit[]>([]);
-  // KPI « Commandes en attente » : comptage RÉEL en base (était toujours 0 :
-  // il filtrait une liste chargée seulement à l'ouverture d'une fiche, avec
-  // des statuts "ordered"/"partial" absents de l'enum po_status).
-  const [commandesEnAttente, setCommandesEnAttente] = useState<number | null>(null);
+  // P1-D : KPI RÉELS de l'établissement (agrégats au chargement — voir charger()).
+  const [kpi, setKpi] = useState<KpiAchats | null>(null);
 
   type BlLine = { label: string; quantity_delivered: string; quantity_accepted: string; quantity_refused: string; unit_price: string; tva_pct: string; anomaly: string; product_id?: string | null; purchase_order_item_id?: string | null; kind?: 'product'|'service'; typeCat?: string; marque?: string; modele?: string; search?: string };
   const emptyBlLine = (): BlLine => ({ label: "", quantity_delivered: "1", quantity_accepted: "1", quantity_refused: "0", unit_price: "0", tva_pct: "0", anomaly: "", product_id: null, purchase_order_item_id: null, kind: 'product', typeCat: '', marque: '', modele: '' });
@@ -424,21 +440,77 @@ export function FournisseursModule() {
       setLoading(false);
       return;
     }
-    const [prodRes, attRes, dettesRes] = await Promise.all([
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const [prodRes, cntEnCours, cntRetard, facRes, itemsFacRes, avoirsRes, cntRetours, cntFournisseurs, bcRes] = await Promise.all([
       // P0-B : colonnes RÉELLES du catalogue STOCK (prix d'achat, TVA, stock, unité).
       supabase.from("products").select("id, name, sku, brand, barcode, category, manufacturer_ref, purchase_price, tax_rate, stock, unit").eq("is_active", true).order("name").limit(1000),
-      // KPI « Commandes en attente » : comptage RÉEL (RLS = établissement courant).
-      supabase.from("purchase_orders").select("id", { count: "exact", head: true }).in("status", ["sent", "partially_received"]),
-      // KPI « Dettes fournisseurs » : agrégat RÉEL sur TOUTES les pages (pas la seule page courante).
-      supabase.from("suppliers").select("balance_due"),
+      // P1-D KPI — en-têtes/comptages légers uniquement (RLS = établissement courant).
+      supabase.from("purchase_orders").select("id", { count: "exact", head: true }).in("status", ["draft", "sent", "partially_received"]),
+      supabase.from("purchase_orders").select("id", { count: "exact", head: true }).in("status", ["sent", "partially_received"]).lt("expected_at", aujourdhui),
+      supabase.from("supplier_invoices").select("id, total, paid_amount, status, due_date, purchase_order_id").limit(1000),
+      supabase.from("supplier_invoice_items").select("invoice_id, tva_amount").limit(5000),
+      supabase.from("supplier_credit_notes").select("amount_ttc, amount_used, amount_refunded, status").limit(1000),
+      supabase.from("supplier_returns").select("id", { count: "exact", head: true }).in("status", ["en_attente", "expedie"]),
+      supabase.from("suppliers").select("id", { count: "exact", head: true }),
+      supabase.from("purchase_orders").select("id, total_amount, status").limit(1000),
     ]);
     if (!prodRes.error) {
       // Mapping MUTUALISÉ (src/lib/produit-catalogue) : prix d'achat réel, TVA
       // réelle, stock réel, barcode/unité réels — aucune valeur artificielle.
       setCatalogProducts((prodRes.data ?? []).map((p: any): Produit => produitBrutVersCatalogue(p)));
     }
-    if (!attRes.error) setCommandesEnAttente(attRes.count ?? 0);
-    if (!dettesRes.error) setDettesGlobales(((dettesRes.data ?? []) as Array<{ balance_due: number | null }>).reduce((s2, f) => s2 + Number(f.balance_due ?? 0), 0));
+
+    /* P1-D KPI — données RÉELLES uniquement, cohérentes avec les listes détaillées.
+     * TTC facturé = Σ totaux factures non annulées ; HT = TTC − Σ TVA lignes ;
+     * réglé = Σ paid_amount ; reste dû = max(0, TTC − réglé). Écarts TTC BC→factures :
+     * nb de BC dont Σ facturé (liés par purchase_order_id, hors annulées) diffère du
+     * total BC de ≥ 0,01 (le détail ligne à ligne, avec origine, vit dans l'onglet
+     * « Historique » de chaque fiche — moteur P1-A src/lib/achats-rapprochement). */
+    const factures = facRes.error ? [] : ((facRes.data ?? []) as Array<{ id: string; total: number | null; paid_amount: number | null; status: string; due_date: string | null; purchase_order_id: string | null }>);
+    const facturesOk = factures.filter((f) => f.status !== "annulee");
+    const tvaParInvoice = new Map<string, number>();
+    if (!itemsFacRes.error) {
+      for (const it of (itemsFacRes.data ?? []) as Array<{ invoice_id: string; tva_amount: number | null }>) {
+        tvaParInvoice.set(it.invoice_id, (tvaParInvoice.get(it.invoice_id) ?? 0) + Number(it.tva_amount ?? 0));
+      }
+    }
+    const ttcFacture = round2(facturesOk.reduce((acc, f) => acc + Number(f.total ?? 0), 0));
+    const tvaFacture = round2(facturesOk.reduce((acc, f) => acc + (tvaParInvoice.get(f.id) ?? 0), 0));
+    const paye = round2(facturesOk.reduce((acc, f) => acc + Number(f.paid_amount ?? 0), 0));
+    const atraiter = facturesOk.filter((f) => f.status === "a_payer" || f.status === "partiellement_payee");
+    const enRetard = atraiter.filter((f) => !!f.due_date && f.due_date < aujourdhui);
+    const facturesParBc = new Map<string, number>();
+    for (const f of facturesOk) {
+      if (!f.purchase_order_id) continue;
+      facturesParBc.set(f.purchase_order_id, (facturesParBc.get(f.purchase_order_id) ?? 0) + Number(f.total ?? 0));
+    }
+    let ecartsTtc = 0;
+    if (!bcRes.error) {
+      for (const bc of (bcRes.data ?? []) as Array<{ id: string; total_amount: number | null; status: string }>) {
+        const fac = facturesParBc.get(bc.id);
+        if (fac === undefined) continue;
+        if (Math.abs(round2(fac) - round2(Number(bc.total_amount ?? 0))) >= 0.01) ecartsTtc++;
+      }
+    }
+    const avoirsDispo = avoirsRes.error ? 0 : round2(
+      ((avoirsRes.data ?? []) as Array<{ amount_ttc: number | null; amount_used: number | null; amount_refunded: number | null; status: string }>)
+        .filter((a) => a.status === "valide" || a.status === "utilise_partiellement")
+        .reduce((acc, a) => acc + Math.max(0, Number(a.amount_ttc ?? 0) - Number(a.amount_used ?? 0) - Number(a.amount_refunded ?? 0)), 0)
+    );
+    setKpi({
+      fournisseurs: cntFournisseurs.error ? 0 : cntFournisseurs.count ?? 0,
+      commandesEnCours: cntEnCours.error ? 0 : cntEnCours.count ?? 0,
+      receptionsEnRetard: cntRetard.error ? 0 : cntRetard.count ?? 0,
+      facturesAtraiter: atraiter.length,
+      facturesEnRetard: enRetard.length,
+      ttcFacture,
+      htFacture: round2(ttcFacture - tvaFacture),
+      paye,
+      resteDu: round2(Math.max(0, ttcFacture - paye)),
+      avoirsDisponibles: avoirsDispo,
+      retoursEnCours: cntRetours.error ? 0 : cntRetours.count ?? 0,
+      ecartsTtc
+    });
     await chargerFournisseurs(recherche, 1, triFournisseurs);
     setLoading(false);
   }
@@ -463,7 +535,6 @@ export function FournisseursModule() {
 
 
 
-  const totalDettes = dettesGlobales ?? fournisseurs.reduce((s, f) => s + Number(f.balance_due ?? 0), 0);
 
   async function ouvrirFiche(fournisseur: Fournisseur) {
     if (!supabase) return;
@@ -2218,21 +2289,49 @@ export function FournisseursModule() {
 
   return (
     <section className="space-y-6">
-      {/* KPI réels */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* P1-D : KPI RÉELS — agrégats établissement (RLS), cohérents avec les listes détaillées. */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Fournisseurs & Achats</p>
-          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : fournisseurs.length}</p>
+          <p className="text-xs text-[#A7B7A8]">Fournisseurs</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.fournisseurs ?? 0}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Dettes fournisseurs</p>
-          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(totalDettes)}</p>
+          <p className="text-xs text-[#A7B7A8]">Commandes en cours</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.commandesEnCours ?? 0}</p>
+          <p className="mt-1 text-[10px] text-[#A7B7A8]">Brouillons + commandées + partiellement reçues</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Commandes en attente</p>
-          <p className="titre-or mt-1 text-2xl font-extrabold">
-            {loading ? "…" : commandesEnAttente ?? 0}
-          </p>
+          <p className="text-xs text-[#A7B7A8]">Réceptions en retard</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.receptionsEnRetard ?? 0}</p>
+          <p className="mt-1 text-[10px] text-[#A7B7A8]">Commandées / partielles avec échéance passée</p>
+        </article>
+        <article className="carte p-5">
+          <p className="text-xs text-[#A7B7A8]">Factures à traiter</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.facturesAtraiter ?? 0}</p>
+          <p className="mt-1 text-[10px] text-[#C5716B]">dont {kpi?.facturesEnRetard ?? 0} en retard de règlement</p>
+        </article>
+        <article className="carte p-5">
+          <p className="text-xs text-[#A7B7A8]">TTC facturé</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.ttcFacture ?? 0)}</p>
+          <p className="mt-1 text-[10px] text-[#A7B7A8]">HT : {formatMad(kpi?.htFacture ?? 0)} — hors factures annulées</p>
+        </article>
+        <article className="carte p-5">
+          <p className="text-xs text-[#A7B7A8]">Réglé</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.paye ?? 0)}</p>
+        </article>
+        <article className="carte p-5">
+          <p className="text-xs text-[#A7B7A8]">Reste dû</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.resteDu ?? 0)}</p>
+        </article>
+        <article className="carte p-5">
+          <p className="text-xs text-[#A7B7A8]">Avoirs disponibles</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.avoirsDisponibles ?? 0)}</p>
+          <p className="mt-1 text-[10px] text-[#A7B7A8]">{kpi?.retoursEnCours ?? 0} retour(s) en cours</p>
+        </article>
+        <article className="carte p-5">
+          <p className="text-xs text-[#A7B7A8]">Écarts TTC BC → factures</p>
+          <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.ecartsTtc ?? 0}</p>
+          <p className="mt-1 text-[10px] text-[#A7B7A8]">Détail ligne à ligne : onglet Historique de chaque fiche</p>
         </article>
       </div>
 
