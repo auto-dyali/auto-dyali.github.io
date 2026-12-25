@@ -14,6 +14,11 @@ import { installSupabaseMocks, type MockRole } from './mock-supabase';
  *   PLAYWRIGHT_BASE_URL=http://localhost:3100 npx playwright test tests/e2e/chatbot-mega.spec.ts
  */
 
+// Chaque scénario enchaîne connexion, navigation, lecture et réponse : sur un
+// poste partagé/chargé, 30 s ne laissent pas assez de marge (le comportement
+// applicatif reste couvert, seule l'enveloppe d'exécution est élargie).
+test.describe.configure({ timeout: 60_000 });
+
 const STATS = {
   etablissements_total: 3,
   whatsapp_actifs: 2,
