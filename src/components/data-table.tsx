@@ -94,6 +94,9 @@ export type ColonneDataTable<T> = {
   cartePrimaire?: boolean;
   /** Colonne numérique : alignement droite + chiffres tabulaires automatique. */
   numerique?: boolean;
+  /** Contenu long (JSON, références…) : pas de troncature en carte mobile,
+   *  retour à la ligne pour rester lisible en entier. Défaut : false. */
+  sansTroncature?: boolean;
 };
 
 type PropsDataTable<T> = {
@@ -382,7 +385,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   {secondaires.map((c) => (
                     <div key={c.cle} className="min-w-0">
                       <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                      <dd className={`mt-0.5 truncate text-xs text-[#E8ECE8]/85 ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                      <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 ${c.sansTroncature ? "break-words" : "truncate"} ${c.numerique ? "text-right tabular-nums" : ""}`}>
                         {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                       </dd>
                     </div>
@@ -478,7 +481,7 @@ export function CartesMobileDataTable<T>({
                 {secondaires.map((c) => (
                   <div key={c.cle} className="min-w-0">
                     <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                    <dd className={`mt-0.5 truncate text-xs text-[#E8ECE8]/85 ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                    <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 ${c.sansTroncature ? "break-words" : "truncate"} ${c.numerique ? "text-right tabular-nums" : ""}`}>
                       {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                     </dd>
                   </div>

@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
 import { downloadCsv } from "@/lib/csv-export";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type Row = {
   id: string;
@@ -95,6 +96,19 @@ export default function AuditPage() {
     );
   }
 
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesAudit: ColonneDataTable<Row>[] = [
+    { cle: "action", libelle: "Action", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.action}</span> },
+    { cle: "date", libelle: "Date", cartePrimaire: true, render: (r) => new Date(r.created_at).toLocaleString("fr-FR") },
+    { cle: "acteur", libelle: "Acteur", render: (r) => (r.actor_id ? `${r.actor_id.slice(0, 8)}…` : "—") },
+    { cle: "etablissement", libelle: "Établissement", render: (r) => (r.establishment_id ? `${r.establishment_id.slice(0, 8)}…` : "Plateforme") },
+    { cle: "entite", libelle: "Entité", render: (r) => r.entity },
+    { cle: "idCible", libelle: "ID cible", render: (r) => (r.entity_id ? `${r.entity_id.slice(0, 8)}…` : "—") },
+    // Contexte JSON : jamais tronqué sans lecture possible (mission §5) —
+    // `sansTroncature` affiche l'intégralité avec retour à la ligne.
+    { cle: "contexte", libelle: "Contexte", sansTroncature: true, render: (r) => resumePayload(r.payload_json) },
+  ];
+
   return (
     <ModulePage titre="Journal d'activité">
       <ModuleHeader
@@ -120,7 +134,7 @@ export default function AuditPage() {
         <div className="mt-6"><Vide titre="Journal vide" detail={recherche ? "Aucune entrée ne correspond." : "Aucune action sensible enregistrée."} /></div>
       ) : (
         <>
-          <div className="carte mt-6 overflow-hidden">
+          <div className="carte mt-6 hidden overflow-hidden sm:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1080px] text-left text-sm">
                 <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -149,6 +163,9 @@ export default function AuditPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+          <div className="carte mt-6 overflow-hidden">
+            <CartesMobileDataTable colonnes={cartesAudit} lignes={rows} />
           </div>
           <div className="mt-4 flex items-center gap-3">
             <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Précédent</button>
