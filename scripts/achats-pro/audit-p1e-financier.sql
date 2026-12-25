@@ -22,6 +22,7 @@ declare
   v_pay_id uuid; v_paid numeric; v_sum_paiements numeric;
   v_ret uuid; v_ret2 uuid; v_av uuid; v_solde numeric;
   v_cnt int; v_status text; v_mode text; v_ok boolean;
+  v_annul_num text; v_annul uuid;
 begin
   select stock into v_s1 from products where id = v_p1;
   select stock into v_s2 from products where id = v_p2;
@@ -132,14 +133,26 @@ begin
   end if;
   insert into evidence values ('A6b-contre-ecriture', 'OK contre-écriture −100 tracée : Σ paiements 49.70, paid_amount 49.70, statut repassé partiellement_payee, solde dû 100.00, paiement ORIGINAL conservé');
 
-  /* ---- 7. Facture annulée + paiement refusé ---- */
-  update supplier_invoices set status = 'annulee' where id = v_fac;
+  /* ---- 7. Garde serveur 0097 : annulation avec solde effectif > 0 REFUSÉE côté base ---- */
   begin
-    v_res := public.enregistrer_paiement_facture(v_fac, 5, 'espece', current_date, 'AUD-ANN', null);
-    raise exception 'ECHEC-G paiement facture annulée ACCEPTE';
+    update supplier_invoices set status = 'annulee' where id = v_fac;
+    raise exception 'ECHEC-G annulation facture avec solde ACCEPTEE (garde 0097 absente ?)';
   exception when others then
     if sqlerrm like 'ECHEC-G%' then raise; end if;
-    insert into evidence values ('A7-facture-annulee', 'OK paiement refusé sur facture annulée : ' || sqlerrm);
+    insert into evidence values ('A7-garde-0097-annulation', 'OK annulation refusée PAR LE GARDE SERVEUR (solde effectif 49.70 > 0) : ' || sqlerrm);
+  end;
+  -- Paiement refusé sur facture annulée : fixture séparée SANS paiement (annulable)
+  v_annul_num := 'AUD-ANN-' || extract(epoch from now())::bigint;
+  insert into supplier_invoices (establishment_id, supplier_id, number, invoice_date, total, paid_amount, status, created_at)
+  values ((select establishment_id from suppliers where id = v_fourn), v_fourn, v_annul_num, current_date, 50, 0, 'a_payer', now())
+  returning id into v_annul;
+  update supplier_invoices set status = 'annulee' where id = v_annul; -- solde nul : autorisée
+  begin
+    v_res := public.enregistrer_paiement_facture(v_annul, 5, 'espece', current_date, 'AUD-ANN-P', null);
+    raise exception 'ECHEC-G2 paiement facture annulée ACCEPTE';
+  exception when others then
+    if sqlerrm like 'ECHEC-G2%' then raise; end if;
+    insert into evidence values ('A7b-paiement-facture-annulee', 'OK paiement refusé sur facture annulée : ' || sqlerrm);
   end;
 
   /* ---- 8. Retours : lien BC, validation (stock −1), re-validation (pas de doublon), qty excessive refusée ---- */
