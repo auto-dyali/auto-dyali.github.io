@@ -179,7 +179,7 @@ export function PermissionsModule() {
       </div>
 
       <section className="carte overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
               <tr>
@@ -203,7 +203,7 @@ export function PermissionsModule() {
                           onClick={() => void basculer(filtreRole, m.code, a.cle)}
                           aria-pressed={d[a.cle]}
                           aria-label={`${a.label} — ${m.label}`}
-                          className={`h-9 w-9 rounded-lg border text-xs font-bold transition disabled:opacity-30 ${
+                          className={`h-11 w-11 rounded-lg border text-xs font-bold transition disabled:opacity-30 ${
                             d[a.cle]
                               ? "border-[#8FB59B]/60 bg-[#8FB59B]/25 text-[#DFE7E2]"
                               : "border-[#8FB59B]/15 text-[#A7B7A8]/50"
@@ -218,6 +218,41 @@ export function PermissionsModule() {
               })}
             </tbody>
           </table>
+        </div>
+        {/*Matrice smartphone : une carte par module avec les 4 boutons de
+           bascule du RÔLE SÉLECTIONNÉ — consultation ET édition préservées,
+           correspondance rôle × module × droit maintenue (pas de simples
+           cartes lecture seule : chaque bouton appelle le même `basculer`). */}
+        <div className="space-y-2 p-3 sm:hidden">
+          {lignes.map((m) => {
+            const cle = `${filtreRole}|${m.code}`;
+            const d = cellules[cle] ?? { id: null, can_view: false, can_create: false, can_edit: false, can_delete: false };
+            const verrou = filtreRole === "saas_admin";
+            return (
+              <article key={m.code} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3">
+                <p className="text-sm font-semibold text-[#E8ECE8]">{m.label}</p>
+                <div className="mt-2 grid grid-cols-4 gap-2">
+                  {ACTIONS.map((a) => (
+                    <button
+                      key={a.cle}
+                      type="button"
+                      disabled={verrou || sauvegarde === cle}
+                      onClick={() => void basculer(filtreRole, m.code, a.cle)}
+                      aria-pressed={d[a.cle]}
+                      aria-label={`${a.label} — ${m.label}`}
+                      className={`min-h-11 rounded-lg border text-xs font-bold transition disabled:opacity-30 ${
+                        d[a.cle]
+                          ? "border-[#8FB59B]/60 bg-[#8FB59B]/25 text-[#DFE7E2]"
+                          : "border-[#8FB59B]/15 text-[#A7B7A8]/50"
+                      }`}
+                    >
+                      {d[a.cle] ? "✓" : a.court}
+                    </button>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
         </div>
         <p className="border-t border-[#8FB59B]/10 px-4 py-3 text-xs text-[#A7B7A8]">
           {filtreRole === "saas_admin"

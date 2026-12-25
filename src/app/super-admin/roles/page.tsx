@@ -108,7 +108,8 @@ export default function RolesPage() {
           {modules.length === 0 ? (
             <p className="mt-4 text-sm text-[#A7B7A8]">Aucun droit chargé. Vérifiez la table <code>plan_features</code>.</p>
           ) : (
-            <div className="mt-4 overflow-x-auto">
+            <>
+            <div className="mt-4 hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[520px] text-left text-sm">
                 <thead className="text-xs uppercase text-[#A7B7A8]">
                   <tr>
@@ -129,6 +130,28 @@ export default function RolesPage() {
                 </tbody>
               </table>
             </div>
+            {/*Matrice smartphone : une carte par module avec l'état de CHAQUE
+               forfait — la correspondance module ↔ droits est préservée
+               (présentation responsive spécifique, pas de cartes simples). */}
+            <div className="mt-4 space-y-2 sm:hidden">
+              {modules.map((m) => (
+                <article key={m} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3">
+                  <p className="text-sm font-semibold text-[#E8ECE8]">{FEATURE_LABEL[m] ?? m}</p>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                    {plans.map((p) => {
+                      const on = features.find((f) => f.plan_code === p && f.feature_key === m)?.enabled;
+                      return (
+                        <div key={p} className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/40 px-2.5 py-1.5">
+                          <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{p}</dt>
+                          <dd className={`text-sm font-bold ${on ? "text-[#7FBF9E]" : "text-[#6B7B73]"}`}>{on ? "✓" : "—"}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                </article>
+              ))}
+            </div>
+            </>
           )}
         </article>
 
