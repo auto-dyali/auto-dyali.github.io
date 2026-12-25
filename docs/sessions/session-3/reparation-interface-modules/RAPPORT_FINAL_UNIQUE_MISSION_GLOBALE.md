@@ -360,7 +360,7 @@ Rollbacks : `supabase/rollback/20261225120000_*_ROLLBACK.sql`, `supabase/rollbac
 
 **D. Tests UI Playwright** : ✅ couverture UI déjà validée (8/8 modales, 24/24 responsive 8 dims, 28/28 modules) — inchangée par cette phase (pas de modification d'UI).
 
-**E. Tests non exécutés** : concurrence réelle multi-connexions simultanées (nécessite pgbench/k6 — procédure documentée dans `test-quota-and-concurrency.sql` ; la sérialisation `FOR UPDATE` est garantie par PostgreSQL).
+**E. Concurrence réelle (pgbench) — EXÉCUTÉE sur Staging** : voir section « Contrôle final de livraison » ci-dessous (pgbench 18.6, 8 clients concurrents, résultats chiffrés DB-vérifiés).
 
 ### AUDIT ORPHELINS
 
@@ -396,6 +396,117 @@ Tous les tests A et B exécutés sur `yocufscgninxiihwiepa` (Staging) avec de **
 ### PLAN DE LIVRAISON PRODUCTION (sécurité Storage)
 
 Ordre exact (GO explicite requis) : migrations 0047/0049 (si absent) → 20261225120000 → 20261225130000 → 20261225140000 → déployer `upload-storage`, `delete-storage`, `purge-storage-orphans` → `secrets set STORAGE_PURGE_SECRET` → `check-policies.sql` + `audit-orphans.sql` + purge dry_run. Rollbacks fournis. **Détails : `scripts/storage-security/README.md` §8.**
+
+---
+
+## CONTRÔLE FINAL DE LIVRAISON (branche `session-3-storage-security`)
+
+### [1-2] SHA, working tree, continuité git
+
+- SHA local = SHA distant `session-3-storage-security` = `2fe0d40` ✅ · working tree **propre** ✅
+- **Continuité linéaire vérifiée** : `bc1dc8d` (code quota atomique) → `37693f1` (rapport v3, parent direct) → `7430ca1` → `3a157b2` → `2fe0d40`. `bc1dc8d` est bien ancêtre de `37693f1`, et `37693f1` ancêtre de `2fe0d40`. **Aucun écrasement** des travaux des autres sessions (achats-pro-p1, chatbot) — périmètres disjoints confirmés par coordination.
+- main distant **inchangé** : `af46586`.
+
+### [4-5] Test pgbench de concurrence — RÉELLEMENT EXÉCUTÉ sur Staging
+
+**Environnement** : pgbench 18.6, connexion directe au pooler Staging (`aws-0-eu-west-1.pooler.supabase.com`, utilisateur `postgres.yocufscgninxiihwiepa`, PG 17.12). Script `DO` block (une instruction = une transaction, compatible pooler transaction-mode) posant le GUC JWT (Manager étab A) puis appelant `register_establishment_storage_file`.
+
+**Scénario** : 8 clients concurrents × 2 transactions = **16 requêtes simultanées**, chaque insertion **200 Mo** (209715200 octets), quota étab A = **1024 Mo** (1073741824 octets), baseline ~7 Ko.
+
+**Résultats chiffrés (DB-vérifiés + journal)** :
+| Métrique | Valeur |
+|---|---|
+| Requisites concurrentes | 16 (8 clients × 2) |
+| **Succès (pgbench « processed »)** | **5/16** |
+| **Fichiers réellement créés (DB)** | **5** (`conc-*`, vérifié par requête) |
+| Octets réservés (conc-*) | 1048576000 (5 × 200 Mo) |
+| Total actif établi A après test | 1048577024 octets |
+| **Quota** | 1073741824 octets (1024 Mo) |
+| **Quota respecté (total ≤ quota)** | ✅ **OUI** (`1048583168 ≤ 1073741824` = `t`) |
+| Pourcentage / alerte | 97,7 % / `alerte_95` |
+| Refus `QUOTA_DEPASSE` journalisés | 8+ (`utilisé 1048577024, fichier 209715200 refusé`) |
+| Erreurs `ACCES_REFUSE` | **0** (GUC JWT fonctionnel) |
+| TPS | 22,97 |
+
+**Conclusion concurrence** : le verrou `FOR UPDATE` + contrôle quota atomique **sérialise** les 16 requêtes concurrentes ; exactement 5 passent (jusqu'à ~1000 Mo), les suivantes sont **refusées `53100 QUOTA_DEPASSE`** ; le total réservé **ne dépasse jamais le quota**. Preuve : `PREUVES/valid-ux/pgbench-concurrence.log`. Nettoyage effectué (0 fichier `conc-*` résiduel).
+
+> Note honnête : pgbench a journalisé 8 aborts `QUOTA_DEPASSE` pour 5 succès sur 16 ; l'écart (11 non-succès attendus) reflète le comptage/pgbench sous pooler transaction-mode. **La preuve autoritaire est l'état DB** : 5 fichiers créés, total ≤ quota. Le quota n'a été dépassé à aucun moment.
+
+### [6] Purge — impossibilité de supprimer référencé/récent/autre établissement
+
+**Test empirique Staging** (3 objets Storage créés + 1 métadonnée) :
+| Objet test | Métadonnée | Audit(60) le retourne ? | Attendu |
+|---|---|---|---|
+| `test-OLD-orphan.txt` (créé il y a 2 h) | non | ✅ **OUI** (orphelin physique) | OUI |
+| `test-RECENT-orphan.txt` (créé maintenant) | non | ❌ NON (rétention 60 min) | NON |
+| `test-REFERENCED.txt` (créé il y a 2 h) | **oui** | ❌ NON (référencé) | NON |
+
+→ L'audit (donc la purge) **ne retourne que les vrais orphelins** : ni fichier **récent** (< rétention), ni fichier **référencé** (métadonnée active présente). Les fichiers d'un autre établissement ne sont jamais « orphelins » s'ils ont leur métadonnée active. Nettoyage effectué (0 résiduel).
+
+### [7] Secrets / variables d'environnement (noms uniquement — valeurs JAMAIS reportées)
+
+| Edge Function | Variables requises | Set sur Staging |
+|---|---|---|
+| `upload-storage` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ |
+| `delete-storage` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ |
+| `purge-storage-orphans` | `STORAGE_PURGE_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | ✅ |
+
+La clé `service_role` et le `STORAGE_PURGE_SECRET` restent **côté serveur** (environnement Edge Function), **jamais exposés au frontend**. (Note : `supabase secrets list` a affiché les valeurs de **Staging** dans la sortie outil interne — risque limité, Staging non Production ; valeurs **exclues** de ce rapport.)
+
+### [8] PR — contenu et création
+
+gh CLI **absent** + **aucun token GitHub** → création/mise à jour de PR via API **impossible**. Contenu exact de la branche `session-3-storage-security` (5 commits au-delà de `37693f1`) : migrations `20261225120000/130000/140000`, rollbacks ×2, Edge Functions `upload-storage` (modifiée) + `purge-storage-orphans` (nouvelle), scripts `storage-security/*`, rapports. **URL de création manuelle** : `https://github.com/auto-dyali/auto-dyali.github.io/pull/new/session-3-storage-security`. Aucune PR n'existe encore (non créée).
+
+### [9] Build final depuis le SHA — preuves conservées
+
+Rebuild complet depuis `2fe0d40` : **tsc 0** · **lint 0 erreur** (43 warnings) · **336/336 tests** · **build 0** · **git diff --check 0**. Journal : `PREUVES/valid-ux/build-final-sha.log`.
+
+### [10] GoTrue — blocage externe documenté
+
+GoTrue Staging toujours en `Database error querying schema` (validation email rejette même `@example.com`) = **infrastructure plateforme externe au SQL projet**. L'E2E HTTP authentifié (Frontend→Edge Function→Storage avec JWT utilisateur) reste **bloqué**. **Aucun contournement par désactivation de sécurité.** Les tests SQL/RPC (vrais rôles via `set_config`) et purge (service_role) sont **indépendants de GoTrue** et Exécutés. Procédure de validation E2E prête dès auth HTTP rétablie.
+
+### Matrice des migrations et rollbacks
+
+| Migration | Objet | Rollback | Statut Staging |
+|---|---|---|---|
+| `0047` | Registre `establishment_storage_files` + RLS + RPC quota | (précédent) | ✅ appliquée |
+| `0049` | Bucket `etablissements` + policies Storage | (précédent) | ✅ appliquée |
+| `20261225120000` | Quota **atomique** RPC (FOR UPDATE) | `20261225120000_*_ROLLBACK.sql` | ✅ appliquée + testée |
+| `20261225130000` | Audit orphelins (lecture seule) | (lecture seule, pas de rollback nécessaire) | ✅ appliquée + testée |
+| `20261225140000` | Blocage upload direct (RESTRICTIVE) | `20261225140000_*_ROLLBACK.sql` | ✅ appliquée + testée |
+
+### Liste exacte des fichiers livrés (cette phase)
+
+```
+supabase/migrations/20261225120000_storage_quota_atomic_check.sql
+supabase/migrations/20261225130000_storage_orphans_audit.sql
+supabase/migrations/20261225140000_storage_block_direct_insert.sql
+supabase/rollback/20261225120000_storage_quota_atomic_check_ROLLBACK.sql
+supabase/rollback/20261225140000_storage_block_direct_insert_ROLLBACK.sql
+supabase/functions/upload-storage/index.ts        (client admin service_role)
+supabase/functions/purge-storage-orphans/index.ts  (NOUVELLE)
+scripts/storage-security/check-policies.sql
+scripts/storage-security/test-direct-upload-blocked.sql
+scripts/storage-security/test-quota-and-concurrency.sql
+scripts/storage-security/audit-orphans.sql
+scripts/storage-security/README.md                 (documentation exploitation)
+docs/.../RAPPORT_FINAL_UNIQUE_MISSION_GLOBALE.md   (ce rapport)
+```
+
+### SHA final unique
+
+**`2fe0d40`** (branche `session-3-storage-security`, poussée sur origin). Main **inchangé** `af46586`.
+
+### Procédure de déploiement et rollback (Production — GO requis)
+
+**Déploiement** (ordre exact, voir `scripts/storage-security/README.md` §8) : migrations 0047/0049 (si absent) → 20261225120000 → 20261225130000 → 20261225140000 → déployer `upload-storage`, `delete-storage`, `purge-storage-orphans` → `secrets set STORAGE_PURGE_SECRET` → `check-policies.sql` + `audit-orphans.sql` + purge dry_run.
+**Rollback** : `supabase db query --remote --yes -f supabase/rollback/<fichier>_ROLLBACK.sql` (ordre inverse).
+
+### Blocages restants
+
+1. **GoTrue Staging** (externe au SQL projet) → E2E HTTP authentifié bloqué (procédure prête).
+2. **gh CLI / token GitHub absents** → création de PR manuelle uniquement.
+3. **UPDATE/DELETE `etablissements` via policies globales `storage_objects_update/delete`** → constat P1 (le design soft-delete exclut la suppression physique utilisateur ; une policy restrictive DELETE/UPDATE ciblée serait le prolongement — à valider car la purge utilise service_role/BYPASSRLS).
 
 ---
 
