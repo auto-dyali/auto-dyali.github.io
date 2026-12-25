@@ -82,9 +82,13 @@ export default function ComptesPage() {
       const { data: planData } = await supabase.rpc("my_plan");
       const plan = planData === "silver" || planData === "gold" ? planData : "standard";
 
-      // quotas per-role (V2) - source de vérité DB
-      let quotaManager = plan === "gold" ? 5 : plan === "silver" ? 3 : 1;
-      let quotaEmployee = plan === "gold" ? 25 : plan === "silver" ? 4 : 2;
+      // quotas per-role (V2) - source de vérité DB (plans.max_users =
+      // Managers, plans.max_employees = Employés, distinctes par rôle).
+      // Valeurs commerciales 0104 : Managers 3 / 7 / 30 ; Employés 5 / 15 / 50.
+      // Repli si le plan n'est pas encore chargé ; get_quota_config surcharge
+      // ensuite si une valeur commerciale est paramétrée pour l'établissement.
+      let quotaManager = plan === "gold" ? 30 : plan === "silver" ? 7 : 3;
+      let quotaEmployee = plan === "gold" ? 50 : plan === "silver" ? 15 : 5;
       // try RPC get_quota_config for current establishment
       const { data: profileRows } = await supabase.rpc("get_my_profile");
       const establishmentId = (profileRows as { establishment_id?: string | null }[] | null)?.[0]?.establishment_id ?? null;

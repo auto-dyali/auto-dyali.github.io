@@ -52,7 +52,8 @@ type PlanRow = {
   price_monthly: number | null;
   price_yearly: number | null;
   trial_days: number;
-  max_users: number;
+  max_users: number;      // limite Managers (forfait)
+  max_employees: number;  // limite Employés (forfait, distincte des Managers)
   max_sites: number;
   storage_mb: number;
 };
