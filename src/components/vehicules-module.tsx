@@ -187,8 +187,8 @@ export function VehiculesModule() {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
-          <form onSubmit={addVehicle} className="carte form-pro my-auto w-full max-w-2xl max-h-[calc(100dvh-14rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
+          <form onSubmit={addVehicle} className="carte form-pro ad-modal-panel w-full max-w-2xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Parc · fiche véhicule</p>

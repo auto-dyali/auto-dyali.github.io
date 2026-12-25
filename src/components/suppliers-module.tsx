@@ -2696,8 +2696,8 @@ export function FournisseursModule() {
 
       {/* Modale création — fiche fournisseur professionnelle */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-four-titre">
-          <form onSubmit={(e) => void creerFournisseur(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-14rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouveau-four-titre">
+          <form onSubmit={(e) => void creerFournisseur(e)} className="carte form-pro ad-modal-panel w-full max-w-3xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Achats · fiche fournisseur</p>

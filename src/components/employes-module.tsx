@@ -235,8 +235,8 @@ export function EmployesModule() {
 
       {/* Tiroir création — fiche employé */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
-          <form onSubmit={(e) => void creerEmploye(e)} className="carte form-pro my-auto w-full max-w-xl max-h-[calc(100dvh-14rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
+          <form onSubmit={(e) => void creerEmploye(e)} className="carte form-pro ad-modal-panel w-full max-w-xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">RH · équipe atelier</p>
