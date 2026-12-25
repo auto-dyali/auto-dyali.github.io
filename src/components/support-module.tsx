@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 
@@ -56,6 +57,7 @@ export function SupportModule() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const [ouvert, setOuvert] = useState(false);
+  useFermetureEchap(ouvert, () => setOuvert(false));
   const [saving, setSaving] = useState(false);
   const FORM_TICKET_VIDE = { subject: "", body: "", category: "question", priority: "normal" };
   const [form, setForm] = useState(FORM_TICKET_VIDE);

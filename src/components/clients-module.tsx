@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { prochaineEcheance } from "@/lib/crm";
@@ -157,6 +158,7 @@ export function ClientsModule() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  useFermetureEchap(formOpen, () => setFormOpen(false));
   const [saving, setSaving] = useState(false);
   const [erreurs, setErreurs] = useState<string[]>([]);
   const [form, setForm] = useState<FormClient>(FORM_CLIENT_VIDE);

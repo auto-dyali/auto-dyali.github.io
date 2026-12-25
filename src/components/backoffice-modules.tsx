@@ -7,6 +7,7 @@ import { ComboRecherche } from "@/components/combo-recherche";
 import { DataTable, StatutBadge, tonPourStatut, libellerStatut, type ColonneDataTable } from "@/components/data-table";
 import { PremiumButton } from "@/components/premium-button";
 import { peutAbandonner } from "@/lib/form-annulation";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 
 type Row = Record<string, unknown>;
 const money = (value: unknown) => `${Number(value ?? 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`;
@@ -24,6 +25,8 @@ function Loading({ loading }: { loading: boolean }) { return loading ? <p classN
 
 
 function Modal({ title, close, children, large = false }: { title: string; close: () => void; children: ReactNode; large?: boolean }) {
+  // Ferme avec Échap (accessibilité clavier) — même `close` que le bouton ×.
+  useFermetureEchap(true, close);
   return (
     <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-label={title}>
       <div className={`carte form-pro ad-modal-panel w-full ${large ? "max-w-2xl" : "max-w-md"}`}>

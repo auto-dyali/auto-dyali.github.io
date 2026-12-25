@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
@@ -54,6 +55,7 @@ export function EmployesModule() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ouvert, setOuvert] = useState(false);
+  useFermetureEchap(ouvert, () => setOuvert(false));
   const [saving, setSaving] = useState(false);
   const FORM_EMPLOYE_VIDE = { code: "", fullName: "", jobTitle: "Mécanicien", weeklyHours: "40" };
   const [form, setForm] = useState(FORM_EMPLOYE_VIDE);

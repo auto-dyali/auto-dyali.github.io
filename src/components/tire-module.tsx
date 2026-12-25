@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
@@ -66,6 +67,7 @@ export function TireModule() {
   const [diametre, setDiametre] = useState("Tous");
 
   const [ouvert, setOuvert] = useState(false);
+  useFermetureEchap(ouvert, () => setOuvert(false));
   const [saving, setSaving] = useState(false);
   const FORM_PNEU_VIDE = {
     fabricant: "",

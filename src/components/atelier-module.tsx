@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { formatMad } from "@/lib/catalogue-test";
@@ -87,6 +88,7 @@ export function AtelierModule() {
   const [traitement, setTraitement] = useState<string | null>(null);
 
   const [open, setOpen] = useState(false);
+  useFermetureEchap(open, () => setOpen(false));
   const [saving, setSaving] = useState(false);
   const [vehicles, setVehicles] = useState<{ id: string; plate: string; brand: string; model: string; client_id: string }[]>([]);
   const [clients, setClients] = useState<{ id: string; full_name: string }[]>([]);

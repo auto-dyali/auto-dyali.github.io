@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import {
   CONNEXION_LABEL,
@@ -80,6 +81,7 @@ export function PrintProModule() {
   const [travaux, setTravaux] = useState<TravailRow[]>([]);
   const [edition, setEdition] = useState<typeof VIDE & { id?: string }>({ ...VIDE });
   const [formOuvert, setFormOuvert] = useState(false);
+  useFermetureEchap(formOuvert, () => setFormOuvert(false));
 
   async function charger() {
     setChargement(true);

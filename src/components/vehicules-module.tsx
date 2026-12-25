@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { SelectionVehicule, VEHICULE_VIDE, type ValeurVehicule } from "@/components/selection-vehicule";
@@ -74,6 +75,7 @@ export function VehiculesModule() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  useFermetureEchap(open, () => setOpen(false));
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(FORM_VIDE);
   const [selection, setSelection] = useState<ValeurVehicule>(VEHICULE_VIDE);
