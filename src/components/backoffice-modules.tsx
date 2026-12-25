@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { DataTable, StatutBadge, tonPourStatut, libellerStatut, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 import { peutAbandonner } from "@/lib/form-annulation";
 
 type Row = Record<string, unknown>;
@@ -24,8 +25,8 @@ function Loading({ loading }: { loading: boolean }) { return loading ? <p classN
 
 function Modal({ title, close, children, large = false }: { title: string; close: () => void; children: ReactNode; large?: boolean }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-      <div className={`carte form-pro my-auto w-full ${large ? "max-w-2xl" : "max-w-md"} max-h-[calc(100dvh-2rem)] overflow-y-auto`}>
+    <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`carte form-pro ad-modal-panel w-full ${large ? "max-w-2xl" : "max-w-md"}`}>
         <header className="form-pro__head">
           <div className="min-w-0">
             <p className="form-pro__eyebrow">AUTO DYALI · action rapide</p>
@@ -657,7 +658,7 @@ h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:
   /* Session 3 « Next-Generation Premium » — système de tableaux entreprise :
      recherche intégrée, pagination moderne, colonnes adaptées tablette,
      cartes intelligentes smartphone, action PDF en colonne sticky. */
-  return <><Header eyebrow="Documents Supabase" title="Facturation" description="Factures générées à partir des ventes — PDF via impression navigateur." /><ErrorBox error={error} /><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une facture, une vente…" vide={{ titre: "Aucune facture générée", détail: "Les factures sont générées à partir des ventes enregistrées." }} actions={(r) => <button type="button" onClick={() => imprimerFacture(r)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs font-semibold text-[#DFE7E2] transition hover:bg-[#344440]">PDF / Imprimer</button>} /></>;
+  return <><Header eyebrow="Documents Supabase" title="Facturation" description="Factures générées à partir des ventes — PDF via impression navigateur." /><ErrorBox error={error} /><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une facture, une vente…" vide={{ titre: "Aucune facture générée", détail: "Les factures sont générées à partir des ventes enregistrées." }} actions={(r) => <PremiumButton compact onClick={() => imprimerFacture(r)}>PDF / Imprimer</PremiumButton>} /></>;
 }
 
 export function RapportsModule() {

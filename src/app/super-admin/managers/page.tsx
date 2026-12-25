@@ -328,8 +328,8 @@ export default function ManagersPage() {
 
       {/* Édition d'un manager */}
       {formOuvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-form-titre">
-          <div className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[#252D2D]">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manager-form-titre">
+          <div className="carte ad-modal-panel w-full max-w-md bg-[#252D2D]">
             <div className="flex items-center justify-between mb-4">
               <h2 id="manager-form-titre" className="text-lg font-bold text-[#E8ECE8]">Modifier le manager</h2>
               <button type="button" onClick={() => setFormOuvert(false)} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
@@ -365,7 +365,7 @@ export default function ManagersPage() {
 
       {/* Suppression définitive */}
       {suppression && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-delete-titre">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manager-delete-titre">
           <div className="carte my-auto w-full max-w-md bg-[#252D2D]">
             <h2 id="manager-delete-titre" className="text-lg font-bold text-[#C5716B]">Supprimer définitivement</h2>
             <p className="mt-2 text-sm text-[#A7B7A8]">

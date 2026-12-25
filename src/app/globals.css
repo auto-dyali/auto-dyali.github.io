@@ -618,7 +618,17 @@ label {
   }
 }
 
-/* Flash d'apparition des écrans */
+/* Flash d'apparition des écrans.
+   IMPORTANT (cause racine « modales coupées ») : le fill-mode doit être
+   `backwards` et JAMAIS `both`/`forwards`. Avec `both`, le keyframe final
+   `transform: none` est figé par Chrome en `matrix(1,0,0,1,0,0)` ; une
+   transform (même identité) crée un *containing block* qui neutralise
+   définitivement le `position: fixed` de toutes les modales rendues à
+   l'intérieur de ce wrapper (elles se positionnaient alors sur le contenu
+   de la page et débordaient/étaient coupées). Avec `backwards`, la
+   transform n'est plus figée après les 0,45 s d'animation : le slide
+   premium est conservé et le `fixed` des modales revient à être ancré au
+   viewport. */
 @keyframes apparaitre {
   from {
     opacity: 0;
@@ -630,7 +640,7 @@ label {
   }
 }
 .apparaitre {
-  animation: apparaitre 0.45s ease both;
+  animation: apparaitre 0.45s ease backwards;
 }
 
 @keyframes clignote {
@@ -2608,5 +2618,43 @@ a.kpi-card:hover .kpi-card__visual {
 @media (prefers-reduced-motion: reduce) {
   .ad-table .animate-pulse {
     animation: none;
+  }
+}
+
+/* =====================================================================
+   Session 3 — MODALES PARTAGÉES (correction cause racine)
+   Problème : double scroll (overlay overflow-y-auto + panneau
+   overflow-y-auto), centrage flex+overflow qui tronque le haut, et
+   max-h-[calc(100dvh-14rem)] qui gaspillait 224px.
+   Solution : UNE seule zone de défilement (le panneau), overlay grid
+   sans défilement, header/footer sticky du panneau toujours visibles.
+   ===================================================================== */
+.ad-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: start center;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.75);
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .ad-modal-overlay {
+    place-items: center;
+    padding: 1.5rem;
+  }
+}
+.ad-modal-panel {
+  width: 100%;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+}
+@media (min-width: 640px) {
+  .ad-modal-panel {
+    max-height: calc(100dvh - 3rem);
   }
 }

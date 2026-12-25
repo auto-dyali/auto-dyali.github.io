@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import { DataTable, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 
 /**
  * Employés & RH — §9 du cahier des charges.
@@ -180,9 +181,9 @@ export function EmployesModule() {
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Équipe & performances</h1>
           <p className="mt-1 text-sm text-[#A7B7A8]">Effectif, interventions assignées et charges horaires.</p>
         </div>
-        <button type="button" onClick={() => { setOuvert(true); setError(null); setNotice(null); }} className="btn-or px-5 py-2.5 text-sm">
-          + Nouvel employé
-        </button>
+        <PremiumButton onClick={() => { setOuvert(true); setError(null); setNotice(null); }} icone={<span>+</span>}>
+          Nouvel employé
+        </PremiumButton>
       </div>
 
       <div className="flex gap-2">
@@ -234,8 +235,8 @@ export function EmployesModule() {
 
       {/* Tiroir création — fiche employé */}
       {ouvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
-          <form onSubmit={(e) => void creerEmploye(e)} className="carte form-pro my-auto w-full max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouvel-emp-titre">
+          <form onSubmit={(e) => void creerEmploye(e)} className="carte form-pro ad-modal-panel w-full max-w-xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">RH · équipe atelier</p>
@@ -287,10 +288,12 @@ export function EmployesModule() {
             <footer className="form-pro__foot">
               <p className="form-pro__footnote">* Champs obligatoires — l’employé est créé actif et rattaché à l’établissement.</p>
               <div className="flex gap-3">
-                <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_EMPLOYE_VIDE))) setOuvert(false); }} className="btn-sec px-4 py-2 text-sm">Annuler</button>
-                <button disabled={saving} type="submit" className="btn-or px-5 py-2 text-sm">
+                <PremiumButton variant="secondaire" type="button" onClick={() => { if (peutAbandonner(objetModifie(form, FORM_EMPLOYE_VIDE))) setOuvert(false); }}>
+                  Annuler
+                </PremiumButton>
+                <PremiumButton type="submit" disabled={saving}>
                   {saving ? "Enregistrement…" : "Enregistrer l’employé"}
-                </button>
+                </PremiumButton>
               </div>
             </footer>
           </form>

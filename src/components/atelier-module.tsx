@@ -560,8 +560,8 @@ export function AtelierModule() {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouvel-ordre-titre">
-          <form onSubmit={(e) => void addOrder(e)} className="carte form-pro my-auto w-full max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouvel-ordre-titre">
+          <form onSubmit={(e) => void addOrder(e)} className="carte form-pro ad-modal-panel w-full max-w-3xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Atelier · ordre de réparation</p>

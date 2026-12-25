@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { SelectionVehicule, VEHICULE_VIDE, type ValeurVehicule } from "@/components/selection-vehicule";
 import { DataTable, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 
 const CARBURANT_PAR_ENERGIE: Record<string, string> = {
   essence: "essence",
@@ -153,7 +154,9 @@ export function VehiculesModule() {
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Véhicules</h1>
           <p className="mt-1 text-sm text-[#A7B7A8]">Fiches véhicules liées aux clients, à l’atelier et à l’historique d’entretien.</p>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="btn-or min-h-11 px-5 text-sm">+ Nouveau véhicule</button>
+        <PremiumButton onClick={() => setOpen(true)} icone={<span>+</span>}>
+          Nouveau véhicule
+        </PremiumButton>
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
@@ -184,8 +187,8 @@ export function VehiculesModule() {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
-          <form onSubmit={addVehicle} className="carte form-pro my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
+          <form onSubmit={addVehicle} className="carte form-pro ad-modal-panel w-full max-w-2xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Parc · fiche véhicule</p>
