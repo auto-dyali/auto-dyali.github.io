@@ -51,9 +51,21 @@ Deno.serve(async (req: Request) => {
       return fail(500, "CONFIG_ERREUR", "Configuration Supabase manquante.");
     }
 
+    // Client « utilisateur » (JWT) : authentification + RPC (auth.uid() requis
+    // pour get_my_profile, establishment_storage_status et register_...).
     const supabase = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
     });
+
+    // Client « admin » (service_role, SANS JWT utilisateur) : écritures Storage
+    // uniquement. Le service_role a BYPASSRLS → il contourne la policy
+    // restrictive `ad_storage_block_direct_insert` qui interdit aux rôles
+    // anon/authenticated d'écrire directement dans le bucket `etablissements`.
+    // C'est LE seul circuit autorisé pour écrire dans ce bucket (circuit
+    // canonique : Frontend → cette Edge Function → Storage via service_role).
+    // La clé service_role n'est JAMAIS exposée au frontend (elle reste côté
+    // serveur dans l'environnement de l'Edge Function).
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     // 1. Vérifier l'authentification et récupérer le profil
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -116,9 +128,11 @@ Deno.serve(async (req: Request) => {
     const sanitized_name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const object_path = `${establishmentId}/${category}/${timestamp}-${sanitized_name}`;
 
-    // 5. Upload vers Supabase Storage
+    // 5. Upload vers Supabase Storage — via le client ADMIN (service_role,
+    //    BYPASSRLS) pour contourner la policy restrictive qui bloque les
+    //    écritures directes anon/authenticated dans le bucket `etablissements`.
     const fileBuffer = await file.arrayBuffer();
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
       .from("etablissements")
       .upload(object_path, fileBuffer, {
         cacheControl: "3600",
@@ -140,8 +154,9 @@ Deno.serve(async (req: Request) => {
     });
 
     if (registerError) {
-      // En cas d'échec d'enregistrement, tenter de supprimer le fichier uploadé
-      await supabase.storage.from("etablissements").remove([object_path]);
+      // En cas d'échec d'enregistrement, nettoyer le fichier orphelin uploadé
+      // (via le client admin service_role — BYPASSRLS).
+      await supabaseAdmin.storage.from("etablissements").remove([object_path]);
       return fail(500, "ENREGISTREMENT_ERREUR", `Erreur lors de l'enregistrement : ${registerError.message}`);
     }
 
