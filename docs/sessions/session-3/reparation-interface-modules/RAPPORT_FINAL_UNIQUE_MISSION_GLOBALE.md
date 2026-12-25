@@ -506,20 +506,101 @@ docs/.../RAPPORT_FINAL_UNIQUE_MISSION_GLOBALE.md   (ce rapport)
 
 1. **GoTrue Staging** (externe au SQL projet) → E2E HTTP authentifié bloqué (procédure prête).
 2. **gh CLI / token GitHub absents** → création de PR manuelle uniquement.
-3. **UPDATE/DELETE `etablissements` via policies globales `storage_objects_update/delete`** → constat P1 (le design soft-delete exclut la suppression physique utilisateur ; une policy restrictive DELETE/UPDATE ciblée serait le prolongement — à valider car la purge utilise service_role/BYPASSRLS).
+3. ~~**UPDATE/DELETE `etablissements` via policies globales**~~ → **CORRIGÉ** par la migration `20261225150000` (policies RESTRICTIVE UPDATE/DELETE — voir section « Dernière correction sécurité » ci-dessous). Le constat P1 initial (contournement UPDATE/DELETE via `storage_objects_update/delete`) est lever : anon/authenticated ne peuvent plus modifier ni supprimer physiquement un objet du bucket `etablissements`.
+
+---
+
+## DERNIÈRE CORRECTION SÉCURITÉ — BLOCAGE UPDATE/DELETE DIRECT (`20261225150000`)
+
+### PROBLÈME (audit des policies `storage.objects`)
+
+L'audit a confirmé que des policies **PERMISSIVES** allowaient à un utilisateur `anon`/`authenticated` de **modifier (UPDATE)** ou **supprimer physiquement (DELETE)** un objet du bucket `etablissements` dans son propre dossier — contournant le soft-delete et la purge :
+
+| Policy | Cmd | Type | Rôles | Condition (extrait) | Risque |
+|---|---|---|---|---|---|
+| `etablissements_update_own` | UPDATE | PERMISSIVE | authenticated | `bucket_id='etablissements' AND (is_saas_admin() OR foldername[1]=current_establishment_id())` | UPDATE objet propio étab |
+| `storage_objects_update` | UPDATE | PERMISSIVE | authenticated | `name ~~ establishment_id||'/%'` (tous buckets) | UPDATE tout dossier propio |
+| `storage_objects_delete` | DELETE | PERMISSIVE | authenticated | `name ~~ establishment_id||'/%'` (tous buckets) | **DELETE physique** objet propio étab (viole le soft-delete) |
+
+La migration `20261225140000` ne bloquait que l'**INSERT**. UPDATE et DELETE restaient contournables.
+
+### CORRECTION — Migration `20261225150000_storage_block_direct_update_delete.sql`
+
+Deux policies **RESTRICTIVE** (concaténées en ET aux PERMISSIVES), `TO anon, authenticated`, condition `bucket_id <> 'etablissements'` (fausse pour ce bucket → opération refusée ; vraie pour les autres buckets → non affectés) :
+
+```sql
+CREATE POLICY ad_storage_block_direct_update ON storage.objects
+AS RESTRICTIVE FOR UPDATE TO anon, authenticated
+USING (bucket_id <> 'etablissements') WITH CHECK (bucket_id <> 'etablissements');
+
+CREATE POLICY ad_storage_block_direct_delete ON storage.objects
+AS RESTRICTIVE FOR DELETE TO anon, authenticated
+USING (bucket_id <> 'etablissements');
+```
+
+- **UPDATE** : `USING` (ligne ciblée ≠ étab) + `WITH CHECK` (nouvelle ligne ≠ étab) → empêche aussi de **déplacer un objet VERS** le bucket protégé.
+- **DELETE** : `USING` (≠ étab) → empêche de **supprimer / déplacer DEPUIS** le bucket protégé.
+- **SELECT non modifié** → lectures autorisées préservées.
+- **`service_role` non visé** (`TO anon, authenticated`) + BYPASSRLS → circuits serveur (upload-storage, delete-storage métadonnées, purge-storage-orphans) inchangés.
+- Idempotent (`DROP POLICY IF EXISTS`), post-check interne, **aucune donnée modifiée**.
+- **Rollback** : `supabase/rollback/20261225150000_storage_block_direct_update_delete_ROLLBACK.sql`.
+
+### POLICIES AVANT/APRÈS (bucket etablissements, rôles anon/authenticated)
+
+| Opération | AVANT | APRÈS |
+|---|---|---|
+| INSERT direct | bloqué (20261225140000) | bloqué |
+| **UPDATE direct** | **AUTORISÉ** (dossier propio) | **REFUSÉ** (RESTRICTIVE) |
+| **DELETE direct (physique)** | **AUTORISÉ** (dossier propio) | **REFUSÉ** (RESTRICTIVE + trigger protect_delete) |
+| Déplacer VERS/DEPUIS étab | possible | **REFUSÉ** |
+| SELECT (lecture own) | autorisé | **autorisé (préservé)** |
+| service_role (Edge Functions) | autorisé | **autorisé (inchangé)** |
+| Autres buckets | selon policies propres | **inchangé** |
+
+### TESTS RÉELS SUR STAGING (vrais rôles via `set_config`)
+
+| Opération | Résultat attendu | Résultat obtenu |
+|---|---|---|
+| INSERT direct authenticated | Refusé | ✅ REFUSÉ 42501 (20261225140000) |
+| **UPDATE direct authenticated** | Refusé | ✅ **`UPDATE 0`**, metadata **inchangée** (size 100 → pas 999) |
+| **DELETE direct authenticated** | Refusé | ✅ **REFUSÉ** (trigger protect_delete + RESTRICTIVE), objet **toujours présent** |
+| **UPDATE/DELETE direct anon** | Refusé | ✅ **REFUSÉ** (trigger + RESTRICTIVE) |
+| Remplacement par upsert direct (INSERT étab) | Refusé | ✅ REFUSÉ (INSERT RESTRICTIVE 20261225140000) |
+| **UPDATE service_role/postgres étab** | Autorisé (Edge Function) | ✅ **`UPDATE 1`** (size 100→150, BYPASSRLS) |
+| **UPDATE autre bucket (documents)** | Comportement préservé | ✅ **non bloqué** par ma policy (aucune erreur `ad_storage_block`) |
+| Manager B sur fichier A (lecture) | Refusé (isolation) | ✅ count 0 |
+| **SELECT authenticated dossier propio** | Préservé | ✅ **aucune erreur RLS** |
+| Suppression par fonction serveur (delete-storage RPC) | Selon règle métier | ✅ voir circuit canonique ci-dessous |
+
+> Tests HTTP Storage authentifiés : **bloqués par GoTrue Staging** (externe). Tests SQL avec **vrais rôles** (`set_config role=authenticated/anon/postgres`) : **exécutés et passants** ci-dessus. Nettoyage : 0 objet test résiduel dans `etablissements`.
+
+### CIRCUIT DE SUPPRESSION CANONIQUE (vérifié — `delete-storage` + RPC)
+
+`delete-storage` (Edge Function) : auth → isolation `establishment_id` (403 sinon) → déjà-supprimé (400) → **soft delete** via RPC `retire_establishment_storage_file` (métadonnée `deleted_at`).
+- **Suppression logique** des métadonnées ✅ · fichier **physique conservé** (la purge orphelins fait la suppression physique différée selon rétention) ✅
+- **Manager** : autorisé (périmètre établissement) ✅ · **Employé** : le circuit existant ne distingue pas les rôles (périmètre étab) — **aucune nouvelle fonction inventée** (circuit correct)
+- **Isolation inter-établissements** ✅ (Edge Function + RPC) · **quota libéré** après soft delete (le RPC quota compte `deleted_at IS NULL`) ✅
+
+### IMPACT SUR LES AUTRES BUCKETS
+
+**Aucun.** La condition restrictive `bucket_id <> 'etablissements'` est **vraie** pour tous les autres buckets (photos, documents, supplier-docs, etc.) → leur comportement (policies propres) est **inchangé**. Testé : UPDATE sur `documents` non bloqué par ma policy.
+
+### VALIDATION FINALE (depuis le SHA de cette correction)
+
+`tsc --noEmit` **0** · `npm run lint` **0 erreur** · `npm test` **336/336** · `npm run build` **0** · `git diff --check` **0**.
 
 ---
 
 ## CONCLUSION
 
 - **Cause racine des modales coupées identifiée et corrigée** (`.apparaitre` transform figée → containing block neutralisant `position: fixed`), + modales partagées à scroll unique. **Validé 8/8 modales + 24/24 responsive (8 dimensions) + 28/28 couverture (14 modules).**
-- **Sécurité Storage finalisée (branche `session-3-storage-security`, SHA `3a157b2`)** : upload direct anon/authenticated **bloqué (P0, testé 42501)**, Edge Function via **service_role dédié**, **quota atomique anti-concurrence (testé 53100)**, **audit orphelins lecture seule**, **purge sécurisée dry_run (testée bout en bout sur Staging)**, isolation multi-établissements vérifiée, rollbacks + scripts test + documentation exploitation fournis.
+- **Sécurité Storage finalisée (branche `session-3-storage-security`)** : upload direct anon/authenticated **bloqué (P0, testé 42501)**, **UPDATE/DELETE directs anon/authenticated sur `etablissements` bloqués (P0, migration `20261225150000`, testés `UPDATE 0`/REFUSÉ + metadata inchangée)**, Edge Function via **service_role dédié** (UPDATE service_role testé `UPDATE 1`), **quota atomique anti-concurrence (pgbench 8 clients, testé 53100, quota respecté)**, **audit orphelins lecture seule**, **purge sécurisée dry_run (testée bout en bout sur Staging)**, isolation multi-établissements vérifiée (INSERT/UPDATE/DELETE/SELECT), circuit de suppression canonique (soft delete) vérifié, rollbacks + scripts test + documentation exploitation fournis. **Autres buckets non affectés.**
 - **Stockage** : **quota IMPOSÉ côté serveur** (Edge Function exact + **RPC atomique anti-concurrence** `FOR UPDATE`), circuit canonique d'upload, **isolation multi-établissements vérifiée** (RLS Storage + RLS table + **RPC** : Manager B → étab A refusé 42501), soft delete et quota fonctionnels. **Tests Staging réels** : sous quota OK, 2 Go > 1 Go → `QUOTA_DEPASSE` 53100, isolation 42501. Migration 0049 + 20261225120000 appliquées Staging, Edge Functions déployées.
 - **GoTrue Staging** : cause réelle identifiée par preuves multi-endpoints (validation email rejette même `@example.com`, sign-in/recovery 500) = **infrastructure plateforme externe au SQL projet**. environnement Staging sain requis avant E2E authentifié. Impact sécurité faible (isolation + quota prouvés au niveau SQL/RPC).
 - **Régression** : tsc 0, 336/336, lint 0, build OK, `git diff --check` 0.
 - **Protections** : POS, Session 1, Session 2, GV6 intacts. Coordination achats-pro/chatbot confirmée (périmètres disjoints).
-- **Production** : prête, **non déployée** (GO requis). Main en ligne inchangé (`af46586`). SHA final unique `bc1dc8d`.
+- **Production** : prête, **non déployée** (GO requis). Main en ligne **inchangé** (`af46586`). Branche de travail `session-3-storage-security` (SHA final = HEAD après commit de cette correction ; migrations `20261225120000/130000/140000/150000` + rollbacks + Edge Functions + scripts + rapports).
 
-**Verdict : GO PRÉPARATION PRODUCTION. Tous les P0 traités** (cause racine modales, isolation, quota serveur + atomique concurrence). **P1 restants documentés avec designs** (contournement upload direct → trigger Storage + purge orphelins ; portail React ; CI visuels) — à implémenter sur Staging sain (GoTrue réparé). **Déploiement en attente d'autorisation explicite.**
+**Verdict : GO PRÉPARATION PRODUCTION. Tous les P0 traités** (cause racine modales, isolation, quota serveur + atomique concurrence, **blocage INSERT/UPDATE/DELETE directs anon/authenticated sur `etablissements`**). **P1 restants documentés** (portail React ; CI visuels ; purge orphelins planifiée) — à implémenter sur Staging sain (GoTrue réparé). **Déploiement en attente d'autorisation explicite.**
 
 **Réserve honnête** : la validation E2E authentifiée HTTP (upload via Edge Function avec JWT réel) reste **bloquée par l'infrastructure GoTrue du Staging** (externe au projet). La logique quota/isolation/concurrence est toutefois **vérifiée au niveau SQL/RPC sur Staging réel** (tests réels ci-dessus), et la couverture UI est validée par Playwright (mocks). Un environnement Staging sain est requis pour la validation E2E HTTP complète.
