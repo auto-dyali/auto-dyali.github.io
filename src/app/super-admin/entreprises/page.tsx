@@ -65,6 +65,20 @@ const STATUT_ABO: Record<string, string> = {
   cancelled: "Résilié",
 };
 
+/** Demande de mise à niveau de forfait (table plan_upgrade_requests, 0102). */
+type DemandeNiveau = {
+  id: string;
+  establishment_id: string;
+  requested_by: string | null;
+  plan_courant: string | null;
+  plan_demande: string;
+  commentaire: string | null;
+  status: string;
+  created_at: string;
+  decidee_at: string | null;
+  decision_commentaire: string | null;
+};
+
 export default function EntreprisesPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,11 +91,66 @@ export default function EntreprisesPage() {
   const [selection, setSelection] = useState<Row | null>(null);
   const [espace, setEspace] = useState<Espace>("etablissement");
   const [openEditMode, setOpenEditMode] = useState<Espace | null>(null);
+  const [demandes, setDemandes] = useState<DemandeNiveau[]>([]);
+  const [demandesLoading, setDemandesLoading] = useState(false);
+  const [traitementDemande, setTraitementDemande] = useState<string | null>(null);
   const { success: toastSuccess, error: toastError } = useNotification();
 
   useEffect(() => {
     void charger();
+    void chargerDemandes();
   }, []);
+
+  /** Demandes de mise à niveau en attente (Manager → Super Admin). */
+  async function chargerDemandes() {
+    if (!supabase) return;
+    setDemandesLoading(true);
+    const { data, error } = await supabase
+      .from("plan_upgrade_requests")
+      .select("id, establishment_id, requested_by, plan_courant, plan_demande, commentaire, status, created_at, decidee_at, decision_commentaire")
+      .eq("status", "en_attente")
+      .order("created_at", { ascending: false });
+    if (!error) setDemandes((data ?? []) as DemandeNiveau[]);
+    setDemandesLoading(false);
+  }
+
+  /** Nom d'établissement (depuis la liste déjà chargée) pour libeller les demandes. */
+  function nomEtablissement(id: string): string {
+    return rows.find((r) => r.id === id)?.name ?? "—";
+  }
+
+  /** Accepte (applique le forfait) ou refuse une demande — journalisé côté serveur. */
+  async function traiterDemande(d: DemandeNiveau, decision: "acceptee" | "refusee") {
+    if (!supabase || traitementDemande) return; // anti double-soumission
+    const nom = nomEtablissement(d.establishment_id);
+    const commentaire = window.prompt(
+      decision === "acceptee"
+        ? `Accepter la demande de « ${nom} » → ${d.plan_demande.toUpperCase()} ?\nLe forfait sera appliqué et journalisé.\nCommentaire (facultatif) :`
+        : `Refuser la demande de « ${nom} » (${d.plan_demande.toUpperCase()}) ?\nCommentaire (facultatif) :`,
+      "",
+    );
+    if (commentaire === null) return; // refusé par l'opérateur
+    setTraitementDemande(d.id);
+    const { error } = await supabase.rpc("admin_traiter_demande_niveau", {
+      p_request_id: d.id,
+      p_decision: decision,
+      p_commentaire: commentaire.trim() === "" ? null : commentaire.trim(),
+    });
+    if (error) {
+      toastError({ title: "Erreur traitement de la demande", message: error.message });
+    } else {
+      toastSuccess({
+        title: decision === "acceptee" ? "Demande acceptée" : "Demande refusée",
+        message:
+          decision === "acceptee"
+            ? `Forfait ${d.plan_demande.toUpperCase()} appliqué à « ${nom} » (journalisé).`
+            : `Demande de « ${nom} » refusée (journalisée).`,
+      });
+      await chargerDemandes();
+      await charger(); // le forfait affiché peut avoir changé (acceptation)
+    }
+    setTraitementDemande(null);
+  }
 
   async function charger() {
     if (!supabase) return;
@@ -371,6 +440,76 @@ export default function EntreprisesPage() {
           <p className="text-xs text-[#A7B7A8]"><span className="text-lg font-extrabold text-[#E8ECE8]">{visibles.length}</span> / {rows.length} entreprises</p>
         </div>
       </div>
+
+      {/* Demandes de mise à niveau (Manager → Super Admin) — migration 0102 */}
+      <section className="carte-premium mt-6 p-4" aria-label="Demandes de mise à niveau">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">
+            Demandes de mise à niveau
+            {demandes.length > 0 && (
+              <span className="ml-2 rounded-full bg-[#D6A34D]/20 px-2 py-0.5 text-xs text-[#D6A34D]">{demandes.length}</span>
+            )}
+          </h2>
+          <button
+            type="button"
+            onClick={() => void chargerDemandes()}
+            className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#344440]"
+          >
+            Rafraîchir
+          </button>
+        </div>
+        {demandesLoading ? (
+          <p className="mt-3 text-xs text-[#A7B7A8]" role="status">Chargement des demandes…</p>
+        ) : demandes.length === 0 ? (
+          <p className="mt-3 text-xs text-[#A7B7A8]">Aucune demande en attente.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <tr>
+                  <th className="px-4 py-2">Entreprise</th>
+                  <th className="px-4 py-2">Forfait actuel</th>
+                  <th className="px-4 py-2">Demandé</th>
+                  <th className="px-4 py-2">Date</th>
+                  <th className="px-4 py-2">Commentaire</th>
+                  <th className="px-4 py-2 text-right">Décision</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#8FB59B]/10">
+                {demandes.map((d) => (
+                  <tr key={d.id}>
+                    <td className="px-4 py-3 font-semibold">{nomEtablissement(d.establishment_id)}</td>
+                    <td className="px-4 py-3 uppercase text-[#A7B7A8]">{d.plan_courant ?? "—"}</td>
+                    <td className="px-4 py-3 font-bold text-[#F0DCae]">{d.plan_demande.toUpperCase()}</td>
+                    <td className="px-4 py-3 text-xs text-[#A7B7A8]">{dateFrCourte(d.created_at)}</td>
+                    <td className="px-4 py-3 text-xs text-[#A7B7A8]">{d.commentaire ?? "—"}</td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={traitementDemande === d.id}
+                          onClick={() => void traiterDemande(d, "acceptee")}
+                          className="rounded-lg border border-[#5D9E7F]/40 bg-[#5D9E7F]/10 px-3 py-1.5 text-xs text-[#7FBF9E] disabled:opacity-40"
+                        >
+                          Accepter
+                        </button>
+                        <button
+                          type="button"
+                          disabled={traitementDemande === d.id}
+                          onClick={() => void traiterDemande(d, "refusee")}
+                          className="rounded-lg border border-[#C5716B]/40 bg-[#C5716B]/10 px-3 py-1.5 text-xs text-[#C5716B] disabled:opacity-40"
+                        >
+                          Refuser
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
