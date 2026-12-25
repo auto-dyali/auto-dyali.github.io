@@ -410,3 +410,88 @@ export function DataTable<T extends Record<string, unknown>>({
     </section>
   );
 }
+
+/* =====================================================================
+   CARTES MOBILE RÉUTILISABLES — pour tableaux BRUTS hors DataTable
+   ---------------------------------------------------------------------
+   Même langage visuel que la vue smartphone de `DataTable` (cartes
+   `sm:hidden`, champs prioritaires + grille secondaire, skeletons, état
+   vide, actions tactiles ≥ 44px), exporté pour que les modules à tableau
+   personnalisé (stock, clients, …) offrent une lecture mobile lisible
+   SANS dupliquer ni contredire le composant central.
+
+   Usage : le module conserve son `<table>` desktop dans un conteneur
+   `hidden sm:block`, et rend `<CartesMobileDataTable …/>` (déjà `sm:hidden`)
+   pour le smartphone. Aucune logique métier : présentation pure.
+   ===================================================================== */
+
+export function CartesMobileDataTable<T>({
+  colonnes,
+  lignes,
+  chargement = false,
+  vide,
+  actions,
+  onLigneClick,
+  cleId = "id",
+}: {
+  colonnes: ColonneDataTable<T>[];
+  lignes: T[];
+  chargement?: boolean;
+  vide?: { titre: string; détail?: string };
+  actions?: (ligne: T) => ReactNode;
+  onLigneClick?: (ligne: T) => void;
+  cleId?: string;
+}) {
+  const visibles = colonnes.filter((c) => c.dansCarte !== false);
+  const marquees = visibles.filter((c) => c.cartePrimaire);
+  const primaires = marquees.length > 0 ? marquees : visibles.slice(0, 2);
+  const secondaires = visibles.filter((c) => !primaires.includes(c));
+  return (
+    <div className="flex flex-col gap-3 p-3 sm:hidden">
+      {chargement && Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="rounded-xl border border-[#8FB59B]/10 p-4">
+          <span className="block h-4 w-1/2 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
+          <span className="mt-3 block h-3 w-3/4 animate-pulse rounded bg-[#8FB59B]/8 motion-reduce:animate-none" />
+        </div>
+      ))}
+      {!chargement && lignes.map((ligne, indexLigne) => {
+        const id = String((ligne as Record<string, unknown>)[cleId] ?? JSON.stringify(ligne).slice(0, 48));
+        return (
+          <article
+            key={id}
+            className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4"
+            onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}
+          >
+            <div className="min-w-0">
+              {primaires.map((c, i) => (
+                <p key={c.cle} className={i === 0 ? "truncate text-sm font-bold text-[#E8ECE8]" : "mt-1 truncate text-xs text-[#9fc9b2]"}>
+                  {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
+                </p>
+              ))}
+            </div>
+            {secondaires.length > 0 && (
+              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#8FB59B]/10 pt-3">
+                {secondaires.map((c) => (
+                  <div key={c.cle} className="min-w-0">
+                    <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
+                    <dd className={`mt-0.5 truncate text-xs text-[#E8ECE8]/85 ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                      {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {actions && (
+              <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>button]:min-h-11">{actions(ligne)}</div>
+              </div>
+            )}
+          </article>
+        );
+      })}
+      {!chargement && !lignes.length && (
+        vide ? <EtatVide titre={vide.titre} détail={vide.détail} /> : <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun résultat.</p>
+      )}
+    </div>
+  );
+}
