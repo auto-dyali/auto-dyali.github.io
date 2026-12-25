@@ -23,6 +23,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { AbonneActionsMenu } from "@/components/super-admin-actions-menu";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
@@ -381,6 +383,43 @@ export default function EmployeesPage() {
     );
   }
 
+  // Fermeture Échap du modale création/modification employé — identique au
+  // bouton Fermer (accessibilité clavier, mission UI §4/§5).
+  useFermetureEchap(formOuvert, () => { setFormOuvert(false); resetForm(); });
+  useFermetureEchap(suppression !== null, () => {
+    setSuppression(null);
+    setConfirmationNom("");
+  });
+
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesEmployes: ColonneDataTable<Employee>[] = [
+    { cle: "nom", libelle: "Employé", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.code}</span> },
+    { cle: "poste", libelle: "Poste", cartePrimaire: true, render: (r) => r.job_title ?? "—" },
+    { cle: "telephone", libelle: "Téléphone", render: (r) => r.phone ?? "—" },
+    { cle: "etablissement", libelle: "Établissement", render: (r) => r.establishment_name ?? "—" },
+    {
+      cle: "etat",
+      libelle: "État",
+      render: (r) => (
+        <span className={`font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
+          {r.is_active ? "Actif" : "Inactif"}
+        </span>
+      ),
+    },
+  ];
+
+  /** Actions employé — réutilisées desktop (colonne) et carte mobile. */
+  function actionsEmploye(r: Employee) {
+    return (
+      <AbonneActionsMenu
+        actions={actionsPourCompte({ ...r, role: "employee" })}
+        onAction={(a) => dispatchAction(r, a as CompteAction)}
+        disabled={traitement === r.id}
+        label={r.full_name}
+      />
+    );
+  }
+
   return (
     <ModulePage titre="Employés">
       <ModuleHeader
@@ -425,7 +464,7 @@ export default function EmployeesPage() {
       ) : visibles.length === 0 ? (
         <div className="mt-6"><Vide titre="Aucun employé" detail={recherche ? "Aucun résultat pour cette recherche." : "Aucun profil employé enregistré."} /></div>
       ) : (
-        <div className="carte mt-6 overflow-hidden">
+        <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -466,6 +505,8 @@ export default function EmployeesPage() {
           </div>
         </div>
       )}
+
+      <CartesMobileDataTable colonnes={cartesEmployes} lignes={visibles} actions={actionsEmploye} />
 
       {/* Formulaire création / modification */}
       {formOuvert && (

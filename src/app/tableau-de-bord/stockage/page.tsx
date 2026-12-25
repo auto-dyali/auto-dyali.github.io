@@ -26,6 +26,7 @@ import { ShellApp } from "@/components/shell-app";
 import { supabase } from "@/lib/supabase-browser";
 import { useNotification } from "@/lib/use-notification";
 import { Vide, Erreur } from "@/components/super-admin-page";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type StorageFile = {
   id: string;
@@ -278,6 +279,38 @@ export default function StockagePage() {
   const disponible = Math.max(limiteBytes - usedBytes, 0);
   const limiteDepassee = limiteBytes > 0 && usedBytes > limiteBytes;
 
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesStockage: ColonneDataTable<StorageFile>[] = [
+    { cle: "fichier", libelle: "Fichier", cartePrimaire: true, render: (f) => <span className="font-semibold text-[#F2F7F3]">{f.object_path.split("/").pop()}</span> },
+    { cle: "categorie", libelle: "Catégorie", cartePrimaire: true, render: (f) => f.category },
+    { cle: "taille", libelle: "Taille", numerique: true, render: (f) => formatSize(f.size_bytes) },
+    { cle: "date", libelle: "Uploadé le", render: (f) => formatDate(f.created_at) },
+  ];
+
+  /** Actions fichier — réutilisées desktop (colonne droite) et carte mobile. */
+  function actionsStockage(f: StorageFile) {
+    return (
+      <div className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => downloadFile(f)}
+          disabled={uploading.size > 0 || deleting.has(f.id)}
+          className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3.5 py-2 text-xs font-semibold text-[#E8ECE8] transition hover:bg-[#344440] disabled:opacity-40"
+        >
+          Télécharger
+        </button>
+        <button
+          type="button"
+          onClick={() => supprimerFile(f)}
+          disabled={deleting.has(f.id)}
+          className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3.5 py-2 text-xs font-semibold text-[#C5716B] transition hover:bg-[#C5716B]/10 disabled:opacity-40"
+        >
+          Supprimer
+        </button>
+      </div>
+    );
+  }
+
   return (
     <ShellApp actif="Stockage fichiers" feature="dashboard" salutation="Stockage &quot;quotas&quot;" sousTitre="Fichiers de votre établissement">
       <main className="min-h-screen bg-[#252D2D] p-4 sm:p-6">
@@ -410,6 +443,7 @@ export default function StockagePage() {
               </div>
             </div>
           )}
+          <CartesMobileDataTable colonnes={cartesStockage} lignes={files} actions={actionsStockage} />
         </section>
 
         {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
