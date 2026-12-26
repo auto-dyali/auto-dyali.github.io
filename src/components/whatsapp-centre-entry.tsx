@@ -27,7 +27,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Icone } from "@/components/icones";
+import { IconeWhatsApp } from "@/components/icones";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase-browser";
 import { compterAttentesWhatsApp, ATTENTE_VIDE, type AttenteWhatsApp } from "@/lib/whatsapp-attention";
@@ -139,7 +139,7 @@ export function EntreeWhatsAppSidebar({
       )}
     >
       <span className="relative shrink-0">
-        <Icone nom="whatsapp" taille={18} couleur="#7ED9A0" />
+        <IconeWhatsApp taille={18} />
         <Pastille total={attention.total} />
       </span>
       {!reduite && <span className="menu-label min-w-0 truncate">WhatsApp</span>}
@@ -172,7 +172,7 @@ export function BoutonWhatsAppIcone({
       )}
     >
       <span className="relative">
-        <Icone nom="whatsapp" taille={20} couleur="#7ED9A0" />
+        <IconeWhatsApp taille={20} />
         <Pastille total={attention.total} />
       </span>
     </Link>

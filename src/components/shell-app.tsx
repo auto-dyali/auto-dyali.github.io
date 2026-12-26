@@ -21,6 +21,7 @@ import {
   BoutonWhatsAppIcone,
   useAttentionWhatsApp,
 } from "@/components/whatsapp-centre-entry";
+import { ChatbotFlottant } from "@/components/chatbot/chatbot-flottant";
 
 /**
  * Shell de l'application connectée — navigation latérale fidèle à la
@@ -702,6 +703,9 @@ export function ShellApp({
           </div>
         </div>
       )}
+
+      {/* Chatbot IA flottant partagé (PRO) — icône IA dédiée, gated par le forfait. */}
+      <ChatbotFlottant mode="pro" />
     </div>
   );
 }

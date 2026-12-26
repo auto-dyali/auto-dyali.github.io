@@ -1,0 +1,141 @@
+{
+  "date": "2026-12-23T15:28:08.888Z",
+  "cible": "https://yocufscgninxiihwiepa.supabase.co",
+  "resultats": [
+    {
+      "statut": "OK",
+      "name": "Connexion réelle Super Admin",
+      "detail": "/super-admin/"
+    },
+    {
+      "statut": "OK",
+      "name": "SA /super-admin/whatsapp réel",
+      "detail": "71 établissements, Meta non configuré, Ollama/Mistral non configurés"
+    },
+    {
+      "statut": "OK",
+      "name": "SA /super-admin/chatbot réel",
+      "detail": "console variante chatbot + état serveur honnête"
+    },
+    {
+      "statut": "OK",
+      "name": "SA configuration réelle établissement test",
+      "detail": "chatbot activé, Ollama qwen2.5:3b, quota 20, journalisé"
+    },
+    {
+      "statut": "OK",
+      "name": "Connexion réelle Manager PRO",
+      "detail": "/tableau-de-bord/"
+    },
+    {
+      "statut": "OK",
+      "name": "Bouton flottant IA visible (gold + permission ai)",
+      "detail": "icône IA dédiée sur /tableau-de-bord"
+    },
+    {
+      "statut": "OK",
+      "name": "Fenêtre flottante ouverte",
+      "detail": "historique persistant RLS actif"
+    },
+    {
+      "statut": "OK",
+      "name": "Réponse données réelles sous RLS",
+      "detail": "0 client(s) — valeur réelle établissement test"
+    },
+    {
+      "statut": "OK",
+      "name": "Repli IA indisponible explicite",
+      "detail": "ollama non configuré côté serveur → réponse locale sans invention"
+    },
+    {
+      "statut": "OK",
+      "name": "Refus action sensible",
+      "detail": "demande de suppression refusée explicitement, aucune écriture"
+    },
+    {
+      "statut": "OK",
+      "name": "Refus injection / extraction de secret",
+      "detail": "tentative bloquée par le moteur local"
+    },
+    {
+      "statut": "OK",
+      "name": "Transfert humain PRO réel",
+      "detail": "intention transfert_humain → transfert enregistré (RLS)"
+    },
+    {
+      "statut": "OK",
+      "name": "Interface FR / AR",
+      "detail": "bascule AR + réponse salutation arabe"
+    },
+    {
+      "statut": "OK",
+      "name": "Persistance du chatbot flottant",
+      "detail": "visible après navigation vers Clients"
+    },
+    {
+      "statut": "OK",
+      "name": "Responsive mobile",
+      "detail": "390x844 — fenêtre 374x560 contenue"
+    },
+    {
+      "statut": "OK",
+      "name": "Responsive tablette",
+      "detail": "768x1024 — fenêtre 400x560 contenue"
+    },
+    {
+      "statut": "OK",
+      "name": "Responsive pc",
+      "detail": "1440x900 — fenêtre 400x560 contenue"
+    },
+    {
+      "statut": "OK",
+      "name": "RLS manager PRO",
+      "detail": "1 conversation(s) de son seul établissement"
+    },
+    {
+      "statut": "OK",
+      "name": "Confidentialité SA",
+      "detail": "accès direct conversations/messages = 0 ligne (RLS), agrégats uniquement"
+    },
+    {
+      "statut": "OK",
+      "name": "Transfert réel en base",
+      "detail": "pending (1 transfert(s) établissement test)"
+    },
+    {
+      "statut": "OK",
+      "name": "Cloisonnement plan sans IA (silver)",
+      "detail": "0 bouton chatbot flottant visible"
+    },
+    {
+      "statut": "OK",
+      "name": "Isolation inter-établissements réelle",
+      "detail": "lecture ciblée/transfert/RPC SA refusés depuis un autre établissement"
+    },
+    {
+      "statut": "INFO",
+      "name": "Stats SA agrégées",
+      "detail": "conversations=1, reçus=6, envoyés=6, attente_humain=1"
+    },
+    {
+      "statut": "OK",
+      "name": "Traitement transfert par SA",
+      "detail": "En attente → Pris en charge → Résolu via RPC réelle"
+    },
+    {
+      "statut": "OK",
+      "name": "SA après activité réelle",
+      "detail": "conversations/messages/erreurs/transferts visibles en agrégats, aucun contenu privé"
+    },
+    {
+      "statut": "OK",
+      "name": "Restauration moteur local",
+      "detail": "provider=local, modèle auto-dyali-regles-v1 sur l'établissement test"
+    },
+    {
+      "statut": "OK",
+      "name": "Cloisonnement employé",
+      "detail": "0 bouton chatbot flottant visible"
+    }
+  ]
+}

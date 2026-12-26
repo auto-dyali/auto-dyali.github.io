@@ -4,7 +4,7 @@ import type { Page, Route } from '@playwright/test';
 // `.env.local` (staging ou production) : aucun héritage de projet en dur.
 const SUPABASE_GLOB = 'https://*.supabase.co/**';
 
-export type MockRole = 'saas_admin' | 'manager' | 'employee' | 'client' | 'none';
+export type MockRole = 'saas_admin' | 'manager' | 'employee' | 'client' | 'caissier' | 'none';
 
 export function mockSession(role: MockRole = 'saas_admin') {
   const user = {
@@ -29,7 +29,7 @@ export function mockProfile(role: MockRole) {
     id: 'profile-mock-1',
     role,
     full_name: role === 'saas_admin' ? 'Super Admin Test' : 'Utilisateur Test',
-    establishment_id: role === 'manager' ? 'est-1' : null,
+    establishment_id: (role === 'manager' || role === 'caissier') ? 'est-1' : null,
   }];
 }
 
