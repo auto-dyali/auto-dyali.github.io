@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Erreur, Vide } from "@/components/super-admin-page";
 import { downloadCsv, dateFrCourte, formatMontant } from "@/lib/csv-export";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type Sub = {
   id: string;
@@ -104,6 +105,34 @@ export default function PaiementsPage() {
     );
   }
 
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesPaiements: ColonneDataTable<Sub>[] = [
+    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, render: (s) => <span className="font-semibold text-[#E8ECE8]">{s.establishments?.name ?? "—"}</span> },
+    { cle: "forfait", libelle: "Forfait", cartePrimaire: true, render: (s) => `${s.establishments?.slug ?? ""} · ${s.plan_code}`.trim().toUpperCase() },
+    { cle: "statut", libelle: "Statut", render: (s) => STATUT[s.status] ?? s.status },
+    {
+      cle: "prixMensuel",
+      libelle: "Prix mensuel",
+      numerique: true,
+      render: (s) => {
+        const prix = prixParCode.get(s.plan_code)?.price_monthly ?? null;
+        return prix != null ? formatMontant(prix) : "Non configuré";
+      },
+    },
+    {
+      cle: "duEstime",
+      libelle: "Dû estimé",
+      numerique: true,
+      render: (s) => {
+        const prix = prixParCode.get(s.plan_code)?.price_monthly ?? null;
+        const du = s.status === "past_due" || s.status === "active" ? prix : null;
+        return du != null ? formatMontant(du) : "—";
+      },
+    },
+    { cle: "echeance", libelle: "Échéance", render: (s) => dateFrCourte(s.current_period_end ?? s.trial_ends_at) },
+    { cle: "debut", libelle: "Début", render: (s) => dateFrCourte(s.started_at) },
+  ];
+
   return (
     <ModulePage titre="Finance & facturation">
       <ModuleHeader
@@ -170,7 +199,7 @@ export default function PaiementsPage() {
                 <h2 className="font-bold">Historique & état de facturation (par abonnement)</h2>
                 <p className="mt-1 text-xs text-[#A7B7A8]">Données réelles d’abonnement. Colonne « montant dû estimé » = prix mensuel configuré si applicable (non encaissé).</p>
               </div>
-              <div className="overflow-x-auto">
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[980px] text-left text-sm">
                   <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
                     <tr>
@@ -202,6 +231,7 @@ export default function PaiementsPage() {
                   </tbody>
                 </table>
               </div>
+              <CartesMobileDataTable colonnes={cartesPaiements} lignes={visibles} />
             </div>
           )}
 

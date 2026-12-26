@@ -16,6 +16,7 @@ import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
 import { AbonneActionsMenu, type AbonneAction } from "@/components/super-admin-actions-menu";
 import { AbonneWorkspace, type AbonneRow, type Espace } from "@/components/abonne-workspace";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type Sub = { status: string | null; plan_code: string | null; trial_ends_at: string | null; current_period_end: string | null };
 type ManagerRow = {
@@ -329,6 +330,70 @@ export default function EntreprisesPage() {
     );
   }
 
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesEntreprises: ColonneDataTable<Row>[] = [
+    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.name}</span> },
+    { cle: "slug", libelle: "Identifiant", cartePrimaire: true, render: (r) => `${r.slug} · inscrite le ${dateFrCourte(r.created_at)}` },
+    {
+      cle: "manager",
+      libelle: "Manager",
+      render: (r) => {
+        const m = managerOf(r);
+        return m ? `${m.full_name ?? "—"}${m.login_id ? ` · ${m.login_id}` : ""}` : "Aucun manager associé";
+      },
+    },
+    { cle: "ville", libelle: "Ville", render: (r) => r.city ?? "—" },
+    {
+      // Forfait : sélecteur fonctionnel conservé en carte (changerPlan),
+      // cible tactile ≥ 44px — même RPC que la colonne desktop.
+      cle: "forfait",
+      libelle: "Forfait",
+      render: (r) => (
+        <select
+          aria-label={`Forfait de ${r.name}`}
+          className="champ mt-1 min-h-11 w-full py-1 text-xs uppercase"
+          value={r.plan}
+          disabled={traitement === r.id}
+          onChange={(e) => void changerPlan(r, e.target.value)}
+        >
+          <option value="standard">STANDARD</option>
+          <option value="silver">SILVER</option>
+          <option value="gold">GOLD</option>
+        </select>
+      ),
+    },
+    {
+      cle: "abonnement",
+      libelle: "Abonnement",
+      render: (r) => {
+        const sub = r.subscriptions?.[0];
+        if (!sub?.status) return "—";
+        return sub.current_period_end ? `${STATUT_ABO[sub.status] ?? sub.status} · échéance ${dateFrCourte(sub.current_period_end)}` : STATUT_ABO[sub.status] ?? sub.status;
+      },
+    },
+    {
+      cle: "etat",
+      libelle: "État",
+      render: (r) => (
+        <span className={`font-semibold ${r.archived_at ? "text-[#D6A34D]" : r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
+          {r.archived_at ? "Archivé" : r.is_active ? "Actif" : "Suspendu"}
+        </span>
+      ),
+    },
+    { cle: "professionalId", libelle: "Identifiant pro", render: (r) => r.professional_id ?? "—" },
+  ];
+
+  /** Actions entreprise — réutilisées desktop (colonne) et carte mobile. */
+  function actionsEntreprise(r: Row) {
+    return (
+      <>
+        {r.archived_at && <span className="rounded-full bg-[#D6A34D]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D6A34D]">Archivé</span>}
+        <AbonneActionsMenu actions={actionsPour(r)} onAction={(a) => dispatchAction(r, a)} disabled={traitement === r.id} label={r.name} />
+        {traitement === r.id && <span className="text-[10px] text-[#A7B7A8]">…</span>}
+      </>
+    );
+  }
+
   return (
     <ModulePage titre="Entreprises">
       <ModuleHeader
@@ -380,7 +445,8 @@ export default function EntreprisesPage() {
       ) : visibles.length === 0 ? (
         <div className="mt-6"><Vide titre="Aucune entreprise" detail={recherche ? "Aucun résultat pour cette recherche." : "Aucun établissement enregistré."} /></div>
       ) : (
-        <div className="carte mt-6 overflow-hidden">
+        <>
+        <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -433,9 +499,7 @@ export default function EntreprisesPage() {
                       <td className={`px-5 py-4 font-semibold ${r.archived_at ? "text-[#D6A34D]" : r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>{r.archived_at ? "Archivé" : r.is_active ? "Actif" : "Suspendu"}</td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          {r.archived_at && <span className="rounded-full bg-[#D6A34D]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D6A34D]">Archivé</span>}
-                          <AbonneActionsMenu actions={actionsPour(r)} onAction={(a) => dispatchAction(r, a)} disabled={traitement === r.id} label={r.name} />
-                          {traitement === r.id && <span className="text-[10px] text-[#A7B7A8]">…</span>}
+                          {actionsEntreprise(r)}
                         </div>
                       </td>
                     </tr>
@@ -445,6 +509,14 @@ export default function EntreprisesPage() {
             </table>
           </div>
         </div>
+        <div className="carte mt-6 overflow-hidden">
+          <CartesMobileDataTable
+            colonnes={cartesEntreprises}
+            lignes={visibles}
+            actions={actionsEntreprise}
+          />
+        </div>
+        </>
       )}
 
       {selection && (

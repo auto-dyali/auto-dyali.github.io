@@ -16,6 +16,7 @@ import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
 import { formatPrix, traduireErreurRpc } from "@/lib/comptes-actions";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type Sub = {
   id: string;
@@ -167,6 +168,40 @@ export default function AbonnementsPage() {
     );
   }
 
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesAbonnements: ColonneDataTable<Sub>[] = [
+    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.establishments?.name ?? "—"}</span> },
+    { cle: "forfait", libelle: "Forfait", cartePrimaire: true, render: (r) => `${r.establishments?.slug ?? ""} · ${r.plan_code}`.trim() },
+    { cle: "prixMensuel", libelle: "Prix mensuel", numerique: true, render: (r) => formatPrix(cases.get(r.plan_code)?.price_monthly) },
+    { cle: "prixAnnuel", libelle: "Prix annuel", numerique: true, render: (r) => formatPrix(cases.get(r.plan_code)?.price_yearly) },
+    { cle: "statut", libelle: "Statut", render: (r) => STATUT[r.status] ?? r.status },
+    { cle: "echeance", libelle: "Échéance", render: (r) => dateFrCourte(r.current_period_end ?? r.trial_ends_at) },
+    { cle: "inscritLe", libelle: "Inscrit le", render: (r) => dateFrCourte(r.created_at) },
+  ];
+
+  /** Actions d'abonnement — réutilisées desktop (colonne) et mobile. */
+  function actionsAbonnement(r: Sub) {
+    return (
+      <>
+        {CHAMPS_RENDELLE.includes(r.status as (typeof CHAMPS_RENDELLE)[number]) && (
+          <button type="button" disabled={traitement !== null} onClick={() => void renouveler(r)} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-60">
+            {traitement === `renew-${r.establishment_id}` ? "Renouvellement…" : "Renouveler"}
+          </button>
+        )}
+        {r.status === "suspended" && (
+          <button type="button" disabled={traitement !== null} onClick={() => void reactiver(r)} className="rounded-lg border border-[#D6A34D]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-60">
+            {traitement === `reactivate-${r.establishment_id}` ? "Réactivation…" : "Réactiver"}
+          </button>
+        )}
+        {r.status === "active" && (
+          <button type="button" disabled={traitement !== null} onClick={() => void expirer(r)} className="rounded-lg border border-[#C5716B]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-60">
+            {traitement === `expire-${r.establishment_id}` ? "Expiration…" : "Expirer"}
+          </button>
+        )}
+      </>
+    );
+  }
+
   return (
     <ModulePage titre="Abonnements">
       <ModuleHeader
@@ -215,7 +250,8 @@ export default function AbonnementsPage() {
       ) : visibles.length === 0 ? (
         <div className="mt-6"><Vide titre="Aucun abonnement" detail={filtreStatut !== "tous" ? "Aucun abonnement dans ce statut." : "Aucun abonnement enregistré."} /></div>
       ) : (
-        <div className="carte mt-6 overflow-hidden">
+        <>
+        <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -233,21 +269,7 @@ export default function AbonnementsPage() {
                     <td className="px-5 py-4 text-[#A7B7A8]">{dateFrCourte(r.created_at)}</td>
                     <td className="px-5 py-4">
                       <div className="flex flex-wrap gap-2">
-                        {CHAMPS_RENDELLE.includes(r.status as (typeof CHAMPS_RENDELLE)[number]) && (
-                          <button type="button" disabled={traitement !== null} onClick={() => void renouveler(r)} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-60">
-                            {traitement === `renew-${r.establishment_id}` ? "Renouvellement…" : "Renouveler"}
-                          </button>
-                        )}
-                        {r.status === "suspended" && (
-                          <button type="button" disabled={traitement !== null} onClick={() => void reactiver(r)} className="rounded-lg border border-[#D6A34D]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-60">
-                            {traitement === `reactivate-${r.establishment_id}` ? "Réactivation…" : "Réactiver"}
-                          </button>
-                        )}
-                        {r.status === "active" && (
-                          <button type="button" disabled={traitement !== null} onClick={() => void expirer(r)} className="rounded-lg border border-[#C5716B]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-60">
-                            {traitement === `expire-${r.establishment_id}` ? "Expiration…" : "Expirer"}
-                          </button>
-                        )}
+                        {actionsAbonnement(r)}
                       </div>
                     </td>
                   </tr>
@@ -256,6 +278,14 @@ export default function AbonnementsPage() {
             </table>
           </div>
         </div>
+        <div className="carte mt-6 overflow-hidden">
+          <CartesMobileDataTable
+            colonnes={cartesAbonnements}
+            lignes={visibles}
+            actions={actionsAbonnement}
+          />
+        </div>
+        </>
       )}
     </ModulePage>
   );

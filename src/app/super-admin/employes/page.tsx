@@ -23,6 +23,8 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { AbonneActionsMenu } from "@/components/super-admin-actions-menu";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
@@ -381,6 +383,43 @@ export default function EmployeesPage() {
     );
   }
 
+  // Fermeture Échap du modale création/modification employé — identique au
+  // bouton Fermer (accessibilité clavier, mission UI §4/§5).
+  useFermetureEchap(formOuvert, () => { setFormOuvert(false); resetForm(); });
+  useFermetureEchap(suppression !== null, () => {
+    setSuppression(null);
+    setConfirmationNom("");
+  });
+
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesEmployes: ColonneDataTable<Employee>[] = [
+    { cle: "nom", libelle: "Employé", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.code}</span> },
+    { cle: "poste", libelle: "Poste", cartePrimaire: true, render: (r) => r.job_title ?? "—" },
+    { cle: "telephone", libelle: "Téléphone", render: (r) => r.phone ?? "—" },
+    { cle: "etablissement", libelle: "Établissement", render: (r) => r.establishment_name ?? "—" },
+    {
+      cle: "etat",
+      libelle: "État",
+      render: (r) => (
+        <span className={`font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
+          {r.is_active ? "Actif" : "Inactif"}
+        </span>
+      ),
+    },
+  ];
+
+  /** Actions employé — réutilisées desktop (colonne) et carte mobile. */
+  function actionsEmploye(r: Employee) {
+    return (
+      <AbonneActionsMenu
+        actions={actionsPourCompte({ ...r, role: "employee" })}
+        onAction={(a) => dispatchAction(r, a as CompteAction)}
+        disabled={traitement === r.id}
+        label={r.full_name}
+      />
+    );
+  }
+
   return (
     <ModulePage titre="Employés">
       <ModuleHeader
@@ -425,7 +464,7 @@ export default function EmployeesPage() {
       ) : visibles.length === 0 ? (
         <div className="mt-6"><Vide titre="Aucun employé" detail={recherche ? "Aucun résultat pour cette recherche." : "Aucun profil employé enregistré."} /></div>
       ) : (
-        <div className="carte mt-6 overflow-hidden">
+        <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -467,10 +506,12 @@ export default function EmployeesPage() {
         </div>
       )}
 
+      <CartesMobileDataTable colonnes={cartesEmployes} lignes={visibles} actions={actionsEmploye} />
+
       {/* Formulaire création / modification */}
       {formOuvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="employe-form-titre">
-          <div className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[#252D2D]">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="employe-form-titre">
+          <div className="carte ad-modal-panel w-full max-w-md bg-[#252D2D]">
             <div className="flex items-center justify-between mb-4">
               <h2 id="employe-form-titre" className="text-lg font-bold text-[#E8ECE8]">{formMode === "creer" ? "Nouvel employé" : "Modifier l'employé"}</h2>
               <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
@@ -518,7 +559,7 @@ export default function EmployeesPage() {
 
       {/* Suppression définitive */}
       {suppression && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="employe-delete-titre">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="employe-delete-titre">
           <div className="carte my-auto w-full max-w-md bg-[#252D2D]">
             <h2 id="employe-delete-titre" className="text-lg font-bold text-[#C5716B]">Supprimer définitivement</h2>
             <p className="mt-2 text-sm text-[#A7B7A8]">

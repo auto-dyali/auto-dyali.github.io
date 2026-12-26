@@ -23,6 +23,17 @@ import { supabase } from "@/lib/supabase-browser";
 import { ShellApp } from "@/components/shell-app";
 import Link from "next/link";
 
+/** Pastille de permission (vue smartphone) — même sémantique ✓/— que le
+ *  tableau desktop, présentation responsive spécifique aux matrices. */
+function PermissionMobile({ label, on }: { label: string; on: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/40 px-2.5 py-1.5">
+      <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{label}</dt>
+      <dd className={`text-sm font-bold ${on ? "text-[#7FBF9E]" : "text-[#6B7280]"}`}>{on ? "✓" : "—"}</dd>
+    </div>
+  );
+}
+
 type SecurityState = {
   user_id: string | null;
   role: string | null;
@@ -262,7 +273,7 @@ export default function SouscriptionClientPage() {
             <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Vos permissions ({permissions.length})</h3>
             <p className="text-[11px] text-[#A7B7A8]">Droits granulaires appliqués sur votre établissement.</p>
           </div>
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-xs divide-y divide-[#8FB59B]/10">
               <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]">
                 <tr>
@@ -292,6 +303,22 @@ export default function SouscriptionClientPage() {
                 )}
               </tbody>
             </table>
+          </div>
+          {/*Matrice smartphone : une carte par module avec les 4 droits —
+             correspondance module ↔ permissions préservée. */}
+          <div className="space-y-2 sm:hidden">
+            {permissions.map((p) => (
+              <article key={p.module} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3">
+                <p className="text-sm font-semibold text-[#E8ECE8]">{p.module}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  <PermissionMobile label="Voir" on={p.can_view} />
+                  <PermissionMobile label="Créer" on={p.can_create} />
+                  <PermissionMobile label="Éditer" on={p.can_edit} />
+                  <PermissionMobile label="Supprimer" on={p.can_delete} />
+                </dl>
+              </article>
+            ))}
+            {permissions.length === 0 && <p className="text-xs text-[#A7B7A8]">Aucune permission définie.</p>}
           </div>
         </section>
       </>

@@ -19,6 +19,8 @@ import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
 import { AbonneActionsMenu } from "@/components/super-admin-actions-menu";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { downloadCsv, dateFrCourte } from "@/lib/csv-export";
 import { useNotification } from "@/lib/use-notification";
 import {
@@ -66,6 +68,14 @@ export default function ManagersPage() {
   // Suppression définitive
   const [suppression, setSuppression] = useState<Manager | null>(null);
   const [confirmationNom, setConfirmationNom] = useState("");
+
+  // Fermeture Échap des deux modales — comportement identique aux boutons
+  // Fermer/Annuler (accessibilité clavier, mission UI §4/§5).
+  useFermetureEchap(formOuvert, () => setFormOuvert(false));
+  useFermetureEchap(suppression !== null, () => {
+    setSuppression(null);
+    setConfirmationNom("");
+  });
 
   useEffect(() => {
     void (async () => {
@@ -241,6 +251,35 @@ export default function ManagersPage() {
     );
   }
 
+  /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
+  const cartesManagers: ColonneDataTable<Manager>[] = [
+    { cle: "nom", libelle: "Manager", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.full_name}</span> },
+    { cle: "contact", libelle: "Contact", cartePrimaire: true, render: (r) => `${r.email ?? "email non renseigné"} · ${r.phone ?? "—"}` },
+    { cle: "code", libelle: "Code", render: (r) => r.code ?? "—" },
+    { cle: "etablissement", libelle: "Établissement", render: (r) => r.establishment_name ?? "—" },
+    {
+      cle: "etat",
+      libelle: "État",
+      render: (r) => (
+        <span className={`font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
+          {r.is_active ? "Actif" : "Inactif"}
+        </span>
+      ),
+    },
+  ];
+
+  /** Actions manager — réutilisées desktop (colonne) et carte mobile. */
+  function actionsManager(r: Manager) {
+    return (
+      <AbonneActionsMenu
+        actions={actionsPourCompte({ ...r, role: "manager" })}
+        onAction={(a) => dispatchAction(r, a as CompteAction)}
+        disabled={traitement === r.id}
+        label={r.full_name}
+      />
+    );
+  }
+
   return (
     <ModulePage titre="Comptes & Managers">
       <ModuleHeader
@@ -288,7 +327,7 @@ export default function ManagersPage() {
       ) : visibles.length === 0 ? (
         <div className="mt-6"><Vide titre="Aucun manager" detail={recherche ? "Aucun résultat pour cette recherche." : "Aucun profil manager enregistré."} /></div>
       ) : (
-        <div className="carte mt-6 overflow-hidden">
+        <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -326,10 +365,12 @@ export default function ManagersPage() {
         </div>
       )}
 
+      <CartesMobileDataTable colonnes={cartesManagers} lignes={visibles} actions={actionsManager} />
+
       {/* Édition d'un manager */}
       {formOuvert && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-form-titre">
-          <div className="carte my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto bg-[#252D2D]">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manager-form-titre">
+          <div className="carte ad-modal-panel w-full max-w-md bg-[#252D2D]">
             <div className="flex items-center justify-between mb-4">
               <h2 id="manager-form-titre" className="text-lg font-bold text-[#E8ECE8]">Modifier le manager</h2>
               <button type="button" onClick={() => setFormOuvert(false)} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
@@ -365,7 +406,7 @@ export default function ManagersPage() {
 
       {/* Suppression définitive */}
       {suppression && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-delete-titre">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manager-delete-titre">
           <div className="carte my-auto w-full max-w-md bg-[#252D2D]">
             <h2 id="manager-delete-titre" className="text-lg font-bold text-[#C5716B]">Supprimer définitivement</h2>
             <p className="mt-2 text-sm text-[#A7B7A8]">
