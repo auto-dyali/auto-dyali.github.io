@@ -7,6 +7,13 @@
 -- (0104 n'est pas incluse : elle a introduit max_employees ; pour une base
 --  fraîche, exécuter d'abord scripts/plans/rollback-0104.sql)
 --
+-- Ce script est prévu pour STAGING (où 0104 est déjà appliquée).
+-- En PRODUCTION, 0104 est absente avant déploiement : appliquer d'abord 0104,
+-- puis annuler 0104 avec les valeurs pré-déploiement Production constatées
+-- (max_users 3/7/30, suppression de max_employees, silver.ai=true) — voir
+-- docs/plans-production-deployment.md §4. Ne pas utiliser rollback-0104.sql
+-- tel quel en Production (il restaure max_users=5).
+--
 -- Prérequis : migrations 0102, 0103, 0105, 0106, 0108, 0109 appliquées
 -- (0104 déjà appliquée en STAGING).
 -- Usage :

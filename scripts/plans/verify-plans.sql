@@ -1,9 +1,10 @@
 -- ===========================================================================
--- AUTO DYALI — Vérification post-déploiement abonnements (STAGING)
+-- AUTO DYALI — Vérification post-déploiement abonnements (STAGING ou PRODUCTION)
 -- scripts/plans/verify-plans.sql
 -- ===========================================================================
--- Prérequis : migrations 0102, 0103, 0105, 0106, 0108, 0109 appliquées.
+-- Prérequis : migrations 0102, 0103, 0104, 0105, 0106, 0108, 0109 appliquées.
 -- Ce script est en LECTURE SEULE. Il ne modifie aucune donnée.
+-- Utilisable en STAGING comme en PRODUCTION (aucune écriture).
 --
 -- Contrôles :
 --   * Présence des fonctions et du trigger de sécurité.

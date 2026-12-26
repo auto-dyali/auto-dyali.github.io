@@ -2,72 +2,85 @@
 -- AUTO DYALI — Diagnostic Auth STAGING (lecture seule, aucun secret)
 -- scripts/plans/diagnostic-auth-staging.sql
 -- ===========================================================================
--- Contexte : Erreur « Database error querying schema » sur l'authentification
--- STAGING (yocufscgninxiihwiepa). Ce script effectue un diagnostic en lecture
--- seule du schéma `auth`. Aucun secret n'est affiché ni modifié.
+-- Contexte : vérifier l'état du schéma `auth` STAGING (yocufscgninxiihwiepa)
+-- en lecture seule. Aucun secret n'est affiché ni modifié.
 --
--- Objectif : identifier la cause racine du blocage Auth et préparer les
--- étapes de résolution pour l'administrateur du projet.
+-- CONSTATS RÉELS (vérifiés) :
+--   * GoTrue STAGING répond HTTP 200 sur /auth/v1/health et /auth/v1/settings
+--     (version v2.200.0), comme en Production.
+--   * POST /auth/v1/token avec un compte fictif retourne
+--     HTTP 400 `invalid_credentials` (la requête touche bien la base).
+--   * `auth.instances` est vide (0 ligne) en STAGING **et** en Production :
+--     ce n'est donc PAS une anomalie ni la cause d'un blocage Auth.
+--   * Le schéma `auth` STAGING est identique à celui de Production
+--     (275 colonnes, 35 colonnes pour auth.users, mêmes migrations).
 --
--- Prérequis : accès en lecture seule au projet STAGING.
+-- EN CAS D'ERREUR RÉELLE (« Database error querying schema », etc.) :
+--   * Récupérer les logs GoTrue dans Supabase Dashboard > Logs > Auth
+--     (horodatage, request_id, code HTTP) — non accessibles sans jeton
+--     Management API.
+--   * Exécuter aussi scripts/plans/diagnostic-auth-staging.sh (sonde HTTP).
+--   * Ne jamais modifier manuellement auth.users / auth.identities ni
+--     réinitialiser le projet.
+--   * Transmettre les logs à l'administrateur Supabase du projet ; ne
+--     jamais inventer ni exposer de secret JWT.
 -- ===========================================================================
 
 \echo '=== DIAGNOSTIC AUTH STAGING (yocufscgninxiihwiepa) — lecture seule ==='
 \echo ''
 
--- 1. Instances Auth (GoTrue a besoin d'au moins une instance configurée)
-\echo '-- 1. auth.instances (doit contenir >= 1 ligne)'
-SELECT id::text AS instance_id,
-       created_at,
-       updated_at
+-- 1. Instances Auth (0 est normal, également 0 en Production)
+\echo '-- 1. auth.instances (0 attendu, non bloquant)'
+SELECT count(*) AS instances
 FROM auth.instances;
 
+-- 2. Migrations Auth
 \echo ''
--- 2. Migrations Auth (doivent être à jour, sans échec)
-\echo '-- 2. auth.schema_migrations (dernières versions)'
-SELECT version, executed_at
+\echo '-- 2. auth.schema_migrations (nombre total + 5 dernières)'
+SELECT count(*) AS total_migrations
+FROM auth.schema_migrations;
+SELECT version
 FROM auth.schema_migrations
 ORDER BY version DESC
-LIMIT 10;
+LIMIT 5;
 
+-- 3. Comptes utilisateurs (la table doit être lisible)
 \echo ''
--- 3. Comptes utilisateurs (doit pouvoir compter sans erreur)
 \echo '-- 3. auth.users (nombre de comptes)'
 SELECT count(*) AS utilisateurs
 FROM auth.users;
 
+-- 4. Structure du schéma auth
 \echo ''
--- 4. Vérification des colonnes critiques d'auth.users (pas de colonne manquante)
-\echo '-- 4. auth.users — colonnes présentes'
-SELECT column_name
+\echo '-- 4. Schéma auth (tables / colonnes / colonnes auth.users)'
+SELECT count(*) AS tables_auth
+FROM information_schema.tables
+WHERE table_schema = 'auth' AND table_type = 'BASE TABLE';
+SELECT count(*) AS colonnes_auth
 FROM information_schema.columns
-WHERE table_schema = 'auth' AND table_name = 'users'
-ORDER BY ordinal_position;
+WHERE table_schema = 'auth';
+SELECT count(*) AS colonnes_auth_users
+FROM information_schema.columns
+WHERE table_schema = 'auth' AND table_name = 'users';
+
+-- 5. Triggers sur auth.users (informatif)
+\echo ''
+\echo '-- 5. Triggers sur auth.users'
+SELECT tgname
+FROM pg_trigger
+WHERE tgrelid = 'auth.users'::regclass AND NOT tgisinternal
+ORDER BY tgname;
+
+-- 6. Rôles Auth présents
+\echo ''
+\echo '-- 6. Rôles Auth'
+SELECT rolname, rolcanlogin
+FROM pg_roles
+WHERE rolname LIKE '%auth%' OR rolname IN ('anon','authenticated','service_role')
+ORDER BY rolname;
 
 \echo ''
--- 5. RLS sur auth.users (doit permettre la lecture authentifiée)
-\echo '-- 5. auth.users — RLS et policies'
-SELECT relname, relrowsecurity AS rls_active
-FROM pg_class WHERE relnamespace = 'auth'::regnamespace AND relname = 'users';
-
-\echo ''
--- 6. Fonctions GoTrue critiques (doivent exister)
-\echo '-- 6. auth.fonctions critiques'
-SELECT proname
-FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname = 'auth'
-  AND proname IN ('email','jwt','role','uid')
-ORDER BY proname;
-
-\echo ''
-\echo '=== DIAGNOSTIC TERMINÉ ==='
-\echo ''
-\echo 'Cause probable identifiée : auth.instances vide (0 ligne).'
-\echo 'GoTrue nécessite une instance configurée (JWT secret, external URL).'
-\echo ''
-\echo 'Étapes de résolution (à effectuer par l\'administrateur du projet) :'
-\echo '  1. Contacter le support Supabase pour peupler auth.instances'
-\echo '     avec le JWT secret et l\'external URL du projet STAGING.'
-\echo '  2. Ne jamais inventer ni exposer les secrets JWT.'
-\echo '  3. Ne pas modifier manuellement auth.users ni réinitialiser le projet.'
-\echo '  4. Après résolution, rejouer les tests navigateur réels (étapes 3/4).'
+\echo '=== DIAGNOSTIC SQL TERMINE ==='
+\echo 'Rappel : auth.instances vide est normal (idem Production).'
+\echo 'Sonde HTTP : scripts/plans/diagnostic-auth-staging.sh.'
+\echo 'En cas d erreur : relever les logs Supabase Dashboard > Logs > Auth.'
