@@ -166,24 +166,37 @@ begin
 
   -- ============ 4. QUOTAS COMMERCIAUX ============
   select max_users into v_cnt from public.plans where code='standard';
-  if v_cnt <> 3 then raise exception 'ECHEC 5A standard max_users=% (attendu 3)', v_cnt; end if;
-  insert into t values ('5A_quota_std_manager','OK max_users=3');
+  if v_cnt <> 1 then raise exception 'ECHEC 5A standard max_users=% (attendu 1)', v_cnt; end if;
+  insert into t values ('5A_quota_std_manager','OK max_users=1');
 
   select max_users into v_cnt from public.plans where code='silver';
-  if v_cnt <> 7 then raise exception 'ECHEC 5B silver max_users=% (attendu 7)', v_cnt; end if;
-  insert into t values ('5B_quota_sil_manager','OK max_users=7');
+  if v_cnt <> 3 then raise exception 'ECHEC 5B silver max_users=% (attendu 3)', v_cnt; end if;
+  insert into t values ('5B_quota_sil_manager','OK max_users=3');
 
   select max_users into v_cnt from public.plans where code='gold';
-  if v_cnt <> 30 then raise exception 'ECHEC 5C gold max_users=% (attendu 30)', v_cnt; end if;
-  insert into t values ('5C_quota_gol_manager','OK max_users=30');
+  if v_cnt <> 5 then raise exception 'ECHEC 5C gold max_users=% (attendu 5)', v_cnt; end if;
+  insert into t values ('5C_quota_gol_manager','OK max_users=5');
 
   select max_employees into v_cnt from public.plans where code='standard';
-  if v_cnt <> 5 then raise exception 'ECHEC 5D standard max_employees=% (attendu 5)', v_cnt; end if;
-  insert into t values ('5D_quota_std_employee','OK max_employees=5');
+  if v_cnt <> 2 then raise exception 'ECHEC 5D standard max_employees=% (attendu 2)', v_cnt; end if;
+  insert into t values ('5D_quota_std_employee','OK max_employees=2');
+
+  select max_employees into v_cnt from public.plans where code='silver';
+  if v_cnt <> 4 then raise exception 'ECHEC 5E silver max_employees=% (attendu 4)', v_cnt; end if;
+  insert into t values ('5E_quota_sil_employee','OK max_employees=4');
 
   select max_employees into v_cnt from public.plans where code='gold';
-  if v_cnt <> 50 then raise exception 'ECHEC 5E gold max_employees=% (attendu 50)', v_cnt; end if;
-  insert into t values ('5E_quota_gol_employee','OK max_employees=50');
+  if v_cnt <> 25 then raise exception 'ECHEC 5F gold max_employees=% (attendu 25)', v_cnt; end if;
+  insert into t values ('5F_quota_gol_employee','OK max_employees=25');
+
+  -- Total coherents : 1+2=3, 3+4=7, 5+25=30
+  select max_users + max_employees into v_cnt from public.plans where code='standard';
+  if v_cnt <> 3 then raise exception 'ECHEC 5G total standard=% (attendu 3)', v_cnt; end if;
+  select max_users + max_employees into v_cnt from public.plans where code='silver';
+  if v_cnt <> 7 then raise exception 'ECHEC 5H total silver=% (attendu 7)', v_cnt; end if;
+  select max_users + max_employees into v_cnt from public.plans where code='gold';
+  if v_cnt <> 30 then raise exception 'ECHEC 5I total gold=% (attendu 30)', v_cnt; end if;
+  insert into t values ('5J_quota_totaux_coherents','OK totaux 3/7/30');
 
   -- ============ 5. DEMANDES DE MISE À NIVEAU ============
   -- 5a. Manager demande GOLD (depuis STANDARD) -> créé.

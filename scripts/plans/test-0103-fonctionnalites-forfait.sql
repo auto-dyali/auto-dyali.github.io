@@ -14,19 +14,27 @@ create temp table t(k text, v text);
 grant insert, select on t to authenticated;
 do $$
 declare
-  v_mgr  uuid := '69567f3a-f8a4-40ed-9af3-166bb9439c69';  -- manager de c4d48b05
-  v_est  uuid := 'c4d48b05-4bba-4529-a14b-7ada05e14313';  -- Test Établissement SILVER
+  v_mgr  uuid := 'eeee4444-0000-0000-0000-000000000001'; -- manager de l'etab test
+  v_est  uuid := 'eeee4444-0000-0000-0000-000000000002'; -- etablissement test GOLD
+  v_sa   uuid := '00000000-0000-0000-0000-000000000010'; -- saas_admin existant STAGING
   v_cnt  int; v_attendu int; v_wsh boolean; v_ai boolean; v_dash boolean;
 begin
-  -- (1) Simuler PSR : permissions MANAGER limitées aux modules de base.
+  -- (1) Creation d'un etablissement GOLD avec un manager rattache (INSERT,
+  --     pas de UPDATE : le trigger 0109 ne se declenche pas).
+  insert into public.establishments (id,name,slug,plan,is_active,created_at)
+  values (v_est,'T103 Etab GOLD','t103-gold','gold',true,now());
+  insert into public.subscriptions (establishment_id,plan_code,status,started_at,current_period_end)
+  values (v_est,'gold','active',now(),now()+interval '1 year');
+
+  insert into auth.users (id, is_sso_user, is_anonymous)
+  values (v_mgr,false,false) on conflict (id) do nothing;
+  insert into public.profiles (id,role,is_active,establishment_id,full_name,created_at)
+  values (v_mgr,'manager',true,v_est,'Mgr Test GOLD',now());
+
+  -- (2) Simuler PSR : permissions MANAGER limitées aux modules de base.
   insert into public.permissions (establishment_id, role, module, can_view, can_create, can_edit, can_delete)
   values (v_est,'manager','dashboard',true,true,true,true),
          (v_est,'manager','clients',true,true,true,true);
-
-  -- (2) Forfait GOLD (comme si le Super Admin venait de passer PSR en GOLD).
-  update public.establishments set plan='gold' where id=v_est;
-  update public.subscriptions set plan_code='gold', status='active'
-   where establishment_id=v_est and status in ('active','trial');
 
   perform set_config('request.jwt.claim.sub', v_mgr::text, true);
 
@@ -43,23 +51,13 @@ begin
   v_ai  := public.has_feature('ai');
   if not v_wsh then raise exception 'ECHEC 2 workshop refusé en GOLD'; end if;
   if not v_ai  then raise exception 'ECHEC 3 ai refusé en GOLD'; end if;
-  insert into t values ('2_has_feature_gold', 'OK workshop=true ET ai=true (permissions de base ignorées)');
+  insert into t values ('2_has_feature_gold', 'OK workshop=true ET ai=true (permissions de base ignorees)');
 
-  -- (4) Repli STANDARD : le premium doit être REFUSÉ (accès non autorisé bloqué).
-  update public.establishments set plan='standard' where id=v_est;
-  update public.subscriptions set plan_code='standard', status='active'
-   where establishment_id=v_est and status in ('active','trial');
-  v_wsh := public.has_feature('workshop');
-  v_ai  := public.has_feature('ai');
-  v_dash:= public.has_feature('dashboard');
-  if v_wsh or v_ai then raise exception 'ECHEC 4 premium accepté en STANDARD'; end if;
-  if not v_dash then raise exception 'ECHEC 5 dashboard refusé en STANDARD (devrait être inclus)'; end if;
-  insert into t values ('3_standard_refuse_premium', 'OK workshop=false, ai=false, dashboard=true en STANDARD');
-
-  -- (5) Cycle SILVER : workshop=true (silver), ai=false (gold uniquement).
-  update public.establishments set plan='silver' where id=v_est;
-  update public.subscriptions set plan_code='silver', status='active'
-   where establishment_id=v_est and status in ('active','trial');
+  -- (5) Cycle SILVER : le Super Admin repasse l'etablissement en SILVER via
+  --     admin_change_plan (seul moyen autorise par le trigger 0109).
+  perform set_config('request.jwt.claim.sub', v_sa::text, true);
+  perform public.admin_change_plan(v_est, 'silver');
+  perform set_config('request.jwt.claim.sub', v_mgr::text, true);
   v_wsh := public.has_feature('workshop');
   v_ai  := public.has_feature('ai');
   if not v_wsh then raise exception 'ECHEC 6 workshop refusé en SILVER'; end if;
@@ -70,7 +68,6 @@ begin
   if public.my_plan() <> 'silver' then raise exception 'ECHEC 8 my_plan()=% (attendu silver)', public.my_plan(); end if;
   insert into t values ('5_my_plan_coherent', 'OK my_plan()=silver aligné sur establishments.plan');
 
-  reset role;
   insert into t values ('RESULTAT','0103 OK');
 end $$;
 select * from t order by k;

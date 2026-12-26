@@ -122,7 +122,7 @@ export default function SouscriptionClientPage() {
         if (sub) {
           const { data: planData, error: planError } = await supabase
             .from("plans")
-            .select("code, label, description, price_monthly, price_yearly, trial_days, max_users, max_sites, storage_mb")
+            .select("code, label, description, price_monthly, price_yearly, trial_days, max_users, max_employees, max_sites, storage_mb")
             .eq("code", sub.plan_code)
             .single();
           if (planError) throw planError;

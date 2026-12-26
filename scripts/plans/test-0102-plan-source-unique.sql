@@ -28,19 +28,19 @@ begin
   if v_plan <> 'silver' then raise exception 'ECHEC 1A: %', v_plan; end if;
   insert into t values ('1A_abonnement_active_primer','OK silver (abonnement active > établi standard)');
 
-  -- B) établi gold + essai EXPIRÉ => repli sur établi (gold)
+  -- B) établi gold + essai EXPIRÉ => rétrogradation standard (0106)
   insert into establishments(id,name,slug,plan,is_active,created_at) values (e_b,'T102 B','t102-b','gold',true,now());
   insert into subscriptions(establishment_id,plan_code,status,started_at,trial_ends_at,current_period_end)
   values (e_b,'gold','trial',now()-interval '40 days',now()-interval '10 days',now()+interval '30 days');
   v_plan := public.plan_effectif(e_b);
-  if v_plan <> 'gold' then raise exception 'ECHEC 1B: %', v_plan; end if;
-  insert into t values ('1B_essai_expire_repli_etabli','OK gold (essai expiré → repli établi)');
+  if v_plan <> 'standard' then raise exception 'ECHEC 1B: %', v_plan; end if;
+  insert into t values ('1B_essai_expire_retrogradation','OK standard (essai expiré → rétrogradation 0106)');
 
-  -- C) établi silver + AUCUN abonnement => silver (établi)
+  -- C) établi silver + AUCUN abonnement => standard (rétrogradation 0106)
   insert into establishments(id,name,slug,plan,is_active,created_at) values (e_c,'T102 C','t102-c','silver',true,now());
   v_plan := public.plan_effectif(e_c);
-  if v_plan <> 'silver' then raise exception 'ECHEC 1C: %', v_plan; end if;
-  insert into t values ('1C_sans_abonnement_repli_etabli','OK silver (aucun abonnement → établi)');
+  if v_plan <> 'standard' then raise exception 'ECHEC 1C: %', v_plan; end if;
+  insert into t values ('1C_sans_abonnement_retrogradation','OK standard (aucun abonnement → rétrogradation 0106)');
 
   -- D) établi standard + abonnement suspended + abonnement active gold => gold
   --    (le suspended est hors (active,trial) ; l'active gold prime, déterministe)
