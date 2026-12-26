@@ -8,7 +8,7 @@
  *   node scripts/plans/provision-e2e-staging.mjs cleanup
  *
  * Variables d’environnement requises (jamais écrites dans le code) :
- *   SUPABASE_URL                 (doit contenir yocufscgninxiihwiepa)
+ *   SUPABASE_URL
  *   SUPABASE_ANON_KEY
  *   SUPABASE_SERVICE_ROLE_KEY
  *   E2E_SUPERADMIN_PASSWORD
@@ -17,7 +17,7 @@
  *   E2E_GOLD_PASSWORD
  *   E2E_OTHER_PASSWORD
  *
- * Comptes créés (identifiants techniques déterministes) :
+ * Comptes créés :
  *   - Super Admin (rôle saas_admin)
  *   - Manager STANDARD, SILVER, GOLD (rôle manager)
  *   - Manager d’une autre entreprise (rôle manager)
@@ -60,44 +60,6 @@ function makeAdminClient() {
   });
 }
 
-const FIXTURES = [
-  {
-    label: "superadmin",
-    email: "e2e-superadmin@test.local",
-    password: process.env.E2E_SUPERADMIN_PASSWORD,
-    role: "saas_admin",
-    establishmentId: null,
-  },
-  {
-    label: "standard",
-    email: "e2e-standard@test.local",
-    password: process.env.E2E_STANDARD_PASSWORD,
-    role: "manager",
-    establishmentId: "00000000-0000-0000-0000-000000000011",
-  },
-  {
-    label: "silver",
-    email: "e2e-silver@test.local",
-    password: process.env.E2E_SILVER_PASSWORD,
-    role: "manager",
-    establishmentId: "00000000-0000-0000-0000-000000000012",
-  },
-  {
-    label: "gold",
-    email: "e2e-gold@test.local",
-    password: process.env.E2E_GOLD_PASSWORD,
-    role: "manager",
-    establishmentId: "00000000-0000-0000-0000-000000000013",
-  },
-  {
-    label: "other",
-    email: "e2e-other@test.local",
-    password: process.env.E2E_OTHER_PASSWORD,
-    role: "manager",
-    establishmentId: "00000000-0000-0000-0000-000000000014",
-  },
-];
-
 const USER_IDS = {
   superadmin: "00000000-0000-0000-0000-000000000001",
   standard: "00000000-0000-0000-0000-000000000002",
@@ -113,30 +75,37 @@ const ESTABLISHMENTS = [
   { id: "00000000-0000-0000-0000-000000000014", name: "E2E Other", slug: "e2e-other", plan: "standard" },
 ];
 
-const SUBSCRIPTIONS = [
-  { establishment_id: "00000000-0000-0000-0000-000000000011", plan_code: "standard" },
-  { establishment_id: "00000000-0000-0000-0000-000000000012", plan_code: "silver" },
-  { establishment_id: "00000000-0000-0000-0000-000000000013", plan_code: "gold" },
-  { establishment_id: "00000000-0000-0000-0000-000000000014", plan_code: "standard" },
+const MANAGERS = [
+  { label: "standard", email: "e2e-standard@test.local", password: process.env.E2E_STANDARD_PASSWORD, establishmentId: "00000000-0000-0000-0000-000000000011" },
+  { label: "silver", email: "e2e-silver@test.local", password: process.env.E2E_SILVER_PASSWORD, establishmentId: "00000000-0000-0000-0000-000000000012" },
+  { label: "gold", email: "e2e-gold@test.local", password: process.env.E2E_GOLD_PASSWORD, establishmentId: "00000000-0000-0000-0000-000000000013" },
+  { label: "other", email: "e2e-other@test.local", password: process.env.E2E_OTHER_PASSWORD, establishmentId: "00000000-0000-0000-0000-000000000014" },
 ];
+
+const SUBSCRIPTIONS = ESTABLISHMENTS.map((e) => ({
+  establishment_id: e.id,
+  plan_code: e.plan,
+}));
 
 async function provision() {
   requireEnv(REQUIRED_ENV);
   assertStaging(process.env.SUPABASE_URL);
   const admin = makeAdminClient();
 
-  // 1. Création des comptes Auth
-  for (const f of FIXTURES) {
-    const { data, error } = await admin.auth.admin.createUser({
-      email: f.email,
-      password: f.password,
-      email_confirm: true,
-      user_metadata: { full_name: f.label, fonction: f.role === "saas_admin" ? "admin" : "manager" },
-    });
-    if (error || !data?.user) {
-      throw new Error(`Création du compte ${f.label} impossible : ${error?.message ?? "erreur inconnue"}`);
-    }
-  }
+  // 1. Création de l'admin SUPER ADMIN
+  const superadmin = {
+    label: "superadmin",
+    email: "e2e-superadmin@test.local",
+    password: process.env.E2E_SUPERADMIN_PASSWORD,
+  };
+  const { data: saData, error: saError } = await admin.auth.admin.createUser({
+    email: superadmin.email,
+    password: superadmin.password,
+    email_confirm: true,
+    user_metadata: { full_name: superadmin.label, fonction: "admin" },
+  });
+  if (saError || !saData?.user) throw new Error(`Création superadmin impossible : ${saError?.message ?? "erreur inconnue"}`);
+  const superadminUserId = saData.user.id;
 
   // 2. Insertion des établissements
   for (const e of ESTABLISHMENTS) {
@@ -152,21 +121,62 @@ async function provision() {
     if (error) throw new Error(`Insertion établissement ${e.slug} impossible : ${error.message}`);
   }
 
-  // 3. Insertion des profils
-  for (const f of FIXTURES) {
-    if (!f.establishmentId) continue;
-    const { error } = await admin.from("profiles").insert({
-      id: USER_IDS[f.label],
-      full_name: f.label,
-      establishment_id: f.establishmentId,
-      role: f.role,
-      is_active: true,
-      created_at: new Date(),
+  // 3. Insertion du profil du superadmin
+  const { error: saProfileError } = await admin.from("profiles").insert({
+    id: superadminUserId,
+    full_name: superadmin.label,
+    establishment_id: null,
+    role: "saas_admin",
+    is_active: true,
+    created_at: new Date(),
+  });
+  if (saProfileError) throw new Error(`Insertion profil superadmin impossible : ${saProfileError.message}`);
+
+  // 4. Connexion au superadmin (client anon)
+  const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {
+    auth: { persistSession: false },
+  });
+  const signIn = await sb.auth.signInWithPassword({ email: superadmin.email, password: superadmin.password });
+  if (signIn.error || !signIn.data?.session) throw new Error(`Connexion superadmin impossible : ${signIn.error?.message}`);
+
+  // 5. Pour chaque manager : réserver une place de quota, créer le compte Auth, puis finaliser le profil
+  for (const m of MANAGERS) {
+    // 5a. Réserver une place de quota (acteur = superadmin, établissement cible)
+    const reserveArgs = {
+      p_full_name: m.label,
+      p_login_id: m.email,
+      p_role: "manager",
+      p_fonction: "manager",
+      p_phone: null,
+      p_establishment_id: m.establishmentId,
+    };
+    const { data: reserveData, error: reserveError } = await sb.rpc("reserve_member_quota_v2", reserveArgs);
+    if (reserveError || !reserveData?.ok) throw new Error(`Réservation quota impossible pour ${m.label} : ${reserveError?.message ?? reserveData?.error}`);
+    const reservationId = reserveData.reservation_id;
+    if (!reservationId) throw new Error(`Réservation quota sans id pour ${m.label}`);
+
+    // 5b. Créer le compte Auth du manager
+    const { data: userData, error: userError } = await admin.auth.admin.createUser({
+      email: m.email,
+      password: m.password,
+      email_confirm: true,
+      user_metadata: { full_name: m.label, fonction: "manager" },
     });
-    if (error) throw new Error(`Insertion profil ${f.label} impossible : ${error.message}`);
+    if (userError || !userData?.user) throw new Error(`Création compte ${m.label} impossible : ${userError?.message}`);
+    const newUserId = userData.user.id;
+
+    // 5c. Finaliser le compte via finalize_member_account (acteur = superadmin)
+    const finalizeArgs = {
+      p_reservation_id: reservationId,
+      p_user_id: newUserId,
+      p_full_name: m.label,
+      p_phone: null,
+    };
+    const { data: finalizeData, error: finalizeError } = await sb.rpc("finalize_member_account", finalizeArgs);
+    if (finalizeError || !finalizeData?.ok) throw new Error(`Finalisation ${m.label} impossible : ${finalizeError?.message ?? finalizeData?.error}`);
   }
 
-  // 4. Insertion des abonnements (actifs, période future)
+  // 6. Insertion des abonnements (actifs, période future)
   for (const s of SUBSCRIPTIONS) {
     const { error } = await admin.from("subscriptions").insert({
       id: crypto.randomUUID(),
@@ -176,12 +186,11 @@ async function provision() {
       started_at: new Date(),
       current_period_end: new Date(Date.now() + 365 * 24 * 3600 * 1000),
       created_at: new Date(),
-      updated_at: new Date(),
     });
     if (error) throw new Error(`Insertion abonnement impossible : ${error.message}`);
   }
 
-  console.log("Provisionnement E2E STAGING terminé (5 comptes : 1 saas_admin, 4 managers).");
+  console.log("Provisionnement E2E STAGING terminé (1 saas_admin, 4 managers).");
 }
 
 async function cleanup() {
@@ -189,7 +198,6 @@ async function cleanup() {
   assertStaging(process.env.SUPABASE_URL);
   const admin = makeAdminClient();
 
-  // Supprimer d’abord les abonnements puis les établissements par slug.
   for (const s of SUBSCRIPTIONS) {
     const { error } = await admin.from("subscriptions").delete().eq("establishment_id", s.establishment_id);
     if (error) throw new Error(`Suppression abonnement impossible : ${error.message}`);
@@ -198,13 +206,11 @@ async function cleanup() {
     const { error } = await admin.from("establishments").delete().eq("slug", e.slug);
     if (error) throw new Error(`Suppression établissement ${e.slug} impossible : ${error.message}`);
   }
-
-  // Puis supprimer les utilisateurs Auth par email.
-  for (const f of FIXTURES) {
-    const { error } = await admin.auth.admin.deleteUser(USER_IDS[f.label]);
+  for (const f of [superadmin, ...MANAGERS]) {
+    const userId = f.label === "superadmin" ? USER_IDS.superadmin : USER_IDS[f.label];
+    const { error } = await admin.auth.admin.deleteUser(userId);
     if (error) throw new Error(`Suppression compte ${f.label} impossible : ${error.message}`);
   }
-
   console.log("Déprovisionnement E2E STAGING terminé.");
 }
 
