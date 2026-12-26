@@ -187,7 +187,7 @@ export default function PaiementsPage() {
               </select>
             </label>
             <div className="flex items-end">
-              <Link href="/super-admin/abonnements/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Gérer le cycle de vie</Link>
+              <Link href="/super-admin/abonnements/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Gérer le cycle de vie</Link>
             </div>
           </div>
 

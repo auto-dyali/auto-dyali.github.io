@@ -393,8 +393,9 @@ export default function EmployeesPage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesEmployes: ColonneDataTable<Employee>[] = [
-    { cle: "nom", libelle: "Employé", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.code}</span> },
-    { cle: "poste", libelle: "Poste", cartePrimaire: true, render: (r) => r.job_title ?? "—" },
+    { cle: "nom", libelle: "Employé", cartePrimaire: true, sansTroncature: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.full_name}</span> },
+    { cle: "poste", libelle: "Poste", cartePrimaire: true, sansTroncature: true, render: (r) => r.job_title ?? "—" },
+    { cle: "code", libelle: "Code", render: (r) => r.code ?? "—" },
     { cle: "telephone", libelle: "Téléphone", render: (r) => r.phone ?? "—" },
     { cle: "etablissement", libelle: "Établissement", render: (r) => r.establishment_name ?? "—" },
     {
@@ -514,7 +515,7 @@ export default function EmployeesPage() {
           <div className="carte ad-modal-panel w-full max-w-md bg-[#252D2D]">
             <div className="flex items-center justify-between mb-4">
               <h2 id="employe-form-titre" className="text-lg font-bold text-[#E8ECE8]">{formMode === "creer" ? "Nouvel employé" : "Modifier l'employé"}</h2>
-              <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
+              <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
             </div>
             {formMode === "creer" && (
               <p className="mb-3 rounded-lg bg-[#D6A34D]/10 px-3 py-2 text-[11px] text-[#D6A34D]">
@@ -547,8 +548,8 @@ export default function EmployeesPage() {
                 </select>
               </div>
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
-                <button type="submit" disabled={traitement === (formId ?? "nouveau")} className="rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
+                <button type="button" onClick={() => { setFormOuvert(false); resetForm(); }} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+                <button type="submit" disabled={traitement === (formId ?? "nouveau")} className="min-h-11 rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
                   {traitement === (formId ?? "nouveau") ? "…" : formMode === "creer" ? "Créer" : "Enregistrer"}
                 </button>
               </div>
@@ -571,8 +572,8 @@ export default function EmployeesPage() {
               <input type="text" value={confirmationNom} onChange={(e) => setConfirmationNom(e.target.value)} className="champ mt-1 w-full" autoComplete="off" />
             </label>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
-              <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
+              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+              <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="min-h-11 rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
                 {traitement === suppression.id ? "Suppression…" : "Supprimer définitivement"}
               </button>
             </div>

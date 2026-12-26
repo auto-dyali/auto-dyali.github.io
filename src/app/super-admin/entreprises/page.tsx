@@ -332,11 +332,12 @@ export default function EntreprisesPage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesEntreprises: ColonneDataTable<Row>[] = [
-    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.name}</span> },
-    { cle: "slug", libelle: "Identifiant", cartePrimaire: true, render: (r) => `${r.slug} · inscrite le ${dateFrCourte(r.created_at)}` },
+    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, sansTroncature: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.name}</span> },
+    { cle: "slug", libelle: "Identifiant", cartePrimaire: true, sansTroncature: true, render: (r) => `${r.slug} · inscrite le ${dateFrCourte(r.created_at)}` },
     {
       cle: "manager",
       libelle: "Manager",
+      sansTroncature: true,
       render: (r) => {
         const m = managerOf(r);
         return m ? `${m.full_name ?? "—"}${m.login_id ? ` · ${m.login_id}` : ""}` : "Aucun manager associé";
@@ -365,6 +366,7 @@ export default function EntreprisesPage() {
     {
       cle: "abonnement",
       libelle: "Abonnement",
+      sansTroncature: true,
       render: (r) => {
         const sub = r.subscriptions?.[0];
         if (!sub?.status) return "—";
@@ -380,7 +382,7 @@ export default function EntreprisesPage() {
         </span>
       ),
     },
-    { cle: "professionalId", libelle: "Identifiant pro", render: (r) => r.professional_id ?? "—" },
+    { cle: "professionalId", libelle: "Identifiant pro", sansTroncature: true, render: (r) => r.professional_id ?? "—" },
   ];
 
   /** Actions entreprise — réutilisées desktop (colonne) et carte mobile. */

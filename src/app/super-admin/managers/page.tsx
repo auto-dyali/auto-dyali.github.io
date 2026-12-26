@@ -373,7 +373,7 @@ export default function ManagersPage() {
           <div className="carte ad-modal-panel w-full max-w-md bg-[#252D2D]">
             <div className="flex items-center justify-between mb-4">
               <h2 id="manager-form-titre" className="text-lg font-bold text-[#E8ECE8]">Modifier le manager</h2>
-              <button type="button" onClick={() => setFormOuvert(false)} className="text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
+              <button type="button" onClick={() => setFormOuvert(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void enregistrer(); }} className="space-y-4">
               <div>
@@ -394,8 +394,8 @@ export default function ManagersPage() {
                 <p className="mt-1 text-[11px] text-[#A7B7A8]">Vide = e-mail de connexion inchangé. Le changement est journalisé côté serveur.</p>
               </div>
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setFormOuvert(false)} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
-                <button type="submit" disabled={traitement === formId} className="rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
+                <button type="button" onClick={() => setFormOuvert(false)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+                <button type="submit" disabled={traitement === formId} className="min-h-11 rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
                   {traitement === formId ? "…" : "Enregistrer"}
                 </button>
               </div>
@@ -418,8 +418,8 @@ export default function ManagersPage() {
               <input type="text" value={confirmationNom} onChange={(e) => setConfirmationNom(e.target.value)} className="champ mt-1 w-full" autoComplete="off" />
             </label>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
-              <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
+              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+              <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="min-h-11 rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
                 {traitement === suppression.id ? "Suppression…" : "Supprimer définitivement"}
               </button>
             </div>

@@ -15,6 +15,7 @@ import { formatMad } from "@/lib/catalogue-test";
 import { ScanChamp } from "@/components/scan-champ";
 import { calculerAjustementStock, stockNormalise } from "@/lib/stock";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import {
   CATEGORIES_BDD,
   creerProduitCatalogue,
@@ -162,6 +163,7 @@ export function StockModule() {
   const [error, setError] = useState<string | null>(null);
   const [avertissement, setAvertissement] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  useFermetureEchap(open, () => setOpen(false));
   const [saving, setSaving] = useState(false);
   const [ajustement, setAjustement] = useState<Ajustement | null>(null);
   const [journal, setJournal] = useState<Journal | null>(null);
@@ -480,16 +482,16 @@ export function StockModule() {
   function actionsStock(product: Product) {
     return (
       <>
-        <button type="button" onClick={() => ouvrirEdition(product)} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+        <button type="button" onClick={() => ouvrirEdition(product)} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
           Modifier
         </button>
-        <button type="button" onClick={() => setAjustement({ product, cible: String(stockNormalise(product.stock)), motif: "" })} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+        <button type="button" onClick={() => setAjustement({ product, cible: String(stockNormalise(product.stock)), motif: "" })} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
           Ajuster
         </button>
-        <button type="button" onClick={() => void ouvrirJournal(product)} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+        <button type="button" onClick={() => void ouvrirJournal(product)} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
           Mouvements
         </button>
-        <button type="button" onClick={() => setSuppression(product)} className="min-h-10 rounded-lg border border-[#C5716B]/40 px-3 text-xs font-semibold text-[#F0B7B2]">
+        <button type="button" onClick={() => setSuppression(product)} className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3 text-xs font-semibold text-[#F0B7B2]">
           Supprimer
         </button>
       </>

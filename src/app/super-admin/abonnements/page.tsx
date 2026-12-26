@@ -210,7 +210,7 @@ export default function AbonnementsPage() {
         description="Vue réelle des abonnements (essai, actif, en retard, suspendu, expiré, résilié). Les transitions de cycle de vie passent par les RPC journalisées (0026)."
         action={
           <>
-            <Link href="/super-admin/entreprises/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Gérer les forfaits</Link>
+            <Link href="/super-admin/entreprises/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Gérer les forfaits</Link>
             <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>
           </>
         }

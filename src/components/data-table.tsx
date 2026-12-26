@@ -375,7 +375,7 @@ export function DataTable<T extends Record<string, unknown>>({
             <article key={id} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4" onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}>
               <div className="min-w-0">
                 {prioritaires.map((c) => (
-                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? "truncate text-sm font-bold text-[#E8ECE8]" : "mt-1 truncate text-xs text-[#9fc9b2]"}>
+                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? `${c.sansTroncature ? "break-words" : "truncate"} text-sm font-bold text-[#E8ECE8]` : `mt-1 ${c.sansTroncature ? "break-words" : "truncate"} text-xs text-[#9fc9b2]`}>
                     {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                   </p>
                 ))}
@@ -394,7 +394,7 @@ export function DataTable<T extends Record<string, unknown>>({
               )}
               {actions && (
                 <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-2 [&>button]:min-h-11">{actions(ligne)}</div>
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:min-h-11">{actions(ligne)}</div>
                 </div>
               )}
             </article>
@@ -471,7 +471,7 @@ export function CartesMobileDataTable<T>({
           >
             <div className="min-w-0">
               {primaires.map((c, i) => (
-                <p key={c.cle} className={i === 0 ? "truncate text-sm font-bold text-[#E8ECE8]" : "mt-1 truncate text-xs text-[#9fc9b2]"}>
+                <p key={c.cle} className={i === 0 ? `${c.sansTroncature ? "break-words" : "truncate"} text-sm font-bold text-[#E8ECE8]` : `mt-1 ${c.sansTroncature ? "break-words" : "truncate"} text-xs text-[#9fc9b2]`}>
                   {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                 </p>
               ))}
@@ -493,7 +493,7 @@ export function CartesMobileDataTable<T>({
             )}
             {actions && (
               <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>button]:min-h-11">{actions(ligne)}</div>
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:min-h-11">{actions(ligne)}</div>
               </div>
             )}
           </article>

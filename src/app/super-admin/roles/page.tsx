@@ -170,7 +170,7 @@ export default function RolesPage() {
               ))}
             </ul>
           )}
-          <Link href="/super-admin/audit/" className="mt-4 inline-block text-sm text-[#8FB59B] hover:underline">Voir le journal d’activité →</Link>
+          <Link href="/super-admin/audit/" className="mt-4 inline-flex min-h-11 items-center text-sm text-[#8FB59B] hover:underline">Voir le journal d’activité →</Link>
         </article>
       </section>
 

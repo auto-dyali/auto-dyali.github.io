@@ -209,7 +209,7 @@ export function ScanChamp({
           onClick={() => { setErreur(null); setInfo("Ouverture de la caméra…"); setCamOuverte(true); }}
           title="Lire un code-barres ou un QR avec la caméra"
           aria-label="Scanner avec la caméra"
-          className={`min-h-11 shrink-0 rounded-lg border border-[#8FB59B]/40 text-[#DFE7E2] ${compact ? "px-2 text-xs" : "px-3 text-sm"}`}
+          className={`min-h-11 min-w-11 shrink-0 rounded-lg border border-[#8FB59B]/40 text-[#DFE7E2] ${compact ? "px-2 text-xs" : "px-3 text-sm"}`}
         >
           📷
         </button>

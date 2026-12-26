@@ -200,7 +200,7 @@ export default function SouscriptionClientPage() {
     contenu = (
       <div className="carte mx-auto max-w-md p-6 text-center">
         <p className="text-sm text-[#A7B7A8]">Aucun abonnement actif trouvé pour cet établissement.</p>
-        <Link href="/tableau-de-bord/" className="mt-4 inline-block rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+        <Link href="/tableau-de-bord/" className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
           Retour au tableau de bord
         </Link>
       </div>

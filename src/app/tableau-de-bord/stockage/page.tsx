@@ -129,6 +129,15 @@ export default function StockagePage() {
     }
   }
 
+  // Chargement initial des fichiers et du quota de l'établissement.
+  // Différé d'un tick (même motif que StockModule) pour laisser React finir
+  // le montage avant les mises à jour d'état de `charger`.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void charger(), 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ---------- Upload direct vers Supabase Storage + enregistrement RPC ----------
   async function uploadFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -321,7 +330,7 @@ export default function StockagePage() {
             <h1 className="text-2xl font-extrabold text-[#F2F7F3]">Stockage &amp; quotas</h1>
             <p className="text-sm text-[#A7B7A8]">Fichiers de votre établissement — {etablissement.name}</p>
           </div>
-          <Link href="/tableau-de-bord/" className="text-sm text-[#8FB59B] hover:underline">← Tableau de bord</Link>
+          <Link href="/tableau-de-bord/" className="inline-flex min-h-11 items-center text-sm text-[#8FB59B] hover:underline">← Tableau de bord</Link>
         </div>
 
         {/* Cartes de stockage */}
