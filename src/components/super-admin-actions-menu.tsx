@@ -115,7 +115,7 @@ export function AbonneActionsMenu({
         aria-expanded={ouvert}
         disabled={disabled}
         onClick={() => setOuvert((v) => !v)}
-        className="flex min-h-11 items-center gap-2 rounded-lg border border-[#8FB59B]/40 bg-[#2C3735] px-3 py-2 text-sm font-semibold text-[#DFE7E2] transition hover:bg-[#344440] disabled:opacity-40"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#8FB59B]/40 bg-[#2C3735] px-3 py-2 text-sm font-semibold text-[#DFE7E2] transition hover:bg-[#344440] disabled:opacity-40"
       >
         <span aria-hidden className="text-base leading-none">⋯</span>
         <span className="hidden text-xs sm:inline">Actions</span>

@@ -21,7 +21,7 @@ export function ModuleHeader({
         <h1 className="ad-mh-titre titre-or mt-1 text-2xl font-extrabold">{titre}</h1>
         <p className="ad-mh-desc mt-1 line-clamp-2 max-w-2xl text-[13px] leading-snug text-[#A7B7A8]">{description}</p>
       </div>
-      {action && <div className="flex flex-wrap gap-2">{action}</div>}
+      {action && <div className="flex flex-wrap gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:inline-flex [&>button]:min-h-11 [&>button]:items-center">{action}</div>}
     </div>
   );
 }
