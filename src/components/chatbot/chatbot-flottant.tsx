@@ -405,7 +405,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
         data-testid="chatbot-flottant-bouton"
         className={cn(
           "fixed z-40 flex h-12 w-12 items-center justify-center rounded-full border border-[#E9D998]/50 bg-[#2C3735] text-[#E9D998] shadow-xl transition hover:bg-[#344440] focus:outline-none focus:ring-2 focus:ring-[#E9D998]/70 sm:h-14 sm:w-14",
-          mode === "super-admin" ? "bottom-5 right-5" : "bottom-24 right-4 sm:bottom-6 sm:right-6",
+          mode === "super-admin" ? "bottom-5 left-5" : "bottom-24 left-4 sm:bottom-6 sm:left-6",
           ouvert && "ring-2 ring-[#E9D998]/50",
         )}
       >
@@ -421,7 +421,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
           data-testid="chatbot-fenetre"
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-[#8FB59B]/30 bg-[#252D2D] shadow-2xl",
-            "left-2 right-2 bottom-24 h-[min(72vh,560px)] sm:left-auto sm:right-6 sm:w-[400px]",
+            "left-2 right-2 bottom-24 h-[min(72vh,560px)] sm:left-6 sm:right-auto sm:w-[400px]",
             mode === "super-admin" ? "sm:bottom-24" : "sm:bottom-24",
           )}
         >
