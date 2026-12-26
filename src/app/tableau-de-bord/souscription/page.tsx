@@ -118,22 +118,30 @@ export default function SouscriptionClientPage() {
         if (!vivant) return;
         setSubscription(sub ?? null);
 
-        // 3. Plan associé
-        if (sub) {
+        // 3. Forfait effectif (plan_effectif via my_plan) — source unique.
+        // Le plan affiché et ses fonctionnalités suivent le forfait
+        // EFFECTIF (rétrogradation 0106), pas nécessairement le dernier
+        // abonnement (ex. abonnement expiré mais forfait effectif standard).
+        let planCode = sub ? sub.plan_code : null;
+        if (planCode) {
+          const { data: planEffData } = await supabase.rpc("my_plan");
+          if (typeof planEffData === "string") planCode = planEffData;
+        }
+        if (planCode) {
           const { data: planData, error: planError } = await supabase
             .from("plans")
             .select("code, label, description, price_monthly, price_yearly, trial_days, max_users, max_employees, max_sites, storage_mb")
-            .eq("code", sub.plan_code)
+            .eq("code", planCode)
             .single();
           if (planError) throw planError;
           if (!vivant) return;
           setPlan(planData as PlanRow);
 
-          // 4. Fonctionnalités du plan
+          // 4. Fonctionnalités du plan (matrice du forfait effectif)
           const { data: featData, error: featError } = await supabase
             .from("plan_features")
             .select("feature_key, enabled")
-            .eq("plan_code", sub.plan_code)
+            .eq("plan_code", planCode)
             .eq("enabled", true);
           if (featError) throw featError;
           if (!vivant) return;

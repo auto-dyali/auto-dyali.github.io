@@ -14,8 +14,9 @@ import {
  *
  * Source de vérité = Supabase :
  *   - le forfait effectif est LU côté serveur via la RPC `my_plan()`
- *     (source unique : `plan_effectif()` = abonnement courant en vigueur sinon
- *     forfait attribué). Il n'est JAMAIS déduit des fonctionnalités actives.
+ *     (source unique : `plan_effectif()` = abonnement courant en vigueur
+ *     sinon STANDARD après rétrogradation 0106). Il n'est JAMAIS déduit
+ *     des fonctionnalités actives.
  *   - les fonctionnalités sont lues via `my_features()` = matrice
  *     `plan_features` du forfait EFFECTIF (migration 0103 : plus d'intersection
  *     avec `public.permissions` — c'est elle qui bloquait la propagation PSR).
