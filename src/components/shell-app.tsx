@@ -12,8 +12,11 @@ import {
   useProfil,
   FEATURE_LABEL,
   PLAN_LABEL,
+  PLAN_ORDER,
   type FeatureKey,
+  type PlanCode,
 } from "@/lib/features";
+import { DemandeUpgradeModal } from "@/components/demande-upgrade-modal";
 
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
 import {
@@ -83,8 +86,52 @@ const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; 
   { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
 ];
 
-/** Écran affiché quand le forfait n'inclut pas la fonctionnalité demandée. */
-function ModuleVerrouille({ feature, plan, onUpgrade }: { feature: FeatureKey; plan: string | null; onUpgrade: () => void }) {
+/**
+ * Écran affiché quand le forfait n'inclut pas la fonctionnalité demandée.
+ *
+ * Le motif est RÉEL (migration 0102) : on indique le module demandé, le forfait
+ * réellement attribué (lu via my_plan, jamais déduit), le forfait requis (d'après
+ * la matrice plan_features) et la vraie cause du blocage :
+ *   - forfait insuffisant  → « nécessite le forfait X » ;
+ *   - module du forfait mais filtré par les permissions granulaires de
+ *     l'établissement → message dédié (ce n'est pas une question de forfait) ;
+ *   - forfait inconnu (chargement/erreur) → on n'affiche JAMAIS « STANDARD »
+ *     comme forfait confirmé.
+ */
+function ModuleVerrouille({
+  feature,
+  plan,
+  planRequis,
+  planLoading,
+  peutDemander,
+  onUpgrade,
+}: {
+  feature: FeatureKey;
+  plan: PlanCode | null;
+  planRequis: PlanCode | null;
+  planLoading: boolean;
+  peutDemander: boolean;
+  onUpgrade: () => void;
+}) {
+  const nomModule = FEATURE_LABEL[feature] ?? feature;
+
+  let motif: string;
+  if (planLoading || !plan) {
+    motif =
+      "Votre forfait n'a pas pu être vérifié (chargement ou connexion au serveur). " +
+      "Réessayez — aucune formule ne vous est attribuée tant que le serveur n'a pas répondu.";
+  } else if (planRequis && PLAN_ORDER[plan] < PLAN_ORDER[planRequis]) {
+    motif = `Ce module nécessite le forfait ${PLAN_LABEL[planRequis]}. Votre forfait actuel est ${PLAN_LABEL[plan]}.`;
+  } else {
+    // Depuis 0103, l'ouverture d'un module est pilotée par la matrice
+    // `plan_features` du forfait effectif. Atteindre cette branche signifie une
+    // incohérence (module listé au forfait mais non renvoyé actif par le
+    // serveur) : on affiche un motif honnête, jamais une formule inventée.
+    motif = `Ce module est inclus dans votre forfait ${PLAN_LABEL[plan]} mais son activation n'est pas confirmée par le serveur. Rafraîchissez la page ; si le problème persiste, contactez le support.`;
+  }
+
+  const offrirUpgrade = peutDemander && plan !== "gold";
+
   return (
     <div className="mx-auto max-w-xl">
       <section className="carte p-8 text-center">
@@ -92,11 +139,16 @@ function ModuleVerrouille({ feature, plan, onUpgrade }: { feature: FeatureKey; p
           <Icone nom="cle" taille={26} />
         </span>
         <h1 className="titre-or mt-4 text-2xl font-extrabold">Module non inclus</h1>
-        <p className="mt-3 text-sm leading-6 text-[#A7B7A8]">
-          <strong className="text-[#E8ECE8]">{FEATURE_LABEL[feature] ?? feature}</strong> fait partie
-          de l’offre {plan === "gold" ? "GOLD" : "SILVER"}. Votre forfait actuel est{" "}
-          <strong className="text-[#DFE7E2]">{plan ? PLAN_LABEL[plan as keyof typeof PLAN_LABEL] ?? plan : "STANDARD"}</strong>.
+        <p className="mt-3 text-sm leading-6 text-[#A7B7A8]" data-testid="module-verrouille-motif">
+          <strong className="text-[#E8ECE8]">{nomModule}</strong> — {motif}
         </p>
+        {!planLoading && plan && (
+          <p className="mt-2 text-xs leading-5 text-[#A7B7A8]" data-testid="module-verrouille-forfait">
+            Forfait réellement attribué à votre établissement :{" "}
+            <strong className="text-[#DFE7E2]">{PLAN_LABEL[plan]}</strong>
+            {planRequis ? ` · forfait requis pour ce module : ${PLAN_LABEL[planRequis]}` : ""}
+          </p>
+        )}
         <p className="mt-3 text-xs leading-5 text-[#A7B7A8]">
           Contactez votre administrateur pour une mise à niveau, ou connectez-vous au compte
           Super Admin pour changer le forfait de l’établissement.
@@ -105,9 +157,11 @@ function ModuleVerrouille({ feature, plan, onUpgrade }: { feature: FeatureKey; p
           <Link href="/tableau-de-bord" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">
             Retour au tableau de bord
           </Link>
-          <button type="button" onClick={onUpgrade} className="btn-or px-4 py-2 text-sm">
-            Demander une mise à niveau
-          </button>
+          {offrirUpgrade && (
+            <button type="button" onClick={onUpgrade} className="btn-or px-4 py-2 text-sm">
+              Demander une mise à niveau
+            </button>
+          )}
         </div>
       </section>
     </div>
@@ -143,6 +197,7 @@ export function ShellApp({
   const [heureActuelle, setHeureActuelle] = useState("");
   const [confirmerDeconnexion, setConfirmerDeconnexion] = useState(false);
   const [messageDroit, setMessageDroit] = useState<string | null>(null);
+  const [modalUpgrade, setModalUpgrade] = useState(false);
   const [horsLigne, setHorsLigne] = useState(false);
   const [erreurSession, setErreurSession] = useState(false);
   const [nomEtablissement, setNomEtablissement] = useState("");
@@ -463,10 +518,23 @@ export function ShellApp({
         </button>
       </div>
 
-      {droits.plan && !reduite && (
-        <div className="mt-3 rounded-xl bg-[#344440] px-3 py-2">
+      {!reduite && (
+        <div className="mt-3 rounded-xl bg-[#344440] px-3 py-2" data-testid="bloc-forfait">
           <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">Offre</p>
-          <p className="text-xs font-bold text-[#F0DCae]">{PLAN_LABEL[droits.plan]}</p>
+          {droits.loading ? (
+            <p className="text-xs font-semibold text-[#A7B7A8]" role="status" data-testid="forfait-valeur">Chargement du forfait…</p>
+          ) : droits.plan ? (
+            <p className="text-xs font-bold text-[#F0DCae]" data-testid="forfait-valeur">{PLAN_LABEL[droits.plan]}</p>
+          ) : (
+            <p
+              className="text-xs font-semibold text-[#C5716B]"
+              role="status"
+              data-testid="forfait-valeur"
+              title={droits.error ?? "Forfait indisponible"}
+            >
+              Forfait indisponible
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -634,11 +702,21 @@ export function ShellApp({
             <ModuleVerrouille
               feature={feature!}
               plan={droits.plan}
-              onUpgrade={() => setMessageDroit("Connectez-vous au compte Super Admin puis ouvrez Super Admin → Entreprises pour changer le forfait de cet établissement.")}
+              planRequis={droits.planRequisPour(feature!)}
+              planLoading={droits.loading}
+              peutDemander={profil.is(["manager", "saas_admin"])}
+              onUpgrade={() => setModalUpgrade(true)}
             />
           ) : (
             enfants
           )}
+          <DemandeUpgradeModal
+            key={modalUpgrade ? "upgrade-ouvert" : "upgrade-ferme"}
+            ouvert={modalUpgrade}
+            planCourant={droits.plan}
+            onFermer={() => setModalUpgrade(false)}
+            onSucces={(message) => setMessageDroit(message)}
+          />
           {messageDroit && (
             <p role="status" className="mx-auto mt-4 max-w-xl rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-center text-xs text-[#7FBF9E]">
               {messageDroit}

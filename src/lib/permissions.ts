@@ -66,8 +66,18 @@ export function can(
 }
 
 /**
- * Intersection forfait ∩ permissions, exactement comme `my_features()`.
- * Sans aucune ligne de permission, le forfait s'applique seul (compatibilité).
+ * SÉPARATION DES CONTRÔLES (post-0103) :
+ *   - Disponibilité commerciale d'un module = `my_features()` / `has_feature()`
+ *     pilotés par la matrice `plan_features` du forfait EFFECTIF (plan_effectif),
+ *     SANS intersection avec `public.permissions`. Le forfait seul détermine les
+ *     modules ouverts.
+ *   - Permissions utilisateur (actions voir/créer/éditer/supprimer par rôle)
+ *     = `my_permissions()` + `can()`, pilotés par `public.permissions` et le rôle
+ *     du profil. Un employé ne voit que ses propres lignes (role = 'employee').
+ *
+ * Cette fonction (`intersectFeaturesWithPermissions`) est conservée à titre
+ * documentaire/compatibilité ; elle n'est plus appelée par `my_features()` ni
+ * par `has_feature()` depuis la migration 0103.
  */
 export function intersectFeaturesWithPermissions(
   features: readonly { feature_key: string; enabled: boolean }[],
