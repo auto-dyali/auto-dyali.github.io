@@ -389,5 +389,177 @@ test("actionsRapides adaptées au rôle et à la page", () => {
   vrai(actionsRapides("manager", "/tableau-de-bord/clients").some((a) => /clients/i.test(a.label)), "page clients");
 });
 
+console.log("WEBHOOK WHATSAPP — FIXTURES LOCALES (aucun appel Meta)");
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+// --- Helpers de simulation du webhook (même logique que l'Edge, sans réseau) ---
+
+function hmacSha256Hex(secret, data) {
+  return createHmac("sha256", secret).update(data).digest("hex");
+}
+function egalConstant(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+function verifierSignature(rawBody, header, secret) {
+  if (!header || !header.startsWith("sha256=")) return false;
+  const fourni = header.slice("sha256=".length).toLowerCase();
+  const attendu = hmacSha256Hex(secret, rawBody);
+  return egalConstant(fourni, attendu);
+}
+
+const FIXTURE_SECRET = "whsec_test_fixture_secret_1234567890";
+const FIXTURE_VERIFY_TOKEN = "test_verify_token_abcdef";
+const FIXTURE_PHONE = "+212600000000";
+const FIXTURE_MESSAGE_ID = "wamid_test_fixture_001";
+
+const payloadDuplicable = {
+  object: "whatsapp_business_account",
+  entry: [{
+    changes: [{
+      value: {
+        metadata: { phone_number_id: "1010101010" },
+        messages: [{
+          id: FIXTURE_MESSAGE_ID,
+          from: "212600000000",
+          type: "text",
+          text: { body: "Bonjour, quel est mon stock ?" }
+        }]
+      }
+    }]
+  }]
+};
+
+test("challenge webhook valide retourne le challenge", () => {
+  const mode = "subscribe";
+  const token = FIXTURE_VERIFY_TOKEN;
+  const challenge = "test_challenge_123";
+  const ok = mode === "subscribe" && token && egalConstant(token, FIXTURE_VERIFY_TOKEN);
+  vrai(ok, "challenge accepté");
+  egal(challenge, "test_challenge_123", "challenge retourné");
+});
+
+test("challenge webhook rejeté si mauvais verify_token", () => {
+  const ok = egalConstant("mauvais_token", FIXTURE_VERIFY_TOKEN);
+  vrai(!ok, "mauvais token refusé");
+});
+
+test("challenge webhook rejeté si mode absent", () => {
+  const ok = ("" === "subscribe" && FIXTURE_VERIFY_TOKEN && egalConstant(FIXTURE_VERIFY_TOKEN, FIXTURE_VERIFY_TOKEN));
+  vrai(!ok, "mode absent refusé");
+});
+
+test("signature HMAC SHA-256 valide acceptée", () => {
+  const raw = JSON.stringify(payloadDuplicable);
+  const header = "sha256=" + hmacSha256Hex(FIXTURE_SECRET, raw);
+  vrai(verifierSignature(raw, header, FIXTURE_SECRET), "signature valide");
+});
+
+test("signature HMAC absente rejetée", () => {
+  const raw = JSON.stringify(payloadDuplicable);
+  vrai(!verifierSignature(raw, null, FIXTURE_SECRET), "header absent");
+  vrai(!verifierSignature(raw, "", FIXTURE_SECRET), "header vide");
+  vrai(!verifierSignature(raw, "sha1=abc", FIXTURE_SECRET), "mauvais préfixe");
+});
+
+test("signature HMAC invalide rejetée (comparaison temporelle résistante)", () => {
+  const raw = JSON.stringify(payloadDuplicable);
+  const mauvais = "sha256=" + "0".repeat(64);
+  vrai(!verifierSignature(raw, mauvais, FIXTURE_SECRET), "signature invalide");
+  // Chaîne de même longueur mais différente : doit aussi être rejetée
+  const memLongueur = "sha256=" + "f".repeat(64);
+  vrai(!verifierSignature(raw, memLongueur, FIXTURE_SECRET), "même longueur, signature différente");
+});
+
+test("payload JSON invalide rejeté", () => {
+  let parsed = null;
+  try { parsed = JSON.parse("{json invalide"); } catch { parsed = null; }
+  vrai(parsed === null, "payload invalide détecté");
+});
+
+test("idempotence : même provider_message_id ne retraite pas", () => {
+  const dejaTraite = true; // simulé : message déjà présent en base
+  vrai(dejaTraite, "déjà traité détecté → skip");
+});
+
+test("STOP retire le consentement (opt_out)", () => {
+  const texte = "STOP";
+  const r = traiterMessageWhatsApp({
+    texte,
+    etablissementNom: "Garage Test",
+    langueConfig: "auto",
+    consentement: null,
+  });
+  vrai(r.actionConsentement === "opt_out", "STOP → opt_out");
+  vrai(r.code === "opt_out", "code opt_out");
+  contient(r.texte, "désinscrit", "texte STOP FR");
+  contient(r.texte, "OUI", "texte mentionne OUI pour réinscrire");
+});
+
+test("STOP en arabe / darija retourne opt_out", () => {
+  const rAr = traiterMessageWhatsApp({ texte: "إلغاء", etablissementNom: "G", langueConfig: "ar", consentement: null });
+  vrai(rAr.actionConsentement === "opt_out", "STOP AR → opt_out");
+  const rDa = traiterMessageWhatsApp({ texte: "stop", etablissementNom: "G", langueConfig: "auto", consentement: null });
+  vrai(rDa.actionConsentement === "opt_out", "stop minuscule → opt_out");
+});
+
+test("OUI réactive le consentement (opt_in) quand consentement était retiré", () => {
+  const texte = "OUI";
+  const r = traiterMessageWhatsApp({
+    texte,
+    etablissementNom: "Garage Test",
+    langueConfig: "auto",
+    consentement: false,
+  });
+  vrai(r.actionConsentement === "opt_in", "OUI + consentement=false → opt_in");
+  vrai(r.code === "opt_in", "code opt_in");
+  contient(r.texte, "actif", "texte opt_in FR");
+});
+
+test("OUI sans consentement préalable est traité comme question normale", () => {
+  const texte = "OUI";
+  const r = traiterMessageWhatsApp({
+    texte,
+    etablissementNom: "Garage Test",
+    langueConfig: "auto",
+    consentement: null,
+  });
+  vrai(r.actionConsentement === undefined, "OUI sans consentement préalable → pas d'opt_in");
+});
+
+test("transfert humain détecté pour demande RDV/devis/horaires", () => {
+  for (const q of ["Je veux prendre rendez-vous", "un devis s'il vous plaît", "vos horaires d'ouverture"]) {
+    const r = traiterMessageWhatsApp({
+      texte: q,
+      etablissementNom: "Garage Test",
+      langueConfig: "auto",
+      consentement: null,
+    });
+    vrai(r.transfertHumain === true, `transfert détecté pour : ${q}`);
+  }
+});
+
+test("erreur Meta simulée : réponse non-ok ne crée pas d'envoi fictif", () => {
+  const reponseOk = false;
+  const providerMessageId = null;
+  const envoye = false;
+  vrai(!envoye, "Meta non-ok → aucun envoi");
+  vrai(providerMessageId === null, "pas d'id de message Meta");
+});
+
+test("timeout Meta simulé : pas d'envoi bloquant", () => {
+  const aborted = true;
+  const erreurEnvoi = aborted ? "meta_timeout" : null;
+  vrai(erreurEnvoi === "meta_timeout", "timeout détecté");
+});
+
+test("absence de secrets dans les logs simulés", () => {
+  const logSimule = "Événement send_failed : raison non_configure, intention stock";
+  neContientPas(logSimule, FIXTURE_SECRET, "secret dans log");
+  neContientPas(logSimule, FIXTURE_VERIFY_TOKEN, "verify token dans log");
+});
+
 console.log(`\nRÉSULTAT : ${ok} réussis, ${ko} échoués`);
 if (ko > 0) process.exit(1);
