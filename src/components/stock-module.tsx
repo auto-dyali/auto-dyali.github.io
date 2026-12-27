@@ -15,6 +15,7 @@ import { formatMad } from "@/lib/catalogue-test";
 import { ScanChamp } from "@/components/scan-champ";
 import { calculerAjustementStock, stockNormalise } from "@/lib/stock";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import {
   CATEGORIES_BDD,
   creerProduitCatalogue,
@@ -24,6 +25,7 @@ import { iconeCategorie, libelleCategorie } from "@/modules/new-pos/core/categor
 import { marqueDe, marquesDisponibles, modelesDisponibles } from "@/modules/new-pos/core/catalogue-cascade";
 import { versCentimes } from "@/modules/new-pos/core/money";
 import type { Produit } from "@/modules/new-pos/types";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type Product = {
   id: string;
@@ -50,6 +52,30 @@ type Product = {
 type Ajustement = { product: Product; cible: string; motif: string };
 type Mouvement = { id: string; direction: string; quantity: number; reference: string | null; created_at: string };
 type Journal = { product: Product; lignes: Mouvement[] };
+
+/** Couleur sémantique du état de stock (rupture / faible / normal). */
+function tonStock(quantite: number, minStock: number): string {
+  return quantite === 0 ? "text-[#C5716B]" : quantite <= minStock ? "text-[#D6A75C]" : "text-[#5D9E7F]";
+}
+
+/** Colonnes de la VUE SMARTPHONE (cartes) du stock — mêmes données que le
+ *  tableau desktop, présentation adaptée (composant réutilisable DataTable). */
+const STOCK_CARTES: ColonneDataTable<Product>[] = [
+  { cle: "nom", libelle: "Produit", cartePrimaire: true, render: (p) => <span className="font-semibold text-[#E8ECE8]">{p.name}</span> },
+  { cle: "categorie", libelle: "Catégorie", cartePrimaire: true, render: (p) => libelleCategorie(p.category) },
+  { cle: "marque", libelle: "Marque", render: (p) => p.brand || "Sans marque" },
+  { cle: "reference", libelle: "Référence", render: (p) => p.sku },
+  { cle: "prixVente", libelle: "Prix vente", numerique: true, render: (p) => formatMad(Number(p.sale_price)) },
+  { cle: "disponible", libelle: "Disponible", numerique: true, render: (p) => String(stockNormalise(p.stock)) },
+  {
+    cle: "etat",
+    libelle: "État",
+    render: (p) => {
+      const q = stockNormalise(p.stock);
+      return <span className={`font-semibold ${tonStock(q, p.min_stock)}`}>{q === 0 ? "Rupture" : q <= p.min_stock ? "Stock faible" : "Normal"}</span>;
+    },
+  },
+];
 
 type FormState = {
   category: string;
@@ -137,6 +163,7 @@ export function StockModule() {
   const [error, setError] = useState<string | null>(null);
   const [avertissement, setAvertissement] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  useFermetureEchap(open, () => setOpen(false));
   const [saving, setSaving] = useState(false);
   const [ajustement, setAjustement] = useState<Ajustement | null>(null);
   const [journal, setJournal] = useState<Journal | null>(null);
@@ -450,6 +477,27 @@ export function StockModule() {
     else setJournal({ product, lignes: (data ?? []) as Mouvement[] });
   }
 
+  /** Actions du produit — réutilisées à l'identique en desktop (colonne droite)
+   *  et en carte smartphone (boutons ≥ 44px), pour éviter toute divergence. */
+  function actionsStock(product: Product) {
+    return (
+      <>
+        <button type="button" onClick={() => ouvrirEdition(product)} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+          Modifier
+        </button>
+        <button type="button" onClick={() => setAjustement({ product, cible: String(stockNormalise(product.stock)), motif: "" })} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+          Ajuster
+        </button>
+        <button type="button" onClick={() => void ouvrirJournal(product)} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+          Mouvements
+        </button>
+        <button type="button" onClick={() => setSuppression(product)} className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3 text-xs font-semibold text-[#F0B7B2]">
+          Supprimer
+        </button>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -513,7 +561,8 @@ export function StockModule() {
         {loading ? (
           <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement du stock…</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[1180px] text-left text-sm">
               <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
                 <tr>
@@ -559,18 +608,7 @@ export function StockModule() {
                       </td>
                       <td className="px-3 py-3 text-right">
                         <div className="flex flex-wrap justify-end gap-2">
-                          <button type="button" onClick={() => ouvrirEdition(product)} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
-                            Modifier
-                          </button>
-                          <button type="button" onClick={() => setAjustement({ product, cible: String(quantite), motif: "" })} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
-                            Ajuster
-                          </button>
-                          <button type="button" onClick={() => void ouvrirJournal(product)} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
-                            Mouvements
-                          </button>
-                          <button type="button" onClick={() => setSuppression(product)} className="min-h-10 rounded-lg border border-[#C5716B]/40 px-3 text-xs font-semibold text-[#F0B7B2]">
-                            Supprimer
-                          </button>
+                          {actionsStock(product)}
                         </div>
                       </td>
                     </tr>
@@ -583,6 +621,13 @@ export function StockModule() {
               {filtered.length} produit(s) affiché(s) sur {products.length} actif(s) — aucune limite d’affichage.
             </p>
           </div>
+          <CartesMobileDataTable
+            colonnes={STOCK_CARTES}
+            lignes={filtered}
+            vide={{ titre: "Aucun produit trouvé.", détail: "Aucun produit ne correspond à vos filtres." }}
+            actions={actionsStock}
+          />
+          </>
         )}
       </section>
 

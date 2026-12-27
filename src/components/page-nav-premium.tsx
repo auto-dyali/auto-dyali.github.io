@@ -161,7 +161,7 @@ export function PageNavPremium({
   if (estRacineEspace) return null;
 
   return (
-    <nav className="ad-nav-premium" aria-label="Navigation de page">
+    <nav className="ad-nav-premium flex-wrap sm:flex-nowrap" aria-label="Navigation de page">
       <button
         type="button"
         onClick={retour}
@@ -186,14 +186,14 @@ export function PageNavPremium({
       </Link>
 
       {!masquerFil && fil.length > 0 && (
-        <span className="ad-nav-fil" aria-label="Fil d'Ariane">
+        <span className="ad-nav-fil basis-full sm:basis-auto" aria-label="Fil d'Ariane">
           {fil.map((part, index) => (
             <span key={`${part.href}-${index}`} className="flex min-w-0 items-center gap-1.5">
               {index > 0 && <span className="ad-nav-fil-sep" aria-hidden>/</span>}
               {part.actif ? (
                 <span className="ad-nav-fil-actif" aria-current="page">{part.label}</span>
               ) : (
-                <Link href={part.href} className="truncate transition hover:text-[#E8ECE8]">{part.label}</Link>
+                <Link href={part.href} className="inline-flex min-h-11 items-center truncate transition hover:text-[#E8ECE8]">{part.label}</Link>
               )}
             </span>
           ))}
