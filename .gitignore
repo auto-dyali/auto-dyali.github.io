@@ -63,3 +63,9 @@ supabase/.temp/
 
 # Manifeste E2E (généré à l'exécution, contient des UUID de ressources de test) — jamais versionné
 scripts/plans/e2e-manifest.json
+
+# Fichier d'environnement local STAGING — jamais versionné (contient des secrets)
+.env.plans-staging.local
+
+# Credentials E2E générés localement — jamais versionné
+scripts/plans/e2e-credentials.local.json
