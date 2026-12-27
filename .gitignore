@@ -60,3 +60,6 @@ scripts/_probe_tmp.mjs
 # Supabase CLI (état local, jetons temporaires) — jamais versionné
 supabase/.temp/
 .env.local
+
+# Manifeste E2E (généré à l'exécution, contient des UUID de ressources de test) — jamais versionné
+scripts/plans/e2e-manifest.json
