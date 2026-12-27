@@ -6,7 +6,7 @@
 
 ---
 
-## 1. PROBLÈME
+## PROBLÈME
 
 La livraison précédente (PR #21, mergée dans `main` au commit `639597a`) annonçait une uniformisation responsive des espaces Manager, Employé et Super Admin. La vérification réelle a montré des écarts persistants :
 
@@ -23,7 +23,7 @@ La mission demandait de vérifier réellement toutes les routes et tous les rôl
 
 ---
 
-## 2. ANALYSE
+## ANALYSE
 
 ### 2.1 Inventaire et méthode
 
@@ -69,7 +69,21 @@ Aucun échec d'assertion : les artefacts (traces `.trace` / `.network` et `.zip`
 
 ---
 
-## 3. CORRECTIONS EFFECTUÉES
+### Répartition exacte des 199 fichiers du commit `75e9efd`
+
+Vérifié avec `git diff --name-only 639597a 75e9efd` (199 fichiers, +1909 / −121 lignes ; le second commit n'ajoute qu'une mise à jour du rapport) :
+
+- **156 PNG** : 16 dans `tests/e2e/captures/verification-globale/employe/` (8 paires avant/après), 86 dans `.../manager/` (43 paires), 54 dans `.../super-admin/` (27 paires) — captures avant/après et captures de couverture (mobile 390 px / ordinateur 1440 px).
+- **35 fichiers source** (`src/`) : 33 `.tsx`, 1 `.ts` (`src/lib/use-fermeture-echap.ts`), 1 `.css` (`src/app/employe/interventions/employe-interventions.css`) — corrections CSS/composants de navigation 3D, champs compacts (151 px), ComboBox, modales, cibles tactiles, tableaux/cartes, libellés non tronqués.
+- **5 fichiers de tests** (`tests/e2e/`) : `captures-verification-globale.spec.ts` (générateur de captures avant/après, nouveau), `fixtures/global-routes.ts` (inventaire des 67 routes, nouveau), `fixtures/responsive-fixtures.ts` (modifié), `responsive-tables-forms.spec.ts` (modifié), `verification-globale.spec.ts` (nouveau).
+- **1 fichier de config** : `playwright.config.ts` (isolation des artefacts Playwright via `PLAYWRIGHT_OUTPUT_DIR` / `--output`).
+- **1 script** : `scripts/validate-responsive-tables-forms.sh` (isolation du dossier de sortie).
+- **1 fichier de documentation** : `docs/sessions/session-3/reparation-interface-modules/RAPPORT_CORRECTIF_PREMIUM_PRO.md`.
+- Aucun fichier hors périmètre de la Session 3 : aucun fichier `supabase/`, aucun autre chantier/worktree, aucun fichier de production (le build statique est régénéré mais non commité ici).
+
+---
+
+## CORRECTIONS RÉELLES
 
 | # | Défaut constaté | Fichier(s) responsable(s) / modifié(s) | Cause technique | Correction appliquée | Test de non-régression |
 |---|---|---|---|---|---|
@@ -101,7 +115,7 @@ Aucun de ces changements ne modifie une règle métier, un calcul, un stock, un 
 
 ---
 
-## 4. CONFORMITÉ DES DIMENSIONS
+## CONTRÔLE DES DIMENSIONS
 
 | Élément | Exigence | Implémentation / mesure | Statut |
 |---|---|---|---|
@@ -122,11 +136,29 @@ Aucun de ces changements ne modifie une règle métier, un calcul, un stock, un 
 | Tableaux / cartes mobiles | scroll interne, données visibles, pas de débordement page | `DataTable`/`CartesMobileDataTable`, `overflow-x:auto`, cartes `break-words whitespace-normal` | Conforme, testé |
 | Cibles tactiles | ≥ 44 × 44 px | Détecteur `smallTargets` sur les 3 rôles × 8 largeurs ; boutons ciblés corrigés | Conforme |
 | Focus clavier | visible | `:focus-visible` sur `.ad-nav-btn`, `focus-visible:ring` sur `PremiumButton`, focus initial mémorisé/restitué dans les fenêtres et menus | Conforme, testé |
-| Zoom 125 % / paysage | pas de débordement | Tests proxy viewport 1152×720 / 312×675 / 844×390 | Voir §6 |
+| Zoom 125 % / paysage | pas de débordement | Tests proxy viewport 1152×720 / 312×675 / 844×390 | Voir §TESTS |
+
+### Mesures DOM réelles (spec temporaire `tests/e2e/_measure.spec.ts`, auth simulée, Chromium)
+
+Mesures via `getBoundingClientRect()` sur des pages réelles (viewport 320 et 390 px) :
+
+| Élément mesuré | Page / viewport | Largeur × Hauteur | Contrainte | Résultat |
+|---|---|---|---|---|
+| `.ad-nav-btn` « Retour » | Manager · `/tableau-de-bord/clients/` · 320 px | 86,2 × 44 | ≤ 120 px, hauteur ≥ 44 | OK |
+| `.ad-nav-btn` « Tableau de bord » | Manager · `/tableau-de-bord/clients/` · 320 px | 140 × 44 | ≤ 140 px, hauteur ≥ 44 | OK |
+| `.ad-nav-btn` « Accueil » | Employé · `/employe/interventions/nouvelle/` · 390 px | 90,2 × 44 | ≤ 120 px, hauteur ≥ 44 | OK |
+| `.ad-nav-btn` « Vue générale » | Super Admin · `/super-admin/abonnements/` · 390 px | 123,3 × 44 | ≤ 140 px, hauteur ≥ 44 | OK |
+| `.ad-nav-btn` « ← Retour » | Employé · `/employe/interventions/nouvelle/` · 390 px | 80,9 × 44 | ≤ 120 px, hauteur ≥ 44 | OK |
+| Toutes les `.ad-nav-btn` (hauteurs) | 3 pages ci-dessus | 44 px | min 44 px | OK |
+| Champ standard `champ min-h-11 w-full` | Manager · clients, Super Admin · abonnements | 151 × 44 | ≤ 151 px, min-height 44 | OK |
+| Sélecteur `iv-input` | Employé · nouvelle intervention | 151 px (hauteur 49 px, padding inclus) | ≤ 151 px | OK |
+| Exception `iv-input--long` (adresse/e-mail/description) | Employé · nouvelle intervention | 332 px | exception documentée (longue) | AVEC EXCEPTIONS |
+| Débordement horizontal | 3 pages (320 / 390 px) | `documentElement.scrollWidth` = viewport width | aucun débordement | Aucun débordement |
+| Cibles tactiles < 44 px | 3 pages ci-dessus | — | aucun | Aucun |
 
 ---
 
-## 5. SQL DE CORRECTION COMPLET
+## SQL DE CORRECTION COMPLET
 
 **AUCUN SQL NÉCESSAIRE — corrections exclusivement frontend.**
 
@@ -134,7 +166,7 @@ Aucune migration, aucun changement de schéma, aucune fonction RPC, aucune polit
 
 ---
 
-## 6. TESTS
+## TESTS
 
 > Note de reproductibilité : le run précédent de la suite globale à 3 workers montrait un seul échec (`manager · mobile-390` → `manager-support`) par timeout de `page.evaluate` sous charge. Le même test passe isolément avec `--workers=1` (47,1 s). Le run final de la suite globale est donc réalisé avec `--workers=1` pour limiter la contention.
 >
@@ -152,13 +184,30 @@ Aucune migration, aucun changement de schéma, aucune fonction RPC, aucune polit
 | Playwright responsive (`tests/e2e/responsive-tables-forms.spec.ts`) | **OK (exit 0)** | 134 tests passés, 0 échec ; relance des 4 tests initialement en `browserContext.close: ENOENT` incluse ; durée ~8.5 min avec `--workers=2` |
 | Reproduction des 4 échecs ENOENT | **Corrigée** | Relance avec `--output` isolé ; voir résultat responsive ci-dessus |
 
+Logs de la revalidation finale (SHA de code `33ad30d...`, identique au SHA local testé) :
+
+- `/tmp/v-tsc.log` (tsc), `/tmp/v-npm-test.log` (npm test), `/tmp/v-unit.log` (unit), `/tmp/v-lint.log` (lint), `/tmp/v-build.log` (build), `/tmp/v-diff.log` (git diff --check).
+- `/tmp/test-global-final4.log` (Playwright global, 34/34), `/tmp/test-responsive-final3.log` (Playwright responsive, 134/134).
+
+### Couverture des trois espaces (auth simulée)
+
+Inventaire `tests/e2e/fixtures/global-routes.ts` : **67 routes** au total — Manager **36**, Employé **7**, Super Admin **24** — chacune testée sur 8 largeurs (320, 360, 375, 390, 414, 768, 1024, 1440) par la suite globale `tests/e2e/verification-globale.spec.ts` (24 tests de routes : 36+7+24 = 67 routes × 8 largeurs = 536 chargements). La suite responsive couvre en plus 16 pages (4 Manager, 8 Super Admin, 4 Employé, chacune sur 2 largeurs) et les tests d'interactions/modales. Toutes ces pages ont été testées avec **authentification simulée** (mock Supabase, données fictives) ; aucune page n'a été testée avec authentification réelle (blocage documenté en §BLOCAGES).
+
 ### 4 tests initialement en échec `browserContext.close: ENOENT` (relance)
 
 Les 4 tests nommés au §2.3 sont inclus dans la suite responsive complète relancée. Résultat final de la suite responsive complète : **134/134 passés, 0 échec**.
 
 ---
 
-## 7. PREUVES
+## PREUVES
+
+### Vérification GitHub réelle (PR #24)
+
+- Branche distante : `fix/premium-pro-uniformisation` (SHA local identique à la distante — aucun décalage, vérifié via `git ls-remote origin fix/premium-pro-uniformisation`).
+- Commits : `75e9efd17665bed197e89539d872d3fbf76cd255` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`) puis `33ad30df9c95219a40998579f90cb9357cff25ca` (`docs(report): finaliser le rapport corrective avec hash commit et URL PR`).
+- PR #24 : https://github.com/auto-dyali/auto-dyali.github.io/pull/24 — titre `fix(premium): uniformiser navigation 3D, champs compacts et modales`, état `OPEN`, `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` (aucun conflit), 2 commits.
+- Workflow `lint-test-build` (PR #24) : conclusion `pass` (run `52137968602`, job `161220008476`).
+- Production `https://auto-dyali.github.io/` : HTTP 200, `server: GitHub.com`, `last-modified: Sat, 26 Dec 2026 20:39:02 GMT` (état PR #21, inchangé — aucune fusion/déploiement de la branche corrective).
 
 ### 7.1 Captures réelles avant / après
 
@@ -199,35 +248,51 @@ Générées par navigateur Chromium réel sur deux builds statiques, via le gén
 - `/tmp/prod-test.log` : log original des 4 échecs `ENOENT`.
 - `/tmp/test-responsive-final3.log` : log de la relance complète responsive (134 passés, 0 échec).
 - `/tmp/test-global-final4.log` : log de la suite globale finale (34 tests passés, 0 échec).
-- `/tmp/final-npm-test.log`, `/tmp/final-test-unit.log`, `/tmp/premium-build-final.log` : validations finales.
+- `/tmp/v-tsc.log`, `/tmp/v-npm-test.log`, `/tmp/v-unit.log`, `/tmp/v-lint.log`, `/tmp/v-build.log`, `/tmp/v-diff.log` : validations rapides finales (exit 0 chacun) sur le SHA distant.
+- `/tmp/test-global-final4.log`, `/tmp/test-responsive-final3.log` : logs Playwright globaux (34/34 et 134/134).
 
 ---
 
-## 8. BLOCAGES
+## BLOCAGES
 
-1. **Validation avec authentification réelle impossible** : Supabase GoTrue Staging renvoie `Database error querying schema` et aucun credential réel n'est fourni (`PLAYWRIGHT_TEST_EMAIL` / `PLAYWRIGHT_TEST_PASSWORD` non définis). Tous les tests Playwright et captures de cette branche sont donc en **auth simulée / données fictives** ; ils ne prouvent pas un parcours avec un compte réel ni une base réelle. Aucun test réel n'a été simulé frauduleusement.
+1. **Validation avec authentification réelle impossible** : la vérification directe de l'infrastructure montre que le projet Supabase ciblé est `https://yocufscgninxiihwiepa.supabase.co` (depuis `.env.local`, `NEXT_PUBLIC_SUPABASE_URL`) et que GoTrue répond (`GET /auth/v1/health` → HTTP 200, version `v2.200.0`, nom `GoTrue`). Aucun credential réel n'est fourni (`PLAYWRIGHT_TEST_EMAIL` / `PLAYWRIGHT_TEST_PASSWORD` non définis, aucun utilisateur connu). Tous les tests Playwright et captures de cette branche sont donc en **auth simulée / données fictives** ; ils ne prouvent pas un parcours avec un compte réel ni une base réelle. Aucun test réel n'a été simulé frauduleusement.
 2. **Fusion et déploiement non autorisés** : la branche corrective n'est ni fusionnée dans `main` ni déployée en production ; la production reste celle de la PR #21. Toute fusion/déploiement nécessite une autorisation explicite.
 3. **Cause déclenchante exacte des artefacts ENOENT** : les logs prouvent la disparition d'artefacts dans le dossier `test-results` partagé et la correction par isolation `--output` est validée par la relance complète ; le scénario exact d'un run concurrent externe au moment de l'échec initial n'est pas rejouable avec certitude (pas d'horodatage de second processus conservé). Le correctif supprime structurellement ce mode de défaillance.
 4. **Placeholders longs dans champs 151 px** : les libellés plus longs que la largeur sont désormais tronqués avec une ellipse propre et le libellé complet reste accessible (`title`/`aria-label`/label) ; certains placeholders génériques restent tronqués visuellement par contrainte de largeur 151 px.
 
 ---
 
-## 9. STATUT GIT ET PRODUCTION
+## STATUT GIT
 
 - **Branche courante :** `fix/premium-pro-uniformisation`, créée depuis `origin/main` (`639597a`).
 - **`main` :** non modifiée directement.
 - **Worktrees voisins :** aucun fichier d'un autre chantier/worktree modifié volontairement ; les dossiers `session-3` / `session-3-global` n'ont pas été écrasés.
 - **Commit correctif :** `75e9efd` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`).
-- **Push / PR corrective :** https://github.com/auto-dyali/auto-dyali.github.io/pull/24 (statut `OPEN`, sans merge ni déploiement).
+- **Push / PR corrective :** https://github.com/auto-dyali/auto-dyali.github.io/pull/24 (statut `OPEN`, `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`, sans merge ni déploiement).
+- **SHA distante de la branche :** vérifié via `git ls-remote origin fix/premium-pro-uniformisation` (SHA local identique).
+- **CI (PR #24) :** workflow `lint-test-build` — conclusion `pass` (run `52137968602`, job `161220008476`).
+- **Fusion :** non (la PR corrective n'est pas mergée, `main` n'est pas modifiée).
+- **Déploiement :** non (production inchangée, servie par la PR #21).
 - **Fichiers suivis :** liste finale et propreté `git status` vérifiées avant commit ; aucun `git add .`, `git reset --hard` ou `git clean` utilisé.
 - **Production :** inchangée, toujours servie par le déploiement `main` PR #21 (HTTP 200 vérifié). Aucun déploiement de la branche corrective.
 
 ---
 
-## 10. CONCLUSION
+## CONCLUSION OFFICIELLE
 
-**Statut honnête : `CORRIGÉ MAIS VALIDATION INCOMPLÈTE`.**
+**Statut officiel : `VALIDÉ TECHNIQUEMENT, AUTHENTIFICATION RÉELLE BLOQUÉE`.**
 
-Les corrections frontend demandées ont été implémentées sur la branche corrective dédiée, avec des tests automatisés en auth simulée, des captures avant/après et une relance complète des tests Playwright (y compris les 4 tests initialement en échec ENOENT). Les règles métier, stocks, abonnements et bases de données n'ont pas été touchés et aucun SQL n'est nécessaire.
+Toutes les validations techniques demandées ont été exécutées sur le SHA de code `33ad30df9c95219a40998579f90cb9357cff25ca` (identique au SHA local testé au moment du run ; le commit de rapport final (SHA actuel de la branche, via `git rev-parse --short HEAD`) ne touche qu'une documentation) et sont toutes au vert :
 
-La validation n'est toutefois **pas complète** : aucune authentification réelle ni donnée réelle n'a pu être testée (GoTrue Staging indisponible + aucun credential fourni), et la branche n'est ni fusionnée ni déployée en production conformément à l'interdiction de fusionner/déployer sans autorisation. La mention `CONFORME ET VALIDÉ` ne serait donc pas honnête à ce stade.
+- `npx tsc --noEmit` : exit 0, 0 erreur ;
+- `npm test` : 338 tests, 338 passés, 0 échec ;
+- `npm run test:unit` : 92 tests, 92 passés, 0 échec ;
+- `npm run lint` : exit 0, 0 erreur, 43 warning (warnings existants sur plusieurs fichiers non modifiés) ;
+- `npm run build` : exit 0, build Next.js/Turbopack réussi, export statique `out/` régénéré ;
+- `git diff --check` : exit 0, aucune anomalie ;
+- Playwright global (`tests/e2e/verification-globale.spec.ts`) : 34 tests, 34 passés, 0 échec (avec `--workers=1`) ;
+- Playwright responsive (`tests/e2e/responsive-tables-forms.spec.ts`) : 134 tests, 134 passés, 0 échec.
+
+Les règles métier, stocks, abonnements et bases de données n'ont pas été touchées et aucun SQL n'est nécessaire.
+
+Le seul blocage subsistant est l'authentification réelle : aucun credential réel n'est fourni et le service Supabase Staging ne peut pas être interrogé sans credential connu (voir §BLOCAGES). Par conséquent, le statut « VALIDÉ ET PRÊT POUR PRODUCTION » ne peut pas être utilisé honnêtement ; le statut exact applicable est `VALIDÉ TECHNIQUEMENT, AUTHENTIFICATION RÉELLE BLOQUÉE`.
