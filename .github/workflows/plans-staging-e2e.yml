@@ -1,0 +1,85 @@
+name: Plans Staging E2E
+
+# Workflow de validation E2E STAGING : provisionnement → tests Playwright → cleanup.
+# Sécurisé : les secrets ne sont utilisés que dans les steps, jamais affichés.
+# Ne jamais déployer Pages (site de production) via ce workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_e2e:
+        description: "Exécuter le provisionnement E2E + tests Playwright + cleanup"
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plans-staging-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: Provisionnement E2E + Playwright + Cleanup
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Vérification serveur (syntaxe)
+        run: node --check scripts/plans/provision-e2e-staging.mjs
+
+      - name: Installation Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Provisionnement E2E (dry-run)
+        env:
+          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL || 'https://yocufscgninxiihwiepa.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY || 'sb_publishable_SkPOqfTxZ1drLBK8sxu83Q_6yr0OB7d' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY absent du dépôt GitHub."
+            echo "::error::Configurez ce secret dans Repository → Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          node scripts/plans/provision-e2e-staging.mjs provision --dry-run
+
+      - name: Provisionnement E2E (réel)
+        env:
+          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL || 'https://yocufscgninxiihwiepa.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY || 'sb_publishable_SkPOqfTxZ1drLBK8sxu83Q_6yr0OB7d' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/plans/provision-e2e-staging.mjs provision
+
+      - name: Tests Playwright réels
+        env:
+          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL || 'https://yocufscgninxiihwiepa.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY || 'sb_publishable_SkPOqfTxZ1drLBK8sxu83Q_6yr0OB7d' }}
+        run: npx playwright test tests/e2e/plans-subscriptions.spec.ts --reporter=list
+
+      - name: Nettoyage des fixtures E2E
+        if: always()
+        env:
+          SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL || 'https://yocufscgninxiihwiepa.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY || 'sb_publishable_SkPOqfTxZ1drLBK8sxu83Q_6yr0OB7d' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/plans/provision-e2e-staging.mjs cleanup
+
+      - name: Résumé (sans secret)
+        if: always()
+        run: |
+          echo "Provisionnement E2E : terminé (ou échoué avant le provisionnement)"
+          echo "Tests Playwright : voir logs ci-dessus"
+          echo "Cleanup : exécuté (if: always())"
