@@ -58,11 +58,11 @@ export default function AEncaisserPage() {
       <div style={{ maxWidth:1100, margin:'0 auto' }}>
         <div style={{ display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap' }}>
           <div>
-            <Link href="/tableau-de-bord/interventions/" style={{ color:'#9fb3a5', textDecoration:'none' }}>← Interventions</Link>
+            <Link href="/tableau-de-bord/interventions/" className="ad-nav-btn ad-nav-btn--retour"><span aria-hidden>←</span><span className="ad-nav-btn-label">Interventions</span></Link>
             <h1 style={{ margin:'8px 0 0', fontSize:28 }}>Interventions à encaisser</h1>
             <p style={{ color:'#9fb3a5', marginTop:6 }}>Transfert automatique après validation de l’intervention par l’employé. Aucune ressaisie.</p>
           </div>
-          <button onClick={refresh} style={{ background:'#22352f', color:'#eef3ee', border:'1px solid #355147', padding:'10px 14px', borderRadius:10 }}>Actualiser</button>
+          <button type="button" onClick={refresh} className="ad-nav-btn">Actualiser</button>
         </div>
         {loading && <p style={{ marginTop:16 }}>Chargement…</p>}
         {error && <p style={{ marginTop:16, color:'#fca5a5' }}>{error}</p>}

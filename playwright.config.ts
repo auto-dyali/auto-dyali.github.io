@@ -1,7 +1,16 @@
 import { defineConfig } from '@playwright/test';
 
+/**
+ * Répertoire de sortie isolable : deux exécutions Playwright simultanées ne
+ * doivent jamais partager le même dossier, car Playwright nettoie `outputDir`
+ * au démarrage (ce qui supprimait les traces/artefacts d'un run en cours et
+ * provoquait `browserContext.close: ENOENT`).
+ */
+const outputDir = process.env.PLAYWRIGHT_OUTPUT_DIR || 'test-results';
+
 export default defineConfig({
   testDir: './tests/e2e',
+  outputDir,
   timeout: 30_000,
   retries: 0,
   use: {

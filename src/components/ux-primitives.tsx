@@ -26,12 +26,17 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 function useFenetre(ouvert: boolean, onFermer: () => void) {
   const refContenu = useRef<HTMLDivElement>(null);
+  const declencheur = useRef<HTMLElement | null>(null);
 
-  // Échap pour fermer + verrouillage du scroll arrière-plan.
+  // Échap pour fermer + verrouillage du scroll arrière-plan + focus piégé
+  // dans la fenêtre puis restitué au déclencheur à la fermeture.
   useEffect(() => {
     if (!ouvert) return;
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      declencheur.current = document.activeElement;
+    }
     const surKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.stopPropagation(); onFermer(); }
+      if (e.key === "Escape" && !e.defaultPrevented) { e.stopPropagation(); onFermer(); }
     };
     document.addEventListener("keydown", surKey);
     const overflowPrecedent = document.body.style.overflow;
@@ -42,6 +47,9 @@ function useFenetre(ouvert: boolean, onFermer: () => void) {
       document.removeEventListener("keydown", surKey);
       document.body.style.overflow = overflowPrecedent;
       window.clearTimeout(t);
+      if (declencheur.current && declencheur.current.isConnected) {
+        declencheur.current.focus({ preventScroll: true });
+      }
     };
   }, [ouvert, onFermer]);
 
@@ -162,10 +170,10 @@ export function SmartModal({
                   : <path d="M4 10.5l4 4 8-8" />}
               </svg>
             </span>
-            <h2 className="min-w-0 truncate text-base font-bold text-[#E8ECE8]">{titre}</h2>
+            <h2 className="min-w-0 break-words text-base font-bold text-[#E8ECE8]">{titre}</h2>
           </div>
-          <button type="button" onClick={onFermer} className="ad-drawer__close h-9 w-9" aria-label="Fermer">
-            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <button type="button" onClick={onFermer} className="ad-drawer__close" aria-label="Fermer" title="Fermer">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M5 5l10 10M15 5 5 15" />
             </svg>
           </button>
@@ -212,12 +220,14 @@ export function FullWorkspace({
               <button
                 type="button"
                 onClick={onRetour}
-                className="mb-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-[#8FB59B] transition hover:text-[#E8ECE8]"
+                className="ad-nav-btn ad-nav-btn--retour mb-2"
+                aria-label="Retour"
+                title="Retour"
               >
-                <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M12.5 4L6.5 10l6 6" />
                 </svg>
-                Retour
+                <span className="ad-nav-btn-label">Retour</span>
               </button>
             )}
             <h2 className="titre-or truncate text-xl font-extrabold">{titre}</h2>

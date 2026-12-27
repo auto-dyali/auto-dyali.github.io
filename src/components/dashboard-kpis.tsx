@@ -165,7 +165,7 @@ export function DashboardKpis() {
             <span className="text-[#A7B7A8]">Encaissé : <strong className="font-bold text-[#9fc9b2] tabular-nums">{skeleton ? "—" : heroMeta.encaisse}</strong></span>
             <span className="text-[#A7B7A8]">Ventes valides : <strong className="font-bold text-[#F2D58A] tabular-nums">{skeleton ? "—" : heroMeta.nbVentes}</strong></span>
             {heroCa.href && !skeleton && (
-              <Link href={heroCa.href} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[11px] font-bold text-[#9fc9b2] transition hover:border-[#D6A34D]/50 hover:text-[#F2D58A]">
+              <Link href={heroCa.href} className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[11px] font-bold text-[#9fc9b2] transition hover:border-[#D6A34D]/50 hover:text-[#F2D58A]">
                 Ouvrir les rapports <span aria-hidden>→</span>
               </Link>
             )}
@@ -188,7 +188,7 @@ export function DashboardKpis() {
           <p className="mt-3 text-xs leading-5 text-[#A7B7A8]">{heroResultat.variation}</p>
           <div className="mt-4 border-t border-[#8FB59B]/10 pt-3">
             {heroResultat.href && !skeleton && (
-              <Link href={heroResultat.href} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[11px] font-bold text-[#9fc9b2] transition hover:border-[#D6A34D]/50 hover:text-[#F2D58A]">
+              <Link href={heroResultat.href} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[11px] font-bold text-[#9fc9b2] transition hover:border-[#D6A34D]/50 hover:text-[#F2D58A]">
                 Analyser <span aria-hidden>→</span>
               </Link>
             )}
@@ -208,7 +208,7 @@ export function DashboardKpis() {
               <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${kpi.positif ? "bg-[#8FB59B]/12 text-[#9fc9b2]" : "bg-[#D6A34D]/12 text-[#F2D58A]"}`}>
                 <Icone nom={kpi.icone} taille={14} />
               </span>
-              <p className="min-w-0 truncate text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">{kpi.titre}</p>
+              <p className="min-w-0 break-words text-[10px] font-bold uppercase leading-tight tracking-wide text-[#A7B7A8]">{kpi.titre}</p>
             </div>
             {skeleton ? (
               <span className="mt-2.5 block h-5 w-3/4 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />

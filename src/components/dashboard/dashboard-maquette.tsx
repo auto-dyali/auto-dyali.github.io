@@ -177,8 +177,8 @@ export function DashboardAlertes() {
               <Link href={a.href} className="flex min-h-16 items-center gap-3 rounded-xl border border-white/5 bg-black/20 px-3 py-2 transition hover:border-[#8FB59B]/40">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${a.couleur}`}><Icone nom={a.icone} taille={20} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-bold text-[#F2F7F3]">{a.titre}</span>
-                  <span className="block truncate text-[11px] text-[#A7B7A8]">{a.detail}</span>
+                  <span className="block break-words whitespace-normal text-sm font-bold text-[#F2F7F3]">{a.titre}</span>
+                  <span className="block break-words whitespace-normal text-[11px] text-[#A7B7A8]">{a.detail}</span>
                 </span>
                 <span className="shrink-0 text-[10px] text-[#A7B7A8]">{a.quand}</span>
               </Link>
@@ -285,8 +285,8 @@ export function DashboardActivite() {
             <li key={a.id} className="relative flex items-start gap-3 pl-6">
               <span className="dashboard-timeline-dot absolute left-0 top-1.5 h-[11px] w-[11px] rounded-full border-2 border-[#07180f] bg-[#86c9a6]" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-[#F2F7F3]">{a.titre}</p>
-                <p className="truncate text-[11px] text-[#A7B7A8]">{a.detail}</p>
+                <p className="break-words whitespace-normal text-sm font-bold text-[#F2F7F3]">{a.titre}</p>
+                <p className="break-words whitespace-normal text-[11px] text-[#A7B7A8]">{a.detail}</p>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${a.couleur}`}>{a.statut}</span>
             </li>

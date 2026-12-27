@@ -125,8 +125,8 @@ export default function EmployeInterventionsPage() {
 
         <header className="iv-hero">
           <div className="iv-hero-main">
-            <Link href="/employe/" className="iv-backlink">
-              ← Espace employé
+            <Link href="/employe/" className="ad-nav-btn ad-nav-btn--home">
+              <span aria-hidden>←</span><span className="ad-nav-btn-label">Accueil</span>
             </Link>
             <p className="iv-eyebrow">Atelier Auto Dyali</p>
             <h1 className="iv-title">Bonjour {name || "…"}</h1>

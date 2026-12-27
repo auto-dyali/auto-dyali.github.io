@@ -304,7 +304,7 @@ export default function ManagersPage() {
       <div className="carte-premium mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs text-[#A7B7A8]">
           Recherche
-          <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom, email, code, téléphone, établissement…" className="champ mt-1 min-h-11 w-full" aria-label="Rechercher un manager" />
+          <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom, email…" className="champ mt-1 min-h-11 w-full" aria-label="Rechercher un manager" />
         </label>
         <label className="text-xs text-[#A7B7A8]">
           État

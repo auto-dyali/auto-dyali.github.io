@@ -330,7 +330,7 @@ export default function StockagePage() {
             <h1 className="text-2xl font-extrabold text-[#F2F7F3]">Stockage &amp; quotas</h1>
             <p className="text-sm text-[#A7B7A8]">Fichiers de votre établissement — {etablissement.name}</p>
           </div>
-          <Link href="/tableau-de-bord/" className="inline-flex min-h-11 items-center text-sm text-[#8FB59B] hover:underline">← Tableau de bord</Link>
+          <Link href="/tableau-de-bord/" className="ad-nav-btn ad-nav-btn--dashboard">← <span className="ad-nav-btn-label">Tableau de bord</span></Link>
         </div>
 
         {/* Cartes de stockage */}

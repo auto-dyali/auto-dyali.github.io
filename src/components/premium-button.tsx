@@ -38,11 +38,11 @@ export const PremiumButton = forwardRef<HTMLButtonElement, PropsPremiumButton>(
       // Base commune : inline-flex, centrage, transitions, zones tactiles
       "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200",
       "min-h-11 min-w-11 px-4 py-2 text-sm", // 44px minimum tactile
-      compact && "px-3 py-1.5 text-xs",
+      compact && "px-3 py-1.5 text-sm",
       // États disabled
       disabled && "cursor-not-allowed opacity-50 pointer-events-none",
       // Focus visible (accessibilité)
-      "focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1a2420]",
+      "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb894] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1a2420]",
       className,
     ]
       .filter(Boolean)
@@ -51,11 +51,10 @@ export const PremiumButton = forwardRef<HTMLButtonElement, PropsPremiumButton>(
     const variantClasses: Record<PremiumButtonVariant, string> = {
       principale: [
         // Émeraude satinée avec relief 3D
-        "bg-gradient-to-b from-[#6fb894] to-[#4a8a6a] text-[#0d1a14]",
+        "bg-gradient-to-b from-[#6fa88b] via-[#55896f] to-[#43705a] text-[#04120c]",
         "border border-[#5d9e7f]/60",
-        "shadow-[0_2px_8px_rgba(93,158,127,0.35),inset_0_1px_0_rgba(255,255,255,0.15)]",
-        "hover:from-[#7fc4a0] hover:to-[#5a9a7a] hover:shadow-[0_4px_12px_rgba(93,158,127,0.45),inset_0_1px_0_rgba(255,255,255,0.2)]",
-        "active:from-[#5aa884] active:to-[#3a7a5a] active:shadow-[0_1px_4px_rgba(93,158,127,0.3)]",
+        "shadow-[0_4px_0_#2e4038,0_10px_22px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-4px_8px_rgba(0,0,0,0.14)]",
+        "hover:-translate-y-px hover:brightness-110 active:translate-y-[2px] active:shadow-[0_1px_0_#2e4038,0_4px_10px_rgba(0,0,0,0.28),inset_0_2px_6px_rgba(0,0,0,0.2)]",
         "focus:ring-[#6fb894]",
       ].join(" "),
       secondaire: [

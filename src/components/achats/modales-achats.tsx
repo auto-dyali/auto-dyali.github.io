@@ -49,7 +49,7 @@ export function ModaleAction({
   useEffect(() => {
     if (!ouvert) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onFermer();
+      if (e.key === "Escape" && !busy && !e.defaultPrevented) onFermer();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

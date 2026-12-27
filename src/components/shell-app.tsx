@@ -411,7 +411,7 @@ export function ShellApp({
           onClick={toggleSidebar}
           aria-label={sidebarCollapsed ? "Développer le menu" : "Réduire le menu"}
           title={sidebarCollapsed ? "Développer le menu" : "Réduire le menu"}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#46524d] bg-[#2f3a38] text-[#D0C6AE] transition hover:bg-[#3a4745]"
+          className="ad-drawer__close shrink-0"
         >
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             {sidebarCollapsed ? <path d="M7 4l6 6-6 6M4 4v12" /> : <path d="M13 4l-6 6 6 6M16 4v12" />}
@@ -508,7 +508,7 @@ export function ShellApp({
                   type="button"
                   onClick={() => setOuvert(false)}
                   aria-label="Fermer le menu"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#46524d] bg-[#2f3a38] text-[#E8ECE8]"
+                  className="ad-drawer__close"
                 >
                   <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg>
                 </button>
@@ -571,21 +571,21 @@ export function ShellApp({
             <form onSubmit={recherche} className="hidden min-w-0 flex-1 md:flex md:justify-center">
               <label className="maquette-search flex min-h-11 w-full max-w-xl items-center gap-3 rounded-full px-4">
                 <span aria-hidden className="text-[#D9F4E7]">⌕</span>
-                <input name="q" type="search" placeholder="Rechercher un client, un véhicule (plaque), un téléphone…" className="w-full border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" aria-label="Rechercher un client ou un véhicule" />
-                <button type="submit" aria-label="Lancer la recherche" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#F2D58A] transition hover:bg-white/10">⌕</button>
+                <input name="q" type="search" placeholder="Rechercher un client, un véhicule (plaque), un téléphone…" className="champ--long w-full border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" aria-label="Rechercher un client ou un véhicule" />
+                <button type="submit" aria-label="Lancer la recherche" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#F2D58A] transition hover:bg-white/10">⌕</button>
               </label>
             </form>
           ) : (
             <>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-[#E8ECE8]">
+                <p className="break-words whitespace-normal text-sm font-bold text-[#E8ECE8]">
                   {salutation} <span className="block text-xs font-normal text-[#A7B7A8]">{sousTitre}</span>
                 </p>
               </div>
 
               <form onSubmit={recherche} className="hidden items-center gap-2 md:flex">
-                <input name="q" type="search" placeholder="Client, véhicule, téléphone…" className="champ maquette-search w-64 py-2 text-sm" aria-label="Rechercher un client ou un véhicule" />
-                <button type="submit" aria-label="Lancer la recherche" className="maquette-icon-btn flex h-10 w-10 items-center justify-center rounded-xl text-[#F2D58A]">⌕</button>
+                <input name="q" type="search" placeholder="Client, véhicule, téléphone…" className="champ champ--long maquette-search w-64 min-h-11 py-2 text-sm" aria-label="Rechercher un client ou un véhicule" />
+                <button type="submit" aria-label="Lancer la recherche" className="maquette-icon-btn flex h-11 w-11 items-center justify-center rounded-xl text-[#F2D58A]">⌕</button>
               </form>
             </>
           )}

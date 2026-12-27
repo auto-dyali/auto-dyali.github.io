@@ -159,6 +159,7 @@
 .iv-filters { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(210px, 0.8fr) auto; gap: 10px; align-items: center; margin-bottom: 4px; }
 .iv-input {
   width: 100%;
+  max-width: 151px;
   min-width: 0;
   min-height: 48px;
   padding: 12px 14px;
@@ -169,6 +170,17 @@
   outline: none;
   font-size: 16px;
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+textarea.iv-input,
+.iv-input--long { max-width: 100%; }
+.iv-input { min-height: 44px; font-size: 15px; }
+/* `.iv-page input { font: inherit }` hérite 13px du conteneur : les champs
+   gardent la taille standard lisible (16px sur mobile pour éviter le zoom iOS). */
+.iv-page .iv-input,
+.iv-page input.champ { font-size: 15px; }
+@media (max-width: 767px) {
+  .iv-page .iv-input,
+  .iv-page input.champ { font-size: 16px; }
 }
 .iv-input::placeholder { color: #72897a; }
 .iv-input:focus { border-color: rgba(215,183,111,0.72); box-shadow: 0 0 0 3px rgba(215,183,111,0.12); background: #0e1b16; }

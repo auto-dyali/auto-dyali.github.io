@@ -62,10 +62,10 @@ export function BarrePagination({ page, pages, total, unit = "élément(s)", can
         {total} {unit} — page {page}/{pages}
       </span>
       <span className="flex gap-2">
-        <button type="button" className="btn-sec px-3 py-1 text-xs disabled:opacity-40" disabled={!canPrev} onClick={onPrev}>
+        <button type="button" className="ad-nav-btn ad-nav-btn--precedent" disabled={!canPrev} onClick={onPrev}>
           ← Précédent
         </button>
-        <button type="button" className="btn-sec px-3 py-1 text-xs disabled:opacity-40" disabled={!canNext} onClick={onNext}>
+        <button type="button" className="ad-nav-btn ad-nav-btn--suivant" disabled={!canNext} onClick={onNext}>
           Suivant →
         </button>
       </span>

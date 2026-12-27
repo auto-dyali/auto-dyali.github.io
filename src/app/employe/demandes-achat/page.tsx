@@ -91,8 +91,8 @@ export default function EmployeDemandesAchatPage() {
               Créez et soumettez vos demandes ; un Manager les valide ou les refuse.
             </p>
           </div>
-          <Link href="/employe/" className="btn-sec px-3 py-1.5 text-xs">
-            ← Accueil employé
+          <Link href="/employe/" className="ad-nav-btn ad-nav-btn--home">
+            <span aria-hidden>←</span><span className="ad-nav-btn-label">Accueil</span>
           </Link>
         </div>
         <DemandeAchatModule />

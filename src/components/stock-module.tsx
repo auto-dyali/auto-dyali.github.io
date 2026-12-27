@@ -654,22 +654,22 @@ export function StockModule() {
                   <label className="sm:col-span-2">
                     {champ("Type / catégorie réelle *")}
                     <select required className={`${INPUT} mt-1`} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                      <option value="">Choisir une catégorie…</option>
+                      <option value="">Catégorie…</option>
                       {CATEGORIES_BDD.map((c) => <option key={c} value={c}>{libelleCategorie(c)} — {c}</option>)}
                     </select>
                     <small className="mt-1 block text-[10px] text-[#8da298]">Valeur technique enregistrée dans `products.category` — aucune catégorie parallèle.</small>
                   </label>
                   <label>
                     {champ("Désignation *")}
-                    <input required className={`${INPUT} mt-1`} placeholder="Ex. Filtre à huile moteur" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                    <input required className={`${INPUT} mt-1`} placeholder="Filtre à huile" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                   </label>
                   <label>
                     {champ("Marque")}
-                    <input className={`${INPUT} mt-1`} placeholder="Bosch, Total, Michelin…" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
+                    <input className={`${INPUT} mt-1`} placeholder="Bosch, Total…" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
                   </label>
                   <label>
                     {champ("Modèle / variante", "Enregistré comme référence fabricant")}
-                    <input className={`${INPUT} mt-1`} placeholder="Ex. 5W30, W712/95…" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
+                    <input className={`${INPUT} mt-1`} placeholder="5W30, W712…" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
                   </label>
                   <label>
                     {champ("Référence / SKU *")}
@@ -711,7 +711,7 @@ export function StockModule() {
                   </label>
                   <label>
                     {champ("Unité")}
-                    <input className={`${INPUT} mt-1`} placeholder="unité, litre, pièce…" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
+                    <input className={`${INPUT} mt-1`} placeholder="Litre, pièce…" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
                   </label>
                 </div>
               </section>
@@ -783,7 +783,7 @@ export function StockModule() {
             <p className="mt-2 text-sm text-[#A7B7A8]">{ajustement.product.name} — stock actuel : <span className="font-semibold text-[#E8ECE8]">{stockNormalise(ajustement.product.stock)}</span></p>
             <div className="mt-5 grid gap-3">
               <label className="grid gap-1 text-xs text-[#A7B7A8]">Stock physique constaté<input required min="0" step="1" type="number" className="champ min-h-11" value={ajustement.cible} onChange={(e) => setAjustement({ ...ajustement, cible: e.target.value })} /></label>
-              <label className="grid gap-1 text-xs text-[#A7B7A8]">Motif<input className="champ min-h-11" placeholder="Inventaire, casse, erreur de saisie…" value={ajustement.motif} onChange={(e) => setAjustement({ ...ajustement, motif: e.target.value })} /></label>
+              <label className="grid gap-1 text-xs text-[#A7B7A8]">Motif<input className="champ min-h-11" placeholder="Inventaire, casse…" value={ajustement.motif} onChange={(e) => setAjustement({ ...ajustement, motif: e.target.value })} /></label>
               <p className="text-xs text-[#A7B7A8]">Le mouvement correspondant est ajouté au journal de stock.</p>
             </div>
             <div className="mt-6 flex justify-end gap-3">

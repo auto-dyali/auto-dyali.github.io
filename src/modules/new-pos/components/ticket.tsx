@@ -63,7 +63,7 @@ export function TicketVente({
   // Fermeture au clavier (Échap) — l'écran de vente est déjà prêt derrière.
   useEffect(() => {
     const auClavier = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFermer();
+      if (e.key === "Escape" && !e.defaultPrevented) onFermer();
     };
     window.addEventListener("keydown", auClavier);
     return () => window.removeEventListener("keydown", auClavier);

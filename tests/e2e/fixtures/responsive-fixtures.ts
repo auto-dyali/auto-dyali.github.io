@@ -416,7 +416,7 @@ const VEHICLES = [
 
 const INTERVENTIONS = [
   {
-    id: 'int-1',
+    id: '00000000-0000-0000-0000-000000000001',
     establishment_id: 'est-1',
     employee_id: 'emp-mock',
     profile_id: 'profile-mock-employee',
