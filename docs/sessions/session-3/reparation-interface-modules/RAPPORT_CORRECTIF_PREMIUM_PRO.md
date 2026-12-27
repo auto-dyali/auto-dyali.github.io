@@ -192,7 +192,7 @@ Générées par navigateur Chromium réel sur deux builds statiques, via le gén
 - PR #21 : `MERGED`, `changedFiles: 156`, `additions: 7513`, `deletions: 190`, merge `639597a969f77e999099a679501e0cb01c516705`.
 - Workflow `deploy-pages.yml` : run `52005228325` **success** (conclusion `success`, status `completed`, head `639597a969f77e999099a679501e0cb01c516705`, updatedAt `2026-12-26T20:39:06Z`, https://github.com/auto-dyali/auto-dyali.github.io/actions/runs/52005228325).
 - Production `https://auto-dyali.github.io/` : **HTTP 200**, `server: GitHub.com`, en-tête `last-modified: Sat, 26 Dec 2026 20:39:02 GMT` (état PR #21).
-- **À COMPLÉTER** après commit/push/PR corrective : hash du commit, URL de la PR, vérification `gh pr checks`/CI si applicable, et statut final production (inchangée car aucune fusion/déploiement effectué).
+- Commit corrective : `75e9efd` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`). PR corrective : https://github.com/auto-dyali/auto-dyali.github.io/pull/24 (statut `OPEN`, sans merge ni déploiement).
 
 ### 7.4 Logs de référence
 
@@ -217,8 +217,8 @@ Générées par navigateur Chromium réel sur deux builds statiques, via le gén
 - **Branche courante :** `fix/premium-pro-uniformisation`, créée depuis `origin/main` (`639597a`).
 - **`main` :** non modifiée directement.
 - **Worktrees voisins :** aucun fichier d'un autre chantier/worktree modifié volontairement ; les dossiers `session-3` / `session-3-global` n'ont pas été écrasés.
-- **Commit correctif :** **À COMPLÉTER** (hash + message).
-- **Push / PR corrective :** **À COMPLÉTER** (URL + statut, sans merge).
+- **Commit correctif :** `75e9efd` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`).
+- **Push / PR corrective :** https://github.com/auto-dyali/auto-dyali.github.io/pull/24 (statut `OPEN`, sans merge ni déploiement).
 - **Fichiers suivis :** liste finale et propreté `git status` vérifiées avant commit ; aucun `git add .`, `git reset --hard` ou `git clean` utilisé.
 - **Production :** inchangée, toujours servie par le déploiement `main` PR #21 (HTTP 200 vérifié). Aucun déploiement de la branche corrective.
 
