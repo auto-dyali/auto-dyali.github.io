@@ -37,9 +37,13 @@ import {
 } from "../supabase/functions/_shared/chatbot-core.ts";
 
 let ok = 0, ko = 0;
+const promessesTests = [];
 function test(nom, fn) {
-  try { fn(); ok++; console.log(`  ✓ ${nom}`); }
-  catch (e) { ko++; console.log(`  ✗ ${nom} — ${e.message}`); }
+  // Supporte les tests asynchrones (fonctions webhook réelles, async).
+  promessesTests.push((async () => {
+    try { await fn(); ok++; console.log(`  ✓ ${nom}`); }
+    catch (e) { ko++; console.log(`  ✗ ${nom} — ${e.message}`); }
+  })());
 }
 function vrai(c, msg) { if (!c) throw new Error(msg); }
 function egal(a, b, msg) { if (a !== b) throw new Error(`${msg} : attendu « ${b} », obtenu « ${a} »`); }
@@ -389,177 +393,227 @@ test("actionsRapides adaptées au rôle et à la page", () => {
   vrai(actionsRapides("manager", "/tableau-de-bord/clients").some((a) => /clients/i.test(a.label)), "page clients");
 });
 
-console.log("WEBHOOK WHATSAPP — FIXTURES LOCALES (aucun appel Meta)");
-import { createHmac, timingSafeEqual } from "node:crypto";
+console.log("WEBHOOK WHATSAPP — FONCTIONS RÉELLES (module partagé) + DÉPENDANCES INJECTÉES");
+import { createHmac } from "node:crypto";
+import {
+  verifierChallengeWebhook,
+  verifierSignatureWebhook,
+  normaliserTelephone,
+  extraireEvenementsWebhook,
+  traiterPayloadWebhook,
+} from "../supabase/functions/_shared/whatsapp-webhook-core.ts";
 
-// --- Helpers de simulation du webhook (même logique que l'Edge, sans réseau) ---
-
-function hmacSha256Hex(secret, data) {
-  return createHmac("sha256", secret).update(data).digest("hex");
-}
-function egalConstant(a, b) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-function verifierSignature(rawBody, header, secret) {
-  if (!header || !header.startsWith("sha256=")) return false;
-  const fourni = header.slice("sha256=".length).toLowerCase();
-  const attendu = hmacSha256Hex(secret, rawBody);
-  return egalConstant(fourni, attendu);
-}
-
+// Fixtures locales — AUCUN appel Meta, AUCUNE base réelle.
 const FIXTURE_SECRET = "whsec_test_fixture_secret_1234567890";
 const FIXTURE_VERIFY_TOKEN = "test_verify_token_abcdef";
-const FIXTURE_PHONE = "+212600000000";
-const FIXTURE_MESSAGE_ID = "wamid_test_fixture_001";
+const FIXTURE_ETAB_A = "aaaaaaaa-0000-4000-8000-00000000000a";
+const FIXTURE_ETAB_B = "bbbbbbbb-0000-4000-8000-00000000000b";
+const FIXTURE_PHONE_ID = "1010101010";
 
-const payloadDuplicable = {
-  object: "whatsapp_business_account",
-  entry: [{
-    changes: [{
-      value: {
-        metadata: { phone_number_id: "1010101010" },
-        messages: [{
-          id: FIXTURE_MESSAGE_ID,
-          from: "212600000000",
-          type: "text",
-          text: { body: "Bonjour, quel est mon stock ?" }
-        }]
-      }
-    }]
-  }]
-};
+function payloadTexte(body, opts = {}) {
+  return {
+    object: "whatsapp_business_account",
+    entry: [{
+      changes: [{
+        value: {
+          metadata: { phone_number_id: opts.phoneNumberId ?? FIXTURE_PHONE_ID },
+          messages: [{
+            id: opts.messageId ?? "wamid_test_001",
+            from: opts.from ?? "212600000000",
+            type: "text",
+            text: { body },
+          }],
+        },
+      }],
+    }],
+  };
+}
 
-test("challenge webhook valide retourne le challenge", () => {
-  const mode = "subscribe";
-  const token = FIXTURE_VERIFY_TOKEN;
-  const challenge = "test_challenge_123";
-  const ok = mode === "subscribe" && token && egalConstant(token, FIXTURE_VERIFY_TOKEN);
-  vrai(ok, "challenge accepté");
-  egal(challenge, "test_challenge_123", "challenge retourné");
+function cfgEtabA(sur = {}) {
+  return {
+    establishment_id: FIXTURE_ETAB_A, enabled: true, phone_number_id: FIXTURE_PHONE_ID,
+    chatbot_enabled: true, chatbot_language: "auto", chatbot_handoff_enabled: true, ...sur,
+  };
+}
+
+/** Double DB : implémente DbChatbotWebhook en mémoire et enregistre chaque appel. */
+function creerDbFausse({ configs = {}, nomEtab = "Garage Test", conversation = null, dejaTraite = false, client = null } = {}) {
+  const enregistr = {
+    messagesEntrants: [], messagesSortants: [], evenements: [], transferts: [],
+    consentements: [], conversationsCreees: [], conversationsReactivees: [], majConversations: [],
+  };
+  return {
+    enregistr,
+    async configParPhoneNumber(phoneNumberId) { return configs[phoneNumberId] ?? null; },
+    async nomEtablissement() { return nomEtab; },
+    async conversationActive() { return conversation; },
+    async creerConversation(data) { enregistr.conversationsCreees.push(data); return `conv-${enregistr.conversationsCreees.length}`; },
+    async reactiverConversation(id) { enregistr.conversationsReactivees.push(id); },
+    async messageDejaTraite() { return dejaTraite; },
+    async clientParTelephone() { return client; },
+    async majConsentementClient(clientId, etabId, consents) { enregistr.consentements.push({ clientId, etabId, consents }); },
+    async insererMessageEntrant(data) { enregistr.messagesEntrants.push(data); },
+    async majConversation(id, champs) { enregistr.majConversations.push({ id, champs }); },
+    async insererEvenement(data) { enregistr.evenements.push(data); },
+    async insererTransfert(data) { enregistr.transferts.push(data); },
+    async insererMessageSortant(data) { enregistr.messagesSortants.push(data); },
+  };
+}
+
+/** Double envoyeur Meta : enregistre (phone, texte, phoneId) et retourne un résultat injecté. */
+function envoyerFaux(resultat = { ok: true, providerMessageId: "wamid_out_1" }) {
+  const appels = [];
+  const fn = async (phone, texte, phoneId) => {
+    appels.push({ phone, texte, phoneId });
+    return typeof resultat === "function" ? resultat(phone, texte, phoneId) : resultat;
+  };
+  fn.appels = appels;
+  return fn;
+}
+
+test("challenge GET réel : valide si subscribe + bon token", () => {
+  vrai(verifierChallengeWebhook({ mode: "subscribe", token: FIXTURE_VERIFY_TOKEN, verifyToken: FIXTURE_VERIFY_TOKEN }) === true, "challenge valide");
+});
+test("challenge GET réel : refusé si mauvais token", () => {
+  vrai(verifierChallengeWebhook({ mode: "subscribe", token: "mauvais", verifyToken: FIXTURE_VERIFY_TOKEN }) === false, "mauvais token");
+});
+test("challenge GET réel : refusé si mode/token/verifyToken absent", () => {
+  vrai(verifierChallengeWebhook({ mode: null, token: FIXTURE_VERIFY_TOKEN, verifyToken: FIXTURE_VERIFY_TOKEN }) === false, "mode absent");
+  vrai(verifierChallengeWebhook({ mode: "subscribe", token: null, verifyToken: FIXTURE_VERIFY_TOKEN }) === false, "token absent");
+  vrai(verifierChallengeWebhook({ mode: "subscribe", token: FIXTURE_VERIFY_TOKEN, verifyToken: null }) === false, "verifyToken absent");
+});
+test("signature HMAC réelle : valide avec le bon secret (crypto.subtle)", async () => {
+  const brut = JSON.stringify(payloadTexte("Bonjour"));
+  const attendu = createHmac("sha256", FIXTURE_SECRET).update(brut).digest("hex");
+  vrai(await verifierSignatureWebhook(brut, `sha256=${attendu}`, FIXTURE_SECRET) === true, "signature valide");
+});
+test("signature HMAC réelle : absente ou mauvais préfixe refusés", async () => {
+  const brut = "{}";
+  vrai(await verifierSignatureWebhook(brut, null, FIXTURE_SECRET) === false, "header absent");
+  vrai(await verifierSignatureWebhook(brut, "", FIXTURE_SECRET) === false, "header vide");
+  vrai(await verifierSignatureWebhook(brut, "sha1=abc", FIXTURE_SECRET) === false, "mauvais préfixe");
+});
+test("signature HMAC réelle : incorrecte refusée (résistante temporelle)", async () => {
+  const brut = JSON.stringify(payloadTexte("Bonjour"));
+  vrai(await verifierSignatureWebhook(brut, `sha256=${"0".repeat(64)}`, FIXTURE_SECRET) === false, "zéros");
+  vrai(await verifierSignatureWebhook(brut, `sha256=${"f".repeat(64)}`, FIXTURE_SECRET) === false, "f");
+  vrai(await verifierSignatureWebhook(brut, "sha256=pas-valide", FIXTURE_SECRET) === false, "hex invalide");
+  // signature correcte pour un AUTRE corps → refus pour ce corps
+  const autre = createHmac("sha256", FIXTURE_SECRET).update("autre").digest("hex");
+  vrai(await verifierSignatureWebhook(brut, `sha256=${autre}`, FIXTURE_SECRET) === false, "corps différent");
+});
+test("normaliserTelephone réel : E.164 valide / refus", () => {
+  egal(normaliserTelephone("212600000000"), "+212600000000", "sans +");
+  egal(normaliserTelephone("+212 600-000-000"), "+212600000000", "séparateurs");
+  egal(normaliserTelephone("12345"), null, "trop court");
+  egal(normaliserTelephone(null), null, "null");
+});
+test("payload malformé réel : extraction tolérante, aucun traitement", async () => {
+  egal(extraireEvenementsWebhook(null).length, 0, "null");
+  egal(extraireEvenementsWebhook({}).length, 0, "vide");
+  egal(extraireEvenementsWebhook({ entry: "pas-un-tableau" }).length, 0, "entry invalide");
+  const db = creerDbFausse();
+  const r = await traiterPayloadWebhook({ entry: [] }, { db, envoyerTexte: envoyerFaux() });
+  egal(r.messagesTraites, 0, "aucun message");
+  egal(db.enregistr.messagesEntrants.length, 0, "aucune insertion");
+});
+test("idempotence réelle : message déjà reçu → aucun re-traitement ni envoi", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, dejaTraite: true });
+  const envoi = envoyerFaux();
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour", { messageId: "wamid_dup" }), { db, envoyerTexte: envoi });
+  egal(r.rapports[0].idempotent, true, "idempotent");
+  egal(db.enregistr.messagesEntrants.length, 0, "pas de doublon en base");
+  egal(envoi.appels.length, 0, "pas d'envoi");
+});
+test("STOP réel via orchestration : opt_out tracé sur le client", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, client: { id: "client-1", consents: { service: "oui" } } });
+  const r = await traiterPayloadWebhook(payloadTexte("STOP"), { db, envoyerTexte: envoyerFaux() });
+  egal(r.rapports[0].actionConsentement, "opt_out", "opt_out");
+  egal(db.enregistr.consentements[0].consents.service, "non", "consentement retiré");
+  egal(db.enregistr.consentements[0].etabId, FIXTURE_ETAB_A, "bon établissement");
+  vrai(db.enregistr.evenements.some((e) => e.event_type === "consent"), "événement consentement");
+});
+test("OUI réel via orchestration (consentement retiré) : opt_in tracé", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, client: { id: "client-1", consents: { service: "non" } } });
+  const r = await traiterPayloadWebhook(payloadTexte("OUI"), { db, envoyerTexte: envoyerFaux() });
+  egal(r.rapports[0].actionConsentement, "opt_in", "opt_in");
+  egal(db.enregistr.consentements[0].consents.service, "oui", "consentement réactivé");
+});
+test("transfert humain réel via orchestration : transfert + pending_human", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const r = await traiterPayloadWebhook(payloadTexte("Je veux prendre rendez-vous"), { db, envoyerTexte: envoyerFaux() });
+  egal(r.rapports[0].transfert, true, "transfert");
+  egal(db.enregistr.transferts.length, 1, "1 transfert");
+  contient(db.enregistr.transferts[0].reason, "whatsapp:", "préfixe whatsapp");
+  egal(db.enregistr.transferts[0].establishment_id, FIXTURE_ETAB_A, "établissement");
+  vrai(db.enregistr.majConversations.some((m) => m.champs.status === "pending_human"), "conversive pending_human");
+});
+test("chatbot désactivé réel : aucun traitement, aucun envoi", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA({ chatbot_enabled: false }) } });
+  const envoi = envoyerFaux();
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoi });
+  egal(r.messagesTraites, 0, "aucun message traité");
+  egal(db.enregistr.messagesEntrants.length, 0, "aucune insertion");
+  egal(envoi.appels.length, 0, "aucun envoi");
+});
+test("config absente réel : phoneNumberId inconnu ignoré (isolation)", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour", { phoneNumberId: "9999999999" }), { db, envoyerTexte: envoyerFaux() });
+  egal(r.messagesTraites, 0, "inconnu ignoré");
+  egal(db.enregistr.messagesEntrants.length, 0, "aucune insertion");
+});
+test("isolation inter-établissements réelle : chaque numéro → son établissement", async () => {
+  const PHONE_B = "2020202020";
+  const cfgB = { ...cfgEtabA(), establishment_id: FIXTURE_ETAB_B, phone_number_id: PHONE_B };
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA(), [PHONE_B]: cfgB } });
+  await traiterPayloadWebhook(payloadTexte("Bonjour", { phoneNumberId: PHONE_B }), { db, envoyerTexte: envoyerFaux() });
+  egal(db.enregistr.messagesEntrants.length, 1, "1 message");
+  egal(db.enregistr.messagesEntrants[0].establishment_id, FIXTURE_ETAB_B, "entrant → établissement B");
+  egal(db.enregistr.messagesSortants[0].establishment_id, FIXTURE_ETAB_B, "sortant → établissement B");
+  egal(db.enregistr.conversationsCreees[0].establishment_id, FIXTURE_ETAB_B, "conversation → établissement B");
+});
+test("erreur Meta réelle (injectée) : send_failed tracé, message sortant sent=false", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoyerFaux({ ok: false, erreur: "meta_http_400" }) });
+  egal(r.rapports[0].envoyee, false, "non envoyé");
+  egal(r.rapports[0].erreurEnvoi, "meta_http_400", "erreur tracée");
+  vrai(db.enregistr.evenements.some((e) => e.event_type === "send_failed" && e.severity === "error"), "send_failed error");
+  egal(db.enregistr.messagesSortants[0].meta.sent, false, "sent=false");
+});
+test("timeout Meta réel (injecté) : meta_timeout tracé", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoyerFaux({ ok: false, erreur: "meta_timeout" }) });
+  egal(r.rapports[0].erreurEnvoi, "meta_timeout", "timeout");
+});
+test("Meta non configuré réel (injecté) : warning non_configure, aucun envoi fictif", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoyerFaux({ ok: false, erreur: "non_configure" }) });
+  egal(r.rapports[0].envoyee, false, "non envoyé");
+  vrai(db.enregistr.evenements.some((e) => e.event_type === "send_failed" && e.severity === "warning"), "warning");
+  egal(db.enregistr.messagesSortants[0].meta.sent, false, "sent=false");
+  egal(db.enregistr.messagesSortants[0].meta.error, "non_configure", "erreur tracée");
+});
+test("aucune fuite de secrets réelle : erreur Meta masquée dans les événements", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const envoi = envoyerFaux({ ok: false, erreur: "échec Bearer sk-TEST1234567890abcdef et eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.x" });
+  await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoi });
+  const tout = JSON.stringify({ evenements: db.enregistr.evenements, sortants: db.enregistr.messagesSortants });
+  neContientPas(tout, "sk-TEST1234567890abcdef", "clé sk-");
+  neContientPas(tout, "eyJhbGciOiJIUzI1NiJ9", "jwt");
+  contient(tout, "[secret masqué]", "marqueur sk-");
+});
+test("envoi réussi réel (injecté) : whatsapp_out + sent=true + phoneId résolu par établissement", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_42" });
+  const r = await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoi, defaultPhoneId: "7777777777" });
+  egal(r.rapports[0].envoyee, true, "envoyé");
+  egal(envoi.appels[0].phoneId, FIXTURE_PHONE_ID, "phoneId résolu depuis la config établissement");
+  egal(envoi.appels[0].phone, "+212600000000", "numéro normalisé");
+  vrai(db.enregistr.evenements.some((e) => e.event_type === "whatsapp_out"), "whatsapp_out");
+  egal(db.enregistr.messagesSortants[0].meta.sent, true, "sent=true");
+  egal(db.enregistr.messagesSortants[0].meta.provider_message_id, "wamid_out_42", "id Meta");
 });
 
-test("challenge webhook rejeté si mauvais verify_token", () => {
-  const ok = egalConstant("mauvais_token", FIXTURE_VERIFY_TOKEN);
-  vrai(!ok, "mauvais token refusé");
-});
-
-test("challenge webhook rejeté si mode absent", () => {
-  const ok = ("" === "subscribe" && FIXTURE_VERIFY_TOKEN && egalConstant(FIXTURE_VERIFY_TOKEN, FIXTURE_VERIFY_TOKEN));
-  vrai(!ok, "mode absent refusé");
-});
-
-test("signature HMAC SHA-256 valide acceptée", () => {
-  const raw = JSON.stringify(payloadDuplicable);
-  const header = "sha256=" + hmacSha256Hex(FIXTURE_SECRET, raw);
-  vrai(verifierSignature(raw, header, FIXTURE_SECRET), "signature valide");
-});
-
-test("signature HMAC absente rejetée", () => {
-  const raw = JSON.stringify(payloadDuplicable);
-  vrai(!verifierSignature(raw, null, FIXTURE_SECRET), "header absent");
-  vrai(!verifierSignature(raw, "", FIXTURE_SECRET), "header vide");
-  vrai(!verifierSignature(raw, "sha1=abc", FIXTURE_SECRET), "mauvais préfixe");
-});
-
-test("signature HMAC invalide rejetée (comparaison temporelle résistante)", () => {
-  const raw = JSON.stringify(payloadDuplicable);
-  const mauvais = "sha256=" + "0".repeat(64);
-  vrai(!verifierSignature(raw, mauvais, FIXTURE_SECRET), "signature invalide");
-  // Chaîne de même longueur mais différente : doit aussi être rejetée
-  const memLongueur = "sha256=" + "f".repeat(64);
-  vrai(!verifierSignature(raw, memLongueur, FIXTURE_SECRET), "même longueur, signature différente");
-});
-
-test("payload JSON invalide rejeté", () => {
-  let parsed = null;
-  try { parsed = JSON.parse("{json invalide"); } catch { parsed = null; }
-  vrai(parsed === null, "payload invalide détecté");
-});
-
-test("idempotence : même provider_message_id ne retraite pas", () => {
-  const dejaTraite = true; // simulé : message déjà présent en base
-  vrai(dejaTraite, "déjà traité détecté → skip");
-});
-
-test("STOP retire le consentement (opt_out)", () => {
-  const texte = "STOP";
-  const r = traiterMessageWhatsApp({
-    texte,
-    etablissementNom: "Garage Test",
-    langueConfig: "auto",
-    consentement: null,
-  });
-  vrai(r.actionConsentement === "opt_out", "STOP → opt_out");
-  vrai(r.code === "opt_out", "code opt_out");
-  contient(r.texte, "désinscrit", "texte STOP FR");
-  contient(r.texte, "OUI", "texte mentionne OUI pour réinscrire");
-});
-
-test("STOP en arabe / darija retourne opt_out", () => {
-  const rAr = traiterMessageWhatsApp({ texte: "إلغاء", etablissementNom: "G", langueConfig: "ar", consentement: null });
-  vrai(rAr.actionConsentement === "opt_out", "STOP AR → opt_out");
-  const rDa = traiterMessageWhatsApp({ texte: "stop", etablissementNom: "G", langueConfig: "auto", consentement: null });
-  vrai(rDa.actionConsentement === "opt_out", "stop minuscule → opt_out");
-});
-
-test("OUI réactive le consentement (opt_in) quand consentement était retiré", () => {
-  const texte = "OUI";
-  const r = traiterMessageWhatsApp({
-    texte,
-    etablissementNom: "Garage Test",
-    langueConfig: "auto",
-    consentement: false,
-  });
-  vrai(r.actionConsentement === "opt_in", "OUI + consentement=false → opt_in");
-  vrai(r.code === "opt_in", "code opt_in");
-  contient(r.texte, "actif", "texte opt_in FR");
-});
-
-test("OUI sans consentement préalable est traité comme question normale", () => {
-  const texte = "OUI";
-  const r = traiterMessageWhatsApp({
-    texte,
-    etablissementNom: "Garage Test",
-    langueConfig: "auto",
-    consentement: null,
-  });
-  vrai(r.actionConsentement === undefined, "OUI sans consentement préalable → pas d'opt_in");
-});
-
-test("transfert humain détecté pour demande RDV/devis/horaires", () => {
-  for (const q of ["Je veux prendre rendez-vous", "un devis s'il vous plaît", "vos horaires d'ouverture"]) {
-    const r = traiterMessageWhatsApp({
-      texte: q,
-      etablissementNom: "Garage Test",
-      langueConfig: "auto",
-      consentement: null,
-    });
-    vrai(r.transfertHumain === true, `transfert détecté pour : ${q}`);
-  }
-});
-
-test("erreur Meta simulée : réponse non-ok ne crée pas d'envoi fictif", () => {
-  const reponseOk = false;
-  const providerMessageId = null;
-  const envoye = false;
-  vrai(!envoye, "Meta non-ok → aucun envoi");
-  vrai(providerMessageId === null, "pas d'id de message Meta");
-});
-
-test("timeout Meta simulé : pas d'envoi bloquant", () => {
-  const aborted = true;
-  const erreurEnvoi = aborted ? "meta_timeout" : null;
-  vrai(erreurEnvoi === "meta_timeout", "timeout détecté");
-});
-
-test("absence de secrets dans les logs simulés", () => {
-  const logSimule = "Événement send_failed : raison non_configure, intention stock";
-  neContientPas(logSimule, FIXTURE_SECRET, "secret dans log");
-  neContientPas(logSimule, FIXTURE_VERIFY_TOKEN, "verify token dans log");
-});
-
+await Promise.all(promessesTests);
 console.log(`\nRÉSULTAT : ${ok} réussis, ${ko} échoués`);
 if (ko > 0) process.exit(1);

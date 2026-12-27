@@ -31,13 +31,14 @@ const SCRIPTS = [
 ];
 const EDGE_AI = "supabase/functions/chatbot-ai/index.ts";
 const EDGE_WA = "supabase/functions/chatbot-whatsapp-webhook/index.ts";
+const WA_CORE = "supabase/functions/_shared/whatsapp-webhook-core.ts";
 const CORE = "supabase/functions/_shared/chatbot-core.ts";
 const ENGINE = "src/lib/chatbot/engine.ts";
 const PERSIST = "src/lib/chatbot/persistence.ts";
 
 console.log("FICHIERS LIVRÉS");
 test("tous les fichiers du socle existent", () => {
-  for (const f of [MIGRATION, ...SCRIPTS, EDGE_AI, EDGE_WA, CORE, ENGINE, PERSIST]) {
+  for (const f of [MIGRATION, ...SCRIPTS, EDGE_AI, EDGE_WA, CORE, WA_CORE, ENGINE, PERSIST]) {
     vrai(existsSync(join(RACINE, f)), `fichier manquant : ${f}`);
   }
 });
@@ -175,6 +176,7 @@ test("05_multi_tenant_tests : lecture seule, rollback, establishment_id/FK/tenan
 console.log("EDGE FUNCTIONS");
 const ai = lire(EDGE_AI);
 const wa = lire(EDGE_WA);
+const waCore = lire(WA_CORE);
 test("chatbot-ai : vérifie le JWT, lit le rôle en base, secrets via Deno.env uniquement", () => {
   vrai(/auth\.getUser\(\)/.test(ai), "vérification JWT");
   vrai(/from\("profiles"\)/.test(ai), "rôle lu en base");
@@ -205,21 +207,34 @@ test("chatbot-ai : action generate exige le rôle manager ET le droit ai (permis
   vrai(/ai_not_enabled/.test(ai), "code de refus ai_not_enabled");
   vrai(/\.eq\("establishment_id", establishmentId\)/.test(ai), "scoped à l'établissement du profil");
 });
-test("webhook WhatsApp : vérification GET, signature HMAC, consentement/STOP, envoi seulement si secrets", () => {
-  vrai(/hub\.verify_token/.test(wa) && /hub\.challenge/.test(wa), "vérification GET");
+test("webhook WhatsApp : Edge enveloppe mince sur le noyau partagé vérifiable", () => {
+  // La logique vérifiable vit dans _shared/whatsapp-webhook-core.ts (source unique).
+  vrai(/from\s+["']\.\.\/_shared\/whatsapp-webhook-core\.ts["']/.test(wa), "Edge importe le noyau webhook");
+  vrai(/verifierChallengeWebhook\(/.test(wa) && /verifierSignatureWebhook\(/.test(wa), "Edge délègue challenge + signature");
+  vrai(/traiterPayloadWebhook\(/.test(wa), "Edge délègue le traitement");
   vrai(/x-hub-signature-256/.test(wa), "signature Meta");
-  vrai(/crypto\.subtle\.sign\(/.test(wa), "HMAC");
   vrai(/WHATSAPP_APP_SECRET/.test(wa) && /WHATSAPP_ACCESS_TOKEN/.test(wa), "secrets Meta");
-  vrai(/signatureValide/.test(wa), "contrôle signature");
   vrai(/non_configure/.test(wa), "envoi non configuré tracé");
-  vrai(/sent:\s*envoye/.test(wa), "sent = résultat réel");
-  vrai(/traiterMessageWhatsApp/.test(wa), "utilise le noyau partagé");
+  vrai(/graph\.facebook\.com/.test(wa), "envoyeur Meta réel dans l'Edge");
   vrai(!/graph\.facebook\.com/.test(ai), "pas d'envoi Meta dans chatbot-ai");
 });
-test("webhook WhatsApp : ne prétend jamais envoyer sans réponse 2xx", () => {
-  vrai(/if\s*\(reponse\.ok\)\s*\{[\s\S]*?envoye\s*=\s*true/.test(wa), "envoye uniquement sur reponse.ok");
-  vrai(/if\s*\(!accessToken \|\| !phoneId\)/.test(wa), "sans secrets → erreurEnvoi non_configure");
-  vrai(/event_type:\s*envoye \? "whatsapp_out" : "send_failed"/.test(wa), "événement conditionné au résultat");
+test("webhook WhatsApp (noyau partagé) : GET, HMAC, consentement/STOP, envoi seulement si réussi", () => {
+  vrai(/verifierChallengeWebhook/.test(waCore) && /hub\.mode|subscribe/.test(waCore), "vérification GET");
+  vrai(/egalConstant/.test(waCore) && /crypto\.subtle\.sign\(/.test(waCore), "HMAC + comparaison à temps constant");
+  vrai(/x-hub-signature-256|sha256=/.test(waCore), "header Meta");
+  vrai(/traiterMessageWhatsApp/.test(waCore), "utilise le noyau métier partagé");
+  vrai(/actionConsentement/.test(waCore) && /opt_out/.test(waCore) && /Consentement/.test(waCore), "consentement STOP/OUI tracé");
+  vrai(/messageDejaTraite/.test(waCore), "idempotence");
+  vrai(/masquerSecrets/.test(waCore), "secrets masqués avant tracé");
+  vrai(/envoyee = true/.test(waCore), "envoyée uniquement si l'envoyeur réussit");
+  vrai(/sent: envoyee/.test(waCore), "sent = résultat réel");
+  vrai(/event_type: "whatsapp_out"/.test(waCore) && /event_type: "send_failed"/.test(waCore), "événements conditionnés au résultat");
+});
+test("webhook WhatsApp (Edge) : ne prétend jamais envoyer sans réponse 2xx", () => {
+  vrai(/if\s*\(reponse\.ok\)\s*return\s*\{\s*ok:\s*true/.test(wa), "ok uniquement sur reponse.ok");
+  vrai(/if\s*\(!accessToken \|\| !phoneId\)\s*return\s*\{\s*ok:\s*false,\s*erreur:\s*"non_configure"/.test(wa), "sans secrets → non_configure");
+  vrai(/meta_http_\$\{reponse\.status\}/.test(wa), "erreur HTTP Meta tracée");
+  vrai(/meta_timeout/.test(wa), "timeout Meta tracé");
 });
 test("noyau partagé importé par l'application (pas de duplication)", () => {
   const engine = lire(ENGINE);
