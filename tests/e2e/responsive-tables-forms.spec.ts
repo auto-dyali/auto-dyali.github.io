@@ -422,7 +422,7 @@ test.describe('Formulaires & modales — comportement réel et fermeture Échap'
     await attendreContenu(page, 'Fiche de prise en charge structurée');
     await verifierResponsive(page, 360);
 
-    const retour = page.getByRole('link', { name: /Mes interventions/i }).first();
+    const retour = page.getByRole('link', { name: /Retour/i }).first();
     await expect(retour).toBeVisible();
     const box = await retour.boundingBox();
     expect(box && box.height >= 44).toBe(true);

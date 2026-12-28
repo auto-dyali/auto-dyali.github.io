@@ -235,7 +235,7 @@ export function ReportsAdvancedModule() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
           <article key={k.label} className="ad-kpi-compact rounded-xl border border-[#8FB59B]/12 p-3.5">
-            <p className="truncate text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]" title={k.label}>{k.label}</p>
+            <p className="break-words text-[10px] font-bold uppercase leading-tight tracking-wide text-[#A7B7A8]" title={k.label}>{k.label}</p>
             <p className="mt-1.5 truncate text-lg font-extrabold text-[#E8ECE8] tabular-nums" title={k.valeur}>{loading ? "…" : k.valeur}</p>
           </article>
         ))}

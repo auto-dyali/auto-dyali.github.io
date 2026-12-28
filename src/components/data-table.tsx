@@ -289,21 +289,22 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {/* ===== Barre d'outils : recherche intégrée + filtres ===== */}
       {(avecRecherche || filtres) && (
-        <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-3 sm:flex-row sm:items-center sm:p-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[#8FB59B]/10 p-3 sm:p-4">
           {avecRecherche && (
-            <label className="relative flex min-w-0 flex-1 items-center">
-              <span aria-hidden className="pointer-events-none absolute left-3.5 text-sm text-[#8da298]">⌕</span>
+            <label className="relative flex min-w-0 max-w-[151px] flex-[0_1_151px] items-center">
+              <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm leading-none text-[#8da298]">⌕</span>
               <input
                 type="search"
                 value={recherche}
                 onChange={(e) => changerRecherche(e.target.value)}
                 placeholder={placeholderRecherche}
                 aria-label={placeholderRecherche}
-                className="champ min-h-11 w-full pl-10"
+                title={placeholderRecherche}
+                className="champ search-premium-compact min-h-11 w-full pl-9 text-sm"
               />
             </label>
           )}
-          {filtres && <div className="flex flex-wrap items-center gap-2">{filtres}</div>}
+          {filtres && <div className="flex min-w-0 flex-wrap items-center gap-2">{filtres}</div>}
         </div>
       )}
 
@@ -315,7 +316,7 @@ export function DataTable<T extends Record<string, unknown>>({
               {colonnes.map((c) => (
                 <th key={c.cle} scope="col" className={`px-4 py-3 font-bold ${c.cellClass ?? ""}`}>
                   {onTri ? (
-                    <button type="button" onClick={() => onTri(c.cle)} className="inline-flex min-h-8 items-center gap-1 uppercase tracking-[0.14em] transition hover:text-[#E8ECE8]" aria-label={`Trier par ${c.libelle}`}>
+                    <button type="button" onClick={() => onTri(c.cle)} className="inline-flex min-h-11 min-w-11 items-center gap-1 text-left uppercase tracking-[0.14em] transition hover:text-[#E8ECE8]" aria-label={`Trier par ${c.libelle}`}>
                       {c.libelle}
                       <span aria-hidden className={`text-[9px] ${tri?.cle === c.cle ? "text-[#F2D58A]" : "opacity-40"}`}>
                         {tri?.cle === c.cle ? (tri.direction === "asc" ? "▲" : "▼") : "▲"}
@@ -375,7 +376,7 @@ export function DataTable<T extends Record<string, unknown>>({
             <article key={id} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4" onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}>
               <div className="min-w-0">
                 {prioritaires.map((c) => (
-                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? `${c.sansTroncature ? "break-words" : "truncate"} text-sm font-bold text-[#E8ECE8]` : `mt-1 ${c.sansTroncature ? "break-words" : "truncate"} text-xs text-[#9fc9b2]`}>
+                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? `break-words whitespace-normal text-sm font-bold text-[#E8ECE8]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
                     {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                   </p>
                 ))}
@@ -385,7 +386,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   {secondaires.map((c) => (
                     <div key={c.cle} className="min-w-0">
                       <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                      <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 ${c.sansTroncature ? "break-words" : "truncate"} ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                      <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
                         {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                       </dd>
                     </div>
@@ -471,7 +472,7 @@ export function CartesMobileDataTable<T>({
           >
             <div className="min-w-0">
               {primaires.map((c, i) => (
-                <p key={c.cle} className={i === 0 ? `${c.sansTroncature ? "break-words" : "truncate"} text-sm font-bold text-[#E8ECE8]` : `mt-1 ${c.sansTroncature ? "break-words" : "truncate"} text-xs text-[#9fc9b2]`}>
+                <p key={c.cle} className={i === 0 ? `break-words whitespace-normal text-sm font-bold text-[#E8ECE8]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
                   {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                 </p>
               ))}
@@ -481,7 +482,7 @@ export function CartesMobileDataTable<T>({
                 {secondaires.map((c) => (
                   <div key={c.cle} className="min-w-0">
                     <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                    <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 ${c.sansTroncature ? "break-words" : "truncate"} ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                    <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
                       {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                     </dd>
                   </div>

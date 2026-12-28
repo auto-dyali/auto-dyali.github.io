@@ -761,7 +761,7 @@ export function DemandeAchatModule() {
   /* Échap : ferme la modale du dessus, puis le détail, puis le formulaire. */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       if (showValider) setShowValider(false);
       else if (showRefuser) setShowRefuser(false);
       else if (showAnnuler) setShowAnnuler(false);

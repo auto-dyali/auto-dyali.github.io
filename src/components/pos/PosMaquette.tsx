@@ -1263,7 +1263,7 @@ export function PosMaquette() {
               <span className="truncate text-sm font-black tracking-wide text-[#F2F7F3]">AUTO DYALI</span>
               <span className="truncate text-sm font-black tracking-wide text-[#31ffb0]">AUTO POS</span>
             </p>
-            <p className="truncate text-[9px] uppercase tracking-[0.14em] text-[#A7B7A8]">Votre partenaire automobile de confiance</p>
+            <p className="text-[9px] uppercase leading-tight tracking-[0.14em] text-[#A7B7A8]">Votre partenaire automobile de confiance</p>
           </div>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
@@ -1940,7 +1940,7 @@ export function PosMaquette() {
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("auto-dyali:open-menu"))}
               aria-label="Ouvrir le menu principal"
-              className="flex min-h-11 shrink-0 items-center rounded-lg border border-[#31ffb0]/25 bg-black/30 px-2.5 text-[10px] font-bold text-[#CDE6DA] lg:hidden"
+              className="ad-nav-btn shrink-0 lg:hidden"
             >
               ← Menu
             </button>

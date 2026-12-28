@@ -123,7 +123,7 @@ export default function ManagerInterventionDetailClient() {
       <main style={{ minHeight: "100vh", background: "#0f1a17", color: "#eef3ee", padding: 16, borderRadius: 16 }}>
         <div style={{ maxWidth: 1000, margin: "0 auto", display: "grid", gap: 12 }}>
           <p>Identifiant d&apos;intervention manquant dans l&apos;URL (?id=…).</p>
-          <Link href="/tableau-de-bord/interventions/" style={{ color: "#9fb3a5", textDecoration: "none" }}>← Retour interventions</Link>
+          <Link href="/tableau-de-bord/interventions/" className="ad-nav-btn ad-nav-btn--retour"><span aria-hidden>←</span><span className="ad-nav-btn-label">Retour</span></Link>
         </div>
       </main>
     );
@@ -134,7 +134,7 @@ export default function ManagerInterventionDetailClient() {
       <main style={{ minHeight: "100vh", background: "#0f1a17", color: "#eef3ee", padding: 16, borderRadius: 16 }}>
         <div style={{ maxWidth: 1000, margin: "0 auto", display: "grid", gap: 12 }}>
           <p>Identifiant d&apos;intervention invalide.</p>
-          <Link href="/tableau-de-bord/interventions/" style={{ color: "#9fb3a5", textDecoration: "none" }}>← Retour interventions</Link>
+          <Link href="/tableau-de-bord/interventions/" className="ad-nav-btn ad-nav-btn--retour"><span aria-hidden>←</span><span className="ad-nav-btn-label">Retour</span></Link>
         </div>
       </main>
     );
@@ -143,7 +143,7 @@ export default function ManagerInterventionDetailClient() {
   return (
     <main style={{ minHeight: "100vh", background: "#0f1a17", color: "#eef3ee", padding: 16, borderRadius: 16 }}>
       <div style={{ maxWidth: 1000, margin: "0 auto", display: "grid", gap: 16 }}>
-        <Link href="/tableau-de-bord/interventions/" style={{ color: "#9fb3a5", textDecoration: "none" }}>← Retour interventions</Link>
+        <Link href="/tableau-de-bord/interventions/" className="ad-nav-btn ad-nav-btn--retour"><span aria-hidden>←</span><span className="ad-nav-btn-label">Retour</span></Link>
         {error && <div role="alert" style={{ background: "#3a1d1d", border: "1px solid #7f1d1d", color: "#fecaca", padding: 12, borderRadius: 10 }}>{error}</div>}
         {!it ? (
           <p>{loaded ? "Intervention introuvable." : "Chargement…"}</p>

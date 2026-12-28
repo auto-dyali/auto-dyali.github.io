@@ -2658,3 +2658,696 @@ a.kpi-card:hover .kpi-card__visual {
     max-height: calc(100dvh - 3rem);
   }
 }
+
+/* =====================================================================
+   SESSION 3 — FINALISATION PREMIUM PRO (uniformisation 3D compacte)
+   Ajouts additifs en fin de feuille pour garantir la cascade.
+   • Boutons de navigation 3D 44 px (Retour, Précédent, Dashboard, Home,
+     Fermer, Options, actions) : graphite dégradé, accent émeraude doux,
+     bordure gris-vert, double ombre intérieure/extérieure, relief et
+     enfoncement, focus clavier visible, état disabled distinct.
+   • Champs standard : width 100%, max-width 151px (≈4 cm), min-height 44px,
+     police ≥ 15 px (16 px sur mobile pour éviter le zoom iOS), focus émeraude.
+   • Exceptions grands champs : textarea, e-mail, adresse, description,
+     commentaire, motif, note, message, recherche globale (classe .champ--long).
+   • Combobox : fermée ≤ 151px, liste ouverte adaptative ≤ 360px / viewport.
+   ===================================================================== */
+
+/* ----------------------------- CHAMPS ----------------------------- */
+.champ,
+.input-premium-compact,
+.search-premium-compact,
+.select-premium-compact {
+  width: 100%;
+  max-width: 151px;
+  min-height: 44px;
+  font-size: 0.9375rem; /* 15 px */
+  line-height: 1.35;
+  color: #E8ECE8;
+}
+
+.champ,
+.input-premium-compact {
+  background: rgba(52, 68, 64, 0.55);
+  border: 1px solid rgba(143, 181, 155, 0.32);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+/* Champs compacts (≤ 151 px) : les libellés/placeholders trop longs sont
+   tronqués avec une ellipse lisible plutôt qu'au milieu d'un caractère.
+   Le texte complet reste accessible via aria-label/title et le libellé. */
+input.champ,
+select.champ,
+.input-premium-compact,
+.search-premium-compact {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-premium-compact { padding-left: 2.25rem; }
+.select-premium-compact { padding-right: 1.75rem; }
+
+.champ:hover:not(:disabled),
+.input-premium-compact:hover:not(:disabled),
+.search-premium-compact:hover:not(:disabled),
+.select-premium-compact:hover:not(:disabled) {
+  border-color: rgba(143, 181, 155, 0.55);
+}
+.champ:focus,
+.champ:focus-visible,
+.input-premium-compact:focus,
+.search-premium-compact:focus,
+.select-premium-compact:focus {
+  outline: none;
+  border-color: #6FA88B;
+  box-shadow: 0 0 0 3px rgba(93, 158, 127, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: rgba(52, 68, 64, 0.78);
+}
+.champ::placeholder,
+.input-premium-compact::placeholder,
+.search-premium-compact::placeholder {
+  color: rgba(232, 236, 232, 0.58);
+  opacity: 1;
+}
+.champ:disabled,
+.input-premium-compact:disabled,
+.search-premium-compact:disabled,
+.select-premium-compact:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: saturate(0.6);
+  color: rgba(232, 236, 232, 0.65);
+}
+.champ[aria-invalid="true"],
+.input-premium-compact[aria-invalid="true"],
+.select-premium-compact[aria-invalid="true"] {
+  border-color: rgba(197, 113, 107, 0.85);
+  box-shadow: 0 0 0 2px rgba(197, 113, 107, 0.18);
+}
+.champ[type="checkbox"],
+.champ[type="radio"],
+input[type="checkbox"],
+input[type="radio"] {
+  max-width: none;
+  min-height: 0;
+  width: auto;
+}
+
+/* Exceptions documentées — grands champs à saisie longue */
+textarea.champ,
+textarea.input-premium-compact,
+textarea.sa3d-champ,
+.champ--long,
+.input-premium-large,
+input[type="email"].champ,
+input[type="email"].sa3d-champ,
+input[type="email"].input-premium-compact,
+.champ[name="adresse"],
+.champ[name="address"],
+.champ[name="email"],
+.champ[name="description"],
+.champ[name="commentaire"],
+.champ[name="motif"],
+.champ[name="notes"],
+.champ[name="message"],
+.maquette-search.champ,
+.maquette-search .champ,
+.champ.maquette-search {
+  max-width: 100%;
+}
+textarea.champ,
+textarea.sa3d-champ,
+textarea.input-premium-compact {
+  min-height: 88px;
+}
+
+/* Champs 3D Super Admin / abonnés : mêmes contraintes compactes */
+.sa3d-champ {
+  width: 100%;
+  max-width: 151px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+textarea.sa3d-champ,
+.sa3d-champ.champ--long {
+  max-width: 100%;
+}
+
+/* Champs de l'espace employé (nouvelle intervention) */
+.iv-input {
+  width: 100%;
+  max-width: 151px;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(143, 181, 155, 0.32);
+  background: rgba(52, 68, 64, 0.55);
+  color: #E8ECE8;
+  font-size: 0.9375rem;
+  outline: none;
+}
+.iv-input:focus {
+  border-color: #6FA88B;
+  box-shadow: 0 0 0 3px rgba(93, 158, 127, 0.32);
+}
+.iv-input::placeholder { color: rgba(232, 236, 232, 0.58); }
+.iv-input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Labels / erreurs / conteneurs de formulaire */
+.ad-modal__body,
+.ad-drawer__body,
+.ad-workspace__body {
+  min-width: 0;
+}
+.ad-modal__body label,
+.ad-drawer__body label,
+.ad-workspace__body label,
+.formulaire-3d label {
+  min-width: 0;
+}
+.champ-label,
+label > .champ-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #D7DFD9;
+  overflow-wrap: anywhere;
+}
+.champ-erreur,
+.sa3d-erreur {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: #F0A8A4;
+  overflow-wrap: anywhere;
+}
+.sa3d-requis { color: #F2D58A; }
+
+@media (max-width: 767px) {
+  /* iOS Safari ne zoome plus au focus lorsque la police est ≥ 16px */
+  .champ,
+  .sa3d-champ,
+  .iv-input,
+  .input-premium-compact,
+  .search-premium-compact,
+  .select-premium-compact {
+    font-size: 1rem;
+  }
+}
+
+/* ------------------------ COMBOBOX ------------------------ */
+.combo-panneau {
+  width: max-content;
+  min-width: 151px;
+  max-width: min(360px, calc(100vw - 2rem));
+  scrollbar-width: thin;
+}
+.combo-panneau .champ,
+.combo-panneau .search-premium-compact {
+  max-width: 100%;
+}
+.combo-panneau .combo-liste {
+  max-height: min(320px, 45dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 181, 155, 0.55) rgba(11, 31, 23, 0.6);
+}
+.combo-panneau .combo-liste::-webkit-scrollbar-thumb {
+  background: rgba(143, 181, 155, 0.55);
+}
+.combo-panneau [role="option"] > button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.combo-panneau [role="option"] > button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ------------------- BOUTONS DE NAVIGATION 3D ------------------- */
+.ad-nav-premium {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+.ad-nav-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  max-height: 44px;
+  max-width: 140px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(143, 181, 155, 0.36);
+  background: linear-gradient(180deg, #3d4c49 0%, #303e3b 52%, #25322f 100%);
+  color: #EDF2EE;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow:
+    0 4px 0 #18221f,
+    0 8px 16px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.24);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease, border-color 140ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ad-nav-btn svg {
+  flex-shrink: 0;
+  display: block;
+}
+.ad-nav-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-1px);
+  border-color: rgba(143, 181, 155, 0.62);
+  filter: brightness(1.07);
+  box-shadow:
+    0 5px 0 #18221f,
+    0 11px 20px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.22);
+}
+.ad-nav-btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #18221f,
+    0 3px 8px rgba(0, 0, 0, 0.3),
+    inset 0 2px 5px rgba(0, 0, 0, 0.34);
+}
+.ad-nav-btn:focus-visible {
+  outline: none;
+  border-color: #6FA88B;
+  box-shadow:
+    0 4px 0 #18221f,
+    0 8px 16px rgba(0, 0, 0, 0.34),
+    0 0 0 3px rgba(111, 168, 139, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.ad-nav-btn:disabled,
+.ad-nav-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  filter: saturate(0.45);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 0 1px 0 #18221f, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.ad-nav-btn-label {
+  display: inline;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.ad-nav-btn--icone {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  padding: 0;
+}
+.ad-nav-btn--retour,
+.ad-nav-btn--precedent,
+.ad-nav-btn--home,
+.ad-nav-btn--accueil {
+  max-width: 120px;
+}
+/* Libellés longs : taille/padding ajustés pour tenir dans 120/140 px sans
+   jamais tronquer le texte (ex. « Tableau de bord », « Accueil »). */
+.ad-nav-btn--retour,
+.ad-nav-btn--home,
+.ad-nav-btn--accueil {
+  padding: 0 9px;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+.ad-nav-btn--dashboard,
+.ad-nav-btn--vue-generale {
+  max-width: 140px;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+.ad-nav-btn--dashboard svg,
+.ad-nav-btn--vue-generale svg {
+  width: 14px;
+  height: 14px;
+}
+.ad-nav-btn--options {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  padding: 0;
+}
+.ad-nav-fil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  font-size: 0.75rem;
+  color: #A7B7A8;
+  white-space: normal;
+  line-height: 1.35;
+}
+.ad-nav-fil > span {
+  min-width: 0;
+  max-width: 100%;
+}
+.ad-nav-fil a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ad-nav-fil-actif {
+  color: #E8ECE8;
+  font-weight: 700;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .ad-nav-btn .ad-nav-btn-label { display: inline; }
+  .ad-nav-btn { padding: 0 10px; gap: 6px; }
+  .ad-nav-btn--icone,
+  .ad-nav-btn--options { padding: 0; }
+}
+
+/* --------------------- BOUTONS FERMER PREMIUM 3D --------------------- */
+.ad-drawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(143, 181, 155, 0.38);
+  background: linear-gradient(180deg, #3d4c49 0%, #303e3b 52%, #25322f 100%);
+  color: #EDF2EE;
+  box-shadow:
+    0 4px 0 #18221f,
+    0 8px 16px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.24);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease, border-color 140ms ease;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ad-drawer__close:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  border-color: rgba(143, 181, 155, 0.65);
+}
+.ad-drawer__close:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #18221f, 0 3px 8px rgba(0, 0, 0, 0.3), inset 0 2px 5px rgba(0, 0, 0, 0.34);
+}
+.ad-drawer__close:focus-visible {
+  outline: none;
+  border-color: #6FA88B;
+  box-shadow: 0 4px 0 #18221f, 0 0 0 3px rgba(111, 168, 139, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.ad-drawer__close:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* ------------------------- MODALES / FOOTER ------------------------- */
+.ad-modal__head {
+  min-width: 0;
+}
+.ad-modal__head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ad-modal__foot,
+.ad-drawer__foot,
+.ad-workspace__foot {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+}
+.ad-modal__body .formulaire-3d,
+.ad-modal__body form {
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .ad-modal__foot,
+  .ad-drawer__foot,
+  .ad-workspace__foot {
+    max-height: 40dvh;
+    overflow-y: auto;
+  }
+}
+
+/* ---------------------------- TABLEAUX ---------------------------- */
+.ad-table {
+  min-width: 0;
+  max-width: 100%;
+}
+.ad-table .table-wrap {
+  max-width: 100%;
+}
+.ad-table .table-wrap th,
+.ad-table .table-wrap td {
+  overflow-wrap: anywhere;
+}
+.ad-table .table-wrap td[class*="whitespace-nowrap"],
+.ad-table .table-wrap th[class*="whitespace-nowrap"] {
+  white-space: nowrap;
+}
+.ad-table [aria-label="Pagination"] {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ad-table [aria-label="Pagination"] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.ad-table [aria-label="Pagination"] button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ad-table article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ad-table article dd,
+.ad-table article p {
+  min-width: 0;
+}
+
+/* Barre d'outils DataTable : filtres et recherche compacte, wrap maîtrisé */
+.ad-table > div:first-of-type {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ad-table > div:first-of-type label {
+  min-width: 0;
+  max-width: 151px;
+  flex: 0 1 151px;
+}
+.ad-table .search-premium-compact {
+  max-width: 151px;
+}
+.ad-nav-btn--suivant { max-width: 120px; }
+
+/* Boutons de fermeture des formulaires / modales métier : 44×44 px, relief 3D */
+.form-pro__close,
+button[aria-label="Fermer"]:not(.ad-drawer__close),
+button[aria-label^="Fermer "]:not(.ad-drawer__close) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(143, 181, 155, 0.38);
+  background: linear-gradient(180deg, #3d4c49 0%, #303e3b 52%, #25322f 100%);
+  color: #EDF2EE;
+  box-shadow:
+    0 4px 0 #18221f,
+    0 8px 16px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.24);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease, border-color 140ms ease;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.form-pro__close:hover,
+button[aria-label="Fermer"]:not(.ad-drawer__close):hover,
+button[aria-label^="Fermer "]:not(.ad-drawer__close):hover {
+  transform: translateY(-1px);
+  border-color: rgba(143, 181, 155, 0.65);
+  filter: brightness(1.08);
+}
+.form-pro__close:active,
+button[aria-label="Fermer"]:not(.ad-drawer__close):active,
+button[aria-label^="Fermer "]:not(.ad-drawer__close):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #18221f, 0 3px 8px rgba(0, 0, 0, 0.3), inset 0 2px 5px rgba(0, 0, 0, 0.34);
+}
+.form-pro__close:focus-visible,
+button[aria-label="Fermer"]:not(.ad-drawer__close):focus-visible,
+button[aria-label^="Fermer "]:not(.ad-drawer__close):focus-visible {
+  outline: none;
+  border-color: #6FA88B;
+  box-shadow: 0 4px 0 #18221f, 0 0 0 3px rgba(111, 168, 139, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* =====================================================================
+   GARANTIES TACTILES & CHAMPS STANDARD (toutes pages, mobile inclus)
+   Complément final : couvre aussi les champs/contrôles hors classes
+   historiques (Mini-POS, POS tactile, thèmes, modales métier) sans
+   toucher aux règles métier.
+   ===================================================================== */
+:where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  max-width: 151px;
+  min-height: 44px;
+  font-size: 0.9375rem;
+}
+.champ:not(.champ--long):not(textarea),
+input[type="date"].champ,
+input[type="time"].champ,
+select.champ {
+  min-width: 0;
+}
+textarea,
+input[type="email"],
+input.champ--long,
+textarea.champ--long {
+  max-width: 100%;
+}
+textarea { min-height: 88px; }
+
+input[type="range"] {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  accent-color: #6FA88B;
+}
+input[type="color"] {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(143, 181, 155, 0.4);
+  background: transparent;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #6FA88B;
+}
+
+/* Recherche locale (Mini-POS, POS tactile) : champ compact 151 px, 44 px de haut */
+.maquette-search {
+  width: 100%;
+  max-width: 151px;
+  min-height: 44px;
+}
+.maquette-search input {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* Exception documentée : recherche globale de la barre supérieure */
+.champ--long.maquette-search,
+form .maquette-search {
+  max-width: 100%;
+}
+form .maquette-search input {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  :where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
+    font-size: 1rem;
+  }
+
+  button,
+  select,
+  [role="button"],
+  input[type="button"],
+  input[type="submit"],
+  input[type="reset"] {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    touch-action: manipulation;
+  }
+  a.ad-nav-btn,
+  a[role="button"],
+  a[class*="min-h-"],
+  a[class*="h-10"],
+  a[class*="w-10"],
+  a[class*="btn-"] {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    touch-action: manipulation;
+  }
+  .pos-qty-btn,
+  .pos-del-btn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
+/* Cartes mobiles DataTable : aucune donnée métier masquée arbitrairement */
+@media (max-width: 639px) {
+  .ad-table article,
+  .ad-table article * {
+    min-width: 0;
+  }
+  .ad-table article .truncate {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Touchettes : toutes les commandes interactives (boutons, liens, selects,
+   textareas) atteignent au moins 44 × 44 px. */
+button,
+a[href],
+input:not([type="hidden"],[type="checkbox"],[type="radio"],[type="file"]),
+select,
+textarea {
+  min-width: 44px;
+  min-height: 44px;
+}

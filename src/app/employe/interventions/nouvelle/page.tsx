@@ -394,7 +394,7 @@ export default function NouvelleInterventionPage() {
     <main className="iv-page">
       <div className="iv-shell iv-shell-narrow">
         <PageNavPremium espace="employe" />
-        <Link href="/employe/interventions/" className="iv-backlink">← Mes interventions</Link>
+        <Link href="/employe/interventions/" className="ad-nav-btn ad-nav-btn--retour">← Retour</Link>
         <header className="iv-hero">
           <div className="iv-hero-main">
             <p className="iv-eyebrow">Réception atelier</p>
@@ -406,7 +406,7 @@ export default function NouvelleInterventionPage() {
         <form onSubmit={onSubmit} className="iv-form">
           <Section title="1. Client" subtitle="Rechercher un client existant ou en créer un nouveau.">
             <label className="iv-field"><span>Recherche client (nom / téléphone)</span>
-              <input className="iv-input" value={qClient} onChange={e=>setQClient(e.target.value)} placeholder="Ex: Ahmed / 06..." />
+              <input className="iv-input iv-input--long" value={qClient} onChange={e=>setQClient(e.target.value)} placeholder="Ex: Ahmed / 06..." />
             </label>
             <label className="iv-field"><span>Client</span>
               <select className="iv-input" value={clientId} onChange={(e)=>{ setClientId(e.target.value); setVehicleId(""); }} disabled={loadingData}>
@@ -421,16 +421,16 @@ export default function NouvelleInterventionPage() {
               <div className="iv-subbox">
                 <div className="iv-form-grid">
                   <label className="iv-field"><span>Type</span><select className="iv-input" value={ncType} onChange={e=>setNcType(e.target.value as any)}><option value="particulier">Particulier</option><option value="professionnel">Professionnel</option></select></label>
-                  <label className="iv-field"><span>Société (si pro)</span><input className="iv-input" value={ncEntreprise} onChange={e=>setNcEntreprise(e.target.value)} /></label>
+                  <label className="iv-field"><span>Société (si pro)</span><input className="iv-input iv-input--long" value={ncEntreprise} onChange={e=>setNcEntreprise(e.target.value)} /></label>
                   <label className="iv-field"><span>ICE (si pro)</span><input className="iv-input" value={ncIce} onChange={e=>setNcIce(e.target.value)} /></label>
                   <label className="iv-field"><span>Prénom</span><input className="iv-input" value={ncPrenom} onChange={e=>setNcPrenom(e.target.value)} /></label>
                   <label className="iv-field"><span>Nom *</span><input className="iv-input" value={ncNom} onChange={e=>setNcNom(e.target.value)} /></label>
                   <label className="iv-field"><span>Téléphone principal *</span><input className="iv-input" value={ncTel} onChange={e=>setNcTel(e.target.value)} /></label>
                   <label className="iv-field"><span>Téléphone secondaire</span><input className="iv-input" value={ncTel2} onChange={e=>setNcTel2(e.target.value)} /></label>
-                  <label className="iv-field"><span>Email</span><input className="iv-input" value={ncEmail} onChange={e=>setNcEmail(e.target.value)} /></label>
+                  <label className="iv-field"><span>Email</span><input className="iv-input iv-input--long" value={ncEmail} onChange={e=>setNcEmail(e.target.value)} /></label>
                   <label className="iv-field"><span>Ville</span><input className="iv-input" value={ncVille} onChange={e=>setNcVille(e.target.value)} /></label>
                 </div>
-                <label className="iv-field"><span>Adresse</span><input className="iv-input" value={ncAdresse} onChange={e=>setNcAdresse(e.target.value)} /></label>
+                <label className="iv-field"><span>Adresse</span><input className="iv-input iv-input--long" value={ncAdresse} onChange={e=>setNcAdresse(e.target.value)} /></label>
                 <div className="iv-form-actions"><button type="button" className="iv-btn" disabled={ncSaving} onClick={onCreateClient}>{ncSaving ? 'Création…' : 'Créer le client'}</button></div>
               </div>
             )}
@@ -438,7 +438,7 @@ export default function NouvelleInterventionPage() {
 
           <Section title="2. Véhicule" subtitle="Rechercher un véhicule existant du client ou le créer depuis le catalogue international.">
             <label className="iv-field"><span>Recherche rapide véhicule (plaque, marque, modèle, référence)</span>
-              <input className="iv-input" value={qVehicule} onChange={(e)=>setQVehicule(e.target.value)} placeholder="Ex. plaque, Clio, Duster, VIN…" disabled={!clientId} aria-label="Recherche rapide véhicule" />
+              <input className="iv-input iv-input--long" value={qVehicule} onChange={(e)=>setQVehicule(e.target.value)} placeholder="Ex. plaque, Clio, Duster, VIN…" disabled={!clientId} aria-label="Recherche rapide véhicule" />
             </label>
             <label className="iv-field"><span>Véhicule du client</span>
               <select className="iv-input" value={vehicleId} onChange={(e)=>setVehicleId(e.target.value)} disabled={!clientId}>
@@ -482,7 +482,7 @@ export default function NouvelleInterventionPage() {
                     afficherDetails
                   />
                 </div>
-                <label className="iv-field" style={{ marginTop: 12 }}><span>Observations véhicule (facultatif)</span><input className="iv-input" value={nvVehObs} onChange={e=>setNvVehObs(e.target.value)} placeholder="Ex. rayure aile droite, accessoires…" /></label>
+                <label className="iv-field" style={{ marginTop: 12 }}><span>Observations véhicule (facultatif)</span><input className="iv-input iv-input--long" value={nvVehObs} onChange={e=>setNvVehObs(e.target.value)} placeholder="Ex. rayure aile droite, accessoires…" /></label>
                 <div className="iv-form-actions"><button type="button" className="iv-btn" disabled={nvSaving || !clientId} onClick={onCreateVehicle}>{nvSaving ? 'Création…' : 'Créer le véhicule'}</button></div>
               </div>
             )}
@@ -497,7 +497,7 @@ export default function NouvelleInterventionPage() {
               </label>
               <label className="iv-field"><span>Kilométrage actuel</span><input className="iv-input" value={kilometrage} onChange={e=>setKilometrage(e.target.value)} type="number" min="0" /></label>
               <label className="iv-field"><span>Niveau carburant (facultatif)</span><select className="iv-input" value={niveauCarburant} onChange={e=>setNiveauCarburant(e.target.value)}><option value="">—</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Plein</option><option>Réserve</option></select></label>
-              <label className="iv-field"><span>Motif de visite</span><input className="iv-input" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex: Vidange + contrôle" maxLength={160} /></label>
+              <label className="iv-field"><span>Motif de visite</span><input className="iv-input iv-input--long" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex: Vidange + contrôle" maxLength={160} /></label>
             </div>
           </Section>
 
@@ -637,7 +637,7 @@ export default function NouvelleInterventionPage() {
               </label>
             </div>
             <label className="iv-field"><span>Recherche produit</span>
-              <input className="iv-input" value={qProduit} onChange={(e)=>setQProduit(e.target.value)} placeholder="Désignation, référence, code-barres, marque…" disabled={!canEdit||busy} aria-label="Rechercher un produit du catalogue STOCK" />
+              <input className="iv-input iv-input--long" value={qProduit} onChange={(e)=>setQProduit(e.target.value)} placeholder="Désignation, référence, code-barres, marque…" disabled={!canEdit||busy} aria-label="Rechercher un produit du catalogue STOCK" />
             </label>
 
             {/* ---- Résultats (désignation, référence, catégorie, prix, dispo) ---- */}

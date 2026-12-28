@@ -19,7 +19,9 @@ export function useFermetureEchap(ouvert: boolean, onFermer: () => void) {
   useEffect(() => {
     if (!ouvert) return;
     const surKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFermer();
+      // Un contrôle imbriqué (ex. ComboBox ouverte) peut consommer Échap via
+      // preventDefault afin de se fermer sans fermer la modale parente.
+      if (e.key === "Escape" && !e.defaultPrevented) onFermer();
     };
     document.addEventListener("keydown", surKey);
     return () => document.removeEventListener("keydown", surKey);

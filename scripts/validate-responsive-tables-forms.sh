@@ -13,6 +13,10 @@ cd "$(dirname "$0")/.."
 PORT="${PORT:-3100}"
 WORKERS="${WORKERS:-2}"
 BASE_URL="http://127.0.0.1:${PORT}"
+# Sortie isolée par run : évite qu'un autre run Playwright concurrent nettoie
+# le dossier `test-results` partagé pendant l'exécution (ENOENT artefacts).
+OUTPUT_DIR="${PLAYWRIGHT_OUTPUT_DIR:-test-results/run-$(date +%Y%m%d-%H%M%S)-$$}"
+export PLAYWRIGHT_OUTPUT_DIR="${OUTPUT_DIR}"
 
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
   npm run build
@@ -37,7 +41,7 @@ if ! curl -fsS "${BASE_URL}/" >/dev/null 2>&1; then
   exit 1
 fi
 
-ARGS=(tests/e2e/responsive-tables-forms.spec.ts --workers="${WORKERS}" --reporter=line)
+ARGS=(tests/e2e/responsive-tables-forms.spec.ts --workers="${WORKERS}" --reporter=line --output="${OUTPUT_DIR}")
 if [[ -n "${GREP:-}" ]]; then
   ARGS+=(-g "${GREP}")
 fi

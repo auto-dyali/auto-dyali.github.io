@@ -45,8 +45,8 @@ const CARBURANTS = [
 const COLONNES_VEHICULES: ColonneDataTable<Vehicle>[] = [
   { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, valeur: (v) => `${v.brand} ${v.model} ${v.plate}`, render: (v) => (
     <div className="min-w-0">
-      <p className="font-semibold text-[#E8ECE8] truncate">{v.brand} {v.model}</p>
-      <p className="text-xs text-[#A7B7A8] truncate">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
+      <p className="break-words font-semibold text-[#E8ECE8]">{v.brand} {v.model}</p>
+      <p className="break-words text-xs text-[#A7B7A8]">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
     </div>
   ) },
   { cle: "client", libelle: "Client", valeur: (v) => v.clients?.full_name ?? "—" },
@@ -211,7 +211,7 @@ export function VehiculesModule() {
                     required
                     value={form.clientId}
                     ariaLabel="Sélectionner le client"
-                    placeholder="Sélectionner le client…"
+                    placeholder="Client…"
                     options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
                     onChange={(clientId) => setForm({ ...form, clientId })}
                   />

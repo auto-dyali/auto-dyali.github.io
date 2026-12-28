@@ -382,7 +382,7 @@ export function SuperAdminShell({
                 value={search.value}
                 onChange={(e) => search.onChange(e.target.value)}
                 placeholder="Rechercher entreprises, managers, abonnés…"
-                className="champ mt-1 min-h-10 w-full rounded-full pl-10 pr-4 text-xs"
+                className="champ champ--long mt-1 min-h-11 w-full rounded-full pl-10 pr-4 text-sm"
               />
               <svg
                 aria-hidden

@@ -73,7 +73,7 @@ export function MiniPos() {
                   aria-pressed={active}
                   className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-left text-xs ${active ? "border-[#F2D58A]/60 bg-[#F2D58A]/10" : "border-white/5 bg-black/20"}`}
                 >
-                  <span className="min-w-0 truncate text-[#E8ECE8]">
+                  <span className="min-w-0 break-words whitespace-normal text-[#E8ECE8]">
                     {element.type === "service" ? "🔧 " : ""}{nomElement(element)}
                   </span>
                   <span className="shrink-0 text-[#F2D58A]">{afMAD(prixElementCent(element))}</span>
@@ -85,12 +85,12 @@ export function MiniPos() {
       )}
 
       {selection ? (
-        <div className="mt-3 flex items-center gap-3 rounded-xl border border-white/5 bg-black/25 p-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-white/5 bg-black/25 p-3">
           <span aria-hidden className="pos-product-media flex h-14 w-14 shrink-0 items-center justify-center text-lg">
             {selection.type === "service" ? "🔧" : (selection.produit.marque ?? "AD").slice(0, 2).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-[#F2F7F3]" title={nomElement(selection)}>{nomElement(selection)}</p>
+            <p className="break-words whitespace-normal text-sm font-bold text-[#F2F7F3]" title={nomElement(selection)}>{nomElement(selection)}</p>
             {selection.type === "service" && <p className="text-[10px] uppercase tracking-wide text-[#A7B7A8]">Service / main-d&apos;œuvre</p>}
             <p className="pos-price text-sm font-extrabold">{afMAD(prixElementCent(selection))}</p>
           </div>
@@ -99,7 +99,7 @@ export function MiniPos() {
             <span className="w-8 text-center text-sm font-extrabold text-[#F2F7F3]">{quantite}</span>
             <button type="button" onClick={() => setQuantite((q) => q + 1)} aria-label="Augmenter la quantité" className="min-h-11 min-w-11 rounded-lg border border-[#31ffb0]/25 bg-black/30 text-lg font-bold text-[#D9F4E7]">+</button>
           </div>
-          <button type="button" onClick={ajouter} className="neon-btn-gold min-h-11 shrink-0 px-4 text-xs">
+          <button type="button" onClick={ajouter} className="neon-btn-gold min-h-11 w-full shrink-0 px-4 text-xs sm:w-auto">
             Ajouter
           </button>
         </div>
@@ -111,9 +111,9 @@ export function MiniPos() {
         <ul className="mt-3 space-y-1.5 text-xs" aria-label="Articles du Mini-POS">
           {panier.lignes.slice(0, 3).map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/20 px-2 py-1.5">
-              <span className="min-w-0 truncate text-[#E8ECE8]">{l.libelle} ×{l.quantite}</span>
+              <span className="min-w-0 break-words whitespace-normal text-[#E8ECE8]">{l.libelle} ×{l.quantite}</span>
               <span className="shrink-0 text-[#F2D58A]">{afMAD(Math.round(l.quantite * l.prixUnitaireCent))}</span>
-              <button type="button" onClick={() => op.supprimerLigne(l.id)} aria-label={`Retirer ${l.libelle}`} className="min-h-8 min-w-8 text-[#F0A8A4]">✕</button>
+              <button type="button" onClick={() => op.supprimerLigne(l.id)} aria-label={`Retirer ${l.libelle}`} className="min-h-11 min-w-11 text-[#F0A8A4]">✕</button>
             </li>
           ))}
         </ul>
