@@ -99,7 +99,7 @@ function FormulaireNouveauMotDePasse() {
         )}
 
         {!succes && !erreur && resetToken && (
-          <form onSubmit={motDePasseValide} className="mt-5 grid gap-3">
+          <form onSubmit={motDePasseValide} className="auth-form mt-5 grid gap-3">
             <label className="grid gap-1 text-xs text-[#A7B7A8]">
               Nouveau mot de passe
               <input

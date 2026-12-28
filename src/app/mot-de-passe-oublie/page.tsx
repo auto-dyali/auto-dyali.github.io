@@ -83,7 +83,7 @@ export default function MotDePasseOubliePage() {
         </div>
       )}
       {!succès && !erreur && !enCours && (
-        <form onSubmit={envoyer} className="space-y-4">
+        <form onSubmit={envoyer} className="auth-form space-y-4">
           <div>
             <label className="block text-sm font-medium mb-2">
               Email de connexion
