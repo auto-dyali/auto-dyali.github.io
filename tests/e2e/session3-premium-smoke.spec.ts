@@ -46,24 +46,25 @@ async function connexionManager(page: Page) {
   await page.waitForTimeout(900);
 }
 
-test.describe("Dashboard Manager — KPI hiérarchique", () => {
+test.describe("Dashboard Manager — 8 KPI compacts uniformes", () => {
   for (const [name, w, h] of [["phone-390", 390, 844], ["tablet-768", 768, 1024], ["desktop-1440", 1440, 900]] as Array<[string, number, number]>) {
-    test(`héros + bandeau compact @ ${name}`, async ({ page }) => {
+    test(`8 KPI compacts + bannière véhicule @ ${name}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await connexionManager(page);
       await page.goto("/tableau-de-bord/");
       await page.waitForLoadState("domcontentloaded");
       await page.waitForTimeout(1500);
-      // Niveau 1 : panneaux héros (CA + Résultat)
-      await expect(page.locator('section[aria-label="Chiffre d\'affaires"]')).toBeVisible({ timeout: 8000 });
-      await expect(page.locator('section[aria-label="Résultat intermédiaire"]')).toBeVisible();
-      // Niveau 2 : bandeau compact (6 KPI opérationnels en liens)
-      const compacts = page.locator(".ad-kpi-compact");
-      await expect(compacts).toHaveCount(6);
-      // Hiérarchie : les héros sont visuellement plus grands que le bandeau
+      // Refonte compacte : les 8 KPI réels (CA, Résultat, 6 opérationnels) sont
+      // présentés en cartes uniformes ; l'ancienne hiérarchie héros/compact est retirée.
+      const kpis = page.locator("main .dash-kpi");
+      await expect(kpis).toHaveCount(8, { timeout: 8000 });
+      await expect(kpis.first()).toBeVisible();
+      await expect(page.locator("section[aria-label='Présentation AUTO DYALI']")).toBeVisible();
+      await expect(page.locator("main .ad-kpi-hero")).toHaveCount(0);
+      await expect(page.locator("main .ad-kpi-compact")).toHaveCount(0);
       const m = await mesurerOverflow(page);
       expect(m.overflow, `overflow @ dashboard ${name}`).toBeLessThanOrEqual(2);
-      await page.screenshot({ path: `${SHOTS}/dashboard-kpi-hierarchie-${name}.png`, fullPage: false });
+      await page.screenshot({ path: `${SHOTS}/dashboard-refonte-${name}.png`, fullPage: false });
     });
   }
 });

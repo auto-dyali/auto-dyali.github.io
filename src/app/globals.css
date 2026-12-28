@@ -3374,3 +3374,218 @@ textarea {
 .auth-form .iv-input {
   max-width: 100%;
 }
+
+/* =====================================================================
+   DASHBOARD MANAGER — REFONTE VISUELLE COMPACTE PREMIUM
+   Portée strictement limitée au tableau de bord Manager (préfixe .dash-*).
+   Aucune règle existante (formulaires, tableaux, connexion, POS) n'est
+   modifiée. Objectif : densité maximale lisible, identité graphite /
+   émeraude douce / champagne, relief 3D discret, recherche compacte 4 cm.
+   ===================================================================== */
+
+/* --- Bandeau véhicule compact (cible desktop 75–95 px) --- */
+.dash-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-height: 80px;
+  margin-bottom: 0.625rem;
+  padding: 0.6rem 1.25rem;
+  border: 1px solid rgba(167, 183, 168, 0.20);
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 1px rgba(212, 179, 106, 0.08),
+    0 14px 34px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background:
+    linear-gradient(180deg, rgba(93, 158, 127, 0.14), rgba(0, 0, 0, 0.26)),
+    #06130e;
+}
+.dash-hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.34;
+  background-size: cover;
+  background-position: center right;
+  filter: saturate(1.08) contrast(1.02) brightness(0.8);
+  pointer-events: none;
+}
+.dash-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(3, 10, 8, 0.94) 0%, rgba(3, 10, 8, 0.62) 52%, rgba(3, 10, 8, 0.16) 100%);
+  pointer-events: none;
+}
+.dash-hero__logo {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+.dash-hero__tagline {
+  letter-spacing: 0.2em;
+}
+@media (max-width: 639px) {
+  .dash-hero {
+    min-height: 76px;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.9rem;
+  }
+  .dash-hero__image {
+    opacity: 0.26;
+    background-position: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Liens d'en-tête de panneau : cible compacte sur desktop (44 px conservé
+     sur tablette / smartphone pour l'accessibilité tactile). */
+  a.dash-panel__link {
+    min-height: 28px;
+  }
+}
+
+/* --- Recherche globale compacte : 151 px au repos, panneau flottant au focus --- */
+.dash-search-zone {
+  position: relative;
+  width: 151px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+.dash-search {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 151px;
+  max-width: 151px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.15rem 0 0.65rem;
+  border: 1px solid rgba(143, 181, 155, 0.34);
+  border-radius: 999px;
+  background: rgba(3, 12, 9, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 16px rgba(0, 0, 0, 0.22);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+.dash-search:focus-within,
+.dash-search.is-open {
+  border-color: #6FA88B;
+  box-shadow: 0 0 0 3px rgba(93, 158, 127, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.dash-search.is-open {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 60;
+  width: min(420px, calc(100vw - 2rem));
+  max-width: none;
+  height: 48px;
+  padding: 0 0.25rem 0 0.9rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #1b2925 0%, #0d1a15 100%);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.55),
+    0 0 0 3px rgba(93, 158, 127, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.dash-search__icon {
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
+  color: #D9F4E7;
+}
+.dash-search__input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #F2F7F3;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  outline: none;
+}
+.dash-search.is-open .dash-search__input {
+  font-size: 0.875rem;
+}
+.dash-search__input::placeholder {
+  color: #9db3a6;
+  opacity: 1;
+}
+.dash-search__input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.dash-search__submit {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  color: #F2D58A;
+  font-size: 15px;
+  line-height: 1;
+  transition: background 140ms ease;
+}
+.dash-search__submit:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* --- Cartes KPI compactes homogènes --- */
+.dash-kpi {
+  min-height: 78px;
+  background: linear-gradient(168deg, #2e3937 0%, #293432 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+.dash-kpi--hero {
+  border-color: rgba(143, 181, 155, 0.24);
+  background:
+    radial-gradient(120% 140% at 12% -10%, rgba(93, 158, 127, 0.10), transparent 52%),
+    linear-gradient(168deg, #303d3a 0%, #293533 100%);
+}
+.dash-kpi__value {
+  overflow-wrap: anywhere;
+}
+.dash-quick {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 4px 10px rgba(0, 0, 0, 0.18);
+}
+@media (min-width: 640px) {
+  .dash-kpi {
+    min-height: 84px;
+  }
+}
+@media (max-width: 420px) {
+  .dash-donut > div {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 1rem;
+    row-gap: 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dash-kpi,
+  .dash-quick {
+    transition: border-color 160ms ease, background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  }
+  .dash-kpi:hover {
+    transform: translateY(-1px);
+    border-color: rgba(143, 181, 155, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 22px rgba(0, 0, 0, 0.28);
+  }
+  .dash-quick:hover {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-kpi,
+  .dash-quick {
+    transition: none;
+  }
+}

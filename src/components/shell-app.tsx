@@ -16,6 +16,7 @@ import {
 } from "@/lib/features";
 
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
+import { RechercheGlobaleDashboard } from "@/components/dashboard/recherche-globale-dashboard";
 import {
   EntreeWhatsAppSidebar,
   BoutonWhatsAppIcone,
@@ -568,13 +569,9 @@ export function ShellApp({
           {actif === "Point de vente" ? (
             <div className="min-w-0 flex-1" />
           ) : estMaquette ? (
-            <form onSubmit={recherche} className="hidden min-w-0 flex-1 md:flex md:justify-center">
-              <label className="maquette-search flex min-h-11 w-full max-w-xl items-center gap-3 rounded-full px-4">
-                <span aria-hidden className="text-[#D9F4E7]">⌕</span>
-                <input name="q" type="search" placeholder="Rechercher un client, un véhicule (plaque), un téléphone…" className="champ--long w-full border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]" aria-label="Rechercher un client ou un véhicule" />
-                <button type="submit" aria-label="Lancer la recherche" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#F2D58A] transition hover:bg-white/10">⌕</button>
-              </label>
-            </form>
+            <div className="flex min-w-0 flex-1 items-center">
+              <RechercheGlobaleDashboard />
+            </div>
           ) : (
             <>
               <div className="min-w-0 flex-1">
@@ -626,7 +623,7 @@ export function ShellApp({
           </p>
         )}
 
-        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-0" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
+        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-0" : actif === "Tableau de bord" ? "flex-1 p-4 pb-28 lg:px-5 lg:pt-4 lg:pb-5" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
           {/* Session 3 (UX globale) — navigation premium sur les pages Manager.
               Exclus : Point de vente (POS conserve SON design, consigne stricte)
               et la racine Tableau de bord (le composant renvoie null). */}
