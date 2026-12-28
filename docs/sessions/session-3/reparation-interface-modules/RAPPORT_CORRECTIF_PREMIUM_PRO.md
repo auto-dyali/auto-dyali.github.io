@@ -295,7 +295,7 @@ Toutes les validations techniques demandées ont été exécutées sur le SHA de
 - Playwright global (`tests/e2e/verification-globale.spec.ts`) : 34 tests, 34 passés, 0 échec (avec `--workers=1`) ;
 - Playwright responsive (`tests/e2e/responsive-tables-forms.spec.ts`) : 134 tests, 134 passés, 0 échec.
 
-Note de traçabilité : le SHA du code validé est `33ad30df9c95219a40998579f90cb9357cff25ca` ; le HEAD final de la branche (SHA actuel, via `git rev-parse --short HEAD`) ne diffère pas du SHA du code validé que par des commits de documentation (un seul fichier : `docs/sessions/session-3/reparation-interface-modules/RAPPORT_CORRECTIF_PREMIUM_PRO.md`, +82/−17). Aucun fichier source, test, configuration ou script exécutable n'a changé, donc aucune re-exécution des validations n'est requise.
+Note de traçabilité : le SHA du code validé est `33ad30df9c95219a40998579f90cb9357cff25ca` ; le HEAD final de la branche (SHA actuel, via `git rev-parse --short HEAD`) ne diffère pas du SHA du code validé que par des commits de documentation (un seul fichier : `docs/sessions/session-3/reparation-interface-modules/RAPPORT_CORRECTIF_PREMIUM_PRO.md`, +86/−17). Aucun fichier source, test, configuration ou script exécutable n'a changé, donc aucune re-exécution des validations n'est requise.
 
 Les règles métier, stocks, abonnements et bases de données n'ont pas été touchées et aucun SQL n'est nécessaire.
 
