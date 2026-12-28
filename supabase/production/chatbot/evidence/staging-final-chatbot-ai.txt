@@ -1,0 +1,52 @@
+=== chatbot-ai : dépendances statiques ===
+=== Dépendances chatbot-ai : tables/fonctions RPC ===
+from("chatbot_ai_config")
+from("chatbot_events")
+from("permissions")
+from("profiles")
+
+=== secrets lus (noms uniquement) ===
+env("MISTRAL_API_KEY")
+env("MISTRAL_API_URL")
+env("MISTRAL_MODEL")
+env("OLLAMA_BASE_URL")
+env("OLLAMA_MODEL")
+env("SUPABASE_ANON_KEY")
+env("SUPABASE_SERVICE_ROLE_KEY")
+env("SUPABASE_URL")
+env("WHATSAPP_ACCESS_TOKEN")
+env("WHATSAPP_APP_SECRET")
+env("WHATSAPP_PHONE_NUMBER_ID")
+env("WHATSAPP_WEBHOOK_VERIFY_TOKEN")
+
+=== conclusion : la migration modifie-t-elle un objet utilisé par chatbot-ai ? ===
+chatbot-ai utilise : profiles, permissions, chatbot_ai_config, chatbot_events (aucune RPC chatbot).
+La migration 20261223120000 ne modifie NI la structure NI les grants de profiles/permissions/chatbot_ai_config/chatbot_events.
+Elle ajoute : RPC chatbot_inserer_message_entrant_idempotent (stricte), helper chatbot_ai_autorise, politiques RLS renforcées.
+service_role (utilisé par chatbot-ai) contourne la RLS -> unaffected. Les politiques renforcées visent authenticated.
+
+=== chatbot-ai : simulation SQL des requêtes réelles (Staging) ===
+a_perm_ai_manager_avec_droit=1
+b_perm_ai_manager_sans_droit=0
+c_cfg_ai=true/local/auto-dyali-regles-v1
+d_quota_events=0
+e_update_cfg_rc=0
+f_insert_event_rc=0
+g_residu_events_test=0
+h_cfg_ai_inchangee=ok
+
+=== chatbot-ai : tests HTTP réels (Staging) ===
+=== Test HTTP réel chatbot-ai Staging (https://yocufscgninxiihwiepa.supabase.co/functions/v1/chatbot-ai) ===
+date_utc=2026-12-28T16:18:23Z
+
+--- 1. Sans apikey ni Authorization ---
+http=401
+body={"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization header"}
+
+--- 2. Avec apikey (publique) sans Authorization ---
+http=401
+body={"ok":false,"code":"unauthorized","error":"Authentification requise."}
+
+--- 3. Avec apikey + Bearer invalide ---
+http=401
+body={"code":"UNAUTHORIZED_INVALID_JWT_FORMAT","message":"Invalid JWT"}

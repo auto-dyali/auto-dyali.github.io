@@ -616,18 +616,23 @@ test("anti-rejeu concurrence : deux POST simultanés même provider_message_id �
   egal(db.enregistr.evenements.filter((e) => e.event_type === "whatsapp_in").length, 1, "un seul événement whatsapp_in");
 });
 
-test("anti-rejeu : messages sans provider_message_id valide jamais dédupliqués (NULL/non contraires)", async () => {
+test("anti-rejeu : messages sans provider_message_id valide ignorés (la RPC l'exige)", async () => {
+  // Mission PR #25 : la RPC chatbot_inserer_message_entrant_idempotent rejette
+  // tout identifiant fournisseur absent/invalide. Le noyau ignore donc un
+  // message WhatsApp sans identifiant exploitable (jamais inséré, jamais répondu)
+  // au lieu de provoquer une erreur serveur.
   const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, delaiInsertMs: 0 });
   db.messageDejaTraite = async () => false;
   const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_sans_id" });
   const p = payloadTexte("Message sans identifiant", { messageId: null });
-  await Promise.all([
+  const [r1, r2] = await Promise.all([
     traiterPayloadWebhook(p, { db, envoyerTexte: envoi }),
     traiterPayloadWebhook(p, { db, envoyerTexte: envoi }),
   ]);
-  egal(db.enregistr.messagesEntrants.length, 2, "deux messages légitimes sans id conservés");
-  egal(db.stats.conflits, 0, "aucun conflit sans id valide");
-  egal(envoi.appels.length, 2, "deux réponses distinctes");
+  egal(db.enregistr.messagesEntrants.length, 0, "aucun message sans id valide inséré");
+  egal(db.stats.conflits, 0, "aucun conflit (aucune insertion tentée)");
+  egal(envoi.appels.length, 0, "aucune réponse pour un message sans id valide");
+  egal(r1.messagesTraites + r2.messagesTraites, 0, "aucun message traité");
 });
 
 test("STOP réel via orchestration : opt_out tracé sur le client", async () => {

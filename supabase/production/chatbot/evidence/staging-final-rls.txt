@@ -1,0 +1,56 @@
+=== 1. Contrôles catalogue (lecture seule) ===
+BEGIN
+psql:supabase/production/chatbot/03-validation-rls.sql:86: NOTICE:  CATALOGUE OK : RLS active + politiques + establishment_id sur les 6 tables, anon sans privilège.
+DO
+psql:supabase/production/chatbot/03-validation-rls.sql:106: NOTICE:  CATALOGUE OK : clés étrangères vers establishments présentes.
+DO
+psql:supabase/production/chatbot/03-validation-rls.sql:124: NOTICE:  CATALOGUE OK : chatbot_ai_autorise SECURITY DEFINER + search_path.
+DO
+ROLLBACK
+=== 2a. anon : accès refusé aux tables du chatbot ===
+BEGIN
+SET
+psql:supabase/production/chatbot/03-validation-rls.sql:146: NOTICE:  ANON OK : accès aux tables du chatbot refusé (permission denied for table chatbot_conversations)
+DO
+ROLLBACK
+=== 2b. manager AVEC droit IA : voit son établissement, pas les autres ===
+BEGIN
+SET
+SET
+psql:supabase/production/chatbot/03-validation-rls.sql:190: NOTICE:  MANAGER IA OK : voit 1 conversation(s) de son établissement, 0 hors établissement.
+DO
+RESET
+ROLLBACK
+=== 2c. manager SANS droit IA effectif : refusé ===
+BEGIN
+SET
+SET
+psql:supabase/production/chatbot/03-validation-rls.sql:220: NOTICE:  MANAGER SANS IA OK : 0 conversation, 0 message (droit IA refusé).
+DO
+RESET
+ROLLBACK
+=== 2d. employé : refusé ===
+BEGIN
+SET
+SET
+psql:supabase/production/chatbot/03-validation-rls.sql:239: NOTICE:  EMPLOYÉ OK : 0 conversation (rôle non manager refusé).
+DO
+RESET
+ROLLBACK
+=== 2e. isolation avec donnée de test créée puis annulée ===
+BEGIN
+INSERT 0 1
+SET
+SET
+psql:supabase/production/chatbot/03-validation-rls.sql:264: NOTICE:  ISOLATION OK : conversation de test de B invisible du manager A.
+DO
+RESET
+ROLLBACK
+=== 2f. service_role : accès complet (bypass RLS) ===
+BEGIN
+SET
+psql:supabase/production/chatbot/03-validation-rls.sql:279: NOTICE:  SERVICE_ROLE OK : 1 conversation(s) visible(s) (bypass RLS).
+DO
+RESET
+ROLLBACK
+=== VALIDATION RLS TERMINÉE ===

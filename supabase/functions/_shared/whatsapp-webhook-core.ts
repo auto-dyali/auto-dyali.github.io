@@ -247,6 +247,14 @@ export async function traiterPayloadWebhook(
       const phone = normaliserTelephone(msg.from);
       if (!phone) continue;
 
+      // La RPC d'insertion (mission PR #25) impose un identifiant fournisseur
+      // valide (provider_message_id présent et non vide). Un message WhatsApp
+      // sans identifiant exploitable est ignoré — jamais inséré, jamais répondu
+      // — plutôt que de provoquer une erreur serveur. Meta fournit toujours un
+      // id de message ; ce garde-fou ne couvre que les payloads malformés.
+      const providerMessageIdIn = typeof msg.id === "string" ? msg.id.trim() : "";
+      if (!providerMessageIdIn) continue;
+
       // Conversation WhatsApp active de ce contact dans cet établissement.
       let conversationId: string | null = null;
       const convExistante = await deps.db.conversationActive(cfg.establishment_id, phone);
@@ -265,7 +273,7 @@ export async function traiterPayloadWebhook(
       if (!conversationId) continue;
 
       // Idempotence : Meta peut réémettre le même message (retry webhook).
-      if (msg.id && (await deps.db.messageDejaTraite(cfg.establishment_id, msg.id))) {
+      if (await deps.db.messageDejaTraite(cfg.establishment_id, providerMessageIdIn)) {
         rapports.push({
           conversationId,
           intention: "idempotent",
@@ -293,7 +301,7 @@ export async function traiterPayloadWebhook(
         conversation_id: conversationId,
         establishment_id: cfg.establishment_id,
         content: texte,
-        meta: { provider_message_id: msg.id ?? null, canal: "whatsapp" },
+        meta: { provider_message_id: providerMessageIdIn, canal: "whatsapp" },
       });
       if (insere === false) {
         rapports.push({

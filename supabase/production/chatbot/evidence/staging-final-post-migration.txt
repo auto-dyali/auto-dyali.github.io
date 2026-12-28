@@ -1,0 +1,36 @@
+=== A. Présence des objets ===
+BEGIN
+ chatbot_messages |        whatsapp_config        |             anti_rejeu_index              
+------------------+-------------------------------+-------------------------------------------
+ chatbot_messages | establishment_whatsapp_config | chatbot_messages_provider_message_id_uidx
+(1 row)
+
+=== B. Validation de l'index unique partiel ===
+                index_name                 | indisunique | indisvalid | indisready |                                                                                                                                      definition                                                                                                                                      |                                                  predicate                                                   
+-------------------------------------------+-------------+------------+------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------
+ chatbot_messages_provider_message_id_uidx | t           | t          | t          | CREATE UNIQUE INDEX chatbot_messages_provider_message_id_uidx ON public.chatbot_messages USING btree (establishment_id, ((meta ->> 'provider_message_id'::text))) WHERE ((direction = 'in'::text) AND (NULLIF(btrim((meta ->> 'provider_message_id'::text)), ''::text) IS NOT NULL)) | ((direction = 'in'::text) AND (NULLIF(btrim((meta ->> 'provider_message_id'::text)), ''::text) IS NOT NULL))
+(1 row)
+
+=== B2. AssertionError si index absent / non unique / non valide ===
+psql:supabase/production/chatbot/02-validation-post-migration.sql:55: NOTICE:  INDEX OK : unique, valide, prêt, prédicat direction/provider_message_id
+DO
+=== C. Validation de la RPC et de sa sécurité ===
+                  proname                   |                                   arguments                                   | security_definer |             proconfig              | anon_execute | authenticated_execute | service_role_execute 
+--------------------------------------------+-------------------------------------------------------------------------------+------------------+------------------------------------+--------------+-----------------------+----------------------
+ chatbot_inserer_message_entrant_idempotent | p_conversation_id uuid, p_establishment_id uuid, p_content text, p_meta jsonb | t                | {"search_path=pg_catalog, public"} | f            | f                     | t
+(1 row)
+
+=== C2. AssertionError si RPC absente / sécurité non conforme ===
+psql:supabase/production/chatbot/02-validation-post-migration.sql:100: NOTICE:  RPC OK : SECURITY DEFINER, search_path fixé, anon/authenticated refusés, service_role autorisé
+DO
+=== D. Vérification des doublons entrants (doit être 0) ===
+ duplicate_groups 
+------------------
+                0
+(1 row)
+
+=== D2. AssertionError s'il existe des doublons ===
+psql:supabase/production/chatbot/02-validation-post-migration.sql:134: NOTICE:  DOUBLONS OK : 0 groupe de doublons entrants
+DO
+ROLLBACK
+=== VALIDATION POST-MIGRATION TERMINÉE (lecture seule) ===

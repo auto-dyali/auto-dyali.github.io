@@ -63,6 +63,30 @@ revoke all on function public.chatbot_est_manager_courant() from public, anon;
 grant execute on function public.chatbot_est_manager_courant() to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
+-- 0ter. Helper : droit IA du manager courant (pour les politiques RLS).
+--       Réutilise EXACTEMENT le gating applicatif : manager actif de
+--       l'établissement courant (chatbot_est_manager_courant) ET fonctionnalité
+--       « ai » du forfait intersectée avec les permissions (has_feature('ai'),
+--       même fonction que my_features() utilisée par l'interface). Un manager
+--       SANS droit IA est donc refusé par les politiques du chatbot.
+-- ---------------------------------------------------------------------------
+create or replace function public.chatbot_ai_autorise()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select public.chatbot_est_manager_courant() and public.has_feature('ai');
+$$;
+
+comment on function public.chatbot_ai_autorise() is
+  'Vrai si l''utilisateur courant est manager actif de l''établissement courant ET que la fonctionnalité ia est active pour ce etablissement (has_feature ai = forfait ∩ permissions). Utilisé par les politiques RLS du chatbot pour refuser tout utilisateur sans droit IA.';
+
+revoke all on function public.chatbot_ai_autorise() from public, anon;
+grant execute on function public.chatbot_ai_autorise() to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
 -- 0bis. Socle de configuration WhatsApp par établissement (idempotent,
 --       identique à 20261222130000 — prérequis si elle n'est pas appliquée)
 -- ---------------------------------------------------------------------------
@@ -174,7 +198,7 @@ alter table public.chatbot_ai_config enable row level security;
 drop policy if exists chatbot_ai_config_tenant_select on public.chatbot_ai_config;
 create policy chatbot_ai_config_tenant_select on public.chatbot_ai_config
   for select to authenticated
-  using (establishment_id = public.current_establishment_id());
+  using (establishment_id = public.current_establishment_id() and public.chatbot_ai_autorise());
 
 drop policy if exists chatbot_ai_config_saas_all on public.chatbot_ai_config;
 create policy chatbot_ai_config_saas_all on public.chatbot_ai_config
@@ -226,6 +250,7 @@ create policy chatbot_conversations_select on public.chatbot_conversations
   for select to authenticated
   using (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and (
       public.chatbot_est_manager_courant()
       or (channel = 'app' and user_id = auth.uid())
@@ -237,6 +262,7 @@ create policy chatbot_conversations_insert on public.chatbot_conversations
   for insert to authenticated
   with check (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and (user_id = auth.uid() or public.chatbot_est_manager_courant())
   );
 
@@ -245,6 +271,7 @@ create policy chatbot_conversations_update on public.chatbot_conversations
   for update to authenticated
   using (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and (
       public.chatbot_est_manager_courant()
       or (channel = 'app' and user_id = auth.uid())
@@ -252,6 +279,7 @@ create policy chatbot_conversations_update on public.chatbot_conversations
   )
   with check (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and (
       public.chatbot_est_manager_courant()
       or (channel = 'app' and user_id = auth.uid())
@@ -288,8 +316,12 @@ create index if not exists chatbot_messages_etab_created_idx
 
 -- Anti-rejeu atomique des messages entrants WhatsApp : un seul message par
 -- (établissement, provider_message_id) lorsque l'identifiant est présent et
--- non vide. Les messages sans identifiant valide (NULL, absent ou vide) ne
--- sont JAMAIS contraints et peuvent rester multiples.
+-- non vide. L'index unique partiel ne contraint QUE les lignes à identifiant
+-- valide ; les lignes sans identifiant (NULL, absent ou vide — par exemple les
+-- messages de canal application insérés directement) ne sont jamais contraintes
+-- et peuvent rester multiples. La RPC d'insertion des messages entrants WhatsApp
+-- (chatbot_inserer_message_entrant_idempotent), réservée à service_role, REJETTE
+-- en revanche tout identifiant fournisseur absent ou invalide.
 -- Vérification préalable non destructive : si des doublons existent déjà, la
 -- migration s'arrête (transaction annulée) ; aucun message n'est supprimé.
 do $$
@@ -322,6 +354,7 @@ create policy chatbot_messages_select on public.chatbot_messages
   for select to authenticated
   using (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and exists (
       select 1 from public.chatbot_conversations c where c.id = chatbot_messages.conversation_id
     )
@@ -332,6 +365,7 @@ create policy chatbot_messages_insert on public.chatbot_messages
   for insert to authenticated
   with check (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and exists (
       select 1 from public.chatbot_conversations c where c.id = chatbot_messages.conversation_id
     )
@@ -341,11 +375,26 @@ revoke all on public.chatbot_messages from public, anon;
 grant select, insert on public.chatbot_messages to authenticated;
 grant all on public.chatbot_messages to service_role;
 
--- Insertion atomique idempotente d'un message entrant (réservée à service_role).
--- Retourne true si le message a été inséré, false si un message entrant du même
--- établissement porte déjà ce provider_message_id (conflit ON CONFLICT absorbé,
--- jamais transformé en erreur serveur). Les messages sans provider_message_id
--- valide ne déclenchent aucun conflit et sont toujours insérés.
+-- Insertion atomique idempotente d'un message entrant WhatsApp (réservée à
+-- service_role). Contrat TypeScript : retourne true si le message a été inséré,
+-- false si un doublon a été absorbé par la contrainte unique (ON CONFLICT).
+--
+-- SÉCURITÉ / ATOMICITÉ (mission PR #25) :
+--   * validation explicite des paramètres (établissement, conversation,
+--     contenu, métadonnées) ;
+--   * REJET des identifiants fournisseur invalides : provider_message_id doit
+--     être présent et non vide après suppression des espaces — même prédicat que
+--     l'index unique partiel. Aucun message entrant WhatsApp sans identifiant
+--     exploitable n'est accepté par cette RPC ;
+--   * insertion ATOMIQUE par INSERT ... SELECT ... JOIN : la conversation doit
+--     appartenir à l'établissement (jointure) et la contrainte unique
+--     (establishment_id, provider_message_id) départage les appels concurrents
+--     via ON CONFLICT DO NOTHING. Aucun mécanisme « SELECT puis INSERT »
+--     non atomique : la décision d'insertion/doublon est portée par la
+--     contrainte unique, pas par une vérification préalable ;
+--   * la classification « doublon » vs « conversation/établissement invalide »
+--     est faite APRÈS l'insertion atomique (jamais avant), uniquement pour le
+--     message d'erreur.
 create or replace function public.chatbot_inserer_message_entrant_idempotent(
   p_conversation_id uuid,
   p_establishment_id uuid,
@@ -359,34 +408,68 @@ set search_path = pg_catalog, public
 as $$
 declare
   v_id uuid;
+  v_provider_id text;
 begin
-  if not exists (
-    select 1 from public.chatbot_conversations c
-     where c.id = p_conversation_id
-       and c.establishment_id = p_establishment_id
-  ) then
-    raise exception 'Conversation introuvable pour cet établissement.';
+  -- 1. Validation des paramètres obligatoires.
+  if p_conversation_id is null or p_establishment_id is null then
+    raise exception 'Paramètres invalides : conversation et établissement obligatoires.';
   end if;
 
+  -- 2. Validation du contenu : non vide après trim et borné comme la contrainte
+  --    de table (char_length entre 1 et 8000).
+  if p_content is null or char_length(btrim(p_content)) = 0 or char_length(p_content) > 8000 then
+    raise exception 'Contenu du message invalide.';
+  end if;
+
+  -- 3. Les métadonnées doivent être un objet JSON.
+  if p_meta is null or jsonb_typeof(p_meta) <> 'object' then
+    raise exception 'Métadonnées invalides : un objet JSON est attendu.';
+  end if;
+
+  -- 4. Rejet des identifiants fournisseur invalides : provider_message_id doit
+  --    être présent et non vide après trim (prédicat identique à l'index unique).
+  v_provider_id := btrim(coalesce(p_meta->>'provider_message_id', ''));
+  if v_provider_id = '' then
+    raise exception 'Identifiant fournisseur (provider_message_id) absent ou invalide.';
+  end if;
+
+  -- 5. Insertion ATOMIQUE : le JOIN garantit que la conversation appartient à
+  --    l'établissement ; ON CONFLICT DO NOTHING absorbe les doublons concurrents
+  --    via la contrainte unique. Aucun SELECT préalable puis INSERT.
   insert into public.chatbot_messages (
     conversation_id, establishment_id, direction, sender, content, meta
   )
-  values (
-    p_conversation_id, p_establishment_id, 'in', 'client', p_content,
-    coalesce(p_meta, '{}'::jsonb)
-  )
+  select p_conversation_id, p_establishment_id, 'in', 'client', p_content, p_meta
+    from public.chatbot_conversations c
+   where c.id = p_conversation_id
+     and c.establishment_id = p_establishment_id
   on conflict (establishment_id, (meta->>'provider_message_id'))
     where direction = 'in'
       and nullif(btrim(meta->>'provider_message_id'), '') is not null
   do nothing
   returning id into v_id;
 
-  return v_id is not null;
+  if v_id is not null then
+    return true; -- message inséré
+  end if;
+
+  -- 6. Aucune ligne insérée : soit doublon (conversation valide), soit
+  --    conversation/établissement invalide. Classification APRÈS l'insertion
+  --    atomique — la décision d'insertion reste portée par la contrainte unique.
+  if exists (
+    select 1 from public.chatbot_conversations c
+     where c.id = p_conversation_id
+       and c.establishment_id = p_establishment_id
+  ) then
+    return false; -- doublon absorbé par ON CONFLICT
+  end if;
+
+  raise exception 'Conversation introuvable pour cet établissement.';
 end;
 $$;
 
 comment on function public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb) is
-  'Insertion atomique idempotente d''un message entrant WhatsApp par (establishment_id, provider_message_id) ; false si doublon, aucune erreur.';
+  'Insertion atomique idempotente d''un message entrant WhatsApp par (establishment_id, provider_message_id) ; true si inséré, false si doublon absorbé ; rejette tout identifiant fournisseur absent ou invalide.';
 
 revoke all on function public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb) from public, anon, authenticated;
 grant execute on function public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb) to service_role;
@@ -427,13 +510,13 @@ create policy chatbot_events_select on public.chatbot_events
   for select to authenticated
   using (
     public.is_saas_admin()
-    or establishment_id = public.current_establishment_id()
+    or (establishment_id = public.current_establishment_id() and public.chatbot_ai_autorise())
   );
 
 drop policy if exists chatbot_events_insert on public.chatbot_events;
 create policy chatbot_events_insert on public.chatbot_events
   for insert to authenticated
-  with check (establishment_id = public.current_establishment_id());
+  with check (establishment_id = public.current_establishment_id() and public.chatbot_ai_autorise());
 
 revoke all on public.chatbot_events from public, anon;
 grant select, insert on public.chatbot_events to authenticated;
@@ -473,23 +556,26 @@ create policy chatbot_transfers_select on public.chatbot_transfers
   for select to authenticated
   using (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and public.chatbot_est_manager_courant()
   );
 
 drop policy if exists chatbot_transfers_insert on public.chatbot_transfers;
 create policy chatbot_transfers_insert on public.chatbot_transfers
   for insert to authenticated
-  with check (establishment_id = public.current_establishment_id());
+  with check (establishment_id = public.current_establishment_id() and public.chatbot_ai_autorise());
 
 drop policy if exists chatbot_transfers_update on public.chatbot_transfers;
 create policy chatbot_transfers_update on public.chatbot_transfers
   for update to authenticated
   using (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and public.chatbot_est_manager_courant()
   )
   with check (
     establishment_id = public.current_establishment_id()
+    and public.chatbot_ai_autorise()
     and public.chatbot_est_manager_courant()
   );
 

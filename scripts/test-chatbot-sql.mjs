@@ -133,9 +133,40 @@ test("anti-rejeu SQL atomique : vérification doublons sans suppression + index 
   vrai(/raise exception 'Migration interrompue/i.test(sqlNet), "arrêt si doublons existants");
   vrai(/on conflict \(establishment_id, \(meta->>'provider_message_id'\)\)\s+where direction = 'in'\s+and nullif\(btrim\(meta->>'provider_message_id'\), ''\) is not null\s+do nothing/i.test(sqlNet), "ON CONFLICT DO NOTHING");
   vrai(/create or replace function public\.chatbot_inserer_message_entrant_idempotent/i.test(sqlNet), "RPC insertion idempotente");
-  vrai(/returns boolean/i.test(sqlNet) && /return v_id is not null/i.test(sqlNet), "retour booléen inséré/conflit");
+  vrai(/returns boolean/i.test(sqlNet), "retour booléen");
+  // Mission PR #25 : retour explicite true (inséré) / false (doublon absorbé).
+  // NB : sansCommentairesSql retire les commentaires --, on matche le code seul.
+  vrai(/if v_id is not null then\s+return true;/i.test(sqlNet), "retour true si inséré");
+  vrai(/\)\s+then\s+return false;\s+end if;\s+raise exception 'Conversation introuvable/i.test(sqlNet), "retour false si doublon");
+  // Validation stricte des paramètres et rejet des identifiants fournisseur invalides.
+  vrai(/Paramètres invalides : conversation et établissement obligatoires/i.test(sqlNet), "validation paramètres obligatoires");
+  vrai(/Contenu du message invalide/i.test(sqlNet), "validation du contenu");
+  vrai(/jsonb_typeof\(p_meta\) <> 'object'/i.test(sqlNet), "métadonnées devant être un objet JSON");
+  vrai(/Identifiant fournisseur \(provider_message_id\) absent ou invalide/i.test(sqlNet), "rejet identifiant fournisseur absent/invalide");
+  // Insertion ATOMIQUE par INSERT ... SELECT ... JOIN (pas de SELECT puis INSERT).
+  vrai(/insert into public\.chatbot_messages[\s\S]*?select p_conversation_id, p_establishment_id, 'in', 'client', p_content, p_meta\s+from public\.chatbot_conversations c\s+where c\.id = p_conversation_id\s+and c\.establishment_id = p_establishment_id/i.test(sqlNet), "INSERT ... SELECT ... JOIN atomique (conversation + établissement)");
+  vrai(/on conflict \(establishment_id, \(meta->>'provider_message_id'\)\)\s+where direction = 'in'\s+and nullif\(btrim\(meta->>'provider_message_id'\), ''\) is not null\s+do nothing\s+returning id into v_id/i.test(sqlNet), "ON CONFLICT DO NOTHING RETURNING");
+  // Classification doublon/conversation invalide APRÈS l'insertion atomique.
+  vrai(/Conversation introuvable pour cet établissement/i.test(sqlNet), "erreur conversation/établissement invalide");
   vrai(/revoke all on function public\.chatbot_inserer_message_entrant_idempotent\([^)]*\) from public, anon, authenticated/i.test(sqlNet), "RPC révoquée public/anon/authenticated");
   vrai(/grant execute on function public\.chatbot_inserer_message_entrant_idempotent\([^)]*\) to service_role/i.test(sqlNet), "RPC réservée service_role");
+});
+test("helper de droit IA chatbot_ai_autorise : SECURITY DEFINER + search_path + gating manager∩ai", () => {
+  vrai(/create or replace function public\.chatbot_ai_autorise\(\)/i.test(sqlNet), "helper chatbot_ai_autorise présent");
+  const fn = (sqlNet.match(/create or replace function public\.chatbot_ai_autorise\(\)[\s\S]*?\$\$;/i) ?? [""])[0];
+  vrai(/security definer/i.test(fn), "chatbot_ai_autorise security definer");
+  vrai(/set search_path = pg_catalog, public/i.test(fn), "chatbot_ai_autorise search_path fixé");
+  vrai(/chatbot_est_manager_courant\(\) and public\.has_feature\('ai'\)/i.test(fn), "gating manager courant ∩ fonctionnalité ai");
+  vrai(/revoke all on function public\.chatbot_ai_autorise\(\) from public, anon/i.test(sqlNet), "chatbot_ai_autorise révoquée public/anon");
+  vrai(/grant execute on function public\.chatbot_ai_autorise\(\) to authenticated, service_role/i.test(sqlNet), "chatbot_ai_autorise accordée authenticated/service_role");
+});
+test("politiques du chatbot exigent le droit IA (utilisateur sans permission IA refusé)", () => {
+  // Les 5 tables du chatbot filtrent au moins une politique par chatbot_ai_autorise().
+  for (const t of ["chatbot_ai_config", "chatbot_conversations", "chatbot_messages", "chatbot_events", "chatbot_transfers"]) {
+    const pols = sqlNet.split(/create policy/i).filter((b) => new RegExp(`on public\\.${t}\\b`).test(b.split(";")[0]));
+    vrai(pols.length >= 1, `politiques ${t}`);
+    vrai(pols.some((p) => /chatbot_ai_autorise/i.test(p)), `au moins une politique de ${t} exige chatbot_ai_autorise`);
+  }
 });
 test("RPC agrégées : ne lisent JAMAIS le contenu des messages", () => {
   const stats = (sqlNet.match(/create or replace function public\.admin_chatbot_stats\(\)[\s\S]*?\$\$;/i) ?? [""])[0];

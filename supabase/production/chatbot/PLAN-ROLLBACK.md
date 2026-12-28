@@ -1,9 +1,18 @@
-# PLAN DE RETOUR ARRIÈRE — CHATBOT IA + WHATSAPP (PRODUCTION)
+# PLAN DE RETOUR ARRIÈRE — CHATBOT IA (PRODUCTION, PR #25)
 
 **État : PLAN PRÉPARÉ — AUCUN ROLLBACK EXÉCUTÉ. PRODUCTION NON MODIFIÉE.**
 
 Ce plan s'applique uniquement **après** une application réelle du paquet
-`supabase/production/chatbot/` sur la Production `nxmsqqoflskfajqrqddw`.
+`supabase/production/chatbot/` sur la Production `nxmsqqoflskfajqrqddw`, dans le
+périmètre **`chatbot-ai` uniquement** (la migration `20261223120000_chatbot_mega`
+et l'Edge `chatbot-ai` ; `chatbot-whatsapp-webhook` n'est **pas** déployé dans
+cette phase, aucun secret Meta n'est modifié, aucune activation WhatsApp).
+
+> **Rappel GO** : aucune écriture Production n'est autorisée sans **nouveau GO
+> explicite du propriétaire** (le créneau 2026-12-28 09:25–10:25 UTC est expiré).
+> Le rollback **fonctionnel** (§2) est non destructif et recommandé en premier
+> recours ; le rollback **structurel** (§3) est destructif et soumis à une
+> **autorisation séparée**.
 
 ## 1. Principes
 
@@ -94,6 +103,8 @@ drop function if exists public.admin_list_chatbot_transfers(integer);
 drop function if exists public.admin_list_chatbot_events(integer);
 drop function if exists public.admin_list_chatbot_establishments();
 drop function if exists public.admin_chatbot_stats();
+-- chatbot_ai_autorise dépend de chatbot_est_manager_courant : la supprimer avant.
+drop function if exists public.chatbot_ai_autorise();
 drop function if exists public.chatbot_est_manager_courant();
 drop function if exists public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb);
 alter table public.establishment_whatsapp_config
