@@ -1,0 +1,89 @@
+AUTO DYALI — PR #25 — VALIDATION MIGRATION AMENDÉE SUR STAGING
+================================================================
+Cible unique : STAGING yocufscgninxiihwiepa (aucune écriture Production)
+Date de validation : 2026-12-28 (UTC)
+Migration : supabase/migrations/20261223120000_chatbot_mega.sql
+SHA256 migration : cc2c2870080fd1b7fcfe65e9b2dd831226c456f7626c6bdd30caeedd5d6969c7
+Commit de travail : 1c261f3d96333df42f4b32d1528940768491021f (avant ajout des preuves de cette phase)
+Garde-fou script : scripts/chatbot/02_apply_staging.sh (cible Staging codée en dur, refus Production)
+
+ÉTAT STAGING AVANT APPLICATION (lecture seule, 2026-12-28T11:20:04Z)
+- sessions actives (hors pg_backend_pid) : 0
+- verrous non accordés : 0
+- autres sessions visibles : 7 (inactives)
+- tables chatbot présentes : 5 (chatbot_ai_config, chatbot_conversations, chatbot_messages, chatbot_events, chatbot_transfers)
+- index chatbot_messages_provider_message_id_uidx présent : false
+- RPC chatbot_inserer_message_entrant_idempotent présente : false
+- ligne schema_migrations 20261223120000 : 1 (ancienne version initiale)
+- chatbot_messages : 12 | chatbot_conversations : 1 | chatbot_events : 7 | chatbot_transfers : 1 | chatbot_ai_config : 2 | establishment_whatsapp_config : 2
+- doublons entrants (establishment_id, provider_message_id) : 0
+- dry-run precheck : OK, 0 doublon, aucune écriture
+
+=== PREMIÈRE APPLICATION AMENDÉE (scripts/chatbot/02_apply_staging.sh --go) ===
+▸ Cible : STAGING (yocufscgninxiihwiepa) — migration : 20261223120000_chatbot_mega
+▸ Étape 1/6 : précheck (lecture seule)
+ table_name | column_name
+------------+-------------
+(0 rows)
+
+=== 9. Doublons entrants existants sur (establishment_id, provider_message_id) ===
+psql:scripts/chatbot/01_precheck.sql:153: NOTICE:  Aucun doublon entrant sur (establishment_id, provider_message_id).
+DO
+=== PRECHECK TERMINÉ (lecture seule) ===
+▸ Étape 2/6 : application de la migration
+CREATE FUNCTION
+COMMENT
+REVOKE
+GRANT
+COMMIT
+▸ Étape 3/6 : enregistrement dans supabase_migrations.schema_migrations
+BEGIN
+DO
+COMMIT
+▸ Étape 4/6 : postcheck
+psql:scripts/chatbot/03_postcheck.sql:140: NOTICE:  POSTCHECK OK : tables, RLS, politiques, colonnes, RPC et privilèges conformes.
+POSTCHECK TERMINÉ
+▸ Étape 5/6 : tests de sécurité (transaction annulée)
+psql:scripts/chatbot/04_security_tests.sql:158: NOTICE:  TESTS DE SÉCURITÉ OK : anon isolé, RLS active, aucun accès Super Admin au contenu privé, aucun secret en base, RPC protégées.
+TESTS DE SÉCURITÉ TERMINÉS (transaction annulée, aucune modification)
+▸ Étape 6/6 : tests multi-tenant (transaction annulée)
+psql:scripts/chatbot/05_multi_tenant_tests.sql:111: NOTICE:  TESTS MULTI-TENANT OK : establishment_id partout, FK vers establishments, politiques tenant, agrégats sans contenu privé.
+TESTS MULTI-TENANT TERMINÉS (transaction annulée, aucune modification)
+▸ STAGING : migration chatbot appliquée et vérifiée.
+
+=== SECONDE APPLICATION (idempotence, scripts/chatbot/02_apply_staging.sh --go) ===
+▸ Cible : STAGING (yocufscgninxiihwiepa) — migration : 20261223120000_chatbot_mega
+▸ Étape 1/6 : précheck (lecture seule)
+ table_name | column_name
+------------+-------------
+(0 rows)
+
+=== 9. Doublons entrants existants sur (establishment_id, provider_message_id) ===
+psql:scripts/chatbot/01_precheck.sql:153: NOTICE:  Aucun doublon entrant sur (establishment_id, provider_message_id).
+DO
+=== PRECHECK TERMINÉ (lecture seule) ===
+▸ Étape 2/6 : application de la migration
+CREATE FUNCTION
+COMMENT
+REVOKE
+GRANT
+COMMIT
+▸ Étape 3/6 : enregistrement dans supabase_migrations.schema_migrations
+BEGIN
+DO
+COMMIT
+▸ Étape 4/6 : postcheck
+psql:scripts/chatbot/03_postcheck.sql:140: NOTICE:  POSTCHECK OK : tables, RLS, politiques, colonnes, RPC et privilèges conformes.
+POSTCHECK TERMINÉ
+▸ Étape 5/6 : tests de sécurité (transaction annulée)
+psql:scripts/chatbot/04_security_tests.sql:158: NOTICE:  TESTS DE SÉCURITÉ OK : anon isolé, RLS active, aucun accès Super Admin au contenu privé, aucun secret en base, RPC protégées.
+TESTS DE SÉCURITÉ TERMINÉS (transaction annulée, aucune modification)
+▸ Étape 6/6 : tests multi-tenant (transaction annulée)
+psql:scripts/chatbot/05_multi_tenant_tests.sql:111: NOTICE:  TESTS MULTI-TENANT OK : establishment_id partout, FK vers establishments, politiques tenant, agrégats sans contenu privé.
+TESTS MULTI-TENANT TERMINÉS (transaction annulée, aucune modification)
+▸ STAGING : migration chatbot appliquée et vérifiée.
+
+=== RÉSULTAT ===
+- Première application : exit 0 — précheck OK, migration appliquée, postcheck OK, sécurité OK, multi-tenant OK.
+- Seconde application : exit 0 — aucune erreur, postcheck OK, sécurité OK, multi-tenant OK.
+- Vérifications complètes post-application : voir staging-amende-verification-20261228.txt

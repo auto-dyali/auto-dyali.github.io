@@ -1,22 +1,65 @@
 # VÉRIFICATION RÉELLE STAGING — 2026-12-23
 
-> **Note d'historique (2026-12-28)** : les preuves ci-dessous ont été
-> produites sur Staging avec la version initiale de la migration
-> (`669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf`). La
-> migration a ensuite été amendée (anti-rejeu SQL atomique : index unique
-> partiel + RPC `chatbot_inserer_message_entrant_idempotent`) et validée par
-> les tests locaux/HEAD ; **cette version amendée n'a pas encore été
-> ré-appliquée sur Staging** (aucun déploiement dans cette mission). La ligne
-> de suivi `schema_migrations` mentionnée ci-dessous ne concerne que Staging
-> (absente en Production, constat B-05).
+> **Note de mise à jour (2026-12-28)** : les preuves ci-dessous (§1 à §8)
+> datent de la version **initiale** de la migration
+> (`669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf`,
+> validée le 2026-12-23). La migration a ensuite été amendée (anti-rejeu SQL
+> atomique : index unique partiel + RPC
+> `chatbot_inserer_message_entrant_idempotent`) ; la version **amendée**
+> (`cc2c2870080fd1b7fcfe65e9b2dd831226c456f7626c6bdd30caeedd5d6969c7`) a été
+> **ré-appliquée et validée sur Staging le 2026-12-28** — voir §0. La ligne de
+> suivi `schema_migrations` concerne uniquement Staging (absente en
+> Production, constat B-05).
 
 **Cible : STAGING `yocufscgninxiihwiepa` uniquement. Production non touchée.**
 
 Base fonctionnelle : commit `e88818a` + correctif « actions sensibles
-plurielles » et scripts/paquet de finalisation (commit de livraison : SHA dans
-le rapport final).
+plurielles », migration amendée et paquet de finalisation (commit de livraison :
+SHA dans le rapport final).
 
-## 1. Migration et suivi
+## 0. Validation de la migration amendée — 2026-12-28 (UTC)
+
+- **Cible** : STAGING `yocufscgninxiihwiepa` uniquement ; **aucune écriture
+  Production**. Migration
+  `supabase/migrations/20261223120000_chatbot_mega.sql`, SHA256
+  `cc2c2870080fd1b7fcfe65e9b2dd831226c456f7626c6bdd30caeedd5d6969c7`.
+- **État Staging avant application** (lecture seule, 2026-12-28T11:20:04Z) :
+  0 session active, 0 verrou non accordé, 5 tables chatbot existantes,
+  0 doublon entrant, 12 messages / 1 conversation / 7 événements / 1 transfert,
+  index unique partiel absent, RPC idempotente absente, ligne
+  `schema_migrations` 20261223120000 présente (ancienne version). Dry-run
+  précheck : OK, aucune écriture.
+- **Première application** via `scripts/chatbot/02_apply_staging.sh --go`
+  (garde-fou Staging codé en dur, refuse Production) : exit 0 — précheck OK,
+  migration appliquée (`COMMIT`), postcheck OK, tests sécurité OK, tests
+  multi-tenant OK.
+- **Seconde application** via le même script : exit 0, **aucune erreur**,
+  postcheck/sécurité/multi-tenant OK (idempotence confirmée ; le ledger Staging
+  reste à 1 ligne pour `20261223120000`).
+- **Anti-rejeu concurrent réel** (2 sessions psql distinctes, transactions
+  concurrentes, même `provider_message_id`) :
+  - tx1 renvoie `true` ; tx2 reste bloquée (`wait_event_type=Lock`,
+    `wait_event=transactionid`, `pg_blocking_pids` non vide) puis renvoie
+    `false` après COMMIT de tx1 ; **1 seule ligne** insérée pour cet
+    identifiant.
+  - **Messages sans identifiant valide** : 4 appels (`{}`, `NULL`, `""`,
+    `"   "`) → 4 × `true`, **4 lignes acceptées**.
+  - **Isolation** : conversation d'un autre établissement rejetée
+    (`Conversation introuvable pour cet établissement.`).
+  - **ACL RPC** : `anon=false`, `authenticated=false`, `public=false`,
+    `service_role=true` ; `SECURITY DEFINER=true`,
+    `search_path={pg_catalog, public}` ; appel réel en rôle `anon` refusé
+    (`permission denied`). `03_postcheck.sql` et `04_security_tests.sql`
+    couvrent ces contrôles (listing RPC complété avec la nouvelle fonction).
+  - **Nettoyage** : conversation synthétique supprimée (cascade), état final
+    Staging = 12 messages / 1 conversation, **0 résidu** de test.
+- **Preuves brutes versionnées** :
+  `evidence/staging-amende-application-20261228.txt`,
+  `evidence/staging-amende-concurrence-20261228.txt`,
+  `evidence/staging-amende-verification-20261228.txt` (sorties complètes
+  précheck/postcheck/sécurité/multi-tenant/ACL RPC et état final).
+
+## 1. Migration et suivi (preuves historiques du 2026-12-23)
 
 - Migration `20261223120000_chatbot_mega.sql`
   (SHA256 `669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf`)

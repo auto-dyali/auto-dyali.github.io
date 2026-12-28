@@ -2,32 +2,42 @@
 
 **État : PLAN PRÉPARÉ — NON EXÉCUTÉ. PRODUCTION NON MODIFIÉE.**
 
-Ce document ne constitue **pas** un GO. Aucune commande ci-dessous n'a été
-lancée contre la Production `nxmsqqoflskfajqrqddw` pendant la préparation.
-La cible Production est écrite en dur pour éviter toute confusion avec Staging
-`yocufscgninxiihwiepa` (qui a servi à toutes les validations réelles).
+Le **GO Production PR #25** est déjà accordé par le propriétaire (périmètre
+**PR #25 uniquement, PR #22 exclue**) : ne pas le redemander. Ce document décrit
+l'exécution à réaliser (hors de cette mission de sécurisation). Aucune commande
+d'écriture ci-dessous n'a été lancée contre la Production
+`nxmsqqoflskfajqrqddw`. La cible Production est écrite en dur pour éviter toute
+confusion avec Staging `yocufscgninxiihwiepa` (qui a servi à toutes les
+validations réelles).
 
-## 1. Prérequis et décisions avant GO
+## 1. Prérequis et décisions avant exécution
 
-- [ ] GO final explicite du propriétaire mentionnant : cible Production
-      `nxmsqqoflskfajqrqddw`, migration `20261223120000_chatbot_mega`,
-      déploiement des 2 Edge Functions, créneau de maintenance.
+- [x] **GO Production PR #25 déjà accordé par le propriétaire** — périmètre PR
+      #25 uniquement (migration `20261223120000_chatbot_mega`, 2 Edge Functions
+      chatbot, aucune action PR #22) ; ne pas redemander le GO.
 - [ ] Commit de référence du worktree `chantier-2-recovery` figé et propre
       (noter le SHA court ; ne pas pousser sans demande).
-- [ ] **Sauvegarde / PITR Supabase vérifiée** : dernier backup/PITR, fenêtre de
-      rétention, procédure de restauration et seuil de décision consignés.
-      **État constaté le 2026-12-28 (lecture seule)** :
-      `supabase backups list --remote=nxmsqqoflskfajqrqddw` renvoie
-      `pitr_enabled: false`, `backups: []`, `physical_backup_data: {}`
-      (`walg_enabled: true`). Les dumps locaux existants datent du 2026-12-19
-      (antérieur à la migration 0093 du 2026-12-24) et du 2026-11-09 : ce ne
-      sont pas des points de restauration courants. Aucune restauration n'a
-      été testée. Voir `BACKUP-RESTAURATION.md` ; **BLOCKED** tant que le
-      propriétaire n'a pas fourni la preuve backup/PITR ou validé une
-      sauvegarde logique fraîche + test de restauration.
+- [x] **Sauvegarde / restauration Production vérifiée** : sauvegarde logique
+      fraîche du 2026-12-28 (`production.dump` 1 323 047 octets, SHA256
+      `77670040b8c6d9a8fc26b73ebd29d42ecf53345274e274f70b2193fda0316760`,
+      `SHA256SUMS` 4/4 OK, `pg_restore --list` 1 862 entrées) et **test de
+      restauration isolé réussi** (PostgreSQL 18.6 local jetable, 0 erreur,
+      113/113 tables et 637/637 lignes identiques) ; point de restauration
+      retenu **2026-12-28T11:16:35Z UTC** (pré-migration). Voir
+      `BACKUP-RESTAURATION.md` et `evidence/backup-restauration-prod-20261228.txt`.
+      **PITR non activé** : organisation `free`, aucun backup physique listé
+      (`backups: []`), add-on PITR payant (7 j/100 $, 14 j/200 $, 28 j/400 $ par
+      mois) nécessitant une décision du propriétaire — non bloquant, la
+      sauvegarde logique vérifiée couvre l'exécution. Si l'exécution est
+      différée et que la Production a reçu des écritures entre-temps, refaire
+      une sauvegarde juste avant l'application, vérifier SHA256 +
+      `pg_restore --list` et refaire le test isolé (format identique).
 - [ ] Fenêtre de maintenance dédiée (30–60 min) sans écriture concurrente.
 - [ ] Entrée `~/.pgpass` disponible pour `postgres.nxmsqqoflskfajqrqddw`
-      (jamais affichée ni copiée dans un document/journal).
+      (jamais affichée ni copiée dans un document/journal) ; le port pooler
+      session est `5432` et l'entrée `~/.pgpass` peut être enregistrée sur
+      `6543` : extraire le mot de passe par utilisateur comme ci-dessous
+      (méthode identique à `scripts/psql-write-production.sh`).
 - [ ] Accès CLI Supabase autorisé au projet Production (ordre de grandeur :
       CLI locale `./node_modules/.bin/supabase` v3.3.0, utiliser
       `--remote=<ref>`).
@@ -70,18 +80,32 @@ migration canonique et sa copie. **Arrêt** si un SHA diffère.
 
 ## 3. Pré-contrôle Production (lecture seule)
 
-> À exécuter uniquement après GO et vérification backup/PITR. Ne pas utiliser
-> cette commande sur un autre projet : `USER_STAGING`/`REF` sont codés en dur.
+> À exécuter lors de la fenêtre d'exécution (GO PR #25 déjà accordé) après
+> vérification finale de la sauvegarde. Ne pas utiliser cette commande sur un
+> autre projet : la cible Production est codée en dur.
+
+Connexion Production (mot de passe lu dans `~/.pgpass` par utilisateur, jamais
+affiché ; port pooler session 5432 ; `PGSSLMODE=require`) :
 
 ```bash
 PSQL=/Library/PostgreSQL/18/bin/psql
 PROD_REF=nxmsqqoflskfajqrqddw
-PGPASSFILE="$HOME/.pgpass" "$PSQL" \
+PGPASSFILE="$HOME/.pgpass"
+LIGNE_PGPASS="$(grep -E "^[^:]*:[^:]*:[^:]*:postgres\.${PROD_REF}:" "$PGPASSFILE" | head -1)"
+[ -n "$LIGNE_PGPASS" ] || { echo "REFUS : entrée ~/.pgpass absente pour postgres.${PROD_REF}"; exit 2; }
+PGPASSWORD="$(printf '%s' "$LIGNE_PGPASS" | sed -E 's/^[^:]*:[^:]*:[^:]*:[^:]*://')"
+export PGPASSWORD PGSSLMODE=require
+```
+
+Puis pré-contrôle (lecture seule) :
+
+```bash
+"$PSQL" \
   --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 \
   --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
   --set=ON_ERROR_STOP=1 \
   --file=supabase/production/chatbot/verification/01_precheck.sql \
-  | tee evidence/prod-precheck-$(date -u +%Y%m%dT%H%M%SZ).log
+  | tee "supabase/production/chatbot/evidence/prod-precheck-$(date -u +%Y%m%dT%H%M%SZ).log"
 ```
 
 Vérifier dans la sortie :
@@ -126,17 +150,20 @@ retenu est un suivi par catalogue + journal d'application versionné dans
 `supabase/production/chatbot/evidence/` (voir §5).
 
 ```bash
-PSQL=/Library/PostgreSQL/18/bin/psql
-PROD_REF=nxmsqqoflskfajqrqddw
-export PGPASSFILE="$HOME/.pgpass"
+# Réutiliser la connexion $PSQL / $PROD_REF / PGPASSWORD définie au §3
+# (ne jamais afficher PGPASSWORD ; jamais de mot de passe en argument).
 APPLY_START_EPOCH=$(date -u +%s)   # à consigner (seuil de restauration éventuel)
 
 "$PSQL" --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 \
   --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
   --set=ON_ERROR_STOP=1 \
   --file=supabase/production/chatbot/migration/20261223120000_chatbot_mega.sql \
-  2>&1 | tee evidence/prod-apply-migration-$(date -u +%Y%m%dT%H%M%SZ).log
+  2>&1 | tee "supabase/production/chatbot/evidence/prod-apply-migration-$(date -u +%Y%m%dT%H%M%SZ).log"
 ```
+
+Procédure exacte : un seul appel `psql` sur le fichier complet (transaction
+interne `begin; ... commit;`), `ON_ERROR_STOP=1`, aucune exécution de migration
+supplémentaire, **aucune création/insertion dans `schema_migrations`**.
 
 En cas d'erreur SQL, la transaction unique est annulée intégralement : lire
 l'erreur, ne pas corriger à l'aveugle, ne pas enchaîner le déploiement des
@@ -145,11 +172,10 @@ fonctions.
 ## 5. Post-contrôle et tests SQL (lecture seule / rollback)
 
 ```bash
-PSQL=/Library/PostgreSQL/18/bin/psql
-PROD_REF=nxmsqqoflskfajqrqddw
+# Réutiliser la connexion $PSQL / $PROD_REF / PGPASSWORD définie au §3
 for f in 03_postcheck.sql 04_security_tests.sql 05_multi_tenant_tests.sql; do
   echo "=== $f ==="
-  PGPASSFILE="$HOME/.pgpass" "$PSQL" \
+  "$PSQL" \
     --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 \
     --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
     --set=ON_ERROR_STOP=1 \

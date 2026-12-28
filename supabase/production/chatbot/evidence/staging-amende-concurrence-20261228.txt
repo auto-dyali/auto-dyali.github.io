@@ -1,0 +1,53 @@
+AUTO DYALI — PR #25 — TEST ANTI-REJEU CONCURRENT STAGING (2026-12-28 UTC)
+===========================================================================
+Cible unique : STAGING yocufscgninxiihwiepa (aucune écriture Production)
+Objet : deux sessions psql distinctes appelant la RPC
+public.chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb)
+avec le même provider_message_id, en transactions concurrentes ; messages sans
+identifiant ; rejet inter-établissement ; ACL RPC ; nettoyage.
+
+=== SESSION 1 — scénario complet (2 transactions concurrentes + cas limites) ===
+date_debut_utc=2026-12-28T11:21:20Z
+cible=STAGING yocufscgninxiihwiepa (aucune ecriture Production)
+baseline=messages=12|conversations=1|index=1|rpc=1
+conversation_test=181e6166-5f0b-49f0-9135-19d388370914 etablissement_test=e8259c8a-38e6-4d23-8ae3-9aa9e044fa86
+provider_message_id_test=pr25-conc-662a5528-508e-49c7-9e1a-a70e2ae2aea4
+tx1_resultat=t
+tx2_observation_pendant_blocage=
+tx2_resultat=f
+tx1_exit=0 tx2_exit=0
+tx1_stderr=none
+tx2_stderr=none
+apres_concurrence=lignes_provider_id=1|contenus=msg concurrent tx1
+sans_identifiant_retours=true,true,true,true
+messages_sans_id_valide=4
+conversation_autre_etab_rc=1 erreur=CONTEXT:  PL/pgSQL function chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb) line 10 at RAISE
+acl_rpc=anon=false|authenticated=false|service_role=true|public=false|secdef=true|search_path={"search_path=pg_catalog, public"}
+appel_anon_rc=1 erreur=ERROR:  permission denied for function chatbot_inserer_message_entrant_idempotent
+messages_conversation_test=5
+conversation_test_restante=0
+apres_nettoyage_messages=12|attendu_base=12|conversations=1|attendu_base=1
+residus_test=0
+date_fin_utc=2026-12-28T11:21:34Z
+
+=== SESSION 2 — preuve du blocage concurrent (pg_stat_activity / pg_blocking_pids) ===
+date_utc=2026-12-28T11:21:46Z
+tx1_resultat=t
+tx2_etat_pendant_blocage=idle in transaction|Client|ClientRead|bloque_par=; active|Lock|transactionid|bloque_par=239768
+sessions_appname=none
+tx2_resultat=f
+tx1_exit=0 tx2_exit=0
+lignes_inserees=1
+conversation_autre_etab_rc=1 message=ERROR:  Conversation introuvable pour cet établissement.
+etat_final=messages=12|conversations=1
+date_fin_utc=2026-12-28T11:21:55Z
+
+=== RÉSULTAT ===
+- Concurrence réelle : tx1 renvoie true ; tx2 reste bloquée (wait_event_type=Lock,
+  wait_event=transactionid, bloquee par la transaction de tx1) puis renvoie false
+  après COMMIT de tx1 ; 1 seule ligne insérée pour le provider_message_id.
+- Messages sans identifiant valide : 4 appels (meta {}, NULL, "", "   ") => 4 true, 4 lignes acceptées.
+- Conversation d'un autre établissement : erreur "Conversation introuvable pour cet établissement."
+- ACL RPC : anon=false, authenticated=false, public=false, service_role=true ;
+  SECURITY DEFINER=true, search_path=pg_catalog, public ; appel réel en rôle anon refusé (permission denied).
+- Nettoyage : conversation de test supprimée (cascade), messages=12, conversations=1 (état de base), 0 résidu.

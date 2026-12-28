@@ -15,6 +15,7 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in (
     'chatbot_est_manager_courant',
+    'chatbot_inserer_message_entrant_idempotent',
     'admin_chatbot_stats',
     'admin_list_chatbot_establishments',
     'admin_list_chatbot_events',
@@ -32,6 +33,7 @@ from information_schema.routine_privileges
 where specific_schema = 'public'
   and routine_name in (
     'chatbot_est_manager_courant',
+    'chatbot_inserer_message_entrant_idempotent',
     'admin_chatbot_stats',
     'admin_list_chatbot_establishments',
     'admin_list_chatbot_events',
@@ -49,6 +51,7 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname in (
     'chatbot_est_manager_courant',
+    'chatbot_inserer_message_entrant_idempotent',
     'admin_chatbot_stats',
     'admin_list_chatbot_establishments',
     'admin_list_chatbot_events',
