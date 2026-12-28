@@ -202,7 +202,7 @@ export default function ConnexionPage() {
             Connectez-vous pour accéder à votre espace
           </p>
 
-          <form className="mt-5 flex flex-col gap-3" onSubmit={soumettre} noValidate>
+          <form className="auth-form mt-5 flex flex-col gap-3" onSubmit={soumettre} noValidate>
             <div className="relative">
               <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2">
                 <circle cx="10" cy="6.6" r="3.1" fill="none" stroke="#DFE7E2" strokeWidth="1.6" />

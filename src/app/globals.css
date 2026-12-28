@@ -3351,3 +3351,26 @@ textarea {
   min-width: 44px;
   min-height: 44px;
 }
+
+/* =====================================================================
+   FORMULAIRES PUBLICS D'AUTHENTIFICATION / INSCRIPTION (classe isolée)
+   La contrainte « champs compacts ≤ 151 px » (Session 3 Premium Pro) vise
+   uniquement les formulaires internes du back-office. Les formulaires
+   publics d'authentification/inscription (connexion, mot de passe oublié,
+   réinitialisation, activation, pré-achat, réservation) conservent des
+   champs pleine largeur, alignés avec les boutons principaux.
+   Seul `max-width` est levé : couleur, bordure, relief 3D, police, hauteur
+   minimale 44 px et focus émeraude sont conservés. Aucune règle métier,
+   aucun calcul, aucune permission touchée.
+   ===================================================================== */
+.auth-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+.auth-form select,
+.auth-form textarea,
+.auth-form .champ,
+.auth-form .input-premium-compact,
+.auth-form .select-premium-compact,
+.auth-form .search-premium-compact,
+.auth-form .sa3d-champ,
+.auth-form .iv-input {
+  max-width: 100%;
+}

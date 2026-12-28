@@ -303,7 +303,7 @@ function ActiverPage() {
           )}
         </div>
 
-        <form onSubmit={activer} className="space-y-4">
+        <form onSubmit={activer} className="auth-form space-y-4">
           <div>
             <label className="block text-xs text-[#A7B7A8] mb-1">Nouveau mot de passe *</label>
             <input

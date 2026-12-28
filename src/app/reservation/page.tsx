@@ -156,7 +156,7 @@ export default function ReservationPage() {
           <p className="mt-2">Vous recevrez une confirmation par email.</p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="auth-form space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-[#A7B7A8] mb-1">Service</label>
