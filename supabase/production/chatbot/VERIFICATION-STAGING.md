@@ -1,5 +1,15 @@
 # VÉRIFICATION RÉELLE STAGING — 2026-12-23
 
+> **Note d'historique (2026-12-28)** : les preuves ci-dessous ont été
+> produites sur Staging avec la version initiale de la migration
+> (`669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf`). La
+> migration a ensuite été amendée (anti-rejeu SQL atomique : index unique
+> partiel + RPC `chatbot_inserer_message_entrant_idempotent`) et validée par
+> les tests locaux/HEAD ; **cette version amendée n'a pas encore été
+> ré-appliquée sur Staging** (aucun déploiement dans cette mission). La ligne
+> de suivi `schema_migrations` mentionnée ci-dessous ne concerne que Staging
+> (absente en Production, constat B-05).
+
 **Cible : STAGING `yocufscgninxiihwiepa` uniquement. Production non touchée.**
 
 Base fonctionnelle : commit `e88818a` + correctif « actions sensibles

@@ -67,6 +67,33 @@ begin
     end if;
   end loop;
 
+  -- 5b. Anti-rejeu atomique : index unique partiel + RPC d'insertion idempotente.
+  if not exists (
+    select 1
+      from pg_index i
+      join pg_class idx on idx.oid = i.indexrelid
+      join pg_namespace n on n.oid = idx.relnamespace
+     where n.nspname = 'public'
+       and idx.relname = 'chatbot_messages_provider_message_id_uidx'
+       and i.indisunique
+       and pg_get_expr(i.indpred, i.indrelid) ilike '%direction%in%provider_message_id%'
+  ) then
+    raise exception 'POSTCHECK échoué : index unique partiel anti-rejeu chatbot_messages_provider_message_id_uidx absent ou incorrect';
+  end if;
+  if not exists (
+    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'chatbot_inserer_message_entrant_idempotent'
+  ) then
+    raise exception 'POSTCHECK échoué : fonction public.chatbot_inserer_message_entrant_idempotent absente';
+  end if;
+  if has_function_privilege('anon', 'public.chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb)', 'EXECUTE') then
+    raise exception 'POSTCHECK échoué : RPC insertion message entrant exécutable par anon/authenticated';
+  end if;
+  if not has_function_privilege('service_role', 'public.chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb)', 'EXECUTE') then
+    raise exception 'POSTCHECK échoué : service_role sans EXECUTE sur chatbot_inserer_message_entrant_idempotent';
+  end if;
+
   -- 6. Aucun privilège pour anon ni PUBLIC sur les tables chatbot.
   foreach v_table in array array['chatbot_ai_config','chatbot_conversations','chatbot_messages','chatbot_events','chatbot_transfers']
   loop

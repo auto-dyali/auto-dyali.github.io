@@ -19,7 +19,9 @@
  *
  * SÉCURITÉ :
  *   - aucun secret n'est journalisé ni renvoyé (`masquerSecrets` sur les erreurs) ;
- *   - l'idempotence est vérifiée par `provider_message_id` avant tout traitement ;
+ *   - l'idempotence est vérifiée par `provider_message_id` avant tout traitement,
+ *     ET garantie atomiquement par l'index unique partiel + `ON CONFLICT` côté SQL
+ *     (`insererMessageEntrant` retourne false en cas de conflit) ;
  *   - aucun envoi sortant sans `EnvoyerTexteMeta` fourni ET réussi ;
  *   - l'établissement est toujours dérivé de `metadata.phone_number_id` (isolation).
  */
@@ -83,12 +85,13 @@ export interface DbChatbotWebhook {
   messageDejaTraite(establishmentId: string, providerMessageId: string): Promise<boolean>;
   clientParTelephone(establishmentId: string, phone: string): Promise<{ id: string; consents: Record<string, string> } | null>;
   majConsentementClient(clientId: string, establishmentId: string, consents: Record<string, string>): Promise<void>;
+  /** Retourne true si le message a été inséré, false si un doublon atomique a été absorbé (ON CONFLICT). */
   insererMessageEntrant(data: {
     conversation_id: string;
     establishment_id: string;
     content: string;
     meta: Record<string, unknown>;
-  }): Promise<void>;
+  }): Promise<boolean>;
   majConversation(conversationId: string, champs: Record<string, unknown>): Promise<void>;
   insererEvenement(data: {
     establishment_id: string | null;
@@ -171,6 +174,7 @@ export async function verifierSignatureWebhook(
   header: string | null | undefined,
   secret: string,
 ): Promise<boolean> {
+  if (!secret) return false;
   if (!header || !header.startsWith("sha256=")) return false;
   const fourni = header.slice("sha256=".length).toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(fourni)) return false;
@@ -261,9 +265,7 @@ export async function traiterPayloadWebhook(
       if (!conversationId) continue;
 
       // Idempotence : Meta peut réémettre le même message (retry webhook).
-      let idempotent = false;
       if (msg.id && (await deps.db.messageDejaTraite(cfg.establishment_id, msg.id))) {
-        idempotent = true;
         rapports.push({
           conversationId,
           intention: "idempotent",
@@ -283,12 +285,29 @@ export async function traiterPayloadWebhook(
       const consentement: boolean | null =
         consents["service"] === "non" ? false : consents["service"] === "oui" ? true : null;
 
-      await deps.db.insererMessageEntrant({
+      // Insertion atomique : la protection SQL (index unique partiel + ON CONFLICT)
+      // absorbe la course entre deux POST simultanés portant le même message.id.
+      // false = doublon déjà enregistré par une requête concurrente → aucun
+      // second message, aucun événement et aucune réponse sortante.
+      const insere = await deps.db.insererMessageEntrant({
         conversation_id: conversationId,
         establishment_id: cfg.establishment_id,
         content: texte,
         meta: { provider_message_id: msg.id ?? null, canal: "whatsapp" },
       });
+      if (insere === false) {
+        rapports.push({
+          conversationId,
+          intention: "idempotent",
+          repondue: false,
+          envoyee: false,
+          erreurEnvoi: null,
+          actionConsentement: null,
+          transfert: false,
+          idempotent: true,
+        });
+        continue;
+      }
       await deps.db.majConversation(conversationId, {
         last_message_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),

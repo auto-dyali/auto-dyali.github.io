@@ -125,6 +125,18 @@ test("RPC Super Admin : security definer + is_saas_admin + search_path + revoke 
     vrai(new RegExp(`grant execute on function public\\.${fn}\\([^)]*\\) to authenticated, service_role`, "i").test(sqlNet), `${fn} grant authenticated/service_role`);
   }
 });
+test("anti-rejeu SQL atomique : vérification doublons sans suppression + index unique partiel + ON CONFLICT", () => {
+  vrai(/create unique index if not exists chatbot_messages_provider_message_id_uidx/i.test(sqlNet), "index unique partiel présent");
+  vrai(/on public\.chatbot_messages \(establishment_id, \(meta->>'provider_message_id'\)\)/i.test(sqlNet), "expression (establishment_id, meta->>'provider_message_id')");
+  vrai(/where direction = 'in'\s+and nullif\(btrim\(meta->>'provider_message_id'\), ''\) is not null/i.test(sqlNet), "prédicat limité aux entrants avec identifiant non vide");
+  vrai(/having count\(\*\) > 1/i.test(sqlNet), "vérification des doublons existants avant index");
+  vrai(/raise exception 'Migration interrompue/i.test(sqlNet), "arrêt si doublons existants");
+  vrai(/on conflict \(establishment_id, \(meta->>'provider_message_id'\)\)\s+where direction = 'in'\s+and nullif\(btrim\(meta->>'provider_message_id'\), ''\) is not null\s+do nothing/i.test(sqlNet), "ON CONFLICT DO NOTHING");
+  vrai(/create or replace function public\.chatbot_inserer_message_entrant_idempotent/i.test(sqlNet), "RPC insertion idempotente");
+  vrai(/returns boolean/i.test(sqlNet) && /return v_id is not null/i.test(sqlNet), "retour booléen inséré/conflit");
+  vrai(/revoke all on function public\.chatbot_inserer_message_entrant_idempotent\([^)]*\) from public, anon, authenticated/i.test(sqlNet), "RPC révoquée public/anon/authenticated");
+  vrai(/grant execute on function public\.chatbot_inserer_message_entrant_idempotent\([^)]*\) to service_role/i.test(sqlNet), "RPC réservée service_role");
+});
 test("RPC agrégées : ne lisent JAMAIS le contenu des messages", () => {
   const stats = (sqlNet.match(/create or replace function public\.admin_chatbot_stats\(\)[\s\S]*?\$\$;/i) ?? [""])[0];
   const etabs = (sqlNet.match(/create or replace function public\.admin_list_chatbot_establishments\(\)[\s\S]*?\$\$;/i) ?? [""])[0];
@@ -150,7 +162,7 @@ test("01_precheck est en lecture seule (aucun insert/update/delete/alter)", () =
 });
 test("03_postcheck vérifie tables, RLS, colonnes, RPC, privilèges et raise exception si échec", () => {
   const s = sansCommentairesSql(lire("scripts/chatbot/03_postcheck.sql"));
-  for (const t of ["chatbot_ai_config", "chatbot_conversations", "chatbot_messages", "chatbot_events", "chatbot_transfers", "chatbot_enabled", "admin_chatbot_stats", "admin_update_chatbot_config"]) {
+  for (const t of ["chatbot_ai_config", "chatbot_conversations", "chatbot_messages", "chatbot_events", "chatbot_transfers", "chatbot_enabled", "admin_chatbot_stats", "admin_update_chatbot_config", "chatbot_messages_provider_message_id_uidx", "chatbot_inserer_message_entrant_idempotent"]) {
     vrai(s.includes(t), `postcheck mentionne ${t}`);
   }
   vrai(/raise exception/i.test(s), "postcheck doit lever une exception en cas d'échec");
@@ -229,6 +241,25 @@ test("webhook WhatsApp (noyau partagé) : GET, HMAC, consentement/STOP, envoi se
   vrai(/envoyee = true/.test(waCore), "envoyée uniquement si l'envoyeur réussit");
   vrai(/sent: envoyee/.test(waCore), "sent = résultat réel");
   vrai(/event_type: "whatsapp_out"/.test(waCore) && /event_type: "send_failed"/.test(waCore), "événements conditionnés au résultat");
+});
+test("webhook WhatsApp (Edge) : secret absent → 503 AVANT tout traitement ; signature invalide → 401 AVANT écriture", () => {
+  const waPost = wa.slice(wa.indexOf('if (req.method !== "POST")'));
+  const posSecret = waPost.indexOf('env("WHATSAPP_APP_SECRET")');
+  const pos503 = waPost.indexOf("webhook_not_configured");
+  const posVerif = waPost.indexOf("verifierSignatureWebhook(");
+  const pos401 = waPost.indexOf("signature_invalide");
+  const posJson = waPost.indexOf("JSON.parse(rawBody)");
+  const posTraitement = waPost.indexOf("traiterPayloadWebhook(");
+  vrai(posSecret >= 0 && pos503 > posSecret, "503 webhook_not_configured si secret absent");
+  vrai(posVerif > pos503 && pos401 > posVerif, "401 signature_invalide après vérification HMAC");
+  vrai(posJson > pos401 && posTraitement > posJson, "aucun JSON.parse ni traitement avant HMAC");
+  vrai(/if \(!appSecret\) \{\s*return json\(503/.test(waPost), "branche 503 explicite");
+  vrai(/if \(!signatureOk\) \{\s*return json\(401/.test(waPost), "branche 401 explicite");
+  vrai(/admin\.rpc\("chatbot_inserer_message_entrant_idempotent"/.test(wa), "insertion via RPC atomique");
+  vrai(/return insere === true/.test(wa), "adaptateur retourne true/false");
+  vrai(/async insererMessageEntrant\(data\)[\s\S]*?Promise<boolean>|insererMessageEntrant\(data:[\s\S]*?\): Promise<boolean>/.test(waCore), "contrat DB booléen");
+  vrai(/if \(insere === false\)[\s\S]*?idempotent: true/.test(waCore), "conflit atomique traité comme idempotent sans envoi");
+  vrai(/if \(!secret\) return false/.test(waCore), "HMAC refusé si secret vide");
 });
 test("webhook WhatsApp (Edge) : ne prétend jamais envoyer sans réponse 2xx", () => {
   vrai(/if\s*\(reponse\.ok\)\s*return\s*\{\s*ok:\s*true/.test(wa), "ok uniquement sur reponse.ok");

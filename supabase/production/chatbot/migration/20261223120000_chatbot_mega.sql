@@ -286,6 +286,35 @@ create index if not exists chatbot_messages_conversation_idx
 create index if not exists chatbot_messages_etab_created_idx
   on public.chatbot_messages (establishment_id, created_at desc);
 
+-- Anti-rejeu atomique des messages entrants WhatsApp : un seul message par
+-- (établissement, provider_message_id) lorsque l'identifiant est présent et
+-- non vide. Les messages sans identifiant valide (NULL, absent ou vide) ne
+-- sont JAMAIS contraints et peuvent rester multiples.
+-- Vérification préalable non destructive : si des doublons existent déjà, la
+-- migration s'arrête (transaction annulée) ; aucun message n'est supprimé.
+do $$
+declare
+  v_doublons bigint;
+begin
+  select count(*) into v_doublons
+    from (
+      select establishment_id, meta->>'provider_message_id'
+        from public.chatbot_messages
+       where direction = 'in'
+         and nullif(btrim(meta->>'provider_message_id'), '') is not null
+       group by establishment_id, meta->>'provider_message_id'
+      having count(*) > 1
+    ) d;
+  if v_doublons > 0 then
+    raise exception 'Migration interrompue : % groupe(s) de messages entrants en doublon sur (establishment_id, provider_message_id). Aucun message supprimé automatiquement ; corriger manuellement après décision explicite avant de relancer.', v_doublons;
+  end if;
+end $$;
+
+create unique index if not exists chatbot_messages_provider_message_id_uidx
+  on public.chatbot_messages (establishment_id, (meta->>'provider_message_id'))
+  where direction = 'in'
+    and nullif(btrim(meta->>'provider_message_id'), '') is not null;
+
 alter table public.chatbot_messages enable row level security;
 
 drop policy if exists chatbot_messages_select on public.chatbot_messages;
@@ -311,6 +340,56 @@ create policy chatbot_messages_insert on public.chatbot_messages
 revoke all on public.chatbot_messages from public, anon;
 grant select, insert on public.chatbot_messages to authenticated;
 grant all on public.chatbot_messages to service_role;
+
+-- Insertion atomique idempotente d'un message entrant (réservée à service_role).
+-- Retourne true si le message a été inséré, false si un message entrant du même
+-- établissement porte déjà ce provider_message_id (conflit ON CONFLICT absorbé,
+-- jamais transformé en erreur serveur). Les messages sans provider_message_id
+-- valide ne déclenchent aucun conflit et sont toujours insérés.
+create or replace function public.chatbot_inserer_message_entrant_idempotent(
+  p_conversation_id uuid,
+  p_establishment_id uuid,
+  p_content text,
+  p_meta jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_id uuid;
+begin
+  if not exists (
+    select 1 from public.chatbot_conversations c
+     where c.id = p_conversation_id
+       and c.establishment_id = p_establishment_id
+  ) then
+    raise exception 'Conversation introuvable pour cet établissement.';
+  end if;
+
+  insert into public.chatbot_messages (
+    conversation_id, establishment_id, direction, sender, content, meta
+  )
+  values (
+    p_conversation_id, p_establishment_id, 'in', 'client', p_content,
+    coalesce(p_meta, '{}'::jsonb)
+  )
+  on conflict (establishment_id, (meta->>'provider_message_id'))
+    where direction = 'in'
+      and nullif(btrim(meta->>'provider_message_id'), '') is not null
+  do nothing
+  returning id into v_id;
+
+  return v_id is not null;
+end;
+$$;
+
+comment on function public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb) is
+  'Insertion atomique idempotente d''un message entrant WhatsApp par (establishment_id, provider_message_id) ; false si doublon, aucune erreur.';
+
+revoke all on function public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 5. Événements / erreurs (métadonnées SANITISÉES uniquement)

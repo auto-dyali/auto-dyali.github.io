@@ -16,11 +16,20 @@ La cible Production est écrite en dur pour éviter toute confusion avec Staging
       (noter le SHA court ; ne pas pousser sans demande).
 - [ ] **Sauvegarde / PITR Supabase vérifiée** : dernier backup/PITR, fenêtre de
       rétention, procédure de restauration et seuil de décision consignés.
+      **État constaté le 2026-12-28 (lecture seule)** :
+      `supabase backups list --remote=nxmsqqoflskfajqrqddw` renvoie
+      `pitr_enabled: false`, `backups: []`, `physical_backup_data: {}`
+      (`walg_enabled: true`). Les dumps locaux existants datent du 2026-12-19
+      (antérieur à la migration 0093 du 2026-12-24) et du 2026-11-09 : ce ne
+      sont pas des points de restauration courants. Aucune restauration n'a
+      été testée. Voir `BACKUP-RESTAURATION.md` ; **BLOCKED** tant que le
+      propriétaire n'a pas fourni la preuve backup/PITR ou validé une
+      sauvegarde logique fraîche + test de restauration.
 - [ ] Fenêtre de maintenance dédiée (30–60 min) sans écriture concurrente.
 - [ ] Entrée `~/.pgpass` disponible pour `postgres.nxmsqqoflskfajqrqddw`
       (jamais affichée ni copiée dans un document/journal).
 - [ ] Accès CLI Supabase autorisé au projet Production (ordre de grandeur :
-      CLI locale `./node_modules/.bin/supabase` v3.4.0, utiliser
+      CLI locale `./node_modules/.bin/supabase` v3.3.0, utiliser
       `--remote=<ref>`).
 - [ ] Décider quels établissements activeront `chatbot_enabled` / IA. Par
       défaut, la migration ne crée **aucune configuration** : le chatbot reste
@@ -56,7 +65,7 @@ shasum -a 256 supabase/migrations/20261223120000_chatbot_mega.sql \
 ```
 
 Attendu : toutes les lignes `OK` et le même SHA256
-`669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf` pour la
+`cc2c2870080fd1b7fcfe65e9b2dd831226c456f7626c6bdd30caeedd5d6969c7` pour la
 migration canonique et sa copie. **Arrêt** si un SHA diffère.
 
 ## 3. Pré-contrôle Production (lecture seule)
@@ -89,48 +98,49 @@ Vérifier dans la sortie :
   `has_feature`, `get_my_profile`, `my_features`, `my_permissions`) sont
   présentes ;
 - que la recherche de secrets stockés dans les tables chatbot est vide ;
-- la ligne `supabase_migrations.schema_migrations` `20261223120000` absente.
+- que la table `supabase_migrations.schema_migrations` est absente (attendu en
+  Production, constat B-05) : le precheck le signale et vérifie par catalogue ;
+- qu'aucun doublon entrant `(establishment_id, provider_message_id)` n'existe
+  (section 9 du precheck).
 
-**Arrêt** si une table `chatbot_*` ou la ligne de migration existe déjà de
-façon inattendue : relire l'état réel avant toute écriture.
+**Arrêt** si une table `chatbot_*` existe déjà de façon inattendue ou si des
+doublons entrants existent : relire l'état réel avant toute écriture ; aucun
+message n'est supprimé automatiquement.
 
 ## 4. Application de la migration (GO explicite requis)
 
-La migration est idempotente et se termine par `commit;`. On l'applique via un
-fichier SQL encadré (`BEGIN`/`COMMIT`), avec `ON_ERROR_STOP=1`, puis on insère
-la ligne de suivi **dans une seconde transaction** (comme pour Staging) :
+La migration est idempotente et se termine par `commit;`. Elle est appliquée
+via un seul appel `psql` (`ON_ERROR_STOP=1`), la transaction interne couvrant
+l'intégralité du fichier.
+
+**Historique des migrations en Production — pas de `schema_migrations` :** la
+Production `nxmsqqoflskfajqrqddw` ne possède pas la table
+`supabase_migrations.schema_migrations` (constat B-05, confirmé par
+`supabase/verification/auto-d/20261212153710_precheck_0044_PROD_nxmsqqoflskfajqrqddw.txt`).
+La procédure d'écriture Production du projet
+(`scripts/psql-write-production.sh`, §2b) ne crée pas cette table et
+n'inscrit une ligne que si elle existe déjà (cas de Staging) ; en Production
+elle émet un avis et demande de consigner la migration dans le registre du
+projet. **Ne PAS créer cette table et ne PAS insérer de ligne.** Le suivi
+retenu est un suivi par catalogue + journal d'application versionné dans
+`supabase/production/chatbot/evidence/` (voir §5).
 
 ```bash
 PSQL=/Library/PostgreSQL/18/bin/psql
 PROD_REF=nxmsqqoflskfajqrqddw
 export PGPASSFILE="$HOME/.pgpass"
+APPLY_START_EPOCH=$(date -u +%s)   # à consigner (seuil de restauration éventuel)
 
-# 4.1 Migration
 "$PSQL" --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 \
   --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
   --set=ON_ERROR_STOP=1 \
   --file=supabase/production/chatbot/migration/20261223120000_chatbot_mega.sql \
   2>&1 | tee evidence/prod-apply-migration-$(date -u +%Y%m%dT%H%M%SZ).log
-
-# 4.2 Suivi de migration (idempotent)
-"$PSQL" --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 \
-  --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
-  --set=ON_ERROR_STOP=1 <<'SQL'
-begin;
-do $$
-begin
-  if to_regclass('supabase_migrations.schema_migrations') is not null then
-    insert into supabase_migrations.schema_migrations (version, name, statements)
-    values ('20261223120000', '20261223120000_chatbot_mega', array[]::text[])
-    on conflict (version) do nothing;
-  end if;
-end $$;
-commit;
-SQL
 ```
 
-En cas d'erreur SQL, la transaction est annulée : lire l'erreur, ne pas
-corriger à l'aveugle, ne pas enchaîner le déploiement des fonctions.
+En cas d'erreur SQL, la transaction unique est annulée intégralement : lire
+l'erreur, ne pas corriger à l'aveugle, ne pas enchaîner le déploiement des
+fonctions.
 
 ## 5. Post-contrôle et tests SQL (lecture seule / rollback)
 
@@ -152,12 +162,21 @@ Attendu :
 - `POSTCHECK OK : tables, RLS, politiques, colonnes, RPC et privilèges conformes.`
 - `TESTS DE SÉCURITÉ OK : anon isolé, RLS active, aucun accès Super Admin au contenu privé, aucun secret en base, RPC protégées.`
 - `TESTS MULTI-TENANT OK : establishment_id partout, FK vers establishments, politiques tenant, agrégats sans contenu privé.`
-- Vérifier aussi :
-  ```sql
-  select version, name from supabase_migrations.schema_migrations
-   where version = '20261223120000';
-  ```
-  Attendu : une ligne `20261223120000 | 20261223120000_chatbot_mega`.
+
+**Suivi propre au projet (sans écriture SQL supplémentaire) :** consigner dans
+un journal d'application horodaté (fichier d'évidence versionné, par exemple
+`supabase/production/chatbot/evidence/prod-application-<UTC>.md`) :
+
+- heure UTC de début/fin (`APPLY_START_EPOCH` inclus) et opérateur ;
+- SHA256 du fichier de migration réellement appliqué ;
+- hash du log `prod-precheck` et du log `prod-apply-migration` ;
+- résultats des 3 contrôles post-application (OK/échec) ;
+- mention explicite « aucune ligne `schema_migrations` en Production (table absente, constat B-05) » ;
+- toute anomalie et décision associée.
+
+Le suivi de référence reste l'état du catalogue PostgreSQL vérifié par
+`03_postcheck.sql` (tables, index unique partiel `chatbot_messages_provider_message_id_uidx`,
+RPC `chatbot_inserer_message_entrant_idempotent`, privilèges, RLS).
 
 ## 6. Déploiement des 2 Edge Functions (après postcheck OK)
 

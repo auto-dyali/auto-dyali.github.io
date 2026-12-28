@@ -87,6 +87,7 @@ drop function if exists public.admin_list_chatbot_events(integer);
 drop function if exists public.admin_list_chatbot_establishments();
 drop function if exists public.admin_chatbot_stats();
 drop function if exists public.chatbot_est_manager_courant();
+drop function if exists public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb);
 drop table if exists public.chatbot_transfers;
 drop table if exists public.chatbot_messages;
 drop table if exists public.chatbot_events;
@@ -98,7 +99,6 @@ alter table public.establishment_whatsapp_config
   drop column if exists chatbot_handoff_enabled,
   drop column if exists chatbot_language,
   drop column if exists chatbot_enabled;
-delete from supabase_migrations.schema_migrations where version = '20261223120000';
 commit;
 ```
 
@@ -119,8 +119,12 @@ Précautions :
 1. Geler les écritures applicatives et SQL, noter l'heure UTC.
 2. Désactiver fonctionnellement (section 2) immédiatement.
 3. Conserver logs, preuves, état des tables.
-4. Décider avec le propriétaire : correction ciblée ou restauration PITR à un
-   point antérieur vérifié (procédure Supabase du projet). Chiffrer la perte
-   de données postérieure au point choisi.
-5. Après restauration, vérifier en lecture seule : absence des tables/ligne de
-   migration si point antérieur, objets existants intacts, aucun secret stocké.
+4. Décider avec le propriétaire : correction ciblée ou restauration à un point
+   antérieur vérifié (voir `BACKUP-RESTAURATION.md`). **État constaté le
+   2026-12-28 : PITR désactivé et aucun backup physique listé en Production ;
+   aucune restauration testée.** Chiffrer la perte de données postérieure au
+   point choisi.
+5. Après restauration, vérifier en lecture seule : absence des tables/index/
+   fonctions chatbot si point antérieur, objets existants intacts, aucun
+   secret stocké, puis re-exécuter `01_precheck.sql` avant toute nouvelle
+   tentative.

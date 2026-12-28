@@ -140,14 +140,17 @@ function creerDbReel(admin: ReturnType<typeof createClient>): DbChatbotWebhook {
       await admin.from("clients").update({ consents }).eq("id", clientId).eq("establishment_id", establishmentId);
     },
     async insererMessageEntrant(data) {
-      await admin.from("chatbot_messages").insert({
-        conversation_id: data.conversation_id,
-        establishment_id: data.establishment_id,
-        direction: "in",
-        sender: "client",
-        content: data.content,
-        meta: data.meta,
+      // Insertion atomique via RPC : ON CONFLICT (establishment_id, provider_message_id)
+      // WHERE direction='in' AND identifiant valide → DO NOTHING. Retourne false si
+      // un POST concurrent a déjà enregistré ce message (aucune erreur serveur).
+      const { data: insere, error } = await admin.rpc("chatbot_inserer_message_entrant_idempotent", {
+        p_conversation_id: data.conversation_id,
+        p_establishment_id: data.establishment_id,
+        p_content: data.content,
+        p_meta: data.meta,
       });
+      if (error) throw new Error(`insertion message entrant impossible : ${error.message}`);
+      return insere === true;
     },
     async majConversation(conversationId, champs) {
       await admin.from("chatbot_conversations").update(champs).eq("id", conversationId);

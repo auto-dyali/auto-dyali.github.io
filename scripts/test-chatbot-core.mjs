@@ -418,7 +418,7 @@ function payloadTexte(body, opts = {}) {
         value: {
           metadata: { phone_number_id: opts.phoneNumberId ?? FIXTURE_PHONE_ID },
           messages: [{
-            id: opts.messageId ?? "wamid_test_001",
+            id: opts.messageId === undefined ? "wamid_test_001" : opts.messageId,
             from: opts.from ?? "212600000000",
             type: "text",
             text: { body },
@@ -452,7 +452,55 @@ function creerDbFausse({ configs = {}, nomEtab = "Garage Test", conversation = n
     async messageDejaTraite() { return dejaTraite; },
     async clientParTelephone() { return client; },
     async majConsentementClient(clientId, etabId, consents) { enregistr.consentements.push({ clientId, etabId, consents }); },
-    async insererMessageEntrant(data) { enregistr.messagesEntrants.push(data); },
+    async insererMessageEntrant(data) { enregistr.messagesEntrants.push(data); return true; },
+    async majConversation(id, champs) { enregistr.majConversations.push({ id, champs }); },
+    async insererEvenement(data) { enregistr.evenements.push(data); },
+    async insererTransfert(data) { enregistr.transferts.push(data); },
+    async insererMessageSortant(data) { enregistr.messagesSortants.push(data); },
+  };
+}
+
+/**
+ * Double DB simulant la protection SQL atomique : index unique partiel sur
+ * (establishment_id, meta->>'provider_message_id') pour direction='in' et
+ * identifiant non vide, avec ON CONFLICT DO NOTHING. `messageDejaTraite` peut
+ * rester faux pendant la course (deux POST simultanés) : seule l'insertion
+ * atomique départage les requêtes.
+ */
+function creerDbAtomique({ configs = {}, delaiInsertMs = 10 } = {}) {
+  const enregistr = {
+    messagesEntrants: [], messagesSortants: [], evenements: [], transferts: [],
+    consentements: [], conversationsCreees: [], conversationsReactivees: [], majConversations: [],
+  };
+  const cles = new Set();
+  const stats = { preVerifications: 0, conflits: 0 };
+  return {
+    enregistr,
+    stats,
+    async configParPhoneNumber(phoneNumberId) { return configs[phoneNumberId] ?? null; },
+    async nomEtablissement() { return "Garage Test"; },
+    async conversationActive() { return { id: "conv-atomique-1", status: "active" }; },
+    async creerConversation() { return "conv-atomique-1"; },
+    async reactiverConversation() {},
+    async messageDejaTraite(etabId, providerId) {
+      stats.preVerifications++;
+      return cles.has(`${etabId}:${providerId}`);
+    },
+    async clientParTelephone() { return null; },
+    async majConsentementClient() {},
+    async insererMessageEntrant(data) {
+      const providerId = data.meta?.provider_message_id;
+      const valide = typeof providerId === "string" && providerId.trim() !== "";
+      const cle = `${data.establishment_id}:${providerId}`;
+      // Laisse les deux requêtes concurrentes dépasser la pré-vérification.
+      await new Promise((r) => setTimeout(r, delaiInsertMs));
+      if (valide) {
+        if (cles.has(cle)) { stats.conflits++; return false; }
+        cles.add(cle);
+      }
+      enregistr.messagesEntrants.push(data);
+      return true;
+    },
     async majConversation(id, champs) { enregistr.majConversations.push({ id, champs }); },
     async insererEvenement(data) { enregistr.evenements.push(data); },
     async insererTransfert(data) { enregistr.transferts.push(data); },
@@ -502,6 +550,11 @@ test("signature HMAC réelle : incorrecte refusée (résistante temporelle)", as
   const autre = createHmac("sha256", FIXTURE_SECRET).update("autre").digest("hex");
   vrai(await verifierSignatureWebhook(brut, `sha256=${autre}`, FIXTURE_SECRET) === false, "corps différent");
 });
+test("signature HMAC réelle : secret serveur absent/vide → toujours refusé", async () => {
+  const brut = JSON.stringify(payloadTexte("Bonjour"));
+  const signeAvecVide = createHmac("sha256", "").update(brut).digest("hex");
+  vrai(await verifierSignatureWebhook(brut, `sha256=${signeAvecVide}`, "") === false, "secret vide refusé même si HMAC calculé avec clé vide");
+});
 test("normaliserTelephone réel : E.164 valide / refus", () => {
   egal(normaliserTelephone("212600000000"), "+212600000000", "sans +");
   egal(normaliserTelephone("+212 600-000-000"), "+212600000000", "séparateurs");
@@ -525,6 +578,58 @@ test("idempotence réelle : message déjà reçu → aucun re-traitement ni envo
   egal(db.enregistr.messagesEntrants.length, 0, "pas de doublon en base");
   egal(envoi.appels.length, 0, "pas d'envoi");
 });
+test("anti-rejeu atomique : conflit d'insertion (ON CONFLICT) → idempotent, aucun second message ni envoi", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, delaiInsertMs: 0 });
+  // Premier passage insère le message.
+  const envoi1 = envoyerFaux({ ok: true, providerMessageId: "wamid_out_1" });
+  const r1 = await traiterPayloadWebhook(payloadTexte("Bonjour", { messageId: "wamid_atom_1" }), { db, envoyerTexte: envoi1 });
+  egal(r1.rapports[0].idempotent, false, "premier passage traité");
+  // Second passage : on force l'échec de la pré-vérification (course) pour prouver
+  // que c'est l'insertion atomique qui absorbe le doublon.
+  db.messageDejaTraite = async () => false;
+  const envoi2 = envoyerFaux({ ok: true, providerMessageId: "wamid_out_2" });
+  const r2 = await traiterPayloadWebhook(payloadTexte("Bonjour", { messageId: "wamid_atom_1" }), { db, envoyerTexte: envoi2 });
+  egal(r2.rapports[0].idempotent, true, "conflit SQL → idempotent");
+  egal(db.enregistr.messagesEntrants.length, 1, "un seul message entrant");
+  egal(db.stats.conflits, 1, "un conflit SQL absorbé");
+  egal(envoi1.appels.length, 1, "premier envoi");
+  egal(envoi2.appels.length, 0, "aucun second envoi");
+  egal(db.enregistr.messagesSortants.length, 1, "un seul message sortant");
+});
+
+test("anti-rejeu concurrence : deux POST simultanés même provider_message_id → un seul message, un seul envoi", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, delaiInsertMs: 15 });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_concurrent" });
+  const payload = payloadTexte("Bonjour concurrent", { messageId: "wamid_concurrent_1" });
+  const [r1, r2] = await Promise.all([
+    traiterPayloadWebhook(payload, { db, envoyerTexte: envoi }),
+    traiterPayloadWebhook(payload, { db, envoyerTexte: envoi }),
+  ]);
+  const rapports = [...r1.rapports, ...r2.rapports];
+  egal(rapports.length, 2, "deux passages concurrents terminés");
+  egal(rapports.filter((r) => r.idempotent === true).length, 1, "un seul passage idempotent");
+  egal(rapports.filter((r) => r.idempotent === false && r.repondue === true).length, 1, "une seule réponse traitée");
+  egal(db.enregistr.messagesEntrants.length, 1, "un seul message entrant en base");
+  egal(db.stats.conflits, 1, "un conflit atomique absorbé");
+  egal(envoi.appels.length, 1, "un seul envoi Meta");
+  egal(db.enregistr.messagesSortants.length, 1, "un seul message sortant");
+  egal(db.enregistr.evenements.filter((e) => e.event_type === "whatsapp_in").length, 1, "un seul événement whatsapp_in");
+});
+
+test("anti-rejeu : messages sans provider_message_id valide jamais dédupliqués (NULL/non contraires)", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, delaiInsertMs: 0 });
+  db.messageDejaTraite = async () => false;
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_sans_id" });
+  const p = payloadTexte("Message sans identifiant", { messageId: null });
+  await Promise.all([
+    traiterPayloadWebhook(p, { db, envoyerTexte: envoi }),
+    traiterPayloadWebhook(p, { db, envoyerTexte: envoi }),
+  ]);
+  egal(db.enregistr.messagesEntrants.length, 2, "deux messages légitimes sans id conservés");
+  egal(db.stats.conflits, 0, "aucun conflit sans id valide");
+  egal(envoi.appels.length, 2, "deux réponses distinctes");
+});
+
 test("STOP réel via orchestration : opt_out tracé sur le client", async () => {
   const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, client: { id: "client-1", consents: { service: "oui" } } });
   const r = await traiterPayloadWebhook(payloadTexte("STOP"), { db, envoyerTexte: envoyerFaux() });
