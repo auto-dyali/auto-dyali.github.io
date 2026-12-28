@@ -187,9 +187,11 @@ Aucune migration, aucun changement de schéma, aucune fonction RPC, aucune polit
 
 Logs de la revalidation finale (SHA de code `33ad30df9c95219a40998579f90cb9357cff25ca`, identique au SHA local testé) :
 
-- `/tmp/v-tsc.log` (tsc), `/tmp/v-npm-test.log` (npm test), `/tmp/v-unit.log` (unit), `/tmp/v-lint.log` (lint), `/tmp/v-build.log` (build), `/tmp/v-diff.log` (git diff --check).
-- `/tmp/test-global-final4.log` (Playwright global, 34/34), `/tmp/test-responsive-final3.log` (Playwright responsive, 134/134).
+- `/tmp/v-tsc.log`, `/tmp/v-npm-test.log`, `/tmp/v-unit.log`, `/tmp/v-lint.log`, `/tmp/v-build.log`, `/tmp/v-diff.log : validations rapides finales (exit 0 chacun) sur le SHA distant.
+- `/tmp/w-tsc.log`, `/tmp/w-npm-test.log`, `/tmp/w-unit.log`, `/tmp/w-lint.log`, `/tmp/w-build.log`, `/tmp/w-diff.log : revalidation rapide sur le HEAD final `9bb07e3cdfb0bf517defe874807e27283983d4ba`.
+- `/tmp/w-test-responsive.log` (Playwright responsive, 134/134, `--workers=2`) ; `/tmp/w-test-global.log` (Playwright global, 33/34 — 1 flake) ; `/tmp/w-test-global2.log` (Playwright global, 34/34, `--workers=1`).
 - Diff de traçabilité `33ad30df...` → HEAD final : un seul fichier, le rapport (`git diff --name-only <SHA code> <SHA HEAD final>`).
+- Note sur le run global : un run intermédiaire (`/tmp/w-test-global.log`) montrait 1 échec (`manager · mobile-414 (414×896)`, texte attendu absent pour `manager-intervention-detail` → « INT-2026-0001 »), passant isolément et dans la relance complète (`/tmp/w-test-global2.log`, 34/34). Il s'agit d'un flake de timing, pas d'un défaut de rendu.
 
 ### Couverture des trois espaces (auth simulée)
 
