@@ -14,9 +14,11 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { useAppSidebar } from "@/components/app-sidebar-context";
 import { useProfil } from "@/lib/features";
 import { ScanChamp } from "@/components/scan-champ";
 import { ComboRecherche } from "@/components/combo-recherche";
@@ -287,6 +289,31 @@ export function PosMaquette() {
   const [nomEtablissement, setNomEtablissement] = useState("");
   const [nbNotifications, setNbNotifications] = useState<number | null>(null);
   const lignesRef = useRef<HTMLDivElement | null>(null);
+  const appSidebar = useAppSidebar();
+
+  // Sur desktop (≥ lg), les commandes du POS (marque, compte, notifications,
+  // filtres, recherche, mode d'affichage) sont déportées dans la barre
+  // latérale principale au-dessus du menu. En deçà, elles restent dans le
+  // contenu (tiroir mobile / tablette).
+  const [estDesktopLg, setEstDesktopLg] = useState(false);
+  const [sidebarToolsTarget, setSidebarToolsTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const maj = () => setEstDesktopLg(mq.matches);
+    const timer = window.setTimeout(maj, 0);
+    mq.addEventListener("change", maj);
+    return () => {
+      window.clearTimeout(timer);
+      mq.removeEventListener("change", maj);
+    };
+  }, []);
+  useEffect(() => {
+    if (!estDesktopLg) return;
+    const timer = window.setTimeout(() => {
+      setSidebarToolsTarget(document.getElementById("pos-sidebar-tools"));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [estDesktopLg]);
 
   // Établissement réel connecté (lecture RLS, identique au shell).
   useEffect(() => {
@@ -1238,125 +1265,324 @@ export function PosMaquette() {
     </section>
   );
 
+  const initialesCompte = profil?.fullName ? profil.fullName.slice(0, 2).toUpperCase() : "AD";
+
+  const menuCompteDeroulant = menuCompteOuvert ? (
+    <>
+      <div
+        className="fixed inset-0 z-40"
+        onClick={() => setMenuCompteOuvert(false)}
+        aria-hidden
+      />
+      <div
+        role="menu"
+        className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-[#31ffb0]/25 bg-[#07180f] p-1.5 shadow-2xl"
+      >
+        <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+          {profil?.fullName || "Utilisateur"} — {profil?.role === "saas_admin" ? "Super Admin" : profil?.role === "manager" ? "Manager" : profil?.role === "caissier" ? "Caissier" : "Utilisateur"}
+        </p>
+        <Link
+          role="menuitem"
+          href="/tableau-de-bord/parametres/compte"
+          onClick={() => setMenuCompteOuvert(false)}
+          className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
+        >
+          <span aria-hidden>👤</span> Mon compte
+        </Link>
+        <Link
+          role="menuitem"
+          href="/tableau-de-bord/notifications"
+          onClick={() => setMenuCompteOuvert(false)}
+          className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
+        >
+          <span aria-hidden>🔔</span> Notifications
+        </Link>
+        <Link
+          role="menuitem"
+          href="/tableau-de-bord/parametres"
+          onClick={() => setMenuCompteOuvert(false)}
+          className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
+        >
+          <span aria-hidden>⚙</span> Paramètres
+        </Link>
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => { setMenuCompteOuvert(false); setConfirmation("deconnexion"); }}
+          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#F0A8A4] hover:bg-[#C66A68]/10"
+        >
+          <span aria-hidden>⏻</span> Déconnexion
+        </button>
+      </div>
+    </>
+  ) : null;
+
+  const lienNotificationsPos = (
+    <Link
+      href="/tableau-de-bord/notifications"
+      className="relative flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-base"
+      aria-label={nbNotifications ? `Notifications (${nbNotifications} non lue${nbNotifications > 1 ? "s" : ""})` : "Notifications"}
+      title="Notifications"
+    >
+      🔔
+      {nbNotifications !== null && nbNotifications > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C66A68] px-1 text-[9px] font-black text-white">
+          {nbNotifications > 99 ? "99+" : nbNotifications}
+        </span>
+      )}
+    </Link>
+  );
+
+  const combosFiltresPos = (classeGrille: string) => (
+    <div className={classeGrille}>
+      <ComboRecherche
+        panneauSuperpose
+        className="pos-filter-combo min-w-0"
+        ariaLabel="Étape 1 — Type"
+        placeholder="Tous types"
+        value={type}
+        onChange={choisirType}
+        options={[
+          { value: "", label: "Tous types" },
+          ...categoriesAffichees.map((c) => ({ value: c.cle, label: c.label, hint: c.nombre > 0 ? `${c.nombre} produit(s)` : undefined })),
+        ]}
+      />
+      <ComboRecherche
+        panneauSuperpose
+        className="pos-filter-combo min-w-0"
+        ariaLabel="Étape 2 — Marque"
+        placeholder="Toutes marques"
+        value={marque}
+        onChange={choisirMarque}
+        options={[
+          { value: "", label: "Toutes marques" },
+          ...marques.map((m) => ({
+            value: m,
+            label: m,
+            hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
+          })),
+        ]}
+      />
+      <ComboRecherche
+        panneauSuperpose
+        className="pos-filter-combo min-w-0"
+        ariaLabel="Étape 3 — Modèle ou désignation"
+        placeholder="Tous modèles"
+        value={modele}
+        onChange={setModele}
+        disabled={modeles.length === 0}
+        options={[
+          { value: "", label: "Tous modèles" },
+          ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+        ]}
+      />
+    </div>
+  );
+
+  const champRecherchePos = (classe: string) => (
+    <label className={`maquette-search flex min-h-11 min-w-0 items-center gap-2 rounded-full px-3 ${classe}`}>
+      <span aria-hidden className="text-[#D9F4E7]">⌕</span>
+      <input
+        value={recherche}
+        onChange={(e) => setRecherche(e.target.value)}
+        placeholder="Rechercher un produit…"
+        title="Nom, marque, référence, code-barres"
+        aria-label="Rechercher un produit"
+        className="w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+      />
+      {recherche && (
+        <button
+          type="button"
+          onClick={() => setRecherche("")}
+          aria-label="Effacer la recherche"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-[#F2F7F3]"
+        >
+          ✕
+        </button>
+      )}
+    </label>
+  );
+
+  const modesVuePos = (classeGroupe: string, classeBouton = "") => (
+    <div className={classeGroupe} role="group" aria-label="Mode d’affichage">
+      <button
+        type="button"
+        onClick={() => setVue("grille")}
+        aria-pressed={vue === "grille"}
+        title="Mode KPI (grille produits)"
+        aria-label="Mode KPI"
+        className={`${classeBouton} flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+      >
+        <span aria-hidden className="text-base leading-none">⊞</span>
+        <span className="hidden sm:inline">KPI</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => setVue("liste")}
+        aria-pressed={vue === "liste"}
+        title="Mode Liste (lignes compactes)"
+        aria-label="Mode Liste"
+        className={`${classeBouton} flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+      >
+        <span aria-hidden className="text-base leading-none">☰</span>
+        <span className="hidden sm:inline">Liste</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => void recataloguer()}
+        title="Actualiser le catalogue (relire le STOCK)"
+        aria-label="Actualiser le catalogue"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D58A]/45 bg-[#F2D58A]/10 text-sm font-bold text-[#F2D58A]"
+      >
+        ↻
+      </button>
+    </div>
+  );
+
+  // Barre latérale (desktop) : identité, établissement, notifications,
+  // compte, filtres catalogue, recherche et mode d'affichage.
+  const panneauSidebarPos = (
+    <div className="pos-sidebar-tools flex flex-col gap-2.5 border-b border-[#46524d] pb-3">
+      {appSidebar.reduite ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={appSidebar.basculer}
+            aria-label="Développer le menu"
+            title="Développer le menu"
+            className="ad-drawer__close"
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 4l6 6-6 6M4 4v12" />
+            </svg>
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Logo compact className="shrink-0" />
+              <div className="min-w-0 leading-tight">
+                <p className="flex items-baseline gap-1.5">
+                  <span className="truncate text-[13px] font-black tracking-wide text-[#F2F7F3]">AUTO DYALI</span>
+                  <span className="shrink-0 text-[13px] font-black tracking-wide text-[#31ffb0]">AUTO POS</span>
+                </p>
+                <p className="text-[8px] uppercase leading-tight tracking-[0.12em] text-[#A7B7A8]">Votre partenaire automobile de confiance</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={appSidebar.basculer}
+              aria-label="Réduire le menu"
+              title="Réduire le menu"
+              className="ad-drawer__close shrink-0"
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M13 4l-6 6 6 6M16 4v12" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span
+              className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 py-1.5 text-[11px] font-bold text-[#D9F4E7]"
+              title={nomEtablissement || "Établissement"}
+            >
+              <span aria-hidden>🏢</span>
+              <span className="truncate">{nomEtablissement || "Établissement"}</span>
+            </span>
+            {lienNotificationsPos}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setMenuCompteOuvert((v) => !v)}
+                aria-expanded={menuCompteOuvert}
+                aria-haspopup="menu"
+                aria-label={`Menu du compte de ${profil?.fullName || "l’utilisateur"}`}
+                title={profil?.fullName || "Mon compte"}
+                className="flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-1.5 text-[11px] font-bold text-[#F2F7F3]"
+              >
+                <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10b981]/25 text-[9px] font-black text-[#8dffce]">
+                  {initialesCompte}
+                </span>
+                <span aria-hidden className="text-[9px] text-[#A7B7A8]">▾</span>
+              </button>
+              {menuCompteDeroulant}
+            </div>
+          </div>
+
+          {combosFiltresPos("grid min-w-0 grid-cols-1 gap-1.5")}
+          {champRecherchePos("w-full")}
+          {modesVuePos("flex items-center gap-1.5", "flex-1")}
+        </>
+      )}
+    </div>
+  );
+
   return (
     <section
       aria-label="Point de Vente"
       className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-0 overflow-x-hidden pb-36 md:h-full md:min-h-0 md:overflow-hidden md:pb-36 xl:pb-0"
     >
-      {/* ---- Barre supérieure pleine largeur (touche la sidebar et le haut) --- */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-x-0 border-t-0 border-b border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
-        {/* Menu principal (tiroir shell) sur tablette / smartphone uniquement.
-            Sur desktop, le menu latéral principal reste visible à gauche. */}
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent("auto-dyali:open-menu"))}
-          aria-label="Ouvrir le menu principal"
-          title="Ouvrir le menu principal"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-lg text-[#D9F4E7] lg:hidden"
-        >
-          ☰
-        </button>
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Logo compact className="shrink-0" />
-          <div className="min-w-0 leading-tight">
-            <p className="flex items-baseline gap-2">
-              <span className="truncate text-sm font-black tracking-wide text-[#F2F7F3]">AUTO DYALI</span>
-              <span className="truncate text-sm font-black tracking-wide text-[#31ffb0]">AUTO POS</span>
-            </p>
-            <p className="text-[9px] uppercase leading-tight tracking-[0.14em] text-[#A7B7A8]">Votre partenaire automobile de confiance</p>
-          </div>
-        </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          {nomEtablissement && (
-            <span
-              className="hidden min-w-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 py-1.5 text-[11px] font-bold text-[#D9F4E7] sm:flex"
-              title={nomEtablissement}
-            >
-              <span aria-hidden>🏢</span>
-              <span className="max-w-[10rem] truncate">{nomEtablissement}</span>
-            </span>
-          )}
-          <Link
-            href="/tableau-de-bord/notifications"
-            className="relative flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-base"
-            aria-label={nbNotifications ? `Notifications (${nbNotifications} non lue${nbNotifications > 1 ? "s" : ""})` : "Notifications"}
-            title="Notifications"
+      {/* ---- Barre supérieure (mobile / tablette uniquement) ----
+          Sur desktop (≥ lg), ces commandes sont déportées dans la sidebar. */}
+      {!estDesktopLg && (
+        <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-x-0 border-t-0 border-b border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)] lg:hidden">
+          {/* Menu principal (tiroir shell) sur tablette / smartphone uniquement.
+              Sur desktop, le menu latéral principal reste visible à gauche. */}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("auto-dyali:open-menu"))}
+            aria-label="Ouvrir le menu principal"
+            title="Ouvrir le menu principal"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-lg text-[#D9F4E7] lg:hidden"
           >
-            🔔
-            {nbNotifications !== null && nbNotifications > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C66A68] px-1 text-[9px] font-black text-white">
-                {nbNotifications > 99 ? "99+" : nbNotifications}
-              </span>
-            )}
-          </Link>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setMenuCompteOuvert((v) => !v)}
-              aria-expanded={menuCompteOuvert}
-              aria-haspopup="menu"
-              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 text-[11px] font-bold text-[#F2F7F3]"
-            >
-              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10b981]/25 text-[9px] font-black text-[#8dffce]">
-                {profil?.fullName ? profil.fullName.slice(0, 2).toUpperCase() : "AD"}
-              </span>
-              <span className="hidden max-w-[7rem] truncate sm:inline">{profil?.fullName || "Admin"}</span>
-              <span aria-hidden className="text-[9px] text-[#A7B7A8]">▾</span>
-            </button>
-            {menuCompteOuvert && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setMenuCompteOuvert(false)}
-                  aria-hidden
-                />
-                <div
-                  role="menu"
-                  className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-[#31ffb0]/25 bg-[#07180f] p-1.5 shadow-2xl"
-                >
-                  <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">
-                    {profil?.fullName || "Utilisateur"} — {profil?.role === "saas_admin" ? "Super Admin" : profil?.role === "manager" ? "Manager" : profil?.role === "caissier" ? "Caissier" : "Utilisateur"}
-                  </p>
-                  <Link
-                    role="menuitem"
-                    href="/tableau-de-bord/parametres/compte"
-                    onClick={() => setMenuCompteOuvert(false)}
-                    className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
-                  >
-                    <span aria-hidden>👤</span> Mon compte
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    href="/tableau-de-bord/notifications"
-                    onClick={() => setMenuCompteOuvert(false)}
-                    className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
-                  >
-                    <span aria-hidden>🔔</span> Notifications
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    href="/tableau-de-bord/parametres"
-                    onClick={() => setMenuCompteOuvert(false)}
-                    className="flex min-h-10 items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#D9F4E7] hover:bg-[#31ffb0]/10"
-                  >
-                    <span aria-hidden>⚙</span> Paramètres
-                  </Link>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => { setMenuCompteOuvert(false); setConfirmation("deconnexion"); }}
-                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-[11px] font-bold text-[#F0A8A4] hover:bg-[#C66A68]/10"
-                  >
-                    <span aria-hidden>⏻</span> Déconnexion
-                  </button>
-                </div>
-              </>
-            )}
+            ☰
+          </button>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Logo compact className="shrink-0" />
+            <div className="min-w-0 leading-tight">
+              <p className="flex items-baseline gap-2">
+                <span className="truncate text-sm font-black tracking-wide text-[#F2F7F3]">AUTO DYALI</span>
+                <span className="truncate text-sm font-black tracking-wide text-[#31ffb0]">AUTO POS</span>
+              </p>
+              <p className="text-[9px] uppercase leading-tight tracking-[0.14em] text-[#A7B7A8]">Votre partenaire automobile de confiance</p>
+            </div>
           </div>
-        </div>
-      </header>
+          <div className="ml-auto flex items-center gap-1.5">
+            {nomEtablissement && (
+              <span
+                className="hidden min-w-0 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 py-1.5 text-[11px] font-bold text-[#D9F4E7] sm:flex"
+                title={nomEtablissement}
+              >
+                <span aria-hidden>🏢</span>
+                <span className="max-w-[10rem] truncate">{nomEtablissement}</span>
+              </span>
+            )}
+            {lienNotificationsPos}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuCompteOuvert((v) => !v)}
+                aria-expanded={menuCompteOuvert}
+                aria-haspopup="menu"
+                className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#31ffb0]/20 bg-black/30 px-2.5 text-[11px] font-bold text-[#F2F7F3]"
+              >
+                <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10b981]/25 text-[9px] font-black text-[#8dffce]">
+                  {initialesCompte}
+                </span>
+                <span className="hidden max-w-[7rem] truncate sm:inline">{profil?.fullName || "Admin"}</span>
+                <span aria-hidden className="text-[9px] text-[#A7B7A8]">▾</span>
+              </button>
+              {menuCompteDeroulant}
+            </div>
+          </div>
+        </header>
+      )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
+      {estDesktopLg && sidebarToolsTarget && createPortal(panneauSidebarPos, sidebarToolsTarget)}
+
+      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">
         {/* ---- Bandeaux d'état -------------------------------------------- */}
       {interventionCtx && (
         <div role="status" className="rounded-xl border border-[#D8B56A]/50 bg-[#D8B56A]/10 px-3 py-2 text-xs text-[#F7F0DA]">
@@ -1410,108 +1636,17 @@ export function PosMaquette() {
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
           <div className="flex min-h-0 flex-1">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              {/* Filtres en cascade Type / Marque / Modèle + recherche (disposition fixe) */}
-              <div className="flex min-w-0 shrink-0 flex-col gap-2">
-                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-                  <ComboRecherche
-                    panneauSuperpose
-                    className="pos-filter-combo"
-                    ariaLabel="Étape 1 — Type"
-                    placeholder="Tous types"
-                    value={type}
-                    onChange={choisirType}
-                    options={[
-                      { value: "", label: "Tous types" },
-                      ...categoriesAffichees.map((c) => ({ value: c.cle, label: c.label, hint: c.nombre > 0 ? `${c.nombre} produit(s)` : undefined })),
-                    ]}
-                  />
-                  <ComboRecherche
-                    panneauSuperpose
-                    className="pos-filter-combo"
-                    ariaLabel="Étape 2 — Marque"
-                    placeholder="Toutes marques"
-                    value={marque}
-                    onChange={choisirMarque}
-                    options={[
-                      { value: "", label: "Toutes marques" },
-                      ...marques.map((m) => ({
-                        value: m,
-                        label: m,
-                        hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
-                      })),
-                    ]}
-                  />
-                  <ComboRecherche
-                    panneauSuperpose
-                    className="pos-filter-combo"
-                    ariaLabel="Étape 3 — Modèle ou désignation"
-                    placeholder="Tous modèles"
-                    value={modele}
-                    onChange={setModele}
-                    disabled={modeles.length === 0}
-                    options={[
-                      { value: "", label: "Tous modèles" },
-                      ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
-                    ]}
-                  />
-                </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  <label className="maquette-search flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
-                    <span aria-hidden className="text-[#D9F4E7]">⌕</span>
-                    <input
-                      value={recherche}
-                      onChange={(e) => setRecherche(e.target.value)}
-                      placeholder="Rechercher un produit…"
-                      title="Nom, marque, référence, code-barres"
-                      aria-label="Rechercher un produit"
-                      className="w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-                    />
-                    {recherche && (
-                      <button
-                        type="button"
-                        onClick={() => setRecherche("")}
-                        aria-label="Effacer la recherche"
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-[#F2F7F3]"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </label>
-                  <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Mode d’affichage">
-                    <button
-                      type="button"
-                      onClick={() => setVue("grille")}
-                      aria-pressed={vue === "grille"}
-                      title="Mode KPI (grille produits)"
-                      aria-label="Mode KPI"
-                      className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
-                    >
-                      <span aria-hidden className="text-base leading-none">⊞</span>
-                      <span className="hidden sm:inline">KPI</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVue("liste")}
-                      aria-pressed={vue === "liste"}
-                      title="Mode Liste (lignes compactes)"
-                      aria-label="Mode Liste"
-                      className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
-                    >
-                      <span aria-hidden className="text-base leading-none">☰</span>
-                      <span className="hidden sm:inline">Liste</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void recataloguer()}
-                      title="Actualiser le catalogue (relire le STOCK)"
-                      aria-label="Actualiser le catalogue"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D58A]/45 bg-[#F2D58A]/10 text-sm font-bold text-[#F2D58A]"
-                    >
-                      ↻
-                    </button>
+              {/* Filtres en cascade + recherche + mode d'affichage :
+                  dans la sidebar sur desktop (ci-dessus), ici sous lg. */}
+              {!estDesktopLg && (
+                <div className="flex min-w-0 shrink-0 flex-col gap-2 lg:hidden">
+                  {combosFiltresPos("grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3")}
+                  <div className="flex min-w-0 items-center gap-2">
+                    {champRecherchePos("min-h-11 min-w-0 flex-1")}
+                    {modesVuePos("flex shrink-0 items-center gap-1")}
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Grille produits */}
               {chargementCat ? (
@@ -1933,7 +2068,16 @@ export function PosMaquette() {
       )}
 
       {/* ---- Barre de paiement fixe (smartphone / tablette) ------------- */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#31ffb0]/20 bg-[#04120c]/96 px-2 pt-2 backdrop-blur md:px-3 xl:hidden" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)" }}>
+      <div
+        data-testid="pos-bottom-bar"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#31ffb0]/20 bg-[#04120c]/96 px-2 pt-2 backdrop-blur md:px-3 xl:hidden"
+        style={{
+          // À partir de lg, la sidebar est visible : la barre de paiement
+          // mobile/tablette ne doit pas recouvrir son bloc utilisateur.
+          ...(estDesktopLg ? { left: appSidebar.reduite ? 72 : 292 } : {}),
+          paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 0.5rem)",
+        }}
+      >
         <div className="mx-auto flex max-w-5xl flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <button

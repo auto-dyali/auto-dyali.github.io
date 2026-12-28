@@ -23,6 +23,7 @@ import {
   useAttentionWhatsApp,
 } from "@/components/whatsapp-centre-entry";
 import { ChatbotFlottant } from "@/components/chatbot/chatbot-flottant";
+import { AppSidebarContext } from "@/components/app-sidebar-context";
 
 /**
  * Shell de l'application connectée — navigation latérale fidèle à la
@@ -475,16 +476,27 @@ export function ShellApp({
   );
 
   return (
+    <AppSidebarContext.Provider value={{ reduite: sidebarCollapsed, basculer: toggleSidebar }}>
     <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente", "Mini-POS"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundColor: "var(--theme-bg, #252D2D)", backgroundImage: "var(--theme-texture-image, none), linear-gradient(rgba(37,45,45,.45),rgba(37,45,45,.62)), var(--theme-bg-image, url('" + basePath + "/images/backgrounds/connexion.webp'))" }}>
       {/* Sidebar desktop */}
       <aside
         className={cn(
           "carte app-sidebar hidden shrink-0 rounded-none border-y-0 border-l-0 sticky top-0 h-screen min-h-0 overflow-hidden lg:flex lg:flex-col",
           sidebarCollapsed ? "is-collapsed p-2" : "p-3",
-          estPosFixe && "!pt-1.5"
+          estPosFixe && "app-sidebar--pos !pt-1.5"
         )}
       >
-        {blocHaut(sidebarCollapsed)}
+        {estPosFixe ? (
+          <div className="flex shrink-0 flex-col gap-2">
+            {/* Barre d'outils du Point de vente déportée dans la sidebar (desktop). */}
+            <div id="pos-sidebar-tools" className="pos-sidebar-slot shrink-0" />
+            {whatsappAutorise && (
+              <EntreeWhatsAppSidebar reduite={sidebarCollapsed} attention={attentionWhatsApp} />
+            )}
+          </div>
+        ) : (
+          blocHaut(sidebarCollapsed)
+        )}
         <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
           {nav(sidebarCollapsed)}
         </div>
@@ -553,8 +565,9 @@ export function ShellApp({
 
       {/* Contenu */}
       <div className={`flex min-w-0 flex-1 flex-col ${estPosFixe ? "md:h-full md:min-h-0" : ""}`}>
-        {/* En-tête */}
-        <header className="carte maquette-header sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 lg:px-7">
+        {/* En-tête (masqué sur desktop pour le Point de vente : ses commandes
+            sont regroupées dans la barre latérale). */}
+        <header className={cn("carte maquette-header sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 lg:px-7", estPosFixe && "lg:hidden")}>
           <button type="button"
             className="lg:hidden min-h-11 min-w-11 touch-manipulation rounded-lg bg-[#344440] p-2.5"
             onClick={() => setOuvert(true)}
@@ -704,5 +717,6 @@ export function ShellApp({
       {/* Chatbot IA flottant partagé (PRO) — icône IA dédiée, gated par le forfait. */}
       <ChatbotFlottant mode="pro" />
     </div>
+    </AppSidebarContext.Provider>
   );
 }

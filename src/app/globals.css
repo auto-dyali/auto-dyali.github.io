@@ -3589,3 +3589,39 @@ textarea {
     transition: none;
   }
 }
+
+/* =====================================================================
+   POINT DE VENTE — Commandes catalogue dans la barre latérale (desktop)
+   Marque, établissement, notifications, compte, filtres Type/Marque/
+   Modèle, recherche et mode KPI/Liste sont déportés dans la sidebar au-
+   dessus du menu à partir de 1024 px. En deçà, ils restent dans le POS.
+   ===================================================================== */
+@media (min-width: 1024px) {
+  .maquette-shell .app-sidebar.app-sidebar--pos:not(.is-collapsed) {
+    width: 292px;
+    min-width: 292px;
+  }
+  .app-sidebar.app-sidebar--pos {
+    z-index: 35;
+  }
+  .pos-sidebar-tools .combo-panneau {
+    left: 0;
+    right: 0;
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+  }
+}
+.pos-sidebar-tools .pos-filter-combo > .champ {
+  max-width: 100%;
+  font-size: 0.75rem;
+  padding-left: 0.65rem;
+  padding-right: 0.5rem;
+}
+/* Dans la sidebar desktop, la recherche occupe toute la largeur disponible.
+   En deçà de lg, la règle globale du champ de recherche (≤ 151 px) reste
+   appliquée dans le contenu du POS. */
+.pos-sidebar-tools .maquette-search {
+  width: 100%;
+  max-width: 100%;
+}
