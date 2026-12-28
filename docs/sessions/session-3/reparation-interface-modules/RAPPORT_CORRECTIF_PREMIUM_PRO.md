@@ -152,9 +152,10 @@ Mesures via `getBoundingClientRect()` sur des pages réelles (viewport 320 et 39
 | Toutes les `.ad-nav-btn` (hauteurs) | 3 pages ci-dessus | 44 px | min 44 px | OK |
 | Champ standard `champ min-h-11 w-full` | Manager · clients, Super Admin · abonnements | 151 × 44 | ≤ 151 px, min-height 44 | OK |
 | Sélecteur `iv-input` | Employé · nouvelle intervention | 151 px (hauteur 49 px, padding inclus) | ≤ 151 px | OK |
-| Exception `iv-input--long` (adresse/e-mail/description) | Employé · nouvelle intervention | 332 px | exception documentée (longue) | AVEC EXCEPTIONS |
+| Champs libres longs `iv-input--long` | Employé · nouvelle intervention | 332 px | exception documentée (longue) | AVEC EXCEPTIONS (voir note) |
 | Débordement horizontal | 3 pages (320 / 390 px) | `documentElement.scrollWidth` = viewport width | aucun débordement | Aucun débordement |
 | Cibles tactiles < 44 px | 3 pages ci-dessus | — | aucun | Aucun |
+| Champs `iv-input--long` (332 px) : Email, Adresse, Motif de visite, Société (si pro), Observations véhicule, recherches qClient/qVehicule/qProduit | Employé · nouvelle intervention | 332 px | exceptions documentées (e-mail, adresse, motif, commentaires/observations, recherches globales) ; Société (si pro) est un champ libre non tronqué | Vérifié via `src/app/employe/interventions/nouvelle/page.tsx` (classe `iv-input--long`) |
 
 ---
 
@@ -184,10 +185,11 @@ Aucune migration, aucun changement de schéma, aucune fonction RPC, aucune polit
 | Playwright responsive (`tests/e2e/responsive-tables-forms.spec.ts`) | **OK (exit 0)** | 134 tests passés, 0 échec ; relance des 4 tests initialement en `browserContext.close: ENOENT` incluse ; durée ~8.5 min avec `--workers=2` |
 | Reproduction des 4 échecs ENOENT | **Corrigée** | Relance avec `--output` isolé ; voir résultat responsive ci-dessus |
 
-Logs de la revalidation finale (SHA de code `33ad30d...`, identique au SHA local testé) :
+Logs de la revalidation finale (SHA de code `33ad30df9c95219a40998579f90cb9357cff25ca`, identique au SHA local testé) :
 
 - `/tmp/v-tsc.log` (tsc), `/tmp/v-npm-test.log` (npm test), `/tmp/v-unit.log` (unit), `/tmp/v-lint.log` (lint), `/tmp/v-build.log` (build), `/tmp/v-diff.log` (git diff --check).
 - `/tmp/test-global-final4.log` (Playwright global, 34/34), `/tmp/test-responsive-final3.log` (Playwright responsive, 134/134).
+- Diff de traçabilité `33ad30df...` → HEAD final : un seul fichier, le rapport (`git diff --name-only 33ad30df9c95219a40998579f90cb9357cff25ca 16e797d9c8b0da54c4b9b6cbb395ad7ce61a5c61`).
 
 ### Couverture des trois espaces (auth simulée)
 
@@ -204,9 +206,9 @@ Les 4 tests nommés au §2.3 sont inclus dans la suite responsive complète rela
 ### Vérification GitHub réelle (PR #24)
 
 - Branche distante : `fix/premium-pro-uniformisation` (SHA local identique à la distante — aucun décalage, vérifié via `git ls-remote origin fix/premium-pro-uniformisation`).
-- Commits : `75e9efd17665bed197e89539d872d3fbf76cd255` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`) puis `33ad30df9c95219a40998579f90cb9357cff25ca` (`docs(report): finaliser le rapport corrective avec hash commit et URL PR`).
+- Commits : `75e9efd17665bed197e89539d872d3fbf76cd255` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`), `33ad30df9c95219a40998579f90cb9357cff25ca` (`docs(report): finaliser le rapport corrective avec hash commit et URL PR`), puis des commits de documentation finale (SHA actuel via `git rev-parse --short HEAD` ; mise à jour du rapport : sections renommées, mesures DOM réelles, répartition des 199 fichiers, correction du blocage GoTrue, distinction SHA code validé / SHA final).
 - PR #24 : https://github.com/auto-dyali/auto-dyali.github.io/pull/24 — titre `fix(premium): uniformiser navigation 3D, champs compacts et modales`, état `OPEN`, `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` (aucun conflit), 2 commits.
-- Workflow `lint-test-build` (PR #24) : conclusion `pass` (run `52137968602`, job `161220008476`).
+- Workflow `lint-test-build` (PR #24) : conclusion `pass` (run `52149419453`, job `161256614388` — run associé au SHA `16e797d9c8b0da54c4b9b6cbb395ad7ce61a5c61` (dernier SHA avant la mise à jour du rapport).
 - Production `https://auto-dyali.github.io/` : HTTP 200, `server: GitHub.com`, `last-modified: Sat, 26 Dec 2026 20:39:02 GMT` (état PR #21, inchangé — aucune fusion/déploiement de la branche corrective).
 
 ### 7.1 Captures réelles avant / après
@@ -255,7 +257,7 @@ Générées par navigateur Chromium réel sur deux builds statiques, via le gén
 
 ## BLOCAGES
 
-1. **Validation avec authentification réelle impossible** : la vérification directe de l'infrastructure montre que le projet Supabase ciblé est `https://yocufscgninxiihwiepa.supabase.co` (depuis `.env.local`, `NEXT_PUBLIC_SUPABASE_URL`) et que GoTrue répond (`GET /auth/v1/health` → HTTP 200, version `v2.200.0`, nom `GoTrue`). Aucun credential réel n'est fourni (`PLAYWRIGHT_TEST_EMAIL` / `PLAYWRIGHT_TEST_PASSWORD` non définis, aucun utilisateur connu). Tous les tests Playwright et captures de cette branche sont donc en **auth simulée / données fictives** ; ils ne prouvent pas un parcours avec un compte réel ni une base réelle. Aucun test réel n'a été simulé frauduleusement.
+1. **Validation avec authentification réelle impossible** : le service GoTrue Staging répond HTTP 200. Le blocage des tests authentifiés réels provient de l'absence de credentials de test autorisés dans l'environnement d'exécution. Preuves : projet Staging `https://yocufscgninxiihwiepa.supabase.co` (`.env.local`, `NEXT_PUBLIC_SUPABASE_URL`), endpoint `GET /auth/v1/health` → HTTP 200, version annoncée `v2.200.0`, nom `GoTrue` ; variables `PLAYWRIGHT_TEST_EMAIL` / `PLAYWRIGHT_TEST_PASSWORD` absentes, aucun utilisateur connu. Tous les tests Playwright et captures de cette branche sont donc en **auth simulée / données fictives** ; ils ne prouvent pas un parcours avec un compte réel ni une base réelle. Aucun test réel n'a été simulé frauduleusement.
 2. **Fusion et déploiement non autorisés** : la branche corrective n'est ni fusionnée dans `main` ni déployée en production ; la production reste celle de la PR #21. Toute fusion/déploiement nécessite une autorisation explicite.
 3. **Cause déclenchante exacte des artefacts ENOENT** : les logs prouvent la disparition d'artefacts dans le dossier `test-results` partagé et la correction par isolation `--output` est validée par la relance complète ; le scénario exact d'un run concurrent externe au moment de l'échec initial n'est pas rejouable avec certitude (pas d'horodatage de second processus conservé). Le correctif supprime structurellement ce mode de défaillance.
 4. **Placeholders longs dans champs 151 px** : les libellés plus longs que la largeur sont désormais tronqués avec une ellipse propre et le libellé complet reste accessible (`title`/`aria-label`/label) ; certains placeholders génériques restent tronqués visuellement par contrainte de largeur 151 px.
@@ -270,7 +272,7 @@ Générées par navigateur Chromium réel sur deux builds statiques, via le gén
 - **Commit correctif :** `75e9efd` (`fix(premium): uniformiser navigation 3D, champs compacts et modales`).
 - **Push / PR corrective :** https://github.com/auto-dyali/auto-dyali.github.io/pull/24 (statut `OPEN`, `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`, sans merge ni déploiement).
 - **SHA distante de la branche :** vérifié via `git ls-remote origin fix/premium-pro-uniformisation` (SHA local identique).
-- **CI (PR #24) :** workflow `lint-test-build` — conclusion `pass` (run `52137968602`, job `161220008476`).
+- **CI (PR #24) :** workflow `PR checks` (job `lint-test-build`) — conclusion `pass` (run `52149419453`, job `161256614388`, SHA head `16e797d9c8b0da54c4b9b6cbb395ad7ce61a5c61` — le SHA du commit de rapport final, avant la mise à jour de ce rapport).
 - **Fusion :** non (la PR corrective n'est pas mergée, `main` n'est pas modifiée).
 - **Déploiement :** non (production inchangée, servie par la PR #21).
 - **Fichiers suivis :** liste finale et propreté `git status` vérifiées avant commit ; aucun `git add .`, `git reset --hard` ou `git clean` utilisé.
@@ -282,7 +284,7 @@ Générées par navigateur Chromium réel sur deux builds statiques, via le gén
 
 **Statut officiel : `VALIDÉ TECHNIQUEMENT, AUTHENTIFICATION RÉELLE BLOQUÉE`.**
 
-Toutes les validations techniques demandées ont été exécutées sur le SHA de code `33ad30df9c95219a40998579f90cb9357cff25ca` (identique au SHA local testé au moment du run ; le commit de rapport final (SHA actuel de la branche, via `git rev-parse --short HEAD`) ne touche qu'une documentation) et sont toutes au vert :
+Toutes les validations techniques demandées ont été exécutées sur le SHA de code `33ad30df9c95219a40998579f90cb9357cff25ca` (identique au SHA local testé au moment du run) et sont toutes au vert :
 
 - `npx tsc --noEmit` : exit 0, 0 erreur ;
 - `npm test` : 338 tests, 338 passés, 0 échec ;
@@ -293,6 +295,8 @@ Toutes les validations techniques demandées ont été exécutées sur le SHA de
 - Playwright global (`tests/e2e/verification-globale.spec.ts`) : 34 tests, 34 passés, 0 échec (avec `--workers=1`) ;
 - Playwright responsive (`tests/e2e/responsive-tables-forms.spec.ts`) : 134 tests, 134 passés, 0 échec.
 
+Note de traçabilité : le SHA du code validé est `33ad30df9c95219a40998579f90cb9357cff25ca` ; le HEAD final de la branche (SHA actuel, via `git rev-parse --short HEAD`) ne diffère pas du SHA du code validé que par des commits de documentation (un seul fichier : `docs/sessions/session-3/reparation-interface-modules/RAPPORT_CORRECTIF_PREMIUM_PRO.md`, +82/−17). Aucun fichier source, test, configuration ou script exécutable n'a changé, donc aucune re-exécution des validations n'est requise.
+
 Les règles métier, stocks, abonnements et bases de données n'ont pas été touchées et aucun SQL n'est nécessaire.
 
-Le seul blocage subsistant est l'authentification réelle : aucun credential réel n'est fourni et le service Supabase Staging ne peut pas être interrogé sans credential connu (voir §BLOCAGES). Par conséquent, le statut « VALIDÉ ET PRÊT POUR PRODUCTION » ne peut pas être utilisé honnêtement ; le statut exact applicable est `VALIDÉ TECHNIQUEMENT, AUTHENTIFICATION RÉELLE BLOQUÉE`.
+Le seul blocage subsistant est l'authentification réelle : aucun credential de test autorisé n'est fourni ; le service GoTrue Staging répond HTTP 200 (voir §BLOCAGES). Par conséquent, le statut « VALIDÉ ET PRÊT POUR PRODUCTION » ne peut pas être utilisé honnêtement ; le statut exact applicable est `VALIDÉ TECHNIQUEMENT, AUTHENTIFICATION RÉELLE BLOQUÉE`.
