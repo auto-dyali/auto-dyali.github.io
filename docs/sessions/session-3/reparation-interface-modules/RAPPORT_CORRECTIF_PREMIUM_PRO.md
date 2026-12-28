@@ -189,7 +189,7 @@ Logs de la revalidation finale (SHA de code `33ad30df9c95219a40998579f90cb9357cf
 
 - `/tmp/v-tsc.log` (tsc), `/tmp/v-npm-test.log` (npm test), `/tmp/v-unit.log` (unit), `/tmp/v-lint.log` (lint), `/tmp/v-build.log` (build), `/tmp/v-diff.log` (git diff --check).
 - `/tmp/test-global-final4.log` (Playwright global, 34/34), `/tmp/test-responsive-final3.log` (Playwright responsive, 134/134).
-- Diff de traçabilité `33ad30df...` → HEAD final : un seul fichier, le rapport (`git diff --name-only 33ad30df9c95219a40998579f90cb9357cff25ca 16e797d9c8b0da54c4b9b6cbb395ad7ce61a5c61`).
+- Diff de traçabilité `33ad30df...` → HEAD final : un seul fichier, le rapport (`git diff --name-only <SHA code> <SHA HEAD final>`).
 
 ### Couverture des trois espaces (auth simulée)
 
