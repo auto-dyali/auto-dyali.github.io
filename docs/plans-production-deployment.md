@@ -255,7 +255,7 @@ test (ou en transaction `BEGIN; ... ROLLBACK;` si le GO autorise cette validatio
 
 ### 8.1 Validation STAGING de la PR #22 (cycle final, 2026-12-29)
 
-- Branche `fix/plans-subscriptions-source-unique`, HEAD `61926586953104c847a4329619080387ad429cf1`
+- Branche `fix/plans-subscriptions-source-unique`, HEAD `8fef88e`
   (dernière validation STAGING documentée ; PR #22 ouverte, non mergée, check `lint-test-build` success).
   Fusion avec `origin/main` sans conflit (3 fichiers en chevauchement vérifiés dans l'arbre fusionné : demandes de mise à niveau, bloc forfait-valeur, `my_plan`/`plan_effectif`).
 - Cycle STAGING (fenêtre confirmée « Staging totalement libre » par le pair auto-dyali-phase2-b5bb) :
