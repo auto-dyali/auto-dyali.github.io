@@ -23,6 +23,9 @@
 --                                                              Manager/SA)
 --   6. 0109_rls_establishment_plan_saas.sql               (forfait etabl. SA
 --                                                              uniquement)
+--   7. 0110_grant_anon_lecture_plans_publiques.sql        (lecture publique
+--                                                              des plans via
+--                                                              les policies RLS)
 --
 -- Remarques :
 --   * 0104 est déjà appliquée en STAGING et est remplacée par 0105 ; on ne
@@ -67,6 +70,10 @@
 -- 0109 — Forfait établissement : modification réservée au Super Admin
 \echo '>> Migration 0109 : RLS establishments.plan reservee au SA'
 \i supabase/migrations/0109_rls_establishment_plan_saas.sql
+
+-- 0110 — GRANT EXECUTE de is_saas_admin() vers anon (lecture publique des plans)
+\echo '>> Migration 0110 : grant execute is_saas_admin vers anon'
+\i supabase/migrations/0110_grant_anon_lecture_plans_publiques.sql
 
 \echo '=== DEPLOIEMENT TERMINE (aucune erreur si ON_ERROR_STOP n a pas arrete) ==='
 \echo 'Verification : executer scripts/plans/verify-plans.sql'

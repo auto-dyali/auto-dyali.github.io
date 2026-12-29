@@ -26,7 +26,7 @@ Constats exécutés en lecture seule (`default_transaction_read_only=on`) :
 
 ## 1. SQL exact à appliquer en Production — ordre impératif
 
-**7 migrations**, dans cet ordre exact (ne pas sauter `0104`, ne pas inclure `0107`) :
+**8 migrations**, dans cet ordre exact (ne pas sauter `0104`, ne pas inclure `0107`) :
 
 | Ordre | Migration | Objet | Rollback |
 |-------|-----------|-------|----------|
@@ -37,9 +37,11 @@ Constats exécutés en lecture seule (`default_transaction_read_only=on`) :
 | 5 | `supabase/migrations/0106_plan_effectif_retrogradation.sql` | `plan_effectif()` retombe sur STANDARD si aucun abonnement en vigueur | `scripts/plans/rollback-0106.sql` |
 | 6 | `supabase/migrations/0108_rls_permissions_ecriture_manager.sql` | Écriture `public.permissions` réservée Manager/SA | `scripts/plans/rollback-0108.sql` |
 | 7 | `supabase/migrations/0109_rls_establishment_plan_saas.sql` | Modification `establishments.plan` réservée Super Admin (trigger) | `scripts/plans/rollback-0109.sql` |
+| 8 | `supabase/migrations/0110_grant_anon_lecture_plans_publiques.sql` | GRANT EXECUTE de `is_saas_admin()` vers `anon` (lecture publique des plans via les policies RLS ; sans cela toute requête PostgREST en rôle anon échoue en 401) | `scripts/plans/rollback-0110.sql` |
 
 **Notes** :
 - `0107` n'est **pas une migration** : c'est le test `scripts/plans/test-0107-securite-7-profils.sql`.
+- `0110` est un correctif de lecture publique : il accorde `EXECUTE` sur `public.is_saas_admin()` à `anon` (la fonction est sûre pour `anon`, elle renvoie `FALSE` quand `auth.uid()` est NULL ; les tables tenant restent non lisibles par `anon`, fail-closed inchangé).
 - `0104` est déjà appliquée en STAGING ; elle est **indispensable** en Production (colonne `max_employees` + correction `silver.ai`).
 - Chaque migration est exécutée dans **sa propre transaction** (`psql --single-transaction`), avec `ON_ERROR_STOP=1`. En cas d'échec, la migration en cours est annulée ; appliquer le rollback (§4) avant toute reprise.
 - Aucune migration 0092/0093 n'est rejouée.
@@ -61,7 +63,8 @@ for f in \
   supabase/migrations/0105_quotas_commerciaux_corriges.sql \
   supabase/migrations/0106_plan_effectif_retrogradation.sql \
   supabase/migrations/0108_rls_permissions_ecriture_manager.sql \
-  supabase/migrations/0109_rls_establishment_plan_saas.sql
+  supabase/migrations/0109_rls_establishment_plan_saas.sql \
+  supabase/migrations/0110_grant_anon_lecture_plans_publiques.sql
 do
   echo ">> Application de $f"
   psql -X --no-password --single-transaction -v ON_ERROR_STOP=1 -f "$f" || break
@@ -174,6 +177,7 @@ Appliquer dans l'ordre exact, chaque étape dans sa propre transaction :
    ```
 6. `scripts/plans/rollback-0103.sql` — restaure `my_features()`/`has_feature()` avec intersection permissions.
 7. `scripts/plans/rollback-0102.sql` — restaure les anciennes fonctions et supprime `plan_upgrade_requests` + RPC ajoutées.
+8. `scripts/plans/rollback-0110.sql` — retire le GRANT EXECUTE de `is_saas_admin()` vers `anon`.
 
 Commandes (uniquement en cas d'échec après GO, ou test de rollback autorisé) :
 
@@ -184,7 +188,8 @@ for f in \
   scripts/plans/rollback-0106.sql \
   scripts/plans/rollback-0105.sql \
   scripts/plans/rollback-0103.sql \
-  scripts/plans/rollback-0102.sql
+  scripts/plans/rollback-0102.sql \
+  scripts/plans/rollback-0110.sql
 do
   psql -X --no-password --single-transaction -v ON_ERROR_STOP=1 -f "$f" || break
 done
@@ -248,7 +253,56 @@ test (ou en transaction `BEGIN; ... ROLLBACK;` si le GO autorise cette validatio
 
 ## 8. Décision
 
-Le dépôt est prêt pour le GO final (code, migrations 0102→0109, dossier et scripts).
-La validation navigateur réelle reste à exécuter avec des comptes de test réels avant le
-merge/déploiement. Toute action Production (migrations, merge, Pages) reste soumise à un
-**GO explicite et distinct** du propriétaire.
+### 8.1 Validation STAGING de la PR #22 (cycle final, 2026-12-29)
+
+- Branche `fix/plans-subscriptions-source-unique`, HEAD `b12f49724741ba3f59e04f81752906333f9a3039`
+  (commit poussé, PR #22 ouverte, mergeable clean, check `lint-test-build` success).
+  Fusion avec `origin/main` sans conflit (3 fichiers en chevauchement vérifiés dans l'arbre fusionné : demandes de mise à niveau, bloc forfait-valeur, `my_plan`/`plan_effectif`).
+- Cycle STAGING (fenêtre confirmée « Staging totalement libre » par le pair auto-dyali-phase2-b5bb) :
+  1. Provisionnement E2E : 22 ressources (5 utilisateurs, 4 établissements `e2e-*`, 5 profils,
+     4 réservations de quotas, 4 abonnements) ; pré-check 0 résidu avant.
+  2. Suite Playwright `tests/e2e/plans-subscriptions.spec.ts` : **16/16 PASS** (1,3 min) —
+     forfaits STANDARD/SILVER/GOLD, quotas 1/2, 3/4, 5/25 avec isolation RLS, verrouillage
+     des modules hors forfait avec motif réel, demande de niveau + anti-doublon, Super Admin
+     refuse/accept (propagation + quotas), non-impact d'un autre établissement, manager
+     refusé sur `/super-admin/`, rétrogradation 0106 (abonnement expiré → STANDARD).
+  3. Prix commerciaux via la RPC officielle `admin_save_plan` (fixture Super Admin) :
+     standard 149 DH/mois / 1490 DH/an, silver 249 DH/mois / 2490 DH/an,
+     gold 399 DH/mois / 3999 DH/an (MAD mensuel/annuel). Quotas et autres colonnes
+     préservés (max_users 1/3/5, max_employees 2/4/25, trial_days 14, max_sites 1,
+     storage_mb 1024). Journalisés dans `audit_log` (action `save_plan`, 3 entrées).
+  4. Vérification en base : max_users 1/3/5 ; max_employees 2/4/25 ; total 3/7/30 ;
+     matrice `plan_features` 11/23/31 (silver.ai=false a été corrigé par 0104).
+  5. Nettoyage : 22 ressources supprimées, 0 résidu vérifié (profiles par `login_id like 'e2e-%'`,
+     auth.users par email `e2e-%@test.local`, établissements `e2e-%`, abonnements,
+     plan_upgrade_requests, quota_reservations, audit_log des établissements `e2e-%`) ;
+     manifest et credentials locaux retirés.
+  6. Contrôle navigateur réel de `/offres/` (build `out/` servi en statique) :
+     les 3 forfaits affichent Mensuel 149,00 / 249,00 / 399,00 MAD et
+     Annuel 1.490,00 / 2.490,00 / 3.999,00 MAD, Essai 14 jour(s), Utilisateurs max
+     1/3/5, Établissements max 1, Stockage 1 Go ; aucune « Non configuré » dans les cartes
+     de forfaits. Preuve : `docs/sessions/plans-source-unique/PREUVES/e2e/offres-prix-staging.png`.
+- Correctif découvert pendant cette validation : migration 0110
+  (`supabase/migrations/0110_grant_anon_lecture_plans_publiques.sql`) + rollback
+  `scripts/plans/rollback-0110.sql` — GRANT ADDITIF de `EXECUTE` sur `public.is_saas_admin()`
+  vers `anon`. Sans lui, toute requête PostgREST en rôle anon sur `public.plans` échouait en
+  401 (« permission denied for function is_saas_admin ») : les pages publiques /offres/ et
+  /pre-achat/ ne pouvaient pas afficher les tarifs. Vérif STAGING : anon `plans` → HTTP 200
+  avec les 3 lignes (prix visibles) ; anon `establishments` → toujours 401
+  (fail-closed inchangé) ; `SET ROLE anon; SELECT public.is_saas_admin();` → false, sans erreur.
+
+### 8.2 État Production
+
+Aucune action Production : aucune migration, aucun merge, aucun déploiement. La Production
+reste en lecture seule (état §0 inchangé). Toute action Production (migrations 0102→0110,
+merge, Pages) reste soumise à un **GO explicite et distinct** du propriétaire.
+
+### 8.3 Blocages connus
+
+- Secret `SUPABASE_SERVICE_ROLE_KEY` absent du repo (uniquement disponible via Keychain) :
+  le workflow `plans-staging-e2e.yml` ne peut pas être dispatché tant que le secret n'est pas
+  configuré par le propriétaire.
+- `.env.staging.local` contient encore un placeholder
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=__A_FOURNIR_PAR_RESPONSABLE_STAGING__` (à remplir
+  localement par le mainteneur ; le build a été fait ad hoc avec la vraie clé STAGING).
+- PR #22 non mergée (GO propriétaire requis).
