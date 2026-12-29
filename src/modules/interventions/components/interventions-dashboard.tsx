@@ -357,7 +357,7 @@ export function InterventionsDashboard({
   useEffect(() => {
     if (!quickId && !editId) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         if (quickId && !quickBusy) setQuickId(null);
         if (editId && !editBusy) setEditId(null);
       }

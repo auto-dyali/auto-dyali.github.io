@@ -21,7 +21,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Icone } from "@/components/icones";
+import { IconeWhatsApp } from "@/components/icones";
 import { supabase } from "@/lib/supabase-browser";
 import { useProfil } from "@/lib/features";
 import {
@@ -135,7 +135,7 @@ export function CentreWhatsApp() {
         aria-label="État réel de l'intégration WhatsApp"
       >
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 shrink-0"><Icone nom="whatsapp" taille={22} couleur="#7ED9A0" /></span>
+          <span className="mt-0.5 shrink-0"><IconeWhatsApp taille={22} /></span>
           <div>
             <h1 className="titre-or text-lg font-extrabold">Centre WhatsApp</h1>
             <p className="mt-1 text-sm leading-6 text-[#A7B7A8]">

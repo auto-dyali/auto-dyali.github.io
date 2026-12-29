@@ -96,8 +96,8 @@ export function ModuleTable({
           <article key={row.id} className="carte-2 rounded-xl p-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-[#E8ECE8]">{row.primary}</p>
-                {row.secondary && <p className="mt-0.5 truncate text-xs text-[#A7B7A8]">{row.secondary}</p>}
+                <p className="break-words whitespace-normal text-sm font-bold text-[#E8ECE8]">{row.primary}</p>
+                {row.secondary && <p className="mt-0.5 break-words whitespace-normal text-xs text-[#A7B7A8]">{row.secondary}</p>}
               </div>
               {row.status && <span className="shrink-0 rounded-full bg-[#8FB59B]/15 px-2.5 py-1 text-[10px] font-bold text-[#8FB59B]">{row.status}</span>}
             </div>
@@ -106,7 +106,7 @@ export function ModuleTable({
                 {row.cells.map((cell, index) => (
                   <div key={`${row.id}-cell-${index}`} className="min-w-0">
                     <dt className="text-[10px] uppercase tracking-wide text-[#A7B7A8]">{headers[index] ?? `Colonne ${index + 1}`}</dt>
-                    <dd className="mt-0.5 truncate text-xs text-[#E8ECE8]/85">{cell || "—"}</dd>
+                    <dd className="mt-0.5 break-words whitespace-normal text-xs text-[#E8ECE8]/85">{cell || "—"}</dd>
                   </div>
                 ))}
               </dl>

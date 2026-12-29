@@ -249,7 +249,7 @@ function PreAchatInner() {
         <h1 className="titre-or mt-2 text-3xl font-extrabold">Formulaire de pré-achat professionnel</h1>
         <p className="mt-3 max-w-3xl text-sm text-[#A7B7A8]">Renseignez les informations de votre entreprise pour soumettre une demande de pré-achat/souscription. Les tarifs proviennent de la configuration réelle des offres lorsqu’elle est disponible. Cette demande ne crée pas automatiquement un compte et ne confirme pas un paiement.</p>
 
-        <form onSubmit={onSubmit} className="mt-8 space-y-6">
+        <form onSubmit={onSubmit} className="auth-form mt-8 space-y-6">
           {erreur && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</p>}
 
           <section className="carte-premium p-6">

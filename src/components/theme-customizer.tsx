@@ -613,7 +613,7 @@ function Preview({ theme, themeType }: { theme: ThemeValues; themeType: ThemeTyp
             </div>
             <span className="text-xs px-2 py-1 rounded" style={{ backgroundColor: hexToRgba(theme.accent_color,0.2), color: theme.accent_color }}>Actif</span>
           </div>
-          <div className="grid grid-cols-[180px_1fr] gap-4 mt-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[180px_1fr]">
             <div className="relative rounded-lg p-3 overflow-hidden" style={{ backgroundColor: theme.sidebar_bg_color, color: theme.sidebar_text_color }}>
               {side && <div aria-hidden className="absolute inset-0" style={{ backgroundImage:`url(${side})`, backgroundSize:'cover', backgroundPosition: theme.sidebar_image_position, opacity: theme.sidebar_image_opacity }} />}
               <div className="relative space-y-1">

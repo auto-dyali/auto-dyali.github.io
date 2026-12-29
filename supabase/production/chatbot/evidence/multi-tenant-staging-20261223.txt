@@ -1,0 +1,81 @@
+BEGIN
+psql:scripts/chatbot/05_multi_tenant_tests.sql:111: NOTICE:  TESTS MULTI-TENANT OK : establishment_id partout, FK vers establishments, politiques tenant, agrégats sans contenu privé.
+DO
+ROLLBACK
+=== Vérification des établissements et de leur configuration (métadonnées) ===
+                  id                  |               name               | whatsapp_enabled | chatbot_enabled | chatbot_language | ai_provider |       ai_model       
+--------------------------------------+----------------------------------+------------------+-----------------+------------------+-------------+----------------------
+ 0362f0f6-104b-4116-9182-c8429531d799 | Compte Actions A 1795071312007   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 7d2a444f-ef45-4e0e-bd86-e9830cc6bd92 | Compte Actions A 1795071436512   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 04ebfb0e-0d66-495a-b1df-0c855af66ba7 | Compte Actions B 1795071436512   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 423894ee-222d-4b87-9a9e-bd5a3bf3ae68 | Compte Actions B 1795071472666   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ a2190e43-8679-47ca-901b-c13a27cc2368 | Compte Actions B 1795071632319   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 72946489-f410-4f52-9694-086146ffa057 | Compte Actions B 1795072013861   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ b45f2c2e-1e19-456c-a624-afeb9fd00b79 | Compte Actions B 1795082948458   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ a670653d-6f48-4d0c-97d8-5e138e59f1c5 | Compte Actions B 1795128195300   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ e6b7c6ab-f6a5-4172-9b18-5e9a2b8f3b7d | Compte Actions B 1795129598182   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ f0cc563f-2817-4ad2-9c3d-6c70b7c02047 | Compte Actions B 1795176252928   | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 9cd6b0e8-9aaa-49b4-b183-557ff50db3e3 | Compte Actions Test 81 - Lie     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 595c10cd-3619-4644-8390-7d5ac0645641 | Doublon ADY-PRO-132894           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 28bce03b-f7ce-4290-b67c-370e19f4e9a5 | Doublon ADY-PRO-419526           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ ffa10b10-760d-49a3-a7bc-24af97115c10 | Doublon ADY-PRO-440581           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 39fe5332-c796-47ad-97a6-c843a8646963 | Doublon ADY-PRO-530470           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 3a020835-a793-4cdd-ac86-9ab9ca017582 | Doublon ADY-PRO-537216           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 325a34bc-a71c-462b-a960-2611e22efba0 | Doublon ADY-PRO-711354           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ d96f5f34-dac3-4a31-99c1-471dcde3ba5a | Doublon ADY-PRO-969885           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ bff768b1-d0ac-4046-a9ee-1e17d9843d6e | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 008cfea2-8902-4c4d-b57e-a03f9f51a6cd | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 5a70bc7a-7429-414f-8b3d-85883d5304e2 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ a9c9da03-fb03-47c3-90aa-f967bcd6325f | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 10441395-fbfd-4b21-b7f9-7c98ea42a52f | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 30ea5375-4529-45b5-b225-d5892ea71478 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 32164e23-ad7f-46e3-96a6-078888642d1f | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ f693177d-11b2-40a1-862f-8fac2174465f | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ ab3b77c5-c906-4f7a-a457-73a691f63167 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ e26e3429-6758-433f-ac03-1403fceaf96a | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 1c3515c8-3cb4-4d6d-9d5d-e936d84c4e5d | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 0c0e9c3e-1c93-440d-9f8f-f2260cda64dd | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ e113b2d9-495f-40a5-9738-668299517d64 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ d0b744b7-0347-4942-94ac-354f06b08ac9 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 402ee39c-ffd6-4cb6-9394-4b50cbb6a25c | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ fd428f13-dbb6-4dfe-a97a-218539e4d333 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 88785386-1a83-47d5-b1ce-609c25e5d7da | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ b779172e-a462-421e-afbc-1c1a8d7d76e2 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ a6531d46-2032-4476-ab6d-6c3fb8fe04e2 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 50b7e6be-feae-4327-b3d7-9bc87a527fa4 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 519be450-1789-4a3c-9e3a-8fbe0d89cb7f | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 08f0adb9-99e2-48d0-9b64-9c9d6ab3cfe4 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 8c274571-4f43-4d70-9f87-7146a4cc63e8 | Garage Interface Test            | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 588bcae7-f7d5-4e5c-907d-a05fb038efe5 | Garage Onboard 1795125709880     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ def94593-799f-4c78-ac54-12eca734f510 | Garage Onboard 1795125745693     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ b473f87a-c910-42a6-820b-db5c29be31f9 | Garage Onboard 1795125941670     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ e24c6899-3984-49e7-b067-809b836f9ab8 | Garage Onboard 1795126089596     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 2d6fbf8c-4049-45f3-a290-d313326619a0 | Garage Onboard 1795126227179     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 7b077917-dbd7-443b-ac7f-14dccc3af41f | Garage Onboard 1795126508377     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 9e3d9c85-9d10-4ac5-88c5-221cfd03799d | Garage Onboard 1795127687239     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 2758848f-214b-49dd-8ebd-d58e9fb25a5f | Garage Onboard 1795128400799     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 82980b97-a261-4ad9-b384-3bcaa8359023 | Garage Onboard 1795129491571     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 068e72f8-4b97-4682-ae16-a4746c1a3cab | Garage Onboard 1795176415968     | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 3c96745a-298b-4759-8a26-bbcc4d50b66c | Garage Réel Test                 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ e8259c8a-38e6-4d23-8ae3-9aa9e044fa86 | Garage Test Auto DYALI           | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 7f5ba9a0-4de3-4864-b27c-5188c4ec1b23 | Garage Unification 1795049865527 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 379fb498-5096-488d-9fe2-4696cdb7cd88 | Garage Unification 1795050006364 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 96b619d5-4ca8-4a79-b36d-f2dc58ba9591 | Garage Unification 1795050252236 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 9178be86-3058-4927-92de-4e727fa421e6 | Garage Unification 1795054029540 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ eb424217-3de7-412c-96de-08733753d685 | Garage Unification 1795054374233 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 643025db-1902-4085-b3a1-cdd05460dff1 | Garage Unification 1795057742312 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ adba2e13-a52f-4c2d-8f57-c0d47b7fe2af | Garage Unification 1795058409353 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ eda93fd8-fe5a-4a16-9435-904b249c6416 | Garage Unification 1795061571697 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 728b4765-7744-4840-8999-d9a34f1a3b8f | Garage Unification 1795066051645 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 0eb4a718-f55a-4854-b1a3-ea6f1db316d6 | Garage Unification 1795069938281 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ c6d4d41e-7140-4a09-94b4-9f73fa7c7387 | Garage Unification 1795070612273 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ fcba2a2f-5c46-4869-8f64-fcfe868d4c73 | Garage Unification 1795071894663 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 813f7df2-7eaf-4f1d-b0ec-359cc0dfef52 | Garage Unification 1795128113272 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 07b22908-047a-413b-a897-57ec8f2f7474 | Garage Unification 1795176196108 | f                | f               | auto             | local       | auto-dyali-regles-v1
+ c4d48b05-4bba-4529-a14b-7ada05e14313 | Test Établissement SILVER        | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 2a2115b8-44b5-4d58-9371-4d6def98a69c | Test Établissement SILVER Multi  | f                | f               | auto             | local       | auto-dyali-regles-v1
+ d24973ef-2e8e-4062-9262-825c507cd87c | Test Établissement STANDARD      | f                | f               | auto             | local       | auto-dyali-regles-v1
+ 441bb577-ecac-4bdb-b34b-ae6fcf72e31a | X                                | f                | f               | auto             | local       | auto-dyali-regles-v1
+(71 rows)
+
+TESTS MULTI-TENANT TERMINÉS (transaction annulée, aucune modification)

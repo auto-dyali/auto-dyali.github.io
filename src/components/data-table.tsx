@@ -94,6 +94,9 @@ export type ColonneDataTable<T> = {
   cartePrimaire?: boolean;
   /** Colonne numérique : alignement droite + chiffres tabulaires automatique. */
   numerique?: boolean;
+  /** Contenu long (JSON, références…) : pas de troncature en carte mobile,
+   *  retour à la ligne pour rester lisible en entier. Défaut : false. */
+  sansTroncature?: boolean;
 };
 
 type PropsDataTable<T> = {
@@ -286,21 +289,22 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {/* ===== Barre d'outils : recherche intégrée + filtres ===== */}
       {(avecRecherche || filtres) && (
-        <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-3 sm:flex-row sm:items-center sm:p-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[#8FB59B]/10 p-3 sm:p-4">
           {avecRecherche && (
-            <label className="relative flex min-w-0 flex-1 items-center">
-              <span aria-hidden className="pointer-events-none absolute left-3.5 text-sm text-[#8da298]">⌕</span>
+            <label className="relative flex min-w-0 max-w-[151px] flex-[0_1_151px] items-center">
+              <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm leading-none text-[#8da298]">⌕</span>
               <input
                 type="search"
                 value={recherche}
                 onChange={(e) => changerRecherche(e.target.value)}
                 placeholder={placeholderRecherche}
                 aria-label={placeholderRecherche}
-                className="champ min-h-11 w-full pl-10"
+                title={placeholderRecherche}
+                className="champ search-premium-compact min-h-11 w-full pl-9 text-sm"
               />
             </label>
           )}
-          {filtres && <div className="flex flex-wrap items-center gap-2">{filtres}</div>}
+          {filtres && <div className="flex min-w-0 flex-wrap items-center gap-2">{filtres}</div>}
         </div>
       )}
 
@@ -312,7 +316,7 @@ export function DataTable<T extends Record<string, unknown>>({
               {colonnes.map((c) => (
                 <th key={c.cle} scope="col" className={`px-4 py-3 font-bold ${c.cellClass ?? ""}`}>
                   {onTri ? (
-                    <button type="button" onClick={() => onTri(c.cle)} className="inline-flex min-h-8 items-center gap-1 uppercase tracking-[0.14em] transition hover:text-[#E8ECE8]" aria-label={`Trier par ${c.libelle}`}>
+                    <button type="button" onClick={() => onTri(c.cle)} className="inline-flex min-h-11 min-w-11 items-center gap-1 text-left uppercase tracking-[0.14em] transition hover:text-[#E8ECE8]" aria-label={`Trier par ${c.libelle}`}>
                       {c.libelle}
                       <span aria-hidden className={`text-[9px] ${tri?.cle === c.cle ? "text-[#F2D58A]" : "opacity-40"}`}>
                         {tri?.cle === c.cle ? (tri.direction === "asc" ? "▲" : "▼") : "▲"}
@@ -372,7 +376,7 @@ export function DataTable<T extends Record<string, unknown>>({
             <article key={id} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4" onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}>
               <div className="min-w-0">
                 {prioritaires.map((c) => (
-                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? "truncate text-sm font-bold text-[#E8ECE8]" : "mt-1 truncate text-xs text-[#9fc9b2]"}>
+                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? `break-words whitespace-normal text-sm font-bold text-[#E8ECE8]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
                     {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                   </p>
                 ))}
@@ -382,7 +386,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   {secondaires.map((c) => (
                     <div key={c.cle} className="min-w-0">
                       <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                      <dd className={`mt-0.5 truncate text-xs text-[#E8ECE8]/85 ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                      <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
                         {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                       </dd>
                     </div>
@@ -391,7 +395,7 @@ export function DataTable<T extends Record<string, unknown>>({
               )}
               {actions && (
                 <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-2 [&>button]:min-h-11">{actions(ligne)}</div>
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:min-h-11">{actions(ligne)}</div>
                 </div>
               )}
             </article>
@@ -408,5 +412,97 @@ export function DataTable<T extends Record<string, unknown>>({
         <p className="border-t border-[#8FB59B]/10 px-4 py-3 text-xs text-[#A7B7A8]">{total} résultat{total > 1 ? "s" : ""}</p>
       )}
     </section>
+  );
+}
+
+/* =====================================================================
+   CARTES MOBILE RÉUTILISABLES — pour tableaux BRUTS hors DataTable
+   ---------------------------------------------------------------------
+   Même langage visuel que la vue smartphone de `DataTable` (cartes
+   `sm:hidden`, champs prioritaires + grille secondaire, skeletons, état
+   vide, actions tactiles ≥ 44px), exporté pour que les modules à tableau
+   personnalisé (stock, clients, …) offrent une lecture mobile lisible
+   SANS dupliquer ni contredire le composant central.
+
+   Usage : le module conserve son `<table>` desktop dans un conteneur
+   `hidden sm:block`, et rend `<CartesMobileDataTable …/>` (déjà `sm:hidden`)
+   pour le smartphone. Aucune logique métier : présentation pure.
+   ===================================================================== */
+
+export function CartesMobileDataTable<T>({
+  colonnes,
+  lignes,
+  chargement = false,
+  vide,
+  actions,
+  renduExtra,
+  onLigneClick,
+  cleId = "id",
+}: {
+  colonnes: ColonneDataTable<T>[];
+  lignes: T[];
+  chargement?: boolean;
+  vide?: { titre: string; détail?: string };
+  actions?: (ligne: T) => ReactNode;
+  /** Contenu additionnel par carte (détail dépliable, badges…), entre la
+   *  grille secondaire et les actions. Défaut : absent. */
+  renduExtra?: (ligne: T, index: number) => ReactNode;
+  onLigneClick?: (ligne: T) => void;
+  cleId?: string;
+}) {
+  const visibles = colonnes.filter((c) => c.dansCarte !== false);
+  const marquees = visibles.filter((c) => c.cartePrimaire);
+  const primaires = marquees.length > 0 ? marquees : visibles.slice(0, 2);
+  const secondaires = visibles.filter((c) => !primaires.includes(c));
+  return (
+    <div className="flex flex-col gap-3 p-3 sm:hidden">
+      {chargement && Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="rounded-xl border border-[#8FB59B]/10 p-4">
+          <span className="block h-4 w-1/2 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
+          <span className="mt-3 block h-3 w-3/4 animate-pulse rounded bg-[#8FB59B]/8 motion-reduce:animate-none" />
+        </div>
+      ))}
+      {!chargement && lignes.map((ligne, indexLigne) => {
+        const id = String((ligne as Record<string, unknown>)[cleId] ?? JSON.stringify(ligne).slice(0, 48));
+        return (
+          <article
+            key={id}
+            className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4"
+            onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}
+          >
+            <div className="min-w-0">
+              {primaires.map((c, i) => (
+                <p key={c.cle} className={i === 0 ? `break-words whitespace-normal text-sm font-bold text-[#E8ECE8]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
+                  {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
+                </p>
+              ))}
+            </div>
+            {secondaires.length > 0 && (
+              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#8FB59B]/10 pt-3">
+                {secondaires.map((c) => (
+                  <div key={c.cle} className="min-w-0">
+                    <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
+                    <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                      {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {renduExtra && (
+              <div className="mt-3 border-t border-[#8FB59B]/10 pt-3">{renduExtra(ligne, indexLigne)}</div>
+            )}
+            {actions && (
+              <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:min-h-11">{actions(ligne)}</div>
+              </div>
+            )}
+          </article>
+        );
+      })}
+      {!chargement && !lignes.length && (
+        vide ? <EtatVide titre={vide.titre} détail={vide.détail} /> : <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun résultat.</p>
+      )}
+    </div>
   );
 }

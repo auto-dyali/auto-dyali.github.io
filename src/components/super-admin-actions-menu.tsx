@@ -55,6 +55,8 @@ export function AbonneActionsMenu({
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const declencheur = useRef<HTMLButtonElement>(null);
   const racine = useRef<HTMLDivElement>(null);
+  const premierItem = useRef<HTMLButtonElement>(null);
+  const etaitOuvert = useRef(false);
 
   function placer() {
     const cible = declencheur.current?.getBoundingClientRect();
@@ -89,33 +91,52 @@ export function AbonneActionsMenu({
 
   useEffect(() => {
     if (!ouvert) return;
+    const t = window.setTimeout(() => {
+      if (premierItem.current) premierItem.current.focus();
+      else declencheur.current?.focus();
+    }, 0);
     function close(e: Event) {
-      if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false);
+      if (racine.current && !racine.current.contains(e.target as Node)) {
+        setOuvert(false);
+        declencheur.current?.focus({ preventScroll: true });
+      }
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOuvert(false);
+      if (e.key === "Escape" && !e.defaultPrevented) {
+        setOuvert(false);
+        declencheur.current?.focus({ preventScroll: true });
+      }
     }
     document.addEventListener("mousedown", close);
     document.addEventListener("touchstart", close);
     document.addEventListener("keydown", onKey);
     return () => {
+      window.clearTimeout(t);
       document.removeEventListener("mousedown", close);
       document.removeEventListener("touchstart", close);
       document.removeEventListener("keydown", onKey);
     };
   }, [ouvert]);
 
+  useEffect(() => {
+    if (etaitOuvert.current && !ouvert) {
+      declencheur.current?.focus({ preventScroll: true });
+    }
+    etaitOuvert.current = ouvert;
+  }, [ouvert]);
+
   return (
     <div ref={racine} className="relative inline-block">
       <button
         ref={declencheur}
+        title={`Actions pour ${label}`}
         type="button"
         aria-label={`Actions pour ${label}`}
         aria-haspopup="menu"
         aria-expanded={ouvert}
         disabled={disabled}
         onClick={() => setOuvert((v) => !v)}
-        className="flex min-h-11 items-center gap-2 rounded-lg border border-[#8FB59B]/40 bg-[#2C3735] px-3 py-2 text-sm font-semibold text-[#DFE7E2] transition hover:bg-[#344440] disabled:opacity-40"
+        className="flex h-11 min-h-11 w-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[#8FB59B]/40 bg-gradient-to-b from-[#3d4c49] to-[#25322f] px-0 py-2 text-sm font-semibold text-[#DFE7E2] shadow-[0_3px_0_#18221f,0_6px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:-translate-y-px hover:brightness-110 active:translate-y-[2px] disabled:opacity-40 sm:w-auto sm:px-3"
       >
         <span aria-hidden className="text-base leading-none">⋯</span>
         <span className="hidden text-xs sm:inline">Actions</span>
@@ -127,9 +148,10 @@ export function AbonneActionsMenu({
           className="fixed z-[60] max-h-[70vh] overflow-y-auto overscroll-contain rounded-lg border border-[#8FB59B]/30 bg-[#252D2D] py-1 shadow-xl"
           style={{ top: pos.top, left: pos.left, width: LARGEUR_MENU }}
         >
-          {actions.map((a) => (
+          {actions.map((a, index) => (
             <button
               key={a}
+              ref={index === 0 ? premierItem : undefined}
               type="button"
               role="menuitem"
               onClick={() => {

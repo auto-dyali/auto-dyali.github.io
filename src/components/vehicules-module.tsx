@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { SelectionVehicule, VEHICULE_VIDE, type ValeurVehicule } from "@/components/selection-vehicule";
 import { DataTable, type ColonneDataTable } from "@/components/data-table";
+import { PremiumButton } from "@/components/premium-button";
 
 const CARBURANT_PAR_ENERGIE: Record<string, string> = {
   essence: "essence",
@@ -43,8 +45,8 @@ const CARBURANTS = [
 const COLONNES_VEHICULES: ColonneDataTable<Vehicle>[] = [
   { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, valeur: (v) => `${v.brand} ${v.model} ${v.plate}`, render: (v) => (
     <div className="min-w-0">
-      <p className="font-semibold text-[#E8ECE8] truncate">{v.brand} {v.model}</p>
-      <p className="text-xs text-[#A7B7A8] truncate">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
+      <p className="break-words font-semibold text-[#E8ECE8]">{v.brand} {v.model}</p>
+      <p className="break-words text-xs text-[#A7B7A8]">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
     </div>
   ) },
   { cle: "client", libelle: "Client", valeur: (v) => v.clients?.full_name ?? "—" },
@@ -73,6 +75,7 @@ export function VehiculesModule() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  useFermetureEchap(open, () => setOpen(false));
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(FORM_VIDE);
   const [selection, setSelection] = useState<ValeurVehicule>(VEHICULE_VIDE);
@@ -153,7 +156,9 @@ export function VehiculesModule() {
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Véhicules</h1>
           <p className="mt-1 text-sm text-[#A7B7A8]">Fiches véhicules liées aux clients, à l’atelier et à l’historique d’entretien.</p>
         </div>
-        <button type="button" onClick={() => setOpen(true)} className="btn-or min-h-11 px-5 text-sm">+ Nouveau véhicule</button>
+        <PremiumButton onClick={() => setOpen(true)} icone={<span>+</span>}>
+          Nouveau véhicule
+        </PremiumButton>
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
@@ -184,8 +189,8 @@ export function VehiculesModule() {
       </section>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
-          <form onSubmit={addVehicle} className="carte form-pro my-auto w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nouveau-vehicule-titre">
+          <form onSubmit={addVehicle} className="carte form-pro ad-modal-panel w-full max-w-2xl">
             <header className="form-pro__head">
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Parc · fiche véhicule</p>
@@ -206,7 +211,7 @@ export function VehiculesModule() {
                     required
                     value={form.clientId}
                     ariaLabel="Sélectionner le client"
-                    placeholder="Sélectionner le client…"
+                    placeholder="Client…"
                     options={clients.map((client) => ({ value: client.id, label: client.full_name }))}
                     onChange={(clientId) => setForm({ ...form, clientId })}
                   />

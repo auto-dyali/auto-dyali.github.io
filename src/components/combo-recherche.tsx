@@ -15,7 +15,7 @@
  * Le composant ne stocke ni ne transmet autre chose que la valeur choisie.
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 export type ComboOption = {
   value: string;
@@ -64,6 +64,7 @@ export function ComboRecherche({
   const [actif, setActif] = useState(0);
   const racine = useRef<HTMLDivElement | null>(null);
   const champ = useRef<HTMLInputElement | null>(null);
+  const [versLeHaut, setVersLeHaut] = useState(false);
 
   const selection = useMemo(() => options.find((o) => o.value === value) ?? null, [options, value]);
 
@@ -93,6 +94,16 @@ export function ComboRecherche({
     return () => clearTimeout(timer);
   }, [ouvert]);
 
+  // Placement adaptatif : ouvre au-dessus si l'espace inférieur est insuffisant
+  // (jamais de liste coupée par le bas du viewport / d'une modale).
+  useLayoutEffect(() => {
+    if (!ouvert) return;
+    const rect = racine.current?.getBoundingClientRect();
+    if (!rect) return;
+    const espaceBas = window.innerHeight - rect.bottom;
+    setVersLeHaut(espaceBas < 260 && rect.top > espaceBas);
+  }, [ouvert, filtrees.length]);
+
   function choisir(option: ComboOption) {
     if (option.disabled) return;
     onChange(option.value);
@@ -109,6 +120,7 @@ export function ComboRecherche({
     if (!ouvert) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       setOuvert(false);
       return;
     }
@@ -147,7 +159,7 @@ export function ComboRecherche({
       <button
         type="button"
         id={`${id}-bouton`}
-        className="champ flex min-h-11 w-full items-center justify-between gap-2 text-left"
+        className="champ select-premium-compact flex min-h-11 items-center justify-between gap-2 text-left"
         aria-haspopup="listbox"
         aria-expanded={ouvert}
         aria-label={ariaLabel}
@@ -162,7 +174,13 @@ export function ComboRecherche({
       </button>
 
       {ouvert && (
-        <div className={panneauSuperpose ? "combo-panneau absolute left-0 top-full z-50 mt-1 w-max min-w-full max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-[#8FB59B]/30 bg-[#1d2823] p-2 shadow-2xl" : "combo-panneau mt-1 rounded-xl border border-[#8FB59B]/25 bg-[#1d2823] p-2 shadow-xl"}>
+        <div
+          className={
+            panneauSuperpose
+              ? `combo-panneau absolute left-0 z-50 w-max min-w-[151px] max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-[#8FB59B]/30 bg-[#1d2823] p-2 shadow-2xl ${versLeHaut ? "bottom-full mb-1" : "top-full mt-1"}`
+              : "combo-panneau mt-1 rounded-xl border border-[#8FB59B]/25 bg-[#1d2823] p-2 shadow-xl"
+          }
+        >
           <input
             ref={champ}
             type="search"
@@ -175,18 +193,19 @@ export function ComboRecherche({
             placeholder="Rechercher…"
             aria-label={`Rechercher dans ${ariaLabel ?? "la liste"}`}
             aria-controls={`${id}-liste`}
-            className="champ min-h-11 w-full text-sm"
+            className="champ champ--long min-h-11 w-full text-sm"
           />
-          <ul id={`${id}-liste`} role="listbox" aria-labelledby={`${id}-bouton`} className="combo-liste mt-2 max-h-80 overflow-y-auto overscroll-contain pr-1">
+          <ul id={`${id}-liste`} role="listbox" aria-labelledby={`${id}-bouton`} className="combo-liste mt-2 max-h-80 overflow-y-auto overscroll-contain pr-1" aria-activedescendant={filtrees[actif] ? `${id}-option-${actif}` : undefined}>
             {filtrees.length === 0 && (
               <li className="px-3 py-3 text-xs text-[#A7B7A8]">{vide}</li>
             )}
             {filtrees.map((option, index) => {
               const choisi = option.value === value;
               return (
-                <li key={option.value} role="option" aria-selected={choisi}>
+                <li key={option.value} id={`${id}-option-${index}`} role="option" aria-selected={choisi} aria-disabled={option.disabled || undefined}>
                   <button
                     type="button"
+                    tabIndex={-1}
                     disabled={option.disabled}
                     onClick={() => choisir(option)}
                     onMouseEnter={() => setActif(index)}

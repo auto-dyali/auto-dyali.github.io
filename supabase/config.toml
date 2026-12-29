@@ -431,3 +431,10 @@ enabled = true
 [functions.send-invitation]
 verify_jwt = false
 
+# Webhook WhatsApp (Meta Cloud API) : appelé par Meta sans JWT Supabase,
+# l'authenticité est vérifiée DANS la fonction via HMAC SHA-256
+# (x-hub-signature-256 + WHATSAPP_APP_SECRET). Ne jamais exposer chatbot-ai
+# ainsi : chatbot-ai exige le JWT utilisateur (verify_jwt par défaut).
+[functions.chatbot-whatsapp-webhook]
+verify_jwt = false
+

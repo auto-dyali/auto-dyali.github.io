@@ -511,7 +511,7 @@ export default function SuperAdminPage() {
                 <select
                   value={periodeMois}
                   onChange={(e) => setPeriodeMois(Number(e.target.value) as 1 | 3 | 6 | 12)}
-                  className="champ ml-2 min-h-9 py-1 text-xs"
+                  className="champ ml-2 min-h-11 py-1 text-xs"
                   aria-label="Période du graphique des inscriptions"
                 >
                   <option value={1}>1 mois</option>
@@ -520,7 +520,7 @@ export default function SuperAdminPage() {
                   <option value={12}>12 mois</option>
                 </select>
               </label>
-              <button type="button" onClick={() => void charger()} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#344440]">Actualiser</button>
+              <button type="button" onClick={() => void charger()} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] min-h-11 hover:bg-[#344440]">Actualiser</button>
             </div>
           </div>
           <div className="mt-6 flex h-40 items-end justify-between gap-2">
@@ -608,10 +608,10 @@ export default function SuperAdminPage() {
               audit.map((ligne) => (
                 <li key={ligne.id} className="px-5 py-3 flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[#E8ECE8] truncate">
+                    <p className="break-words text-sm font-semibold text-[#E8ECE8]">
                       {ligne.action}
                     </p>
-                    <p className="text-[11px] text-[#A7B7A8] truncate">
+                    <p className="break-words text-[11px] text-[#A7B7A8]">
                       {ligne.entity}
                     </p>
                   </div>

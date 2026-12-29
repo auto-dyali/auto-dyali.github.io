@@ -15,7 +15,7 @@
  * touche à aucune règle métier, permission ou donnée.
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -150,13 +150,57 @@ export function PageNavPremium({
    * La détection repose sur `history.state` (index Next) plutôt que sur
    * `history.length`, trompeur quand l'onglet a navigué hors de l'application.
    */
+  const prefixeEspace =
+    espaceCourant === "super-admin" ? "/super-admin" : espaceCourant === "employe" ? "/employe" : "/tableau-de-bord";
+
+  // Pile de navigation interne (par onglet) : permet de garantir que le retour
+  // reste toujours dans l'espace courant, même si l'onglet a été ouvert depuis
+  // un site externe ou si l'historique contient une page hors application.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const cle = `ad_nav_pile_${espaceCourant}`;
+      const brut = window.sessionStorage.getItem(cle);
+      const pile: string[] = brut ? JSON.parse(brut) : [];
+      if (!Array.isArray(pile)) return;
+      if (pile[pile.length - 1] !== pathname) {
+        pile.push(pathname);
+        window.sessionStorage.setItem(cle, JSON.stringify(pile.slice(-30)));
+      }
+    } catch {
+      /* stockage indisponible : le retour utilisera la destination de secours */
+    }
+  }, [pathname, espaceCourant]);
+
   const retour = useCallback(() => {
     if (typeof window === "undefined") return;
-    const state = window.history.state as { idx?: number } | null;
-    const aHistorique = typeof state?.idx === "number" ? state.idx > 0 : window.history.length > 1;
-    if (aHistorique) router.back();
-    else router.replace(dashboard);
-  }, [router, dashboard]);
+    let precedentInterne: string | null = null;
+    try {
+      const brut = window.sessionStorage.getItem(`ad_nav_pile_${espaceCourant}`);
+      const pile: string[] = brut ? JSON.parse(brut) : [];
+      if (Array.isArray(pile)) {
+        let index = pile.lastIndexOf(pathname);
+        if (index < 0) index = pile.length - 1;
+        if (index > 0) {
+          const precedent = pile[index - 1];
+          if (typeof precedent === "string" && precedent.startsWith(prefixeEspace)) {
+            precedentInterne = precedent;
+            window.sessionStorage.setItem(
+              `ad_nav_pile_${espaceCourant}`,
+              JSON.stringify(pile.slice(0, index)),
+            );
+          }
+        }
+      }
+    } catch {
+      precedentInterne = null;
+    }
+    if (precedentInterne) {
+      router.back();
+    } else {
+      router.replace(dashboard);
+    }
+  }, [router, dashboard, pathname, espaceCourant, prefixeEspace]);
 
   if (estRacineEspace) return null;
 
@@ -165,17 +209,22 @@ export function PageNavPremium({
       <button
         type="button"
         onClick={retour}
-        className="ad-nav-btn"
+        className="ad-nav-btn ad-nav-btn--retour"
         aria-label="Retour à la page précédente"
         title="Retour"
       >
         <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12.5 4L6.5 10l6 6" />
         </svg>
-        <span className="ad-nav-btn-label">Retour</span>
+          <span className="ad-nav-btn-label">Retour</span>
       </button>
 
-      <Link href={dashboard} className="ad-nav-btn" aria-label={LIBELLE_DASHBOARD[espaceCourant]} title={LIBELLE_DASHBOARD[espaceCourant]}>
+      <Link
+        href={dashboard}
+        className={`ad-nav-btn ${espaceCourant === "manager" ? "ad-nav-btn--dashboard" : espaceCourant === "employe" ? "ad-nav-btn--home" : "ad-nav-btn--vue-generale"}`}
+        aria-label={LIBELLE_DASHBOARD[espaceCourant]}
+        title={LIBELLE_DASHBOARD[espaceCourant]}
+      >
         <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="3" width="6" height="6" rx="1" />
           <rect x="11" y="3" width="6" height="6" rx="1" />
@@ -186,14 +235,14 @@ export function PageNavPremium({
       </Link>
 
       {!masquerFil && fil.length > 0 && (
-        <span className="ad-nav-fil" aria-label="Fil d'Ariane">
+        <span className="ad-nav-fil basis-full" aria-label="Fil d'Ariane">
           {fil.map((part, index) => (
             <span key={`${part.href}-${index}`} className="flex min-w-0 items-center gap-1.5">
               {index > 0 && <span className="ad-nav-fil-sep" aria-hidden>/</span>}
               {part.actif ? (
                 <span className="ad-nav-fil-actif" aria-current="page">{part.label}</span>
               ) : (
-                <Link href={part.href} className="truncate transition hover:text-[#E8ECE8]">{part.label}</Link>
+                <Link href={part.href} className="inline-flex min-h-11 items-center transition hover:text-[#E8ECE8]">{part.label}</Link>
               )}
             </span>
           ))}

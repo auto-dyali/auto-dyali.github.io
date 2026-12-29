@@ -127,8 +127,8 @@ export default function InterventionDetailPage() {
   }
 
   if (loading || !idReady) return <main className="iv-page"><p>Chargement…</p></main>;
-  if (!id) return <main className="iv-page"><p>Identifiant d'intervention manquant dans l'URL (?id=…).</p><Link href="/employe/interventions/" className="iv-backlink">Retour</Link></main>;
-  if (!it) return <main className="iv-page"><p>Intervention introuvable.</p><Link href="/employe/interventions/" className="iv-backlink">Retour</Link></main>;
+  if (!id) return <main className="iv-page"><p>Identifiant d'intervention manquant dans l'URL (?id=…).</p><Link href="/employe/interventions/" className="ad-nav-btn ad-nav-btn--retour">Retour</Link></main>;
+  if (!it) return <main className="iv-page"><p>Intervention introuvable.</p><Link href="/employe/interventions/" className="ad-nav-btn ad-nav-btn--retour">Retour</Link></main>;
 
   const canEdit = ['brouillon','en_cours','en_pause','terminee'].includes(it.status);
   const canStart = ['brouillon','en_pause'].includes(it.status);
@@ -150,7 +150,7 @@ export default function InterventionDetailPage() {
     <main className="iv-page">
       <div className="iv-shell iv-shell-narrow">
         <PageNavPremium espace="employe" />
-        <Link href="/employe/interventions/" className="iv-backlink">← Mes interventions</Link>
+        <Link href="/employe/interventions/" className="ad-nav-btn ad-nav-btn--retour">← Retour</Link>
         <header className="iv-hero">
           <div className="iv-hero-main">
             <p className="iv-eyebrow">Fiche intervention atelier</p>

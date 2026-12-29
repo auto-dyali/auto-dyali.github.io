@@ -68,6 +68,8 @@ async function connexionSimulee(page: Page, opts: Options = {}) {
   await page.getByPlaceholder(/email/i).fill('manager@test.local');
   await page.getByPlaceholder(/mot de passe/i).fill('password123');
   await page.getByRole('button', { name: /se connecter|connexion/i }).click();
+  // Attendre la fin réelle de la connexion (session enregistrée) avant de naviguer.
+  await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 20_000 });
 }
 
 const entreeSidebar = (page: Page) => page.locator('aside').getByTitle(LIBELLE).first();

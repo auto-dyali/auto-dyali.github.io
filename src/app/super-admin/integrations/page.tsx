@@ -12,6 +12,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
 import { ModulePage } from "@/components/super-admin-module-page";
 import { ModuleHeader, Chargement, Erreur } from "@/components/super-admin-page";
+import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
 
 type Integration = {
   id: string;
@@ -48,6 +49,24 @@ function labelStatut(statut: Integration["statut"]) {
       return "État inconnu";
   }
 }
+
+/** Vue smartphone (cartes) — mêmes données que le tableau des intégrations. */
+const INTEGRATIONS_CARTES: ColonneDataTable<Integration>[] = [
+  { cle: "nom", libelle: "Intégration", cartePrimaire: true, render: (i) => <span className="font-semibold text-[#E8ECE8]">{i.nom}</span> },
+  { cle: "categorie", libelle: "Catégorie", cartePrimaire: true, render: (i) => i.categorie },
+  { cle: "role", libelle: "Rôle", sansTroncature: true, render: (i) => i.role },
+  {
+    cle: "statut",
+    libelle: "Statut",
+    sansTroncature: true,
+    render: (i) => (
+      <span className={`inline-block max-w-full whitespace-normal break-words rounded-full border px-2.5 py-1 text-[11px] font-semibold ${badge(i.statut)}`}>
+        {labelStatut(i.statut)}
+      </span>
+    ),
+  },
+  { cle: "detail", libelle: "Détail", sansTroncature: true, render: (i) => i.detail },
+];
 
 export default function IntegrationsPage() {
   const [loading, setLoading] = useState(true);
@@ -183,7 +202,7 @@ export default function IntegrationsPage() {
             </article>
           </section>
 
-          <div className="carte mt-6 overflow-hidden">
+          <div className="carte mt-6 hidden overflow-hidden sm:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[920px] text-left text-sm">
                 <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
@@ -209,7 +228,7 @@ export default function IntegrationsPage() {
                       <td className="px-5 py-4 text-xs text-[#A7B7A8]">
                         <p>{i.detail}</p>
                         {i.action && (
-                          <Link href={i.action.href} className="mt-2 inline-block text-[#8FB59B] hover:underline">
+                          <Link href={i.action.href} className="mt-2 inline-flex min-h-11 items-center text-[#8FB59B] hover:underline">
                             {i.action.label} →
                           </Link>
                         )}
@@ -221,6 +240,20 @@ export default function IntegrationsPage() {
             </div>
           </div>
 
+          <div className="carte mt-6 overflow-hidden">
+            <CartesMobileDataTable
+              colonnes={INTEGRATIONS_CARTES}
+              lignes={integrations}
+              actions={(i) =>
+                i.action ? (
+                  <Link href={i.action.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#8FB59B] hover:underline">
+                    {i.action.label} →
+                  </Link>
+                ) : null
+              }
+            />
+          </div>
+
           <div className="carte-premium mt-6 p-5">
             <h2 className="font-bold">Contrôles et journaux</h2>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
@@ -229,10 +262,10 @@ export default function IntegrationsPage() {
               <li>Les actions sensibles de configuration doivent être journalisées dans le journal d’activité.</li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href="/super-admin/whatsapp/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">WhatsApp Business</Link>
-              <Link href="/super-admin/chatbot/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Chatbot IA</Link>
-              <Link href="/super-admin/invitations/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Invitations</Link>
-              <Link href="/super-admin/audit/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Journal d’activité</Link>
+              <Link href="/super-admin/whatsapp/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">WhatsApp Business</Link>
+              <Link href="/super-admin/chatbot/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Chatbot IA</Link>
+              <Link href="/super-admin/invitations/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Invitations</Link>
+              <Link href="/super-admin/audit/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Journal d’activité</Link>
             </div>
           </div>
         </>

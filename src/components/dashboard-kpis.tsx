@@ -1,21 +1,18 @@
 "use client";
 
 /**
- * AUTO DYALI — Session 3 « Next-Generation Premium » — Dashboard Manager.
+ * AUTO DYALI — Dashboard Manager — KPI (refonte compacte premium).
  *
- * VÉritable système de KPI avec hiérarchie visuelle (mission §2) :
- *   • niveau 1 — deux panneaux HÉROS (Chiffre d'affaires, Résultat
- *     intermédiaire) : valeurs majeures, sous-métriques, accent champagne,
- *     liens professionnels vers les modules ;
- *   • niveau 2 — bandeau de 6 KPI opérationnels compacts (dépenses,
- *     interventions, ventes, stock, créances, trésorerie) : denses, lisibles,
- *     sans illustration lourde (fin de la « succession de rectangles
- *     identiques »).
+ * Les 8 KPI sont TOUS conservés (aucun supprimé, masqué ni remplacé) :
+ *   1. Chiffre d'affaires — 2. Résultat intermédiaire — 3. Dépenses —
+ *   4. Interventions en cours — 5. Ventes — 6. Valeur du stock —
+ *   7. Créances clients — 8. Trésorerie.
  *
- * LA LOGIQUE DE CALCUL EST STRICTEMENT IDENTIQUE à la version précédente
- * (aucune règle métier modifiée : ventes hors annulées/remboursées, coût
- * marchandises réel via sale_items × prix d'achat, encaissé − dépenses…).
- * Seul le rendu hiérarchique change.
+ * LA LOGIQUE DE CALCUL, LES SOURCES DE DONNÉES ET LES LIBELLÉS SONT
+ * STRICTEMENT IDENTIQUES à la version précédente (ventes hors annulées /
+ * remboursées, coût des marchandises réel via sale_items × prix d'achat,
+ * encaissé − dépenses…). Seule la présentation change : cartes uniformes
+ * compactes en grille responsive, montants jamais tronqués.
  */
 
 import { useEffect, useState } from "react";
@@ -44,7 +41,7 @@ type KpisState = {
   error: string | null;
 };
 
-/** Sous-métriques du héros Chiffre d'affaires (calculs existants, affichage seul). */
+/** Sous-métriques du KPI Chiffre d'affaires (calculs existants, affichage seul). */
 type HeroMeta = { encaisse: string; nbVentes: string };
 
 export function DashboardKpis() {
@@ -138,86 +135,74 @@ export function DashboardKpis() {
   }, []);
 
   const kpis = state.kpis;
-  const heroCa = kpis[0];
-  const heroResultat = kpis[1];
-  const compacts = kpis.slice(2);
   const skeleton = state.loading;
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* ===== NIVEAU 1 — PANNEAUX HÉROS (hiérarchie visuelle) ===== */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <section aria-label="Chiffre d'affaires" className="ad-kpi-hero relative overflow-hidden rounded-2xl border border-[#8FB59B]/15 p-6 lg:col-span-3">
-          <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D6A34D]/45 to-transparent" />
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">{heroCa.titre}</p>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8FB59B]/12 text-[#9fc9b2]">
-              <Icone nom={heroCa.icone} taille={20} />
-            </span>
-          </div>
-          {skeleton ? (
-            <p className="mt-3"><span className="block h-10 w-2/3 animate-pulse rounded-lg bg-[#8FB59B]/12 motion-reduce:animate-none" /></p>
-          ) : (
-            <p className="mt-3 text-[clamp(2rem,4vw,2.9rem)] font-extrabold leading-none tracking-tight text-[#F2F7F3] tabular-nums">{heroCa.valeur}</p>
-          )}
-          <p className="mt-3 text-xs text-[#A7B7A8]">{heroCa.variation}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#8FB59B]/10 pt-3 text-xs">
-            <span className="text-[#A7B7A8]">Encaissé : <strong className="font-bold text-[#9fc9b2] tabular-nums">{skeleton ? "—" : heroMeta.encaisse}</strong></span>
-            <span className="text-[#A7B7A8]">Ventes valides : <strong className="font-bold text-[#F2D58A] tabular-nums">{skeleton ? "—" : heroMeta.nbVentes}</strong></span>
-            {heroCa.href && !skeleton && (
-              <Link href={heroCa.href} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[11px] font-bold text-[#9fc9b2] transition hover:border-[#D6A34D]/50 hover:text-[#F2D58A]">
-                Ouvrir les rapports <span aria-hidden>→</span>
-              </Link>
-            )}
-          </div>
-        </section>
+    <div className="flex flex-col gap-2.5">
+      {/* 8 KPI réels en grille responsive homogène : 2 colonnes mobile,
+          4 colonnes à partir de 768 px (2 rangées compactes sur desktop). */}
+      <div
+        className="dash-kpi-grid grid grid-cols-2 gap-2 md:auto-rows-fr md:grid-cols-4"
+        aria-label="Indicateurs clés"
+      >
+        {kpis.map((kpi, index) => {
+          const estCA = index === 0;
+          const estResultat = index === 1;
+          return (
+            <Link
+              key={kpi.titre}
+              href={kpi.href ?? "/tableau-de-bord"}
+              className={`dash-kpi group flex min-w-0 flex-col rounded-xl border border-[#8FB59B]/12 p-2 ${
+                estCA || estResultat ? "dash-kpi--hero" : ""
+              }`}
+            >
+              <div className="flex min-w-0 items-start justify-between gap-1.5">
+                <div className="min-w-0">
+                  <p className="break-words text-[10px] font-bold uppercase leading-tight tracking-[0.1em] text-[#A7B7A8]">
+                    {kpi.titre}
+                  </p>
+                </div>
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-lg ${
+                    estResultat && !kpi.positif
+                      ? "bg-[#C66A68]/12 text-[#F0A8A4]"
+                      : kpi.positif
+                        ? "bg-[#8FB59B]/12 text-[#9fc9b2]"
+                        : "bg-[#D6A34D]/12 text-[#F2D58A]"
+                  }`}
+                  aria-hidden
+                >
+                  <Icone nom={kpi.icone} taille={12} />
+                </span>
+              </div>
 
-        <section aria-label="Résultat intermédiaire" className="ad-kpi-hero relative overflow-hidden rounded-2xl border border-[#8FB59B]/15 p-6 lg:col-span-2">
-          <span aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${heroResultat.positif ? "via-[#8FB59B]/45" : "via-[#C66A68]/45"}`} />
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">{heroResultat.titre}</p>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${heroResultat.positif ? "bg-[#8FB59B]/12 text-[#9fc9b2]" : "bg-[#C66A68]/12 text-[#F0A8A4]"}`}>
-              <Icone nom={heroResultat.icone} taille={20} />
-            </span>
-          </div>
-          {skeleton ? (
-            <p className="mt-3"><span className="block h-9 w-3/4 animate-pulse rounded-lg bg-[#8FB59B]/12 motion-reduce:animate-none" /></p>
-          ) : (
-            <p className={`mt-3 text-[clamp(1.7rem,3.4vw,2.4rem)] font-extrabold leading-none tracking-tight tabular-nums ${heroResultat.positif ? "text-[#F2F7F3]" : "text-[#F0A8A4]"}`}>{heroResultat.valeur}</p>
-          )}
-          <p className="mt-3 text-xs leading-5 text-[#A7B7A8]">{heroResultat.variation}</p>
-          <div className="mt-4 border-t border-[#8FB59B]/10 pt-3">
-            {heroResultat.href && !skeleton && (
-              <Link href={heroResultat.href} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#8FB59B]/30 px-3 py-1.5 text-[11px] font-bold text-[#9fc9b2] transition hover:border-[#D6A34D]/50 hover:text-[#F2D58A]">
-                Analyser <span aria-hidden>→</span>
-              </Link>
-            )}
-          </div>
-        </section>
-      </div>
+              {skeleton ? (
+                <span className="mt-2 block h-5 w-3/4 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
+              ) : (
+                <p
+                  className={`dash-kpi__value mt-0.5 break-words text-[16px] font-extrabold leading-tight tracking-tight tabular-nums sm:text-[17px] xl:text-[19px] ${
+                    estResultat && !kpi.positif ? "text-[#F0A8A4]" : "text-[#F2F7F3]"
+                  }`}
+                  title={kpi.valeur}
+                >
+                  {kpi.valeur}
+                </p>
+              )}
 
-      {/* ===== NIVEAU 2 — BANDEAU KPI OPÉRATIONNELS COMPACTS ===== */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Indicateurs opérationnels">
-        {compacts.map((kpi) => (
-          <Link
-            key={kpi.titre}
-            href={kpi.href ?? "/tableau-de-bord"}
-            className="ad-kpi-compact group rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3.5 transition hover:border-[#8FB59B]/35 hover:bg-[#31403b]"
-          >
-            <div className="flex items-center gap-2">
-              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${kpi.positif ? "bg-[#8FB59B]/12 text-[#9fc9b2]" : "bg-[#D6A34D]/12 text-[#F2D58A]"}`}>
-                <Icone nom={kpi.icone} taille={14} />
-              </span>
-              <p className="min-w-0 truncate text-[10px] font-bold uppercase tracking-wide text-[#A7B7A8]">{kpi.titre}</p>
-            </div>
-            {skeleton ? (
-              <span className="mt-2.5 block h-5 w-3/4 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
-            ) : (
-              <p className="mt-2 truncate text-base font-extrabold text-[#E8ECE8] tabular-nums" title={kpi.valeur}>{kpi.valeur}</p>
-            )}
-            <p className="mt-1 truncate text-[10px] text-[#8da298]" title={kpi.variation}>{kpi.variation}</p>
-          </Link>
-        ))}
+              <p className="mt-0.5 break-words text-[10px] leading-tight text-[#8da298]">
+                {kpi.variation}
+              </p>
+
+              {estCA && !skeleton && (
+                <p className="mt-0.5 break-words text-[10px] leading-tight text-[#A7B7A8] tabular-nums">
+                  Encaissé : <strong className="font-bold text-[#9fc9b2]">{heroMeta.encaisse}</strong>
+                  <span aria-hidden> · </span>
+                  Ventes valides : <strong className="font-bold text-[#F2D58A]">{heroMeta.nbVentes}</strong>
+                </p>
+              )}
+            </Link>
+          );
+        })}
       </div>
 
       {state.error && (
