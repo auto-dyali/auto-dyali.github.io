@@ -553,7 +553,9 @@ export function ShellApp({
 
       {/* Contenu */}
       <div className={`flex min-w-0 flex-1 flex-col ${estPosFixe ? "md:h-full md:min-h-0" : ""}`}>
-        {/* En-tête */}
+        {/* En-tête (masqué sur le POS : le POS affiche son propre header
+            fusionné avec le logo AUTO DYALI AUTO POS, une seule cloche et le compte). */}
+        {!estPosFixe && (
         <header className="carte maquette-header sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 lg:px-7">
           <button type="button"
             className="lg:hidden min-h-11 min-w-11 touch-manipulation rounded-lg bg-[#344440] p-2.5"
@@ -616,6 +618,7 @@ export function ShellApp({
             </>
           )}
         </header>
+        )}
 
         {horsLigne && (
           <p role="status" className="bg-[#8FB59B]/20 px-4 py-2 text-center text-xs font-semibold text-[#DFE7E2] lg:px-7">

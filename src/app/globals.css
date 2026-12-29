@@ -1025,11 +1025,63 @@ label {
 }
 .pos-filter-combo > .champ {
   min-height: 2.75rem;
-  padding-left: 0.55rem;
-  padding-right: 0.45rem;
+  width: 100%;
+  max-width: none;
+  padding-left: 0.75rem;
+  padding-right: 0.65rem;
   gap: 0.25rem;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
+}
+/* Bandeau filtres du POS (sous le header) : combos 320 px sur grand écran,
+   recherche souple et modes d'affichage alignés à droite. */
+.pos-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid rgba(49, 255, 176, 0.22);
+  border-radius: 0.875rem;
+  background: rgba(4, 18, 12, 0.78);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.pos-toolbar-combos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .pos-toolbar-combos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.pos-toolbar-search-row {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .pos-toolbar { flex-wrap: nowrap; }
+  .pos-toolbar-combos { flex: 1 2 752px; max-width: 976px; }
+  .pos-toolbar-search-row { flex: 1 1 406px; }
+}
+.maquette-search.pos-toolbar-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: none;
+  min-height: 44px;
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+}
+/* Barre SCAN du POS : le champ code-barres/QR occupe tout l'espace utile
+   de la barre (≈ 300 px à la largeur du panier) au lieu du plafond
+   compact global de 151 px, pour une saisie manuelle confortable. */
+[data-testid="pos-scan-bar"] .champ {
+  max-width: none;
 }
 .pos-qty-btn {
   width: 1.75rem;
