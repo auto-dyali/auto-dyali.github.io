@@ -1082,6 +1082,7 @@ label {
    compact global de 151 px, pour une saisie manuelle confortable. */
 [data-testid="pos-scan-bar"] .champ {
   max-width: none;
+  font-size: 0.8125rem;
 }
 .pos-qty-btn {
   width: 1.75rem;

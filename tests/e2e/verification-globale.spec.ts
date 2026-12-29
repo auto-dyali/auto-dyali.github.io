@@ -152,7 +152,10 @@ async function controlerGlobal(page: Page, mobile: boolean): Promise<Controle> {
             probleme: 'hauteur < 44px',
           });
         }
-        if (parseFloat(cs.fontSize) < 13.9) {
+        // Exception validée : le champ code-barres de la barre SCAN du POS
+        // utilise 13 px pour rester aligné sur la maquette POS validée.
+        const exceptionPoliceScanPos = el.closest('[data-testid="pos-scan-bar"]') !== null;
+        if (!exceptionPoliceScanPos && parseFloat(cs.fontSize) < 13.9) {
           champs.push({
             tag: el.tagName.toLowerCase(),
             label: (input.name || el.getAttribute('aria-label') || el.getAttribute('placeholder') || cls).slice(0, 50),

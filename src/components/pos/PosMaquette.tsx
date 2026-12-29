@@ -1284,11 +1284,11 @@ export function PosMaquette() {
           {whatsappAutorise && <BoutonWhatsAppIcone attention={attentionWhatsApp} />}
           <Link
             href="/tableau-de-bord/notifications"
-            className="relative flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-[#D9F4E7]"
+            className="relative flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-base"
             aria-label={nbNotifications ? `Notifications (${nbNotifications} non lue${nbNotifications > 1 ? "s" : ""})` : "Notifications"}
             title="Notifications"
           >
-            <Icone nom="cloche" taille={20} />
+            🔔
             {nbNotifications !== null && nbNotifications > 0 && (
               <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#C66A68] px-1 text-[9px] font-black text-white">
                 {nbNotifications > 99 ? "99+" : nbNotifications}
