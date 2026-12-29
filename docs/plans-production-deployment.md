@@ -255,24 +255,24 @@ test (ou en transaction `BEGIN; ... ROLLBACK;` si le GO autorise cette validatio
 
 ### 8.1 Validation STAGING de la PR #22 (cycle final, 2026-12-29)
 
-- Branche `fix/plans-subscriptions-source-unique`, HEAD `b12f49724741ba3f59e04f81752906333f9a3039`
-  (commit poussé, PR #22 ouverte, mergeable clean, check `lint-test-build` success).
+- Branche `fix/plans-subscriptions-source-unique`, HEAD `61926586953104c847a4329619080387ad429cf1`
+  (dernière validation STAGING documentée ; PR #22 ouverte, non mergée, check `lint-test-build` success).
   Fusion avec `origin/main` sans conflit (3 fichiers en chevauchement vérifiés dans l'arbre fusionné : demandes de mise à niveau, bloc forfait-valeur, `my_plan`/`plan_effectif`).
 - Cycle STAGING (fenêtre confirmée « Staging totalement libre » par le pair auto-dyali-phase2-b5bb) :
   1. Provisionnement E2E : 22 ressources (5 utilisateurs, 4 établissements `e2e-*`, 5 profils,
      4 réservations de quotas, 4 abonnements) ; pré-check 0 résidu avant.
-  2. Suite Playwright `tests/e2e/plans-subscriptions.spec.ts` : **16/16 PASS** (1,3 min) —
-     forfaits STANDARD/SILVER/GOLD, quotas 1/2, 3/4, 5/25 avec isolation RLS, verrouillage
-     des modules hors forfait avec motif réel, demande de niveau + anti-doublon, Super Admin
-     refuse/accept (propagation + quotas), non-impact d'un autre établissement, manager
-     refusé sur `/super-admin/`, rétrogradation 0106 (abonnement expiré → STANDARD).
-  3. Prix commerciaux via la RPC officielle `admin_save_plan` (fixture Super Admin) :
+  2. Prix commerciaux via la RPC officielle `admin_save_plan` (fixture Super Admin) :
      standard 149 DH/mois / 1490 DH/an, silver 249 DH/mois / 2490 DH/an,
      gold 399 DH/mois / 3999 DH/an (MAD mensuel/annuel). Quotas et autres colonnes
      préservés (max_users 1/3/5, max_employees 2/4/25, trial_days 14, max_sites 1,
      storage_mb 1024). Journalisés dans `audit_log` (action `save_plan`, 3 entrées).
-  4. Vérification en base : max_users 1/3/5 ; max_employees 2/4/25 ; total 3/7/30 ;
+  3. Vérification en base : max_users 1/3/5 ; max_employees 2/4/25 ; total 3/7/30 ;
      matrice `plan_features` 11/23/31 (silver.ai=false a été corrigé par 0104).
+  4. Suite Playwright `tests/e2e/plans-subscriptions.spec.ts` : **16/16 PASS** (1,3 min) —
+     forfaits STANDARD/SILVER/GOLD, quotas 1/2, 3/4, 5/25 avec isolation RLS, verrouillage
+     des modules hors forfait avec motif réel, demande de niveau + anti-doublon, Super Admin
+     refuse/accept (propagation + quotas), non-impact d'un autre établissement, manager
+     refusé sur `/super-admin/`, rétrogradation 0106 (abonnement expiré → STANDARD).
   5. Nettoyage : 22 ressources supprimées, 0 résidu vérifié (profiles par `login_id like 'e2e-%'`,
      auth.users par email `e2e-%@test.local`, établissements `e2e-%`, abonnements,
      plan_upgrade_requests, quota_reservations, audit_log des établissements `e2e-%`) ;
