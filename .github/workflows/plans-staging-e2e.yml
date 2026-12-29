@@ -1,0 +1,108 @@
+name: Plans Staging E2E
+
+# Workflow de validation E2E STAGING : provisionnement → build app (clés STAGING)
+# → tests Playwright réels → cleanup.
+# Sécurisé : les secrets ne sont utilisés que dans les steps, jamais affichés.
+# Ne jamais déployer Pages (site de production) via ce workflow.
+# Prérequis dépôt : secret SUPABASE_SERVICE_ROLE_KEY (clé service_role STAGING).
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_e2e:
+        description: "Exécuter le provisionnement E2E + tests Playwright + cleanup"
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plans-staging-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: Provisionnement E2E + Playwright + Cleanup
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL || 'https://yocufscgninxiihwiepa.supabase.co' }}
+      STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY || 'sb_publishable_SkPOqfTxZ1drLBK8sxu83Q_6yr0OB7d' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Vérification serveur (syntaxe)
+        run: node --check scripts/plans/provision-e2e-staging.mjs
+
+      - name: Installation Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Provisionnement E2E (dry-run)
+        env:
+          SUPABASE_URL: ${{ env.STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ env.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY absent du dépôt GitHub."
+            echo "::error::Configurez ce secret (clé service_role STAGING) dans Repository → Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          node scripts/plans/provision-e2e-staging.mjs provision --dry-run
+
+      - name: Provisionnement E2E (réel)
+        env:
+          SUPABASE_URL: ${{ env.STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ env.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/plans/provision-e2e-staging.mjs provision
+
+      - name: Build application (clés STAGING)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ env.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+
+      - name: Tests Playwright réels
+        env:
+          SUPABASE_URL: ${{ env.STAGING_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          # Sert l'export statique (out/) construit avec les clés STAGING.
+          python3 -m http.server 4173 --directory out >/tmp/plans-serve.log 2>&1 &
+          SERVER_PID=$!
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173/connexion/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          status=0
+          PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 \
+            npx playwright test tests/e2e/plans-subscriptions.spec.ts --reporter=list || status=$?
+          kill "$SERVER_PID" 2>/dev/null || true
+          exit $status
+
+      - name: Nettoyage des fixtures E2E
+        if: always()
+        env:
+          SUPABASE_URL: ${{ env.STAGING_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ env.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/plans/provision-e2e-staging.mjs cleanup
+
+      - name: Résumé (sans secret)
+        if: always()
+        run: |
+          echo "Provisionnement E2E : terminé (ou échoué avant le provisionnement)"
+          echo "Tests Playwright : voir logs ci-dessus"
+          echo "Cleanup : exécuté (if: always())"
