@@ -1,0 +1,35 @@
+-- AUTO DYALI — 0110 : GRANT EXECUTE de is_saas_admin() vers anon
+-- ---------------------------------------------------------------------------
+-- Contexte (bug PRÉEXISTANT découvert pendant la validation finale E2E Plans) :
+-- la policy `plans_saas_admin` (migration 0009) sur public.plans appelle
+-- public.is_saas_admin(). Cette fonction SECURITY DEFINER ne voyait son
+-- EXECUTE accordé qu'à authenticated / postgres / service_role.
+-- Conséquence : TOUTE lecture anon de public.plans échouait en 401
+-- « permission denied for function is_saas_admin » — la policy publique
+-- `plans_public_read` (is_active = true) n'aboutissait jamais, car une erreur
+-- dans une expression de policy RLS avorte toute la requête. Les pages
+-- publiques /offres/ et /pre-achat/ (affichage des tarifs commerciaux) étaient
+-- donc cassées pour les visiteurs non connectés.
+--
+-- Correction : GRANT ADDITIF de EXECUTE vers anon.
+-- La fonction est sûre pour anon : elle renvoie FALSE dès que auth.uid() est
+-- NULL (garde-fou SECURITY DEFINER, search_path verrouillé) et n'expose
+-- AUCUNE donnée — aucun risque de fuite.
+--
+-- Ce que NOUS NE TOUCHONS PAS :
+--   - les tables tenant (establishments, profiles, subscriptions, ...) : leurs
+--     policies appellent current_establishment_id(), qui RESTE refusé à anon
+--     (fail-closed inchangé — anon ne peut toujours rien lire de ces tables) ;
+--   - les prix, quotas, abonnements, permissions : aucune donnée modifiée ;
+--   - authenticated / service_role : grants inchangés.
+--
+-- Additif et reversible : rollback = scripts/plans/rollback-0110.sql
+-- (REVOKE EXECUTE ... FROM anon). Ne touche pas aux données métier.
+--
+-- Vérification (lecture seule, après application) :
+--   SET ROLE anon; SELECT public.is_saas_admin();          -- false, sans erreur
+--   SELECT count(*) FROM public.plans WHERE is_active;      -- 3 (STAGING)
+--   SET ROLE anon; SELECT count(*) FROM public.establishments; -- toujours 401/denied
+-- Fin de la migration 0110.
+
+grant execute on function public.is_saas_admin() to anon;

@@ -23,6 +23,23 @@ export const FEATURE_KEYS = [
   'purchasing', 'employees', 'advanced_suppliers', 'advanced_permissions', 'support',
 ];
 
+/** Forfait effectif mocké (RPC my_plan) — affichage « réel » lu serveur. */
+export const PLAN_MOCK = 'silver';
+
+/**
+ * Matrice plan_features mockée (enabled=true uniquement) : sert au calcul du
+ * « forfait requis » (planRequisPour) dans ModuleVerrouille. Heréditaire :
+ * standard ⊂ silver ⊂ gold.
+ */
+export const PLAN_FEATURES_MOCK = [
+  ...['dashboard', 'clients', 'vehicles', 'catalogue', 'stock', 'pos', 'invoices', 'quotes', 'suppliers', 'reports_basic', 'support']
+    .map((feature_key) => ({ plan_code: 'standard', feature_key, enabled: true })),
+  ...['stock_advanced', 'purchasing', 'employees', 'workshop', 'appointments', 'tires', 'barcode', 'excel', 'reports_finance', 'cheques', 'alerts', 'crm']
+    .map((feature_key) => ({ plan_code: 'silver', feature_key, enabled: true })),
+  ...['ai', 'automation', 'analytics', 'multisite', 'whatsapp', 'custom_reports', 'advanced_permissions', 'advanced_suppliers']
+    .map((feature_key) => ({ plan_code: 'gold', feature_key, enabled: true })),
+];
+
 const PROFILES = [
   { id: 'prof-1', full_name: 'Youssef Bennani', role: 'manager' },
   { id: 'prof-2', full_name: 'Amina El Idrissi', role: 'employee' },
@@ -153,6 +170,9 @@ async function fulfill(route: Route, body: unknown) {
 export async function mockAchatsFixtures(page: Page) {
   await page.route('**/rest/v1/rpc/my_features', (route) =>
     fulfill(route, FEATURE_KEYS.map((f) => ({ feature_key: f, enabled: true }))));
+  // Forfait effectif (my_plan) + matrice (plan_features) — migration 0102.
+  await page.route('**/rest/v1/rpc/my_plan', (route) => fulfill(route, PLAN_MOCK));
+  await page.route('**/rest/v1/plan_features*', (route) => fulfill(route, PLAN_FEATURES_MOCK));
   for (const [table, rows] of Object.entries(TABLE_FIXTURES)) {
     await page.route(`**/rest/v1/${table}*`, (route) => fulfill(route, rows));
   }
