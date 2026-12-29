@@ -14,6 +14,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import { afMAD } from "@/modules/new-pos/core/money.ts";
 import {
   listerCreditsClient,
@@ -488,16 +489,14 @@ td,th{padding:6px;border-bottom:1px solid #ddd;text-align:left}.tot{margin-top:1
                       <input type="text" className="champ mt-1 min-h-10 w-full" value={chequeTitulaire}
                         onChange={(e) => setChequeTitulaire(e.target.value)} aria-label="Titulaire du chèque" placeholder="Défaut : nom du client" />
                     </label>
-                    <label className="text-[11px] text-[#A7B7A8]">
-                      Date d&apos;émission
-                      <input type="date" className="champ mt-1 min-h-10 w-full" value={chequeEmission}
-                        onChange={(e) => setChequeEmission(e.target.value)} aria-label="Date d&apos;émission du chèque" />
-                    </label>
-                    <label className="text-[11px] text-[#A7B7A8]">
-                      Échéance
-                      <input type="date" className="champ mt-1 min-h-10 w-full" value={chequeEcheance}
-                        onChange={(e) => setChequeEcheance(e.target.value)} aria-label="Échéance du chèque" />
-                    </label>
+                    <div className="text-[11px] text-[#A7B7A8]">
+                      <span className="mb-1 block">Date d&apos;émission</span>
+                      <ChampDateFr value={chequeEmission} onChange={setChequeEmission} inputClassName="champ mt-1 min-h-10 w-full pr-10" ariaLabel="Date d'émission du chèque" />
+                    </div>
+                    <div className="text-[11px] text-[#A7B7A8]">
+                      <span className="mb-1 block">Échéance</span>
+                      <ChampDateFr value={chequeEcheance} onChange={setChequeEcheance} inputClassName="champ mt-1 min-h-10 w-full pr-10" ariaLabel="Échéance du chèque" />
+                    </div>
                     <p className="sm:col-span-2 text-[10px] text-[#A7B7A8]">
                       Le chèque est créé dans le registre central <code>cheques</code> (statut « en attente »), relié au client et à la vente.
                       Il ne sera compté comme encaissé qu&apos;après confirmation de l&apos;encaissement effectif dans le module CHÈQUES.

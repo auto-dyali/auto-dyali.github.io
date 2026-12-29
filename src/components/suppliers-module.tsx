@@ -2,6 +2,8 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { BANQUES_MAROC } from "@/lib/banques-maroc";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
@@ -1365,9 +1367,22 @@ export function FournisseursModule() {
   /** P1-B : modale dédiée (montant + mode SELECT aux valeurs CHECK de la base + référence). */
   function enregistrerPaiement(f: FactureF) {
     if (!supabase || !selection || saving || traitement) return;
-    setPaiement({ facture: f, reste: Math.max(0, Number(f.total || 0) - Number(f.paid_amount || 0)), montant: "", mode: "virement", reference: "", erreur: null });
+    const reste = Math.max(0, Number(f.total || 0) - Number(f.paid_amount || 0));
+    setPaiement({ facture: f, reste, montant: reste > 0 ? reste.toFixed(2) : "", mode: "virement", reference: "", erreur: null });
+    setChequeFournisseur({
+      banque: "", numero: "", serie: "", titulaire: "", beneficiaire: selection.name ?? "",
+      dateEmission: new Date().toISOString().slice(0, 10), echeance: "", dateRemise: "", dateDebit: "",
+      statut: "en_attente", photoDataUrl: "", observations: "", analyseInfo: null, photoErreur: null,
+    });
+    setChequeFournisseurModal(false);
   }
-  async function executerPaiement(f: FactureF, montant: number, mode: string, refPaiement: string | null): Promise<boolean> {
+  async function executerPaiement(
+    f: FactureF,
+    montant: number,
+    mode: string,
+    refPaiement: string | null,
+    chequeDetails?: typeof chequeFournisseur | null,
+  ): Promise<boolean> {
     if (!supabase || !selection) return false;
     if (saving || traitement) { setError("Une opération est déjà en cours. Réessayez."); return false; }
     setTraitement(f.id); setError(null); setNotice(null);
@@ -1377,8 +1392,8 @@ export function FournisseursModule() {
         p_amount: montant,
         p_mode: mode,
         p_payment_date: new Date().toISOString().slice(0, 10),
-        p_reference: refPaiement,
-        p_notes: null,
+        p_reference: refPaiement || (chequeDetails?.numero ? `CHQ ${chequeDetails.numero}` : null),
+        p_notes: chequeDetails ? `Paiement par chèque ${chequeDetails.numero}${chequeDetails.banque ? ` (${chequeDetails.banque})` : ""}` : null,
       });
       if (error) {
         const msg = error.message ?? "";
@@ -1387,6 +1402,64 @@ export function FournisseursModule() {
       }
       const res = data as { ok?: boolean; solde_restant?: number } | null;
       if (!res?.ok) throw new Error("Paiement non confirmé par le serveur.");
+
+      // Chèque fournisseur : enregistrement dans le registre central (même table cheques).
+      if (mode === "cheque" && chequeDetails) {
+        const { data: auth } = await supabase.auth.getSession();
+        const actorId = auth?.session?.user?.id ?? null;
+        const { data: profileRows } = await supabase.rpc("get_my_profile");
+        const establishmentId = (profileRows as { establishment_id: string }[] | null)?.[0]?.establishment_id;
+        if (!establishmentId) throw new Error("Paiement enregistré, mais établissement introuvable pour le chèque central.");
+
+        // éviter doublon évident (même facture + même numéro + même montant)
+        const { data: dup } = await supabase
+          .from("cheques")
+          .select("id")
+          .eq("establishment_id", establishmentId)
+          .eq("number", chequeDetails.numero.trim())
+          .eq("amount", montant)
+          .limit(1);
+        if (!dup || dup.length === 0) {
+          const base: Record<string, unknown> = {
+            establishment_id: establishmentId,
+            bank: chequeDetails.banque.trim(),
+            number: chequeDetails.numero.trim(),
+            holder: chequeDetails.titulaire.trim() || null,
+            beneficiary: chequeDetails.beneficiaire.trim() || selection.name || "",
+            amount: montant,
+            issue_date: chequeDetails.dateEmission || null,
+            due_date: chequeDetails.echeance || null,
+            deposit_planned_date: chequeDetails.dateRemise || null,
+            deposit_actual_date: chequeDetails.dateDebit || null,
+            status: chequeDetails.statut || "en_attente",
+            image_url: chequeDetails.photoDataUrl?.trim() || null,
+            notes: [
+              `Direction: emis_fournisseur`,
+              `Fournisseur: ${selection.name ?? selection.id}`,
+              `Facture: ${f.number}`,
+              chequeDetails.observations?.trim() ? `Obs: ${chequeDetails.observations.trim()}` : null,
+            ].filter(Boolean).join(" | "),
+            created_by: actorId,
+          };
+          // tentative étendue (migration 0052) puis fallback schéma actuel
+          const extended = {
+            ...base,
+            direction: "emis_fournisseur",
+            supplier_id: selection.id,
+            supplier_invoice_id: f.id,
+            series: chequeDetails.serie.trim() || null,
+            photo_storage_path: null,
+          };
+          let insErr = (await supabase.from("cheques").insert(extended)).error;
+          if (insErr) {
+            insErr = (await supabase.from("cheques").insert(base)).error;
+          }
+          if (insErr) {
+            throw new Error(`Paiement enregistré, mais enregistrement du chèque central refusé : ${insErr.message}`);
+          }
+        }
+      }
+
       setNotice(`Paiement de ${montant.toFixed(2)} MAD enregistré sur ${f.number}. Solde restant : ${Number(res.solde_restant ?? 0).toFixed(2)} MAD.`);
       await ouvrirFiche(selection);
     } catch (e) { setError(e instanceof Error ? e.message : "Enregistrement du paiement impossible."); return false; }
@@ -1725,6 +1798,13 @@ export function FournisseursModule() {
   const [avoirUsageBusy, setAvoirUsageBusy] = useState(false);
   const [paiement, setPaiement] = useState<{ facture: FactureF; reste: number; montant: string; mode: string; reference: string; erreur: string | null } | null>(null);
   const [paiementBusy, setPaiementBusy] = useState(false);
+  const [chequeFournisseur, setChequeFournisseur] = useState({
+    banque: "", numero: "", serie: "", titulaire: "", beneficiaire: "",
+    dateEmission: "", echeance: "", dateRemise: "", dateDebit: "",
+    statut: "en_attente" as "en_attente" | "a_deposer" | "remis_fournisseur" | "depose" | "encaisse" | "rejete" | "annule",
+    photoDataUrl: "", observations: "", analyseInfo: null as string | null, photoErreur: null as string | null,
+  });
+  const [chequeFournisseurModal, setChequeFournisseurModal] = useState(false);
 
   function demanderConfirmation(d: DemandeConfirmation) {
     setError(null);
@@ -1778,9 +1858,16 @@ export function FournisseursModule() {
     const montant = Number(paiement.montant);
     if (!montant || montant <= 0) { setPaiement((p) => (p ? { ...p, erreur: "Montant de paiement invalide (> 0 attendu)." } : p)); return; }
     if (montant > paiement.reste + 0.0001) { setPaiement((p) => (p ? { ...p, erreur: "Montant supérieur au solde dû (" + paiement.reste.toFixed(2) + " MAD)." } : p)); return; }
+    if (paiement.mode === "cheque") {
+      if (!chequeFournisseur.banque.trim() || !chequeFournisseur.numero.trim()) {
+        setPaiement((p) => (p ? { ...p, erreur: "Chèque fournisseur : banque et numéro sont obligatoires." } : p));
+        setChequeFournisseurModal(true);
+        return;
+      }
+    }
     setPaiementBusy(true);
     try {
-      const ok = await executerPaiement(paiement.facture, montant, paiement.mode, paiement.reference.trim() || null);
+      const ok = await executerPaiement(paiement.facture, montant, paiement.mode, paiement.reference.trim() || null, paiement.mode === "cheque" ? chequeFournisseur : null);
       if (ok) setPaiement(null);
     } finally {
       setPaiementBusy(false);
@@ -3594,7 +3681,11 @@ export function FournisseursModule() {
                 id="modale-paiement-mode"
                 className="champ w-full"
                 value={paiement.mode}
-                onChange={(e) => setPaiement((p) => (p ? { ...p, mode: e.target.value } : p))}
+                onChange={(e) => {
+                  const mode = e.target.value;
+                  setPaiement((p) => (p ? { ...p, mode, erreur: null } : p));
+                  if (mode === "cheque") setChequeFournisseurModal(true);
+                }}
               >
                 <option value="espece">Espèces</option>
                 <option value="cheque">Chèque</option>
@@ -3604,6 +3695,15 @@ export function FournisseursModule() {
                 <option value="autre">Autre</option>
               </select>
               <p className="mt-1 text-[10px] text-[#A7B7A8]">Valeurs alignées sur la contrainte de base supplier_payments (mode_check).</p>
+              {paiement.mode === "cheque" && (
+                <div className="mt-2 rounded-xl border border-[#F2D58A]/30 bg-[#F2D58A]/5 p-3">
+                  <p className="text-xs font-bold text-[#F2D58A]">Chèque fournisseur</p>
+                  <p className="mt-1 text-[11px] text-[#A7B7A8]">Banque: {chequeFournisseur.banque || "—"} · N°: {chequeFournisseur.numero || "—"} · Statut: {chequeFournisseur.statut}</p>
+                  <button type="button" className="btn-sec mt-2 min-h-10 px-3 text-xs font-bold" onClick={() => setChequeFournisseurModal(true)}>
+                    {chequeFournisseur.numero && chequeFournisseur.banque ? "Modifier les détails du chèque" : "Renseigner le chèque (photo / détails)"}
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-ref">Référence (n° chèque, virement…)</label>
@@ -3615,6 +3715,83 @@ export function FournisseursModule() {
               />
             </div>
           </div>
+
+          {chequeFournisseurModal && paiement.mode === "cheque" && (
+            <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-2 sm:items-center" role="dialog" aria-modal="true" aria-label="Détails du chèque fournisseur">
+              <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#31ffb0]/25 bg-[#0a1f18] p-4 shadow-2xl">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da298]">Paiement fournisseur par chèque</p>
+                    <h3 className="text-base font-black text-[#F2F7F3]">Détails du chèque émis</h3>
+                    <p className="mt-1 text-xs text-[#A7B7A8]">Fournisseur : <span className="font-semibold text-[#DFE7E2]">{selection?.name ?? "—"}</span> · Facture : <span className="font-semibold text-[#DFE7E2]">{paiement.facture.number}</span></p>
+                  </div>
+                  <button type="button" onClick={() => setChequeFournisseurModal(false)} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-lg text-[#D9F4E7]">×</button>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="form-field"><span>Banque *</span>
+                    <select className="champ" value={chequeFournisseur.banque} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, banque: e.target.value })}>
+                      <option value="">Sélectionner une banque</option>
+                      {!BANQUES_MAROC.some((b) => b.nom === chequeFournisseur.banque) && chequeFournisseur.banque ? <option value={chequeFournisseur.banque}>{chequeFournisseur.banque} (valeur existante)</option> : null}
+                      {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+                    </select>
+                  </label>
+                  <label className="form-field"><span>Numéro de chèque *</span><input className="champ" value={chequeFournisseur.numero} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, numero: e.target.value })} /></label>
+                  <label className="form-field"><span>Série</span><input className="champ" value={chequeFournisseur.serie} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, serie: e.target.value })} /></label>
+                  <label className="form-field"><span>Titulaire</span><input className="champ" value={chequeFournisseur.titulaire} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, titulaire: e.target.value })} /></label>
+                  <label className="form-field"><span>Bénéficiaire (fournisseur)</span><input className="champ" value={chequeFournisseur.beneficiaire} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, beneficiaire: e.target.value })} /></label>
+                  <label className="form-field"><span>Montant (MAD)</span><input className="champ" readOnly value={paiement.montant || paiement.reste.toFixed(2)} /></label>
+                  <ChampDateFr label="Date d'émission" value={chequeFournisseur.dateEmission} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, dateEmission: iso })} />
+                  <ChampDateFr label="Date d'échéance" value={chequeFournisseur.echeance} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, echeance: iso })} />
+                  <ChampDateFr label="Date prévue de remise" value={chequeFournisseur.dateRemise} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, dateRemise: iso })} />
+                  <ChampDateFr label="Date de débit" value={chequeFournisseur.dateDebit} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, dateDebit: iso })} />
+                  <label className="form-field"><span>Statut</span>
+                    <select className="champ" value={chequeFournisseur.statut} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, statut: e.target.value as typeof chequeFournisseur.statut })}>
+                      <option value="en_attente">Préparé / en attente</option>
+                      <option value="a_deposer">Émis / à remettre</option>
+                      <option value="remis_fournisseur">Remis au fournisseur</option>
+                      <option value="depose">En attente de débit</option>
+                      <option value="encaisse">Débité / encaissé par le fournisseur</option>
+                      <option value="rejete">Rejeté</option>
+                      <option value="annule">Annulé</option>
+                    </select>
+                  </label>
+                  <label className="form-field"><span>Référence facture</span><input className="champ" readOnly value={paiement.facture.number} /></label>
+                  <label className="form-field sm:col-span-2"><span>Référence paiement</span><input className="champ" value={paiement.reference} onChange={(e) => setPaiement((p) => (p ? { ...p, reference: e.target.value } : p))} placeholder="Référence du paiement / chèque" /></label>
+                  <label className="form-field sm:col-span-2"><span>Observations</span><input className="champ" value={chequeFournisseur.observations} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, observations: e.target.value })} /></label>
+                </div>
+                <div className="mt-3 rounded-xl border border-[#31ffb0]/15 bg-black/20 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-[#F2F7F3]">Photo du chèque</p>
+                      <p className="text-[11px] text-[#A7B7A8]">Une seule capture/import. Photo conservée. Reconnaissance automatique uniquement si lecteur compatible configuré ; vérification humaine obligatoire.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <label className="btn-sec inline-flex min-h-11 cursor-pointer items-center px-3 text-xs font-bold">
+                        Photographier / Importer
+                        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => {
+                          const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+                          setChequeFournisseur((p) => ({ ...p, photoErreur: null, analyseInfo: null }));
+                          try {
+                            const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onerror = () => reject(new Error("Lecture de la photo impossible.")); reader.onload = () => resolve(String(reader.result || "")); reader.readAsDataURL(file); });
+                            setChequeFournisseur((p) => ({ ...p, photoDataUrl: dataUrl, analyseInfo: "Photo capturée. Aucun lecteur de chèques marocains certifié configuré : complétez/vérifiez les champs manuellement." }));
+                          } catch (err) { setChequeFournisseur((p) => ({ ...p, photoErreur: err instanceof Error ? err.message : "Capture photo impossible." })); }
+                        }} />
+                      </label>
+                      {chequeFournisseur.photoDataUrl ? <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => setChequeFournisseur((p) => ({ ...p, photoDataUrl: "" }))}>Retirer la photo</button> : null}
+                    </div>
+                  </div>
+                  {chequeFournisseur.photoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{chequeFournisseur.photoErreur}</p> : null}
+                  {chequeFournisseur.analyseInfo ? <p role="status" className="mt-2 text-xs text-[#F2D58A]">{chequeFournisseur.analyseInfo}</p> : null}
+                  {chequeFournisseur.photoDataUrl ? <img src={chequeFournisseur.photoDataUrl} alt="Photo du chèque fournisseur" className="mt-3 max-h-56 w-full rounded-xl border border-[#31ffb0]/15 object-contain" /> : <p className="mt-2 text-xs text-[#8DA298]">Aucune photo jointe. Saisie manuelle possible.</p>}
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                  <button type="button" className="btn-sec min-h-11 px-4 text-sm" onClick={() => setChequeFournisseurModal(false)}>Fermer</button>
+                  <button type="button" className="btn-or min-h-11 px-4 text-sm" onClick={() => setChequeFournisseurModal(false)}>Valider les détails</button>
+                </div>
+                <p className="mt-2 text-[10px] text-[#8DA298]">Le chèque sera enregistré dans le module central Chèques après confirmation du paiement (aucun double paiement).</p>
+              </div>
+            </div>
+          )}
         </ModaleAction>
       )}    </section>
   );

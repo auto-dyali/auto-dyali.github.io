@@ -17,7 +17,20 @@
 
 import { supabase } from "@/lib/supabase-browser";
 
-export type ChequeDetail = { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" };
+export type ChequeDetail = {
+  numero: string;
+  banque: string;
+  date: string;
+  echeance: string;
+  statut: "en_attente" | "encaisse" | "recu" | "a_deposer";
+  serie?: string;
+  titulaire?: string;
+  beneficiaire?: string;
+  depotPrevu?: string;
+  photoDataUrl?: string;
+  observations?: string;
+  sourceLecture?: "manuel" | "ocr" | "camera";
+};
 export type PaiementPayload = { method?: string; amount?: number; cheque?: ChequeDetail };
 
 export type ChequeCree = { id: string; numero: string; banque: string };
@@ -81,29 +94,35 @@ export async function creerChequesPourVente(venteId: string, paiements: Paiement
       .eq("id", vente.client_id)
       .single();
     const beneficiary = (cliData as { full_name?: string | null } | null)?.full_name ?? "";
+    const detail = c.cheque!;
+    const statut = detail.statut === "encaisse" ? "encaisse" : (detail.statut === "recu" || detail.statut === "a_deposer" ? detail.statut : "en_attente");
     const { data: inserted, error: eIns } = await supabase
       .from("cheques")
       .insert({
         establishment_id: establishmentId,
         client_id: (vente.client_id as string | null) ?? null,
         sale_id: venteId,
-        bank: c.cheque!.banque,
-        number: c.cheque!.numero,
-        beneficiary,
+        bank: detail.banque,
+        number: detail.numero,
+        holder: detail.titulaire?.trim() || null,
+        beneficiary: detail.beneficiaire?.trim() || beneficiary,
         amount,
-        issue_date: c.cheque!.date || null,
-        due_date: c.cheque!.echeance || null,
-        status: c.cheque!.statut === "encaisse" ? "encaisse" : "en_attente",
+        issue_date: detail.date || null,
+        due_date: detail.echeance || null,
+        deposit_planned_date: detail.depotPrevu || null,
+        status: statut,
+        image_url: detail.photoDataUrl?.trim() || null,
+        notes: detail.observations?.trim() || null,
         created_by: actorId,
       })
-      .select("id, numero, bank")
+      .select("id, number, bank")
       .single();
     if (eIns || !inserted) {
       echecs.push(eIns?.message ?? "Enregistrement du chèque refusé.");
       continue;
     }
     const row = inserted as unknown as Record<string, unknown>;
-    crees.push({ id: String(row.id ?? ""), numero: String(row.numero ?? c.cheque!.numero), banque: String(row.bank ?? c.cheque!.banque) });
+    crees.push({ id: String(row.id ?? ""), numero: String(row.number ?? detail.numero), banque: String(row.bank ?? detail.banque) });
   }
   return { cheques: crees, echecs };
 }

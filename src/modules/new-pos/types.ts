@@ -111,11 +111,33 @@ export type RemiseGlobale = {
   montantCent: number;
 };
 
+export type ChequeStatutSaisie = "en_attente" | "recu" | "a_deposer" | "encaisse";
+
+export type ReglementChequeDetail = {
+  numero: string;
+  banque: string;
+  /** Date d'émission (ISO YYYY-MM-DD). */
+  date: string;
+  /** Date d'échéance (ISO YYYY-MM-DD). */
+  echeance: string;
+  statut: ChequeStatutSaisie;
+  serie?: string;
+  titulaire?: string;
+  beneficiaire?: string;
+  /** Date prévue de dépôt (ISO YYYY-MM-DD). */
+  depotPrevu?: string;
+  /** Photo du chèque (data URL locale ou URL signée). */
+  photoDataUrl?: string;
+  observations?: string;
+  /** Source de la reconnaissance : manuel / ocr / camera. */
+  sourceLecture?: "manuel" | "ocr" | "camera";
+};
+
 export type Reglement = {
   mode: ModePaiement;
   montantCent: number;
-  /** Chèque : numéro, banque, date, échéance, statut. */
-  cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" };
+  /** Chèque : numéro, banque, date, échéance, statut (+ champs Phase méga). */
+  cheque?: ReglementChequeDetail;
   /** Carte : référence TPE. Confirmation réelle = badge TPE. */
   carte?: { referenceTpe: string; confirme: boolean };
   /** Virement : référence. Confirmé = c'est vu sur le compte. */

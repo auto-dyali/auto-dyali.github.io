@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import Link from "next/link";
+import { BANQUES_MAROC } from "@/lib/banques-maroc";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
 
 /**
  * Gestion des chèques MEGA PRO — Phase B.
@@ -817,7 +819,13 @@ export function ChequesModule() {
         <fieldset className="form-section mt-4">
           <legend>Identification</legend>
           <div className="form-grid">
-            <label className="form-field"><span>Banque *</span><input required className="champ" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })} /></label>
+            <label className="form-field"><span>Banque *</span>
+              <select required className="champ" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })}>
+                <option value="">Sélectionner une banque</option>
+                {!BANQUES_MAROC.some((b) => b.nom === form.bank) && form.bank ? <option value={form.bank}>{form.bank} (valeur existante)</option> : null}
+                {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+              </select>
+            </label>
             <label className="form-field"><span>Numéro / référence *</span><input required className="champ" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
             <label className="form-field"><span>Titulaire du chèque</span><input className="champ" value={form.holder} onChange={(e) => setForm({ ...form, holder: e.target.value })} /></label>
             <label className="form-field"><span>Bénéficiaire *</span><input required className="champ" value={form.beneficiary} onChange={(e) => setForm({ ...form, beneficiary: e.target.value })} /></label>
@@ -828,11 +836,11 @@ export function ChequesModule() {
         <fieldset className="form-section">
           <legend>Dates &amp; justificatif</legend>
           <div className="form-grid form-grid--3">
-            <label className="form-field"><span>Date d’émission</span><input type="date" className="champ" value={form.issue_date} onChange={(e) => setForm({ ...form, issue_date: e.target.value })} /></label>
-            <label className="form-field"><span>Date de réception</span><input type="date" className="champ" value={form.received_date} onChange={(e) => setForm({ ...form, received_date: e.target.value })} /></label>
-            <label className="form-field"><span>Date d’échéance initiale</span><input type="date" className="champ" value={form.due_date} onChange={(e) => setForm({ ...form, due_date: e.target.value })} /></label>
-            <label className="form-field"><span>Date prévue de dépôt</span><input type="date" className="champ" value={form.deposit_planned_date} onChange={(e) => setForm({ ...form, deposit_planned_date: e.target.value })} /></label>
-            <label className="form-field"><span>Date réelle de dépôt</span><input type="date" className="champ" value={form.deposit_actual_date} onChange={(e) => setForm({ ...form, deposit_actual_date: e.target.value })} /></label>
+            <ChampDateFr label="Date d’émission" value={form.issue_date} onChange={(iso) => setForm({ ...form, issue_date: iso })} />
+            <ChampDateFr label="Date de réception" value={form.received_date} onChange={(iso) => setForm({ ...form, received_date: iso })} />
+            <ChampDateFr label="Date d’échéance initiale" value={form.due_date} onChange={(iso) => setForm({ ...form, due_date: iso })} />
+            <ChampDateFr label="Date prévue de dépôt" value={form.deposit_planned_date} onChange={(iso) => setForm({ ...form, deposit_planned_date: iso })} />
+            <ChampDateFr label="Date réelle de dépôt" value={form.deposit_actual_date} onChange={(iso) => setForm({ ...form, deposit_actual_date: iso })} />
             <label className="form-field"><span>Échéance effective (calculée)</span><input className="champ" readOnly value={calcEffective(form.due_date, Number(form.extra_delay_days || 0)) ?? ""} placeholder="Auto" /></label>
             <label className="form-field sm:col-span-2"><span>URL justificatif / scan</span><input className="champ" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." /></label>
             <label className="form-field sm:col-span-3"><span>Observations</span><input className="champ" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
@@ -949,7 +957,13 @@ export function ChequesModule() {
               <fieldset className="form-section">
                 <legend>Identité du chèque</legend>
                 <div className="form-grid">
-                  <label className="form-field"><span>Banque *</span><input className="champ" value={selected.bank} onChange={(e) => updateSelected({ bank: e.target.value })} /></label>
+                  <label className="form-field"><span>Banque *</span>
+                    <select className="champ" value={selected.bank} onChange={(e) => updateSelected({ bank: e.target.value })}>
+                      <option value="">Sélectionner une banque</option>
+                      {!BANQUES_MAROC.some((b) => b.nom === selected.bank) && selected.bank ? <option value={selected.bank}>{selected.bank} (valeur existante)</option> : null}
+                      {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+                    </select>
+                  </label>
                   <label className="form-field"><span>Numéro / référence *</span><input className="champ" value={selected.number} onChange={(e) => updateSelected({ number: e.target.value })} /></label>
                   <label className="form-field"><span>Titulaire (émetteur)</span><input className="champ" value={selected.holder ?? ""} onChange={(e) => updateSelected({ holder: e.target.value })} /></label>
                   <label className="form-field"><span>Bénéficiaire *</span><input className="champ" value={selected.beneficiary} onChange={(e) => updateSelected({ beneficiary: e.target.value })} /></label>
@@ -961,11 +975,11 @@ export function ChequesModule() {
               <fieldset className="form-section">
                 <legend>Dates</legend>
                 <div className="form-grid form-grid--3">
-                  <label className="form-field"><span>Date d’émission</span><input type="date" className="champ" value={selected.issue_date ?? ""} onChange={(e) => updateSelected({ issue_date: e.target.value || null })} /></label>
-                  <label className="form-field"><span>Date de réception</span><input type="date" className="champ" value={selected.received_date ?? ""} onChange={(e) => updateSelected({ received_date: e.target.value || null })} /></label>
-                  <label className="form-field"><span>Date d’échéance initiale</span><input type="date" className="champ" value={selected.due_date ?? ""} onChange={(e) => updateSelected({ due_date: e.target.value || null })} /></label>
-                  <label className="form-field"><span>Date prévue de dépôt</span><input type="date" className="champ" value={selected.deposit_planned_date ?? ""} onChange={(e) => updateSelected({ deposit_planned_date: e.target.value || null })} /></label>
-                  <label className="form-field"><span>Date réelle de dépôt</span><input type="date" className="champ" value={selected.deposit_actual_date ?? ""} onChange={(e) => updateSelected({ deposit_actual_date: e.target.value || null })} /></label>
+                  <ChampDateFr label="Date d’émission" value={selected.issue_date ?? ""} onChange={(iso) => updateSelected({ issue_date: iso || null })} />
+                  <ChampDateFr label="Date de réception" value={selected.received_date ?? ""} onChange={(iso) => updateSelected({ received_date: iso || null })} />
+                  <ChampDateFr label="Date d’échéance initiale" value={selected.due_date ?? ""} onChange={(iso) => updateSelected({ due_date: iso || null })} />
+                  <ChampDateFr label="Date prévue de dépôt" value={selected.deposit_planned_date ?? ""} onChange={(iso) => updateSelected({ deposit_planned_date: iso || null })} />
+                  <ChampDateFr label="Date réelle de dépôt" value={selected.deposit_actual_date ?? ""} onChange={(iso) => updateSelected({ deposit_actual_date: iso || null })} />
                   <label className="form-field"><span>Justificatif / scan (URL)</span><input className="champ" value={selected.image_url ?? ""} onChange={(e) => updateSelected({ image_url: e.target.value || null })} /></label>
                 </div>
               </fieldset>

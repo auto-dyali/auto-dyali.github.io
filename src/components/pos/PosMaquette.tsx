@@ -14,6 +14,8 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BANQUES_MAROC } from "@/lib/banques-maroc";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
@@ -251,9 +253,20 @@ export function PosMaquette() {
     numero: "",
     banque: "",
     echeance: "",
-    statut: "en_attente" as const,
+    statut: "en_attente" as "en_attente" | "recu" | "a_deposer" | "encaisse",
     date: new Date().toISOString().slice(0, 10),
+    serie: "",
+    titulaire: "",
+    beneficiaire: "",
+    depotPrevu: "",
+    observations: "",
+    photoDataUrl: "",
+    sourceLecture: "manuel" as "manuel" | "ocr" | "camera",
   });
+  const [chequeModalOuvert, setChequeModalOuvert] = useState(false);
+  const [chequePhotoErreur, setChequePhotoErreur] = useState<string | null>(null);
+  const [chequeCameraOuverte, setChequeCameraOuverte] = useState(false);
+  const [chequeAnalyseInfo, setChequeAnalyseInfo] = useState<string | null>(null);
   const [refTpe, setRefTpe] = useState("");
   const [refVirement, setRefVirement] = useState("");
 
@@ -467,7 +480,13 @@ export function PosMaquette() {
   ): Reglement | null {
     if (montantDuCent <= 0) return null;
     const r: Reglement = { mode, montantCent: montantDuCent };
-    if (mode === "cheque") r.cheque = { ...cheque, date: new Date().toISOString().slice(0, 10) };
+    if (mode === "cheque") {
+      r.cheque = {
+        ...cheque,
+        date: cheque.date || new Date().toISOString().slice(0, 10),
+        beneficiaire: cheque.beneficiaire?.trim() || panier.client?.nomComplet || "",
+      };
+    }
     if (mode === "visa" || mode === "mastercard") {
       r.carte = { referenceTpe: refTpe.trim(), confirme: false };
     }
@@ -944,6 +963,7 @@ export function PosMaquette() {
                 onClick={() => {
                   if (m.cle === "visa") setModeChoisi(carteType);
                   else setModeChoisi(m.cle);
+                  if (m.cle === "cheque") setChequeModalOuvert(true);
                   // La saisie clavier ne concerne que les espèces (montant reçu).
                   if (m.cle !== "especes") setMontant("");
                 }}
@@ -1130,31 +1150,128 @@ export function PosMaquette() {
             />
           </div>
         ) : modeEstCheque ? (
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 p-1.5">
-            <input
-              value={cheque.numero}
-              onChange={(e) => setCheque({ ...cheque, numero: e.target.value })}
-              placeholder="N° chèque *"
-              aria-label="N° chèque"
-              className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-            />
-            <input
-              value={cheque.banque}
-              onChange={(e) => setCheque({ ...cheque, banque: e.target.value })}
-              placeholder="Banque *"
-              aria-label="Banque"
-              className="min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-            />
-            <input
-              type="date"
-              value={cheque.echeance}
-              onChange={(e) => setCheque({ ...cheque, echeance: e.target.value })}
-              aria-label="Échéance"
-              className="col-span-2 min-h-11 rounded-lg border border-[#31ffb0]/25 bg-black/40 px-2 text-xs text-[#F2F7F3] outline-none"
-            />
-            <p className="col-span-2 text-[9px] font-bold leading-tight text-[#F2D58A]">
-              Montant automatique : {afMAD(resteACouvrir)} · chèque = encaissement différé, jamais espèces.
+          <div className="flex flex-col gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 p-1.5">
+            <div className="grid grid-cols-2 gap-1 text-[10px] text-[#A7B7A8]">
+              <div className="rounded-lg border border-[#31ffb0]/15 bg-black/30 px-2 py-1.5">
+                <p className="font-bold text-[#D9F4E7]">Banque</p>
+                <p className="truncate text-[#F2F7F3]">{cheque.banque || "—"}</p>
+              </div>
+              <div className="rounded-lg border border-[#31ffb0]/15 bg-black/30 px-2 py-1.5">
+                <p className="font-bold text-[#D9F4E7]">N° chèque</p>
+                <p className="truncate text-[#F2F7F3]">{cheque.numero || "—"}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setChequeModalOuvert(true)}
+              className="min-h-11 rounded-lg border border-[#F2D58A]/45 bg-[#F2D58A]/10 px-2 text-xs font-bold text-[#F2D58A]"
+            >
+              {cheque.numero && cheque.banque ? "Modifier les détails du chèque" : "Renseigner le chèque (photo / détails)"}
+            </button>
+            <p className="text-[9px] font-bold leading-tight text-[#F2D58A]">
+              Montant automatique : {afMAD(resteACouvrir)} · chèque = encaissement différé.
             </p>
+
+            {chequeModalOuvert && (
+              <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-2 sm:items-center" role="dialog" aria-modal="true" aria-label="Détails du chèque">
+                <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#31ffb0]/25 bg-[#0a1f18] p-4 shadow-2xl">
+                  <div className="mb-3 flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da298]">Paiement par chèque</p>
+                      <h3 className="text-base font-black text-[#F2F7F3]">Détails du chèque</h3>
+                      <p className="mt-1 text-xs text-[#A7B7A8]">Montant du paiement : <span className="font-bold text-[#8dffce]">{afMAD(resteACouvrir)}</span></p>
+                    </div>
+                    <button type="button" onClick={() => setChequeModalOuvert(false)} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-lg text-[#D9F4E7]">×</button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <label className="form-field">
+                      <span>Banque *</span>
+                      <select className="champ" value={cheque.banque} onChange={(e) => setCheque({ ...cheque, banque: e.target.value })}>
+                        <option value="">Sélectionner une banque</option>
+                        {!BANQUES_MAROC.some((b) => b.nom === cheque.banque) && cheque.banque ? <option value={cheque.banque}>{cheque.banque} (valeur existante)</option> : null}
+                        {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+                      </select>
+                    </label>
+                    <label className="form-field"><span>Numéro de chèque *</span><input className="champ" value={cheque.numero} onChange={(e) => setCheque({ ...cheque, numero: e.target.value })} placeholder="N° chèque" /></label>
+                    <label className="form-field"><span>Série (si distincte)</span><input className="champ" value={cheque.serie} onChange={(e) => setCheque({ ...cheque, serie: e.target.value })} placeholder="Série" /></label>
+                    <label className="form-field"><span>Titulaire / émetteur</span><input className="champ" value={cheque.titulaire} onChange={(e) => setCheque({ ...cheque, titulaire: e.target.value })} placeholder="Titulaire" /></label>
+                    <label className="form-field"><span>Bénéficiaire</span><input className="champ" value={cheque.beneficiaire} onChange={(e) => setCheque({ ...cheque, beneficiaire: e.target.value })} placeholder={panier.client?.nomComplet || "Bénéficiaire"} /></label>
+                    <label className="form-field"><span>Montant (MAD)</span><input className="champ" readOnly value={(resteACouvrir / 100).toFixed(2)} /></label>
+                    <ChampDateFr label="Date d'émission" value={cheque.date} onChange={(iso) => setCheque({ ...cheque, date: iso })} />
+                    <ChampDateFr label="Date d'échéance" value={cheque.echeance} onChange={(iso) => setCheque({ ...cheque, echeance: iso })} />
+                    <ChampDateFr label="Date prévue de dépôt" value={cheque.depotPrevu} onChange={(iso) => setCheque({ ...cheque, depotPrevu: iso })} />
+                    <label className="form-field"><span>Statut initial</span>
+                      <select className="champ" value={cheque.statut} onChange={(e) => setCheque({ ...cheque, statut: e.target.value as typeof cheque.statut })}>
+                        <option value="en_attente">En attente / en crédit</option>
+                        <option value="recu">Reçu</option>
+                        <option value="a_deposer">À déposer</option>
+                        <option value="encaisse">Encaissé (confirmé)</option>
+                      </select>
+                    </label>
+                    <label className="form-field sm:col-span-2"><span>Observations</span><input className="champ" value={cheque.observations} onChange={(e) => setCheque({ ...cheque, observations: e.target.value })} placeholder="Observation (optionnel)" /></label>
+                  </div>
+
+                  <div className="mt-3 rounded-xl border border-[#31ffb0]/15 bg-black/20 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#F2F7F3]">Photo du chèque</p>
+                        <p className="text-[11px] text-[#A7B7A8]">Une seule capture : la photo est conservée. La reconnaissance automatique n’est activée que si un lecteur compatible est configuré ; vérification humaine obligatoire.</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <label className="btn-sec inline-flex min-h-11 cursor-pointer items-center px-3 text-xs font-bold">
+                          Photographier / Importer
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="sr-only"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              if (!file) return;
+                              setChequePhotoErreur(null);
+                              setChequeAnalyseInfo(null);
+                              try {
+                                const dataUrl = await new Promise<string>((resolve, reject) => {
+                                  const reader = new FileReader();
+                                  reader.onerror = () => reject(new Error("Lecture de la photo impossible."));
+                                  reader.onload = () => resolve(String(reader.result || ""));
+                                  reader.readAsDataURL(file);
+                                });
+                                setCheque((prev) => ({ ...prev, photoDataUrl: dataUrl, sourceLecture: "camera" }));
+                                setChequeAnalyseInfo("Photo capturée et jointe. Aucun lecteur de chèques marocains certifié n’est configuré dans cette version : vérifiez et complétez les champs manuellement avant validation.");
+                              } catch (err) {
+                                setChequePhotoErreur(err instanceof Error ? err.message : "Capture photo impossible.");
+                              }
+                            }}
+                          />
+                        </label>
+                        {cheque.photoDataUrl ? (
+                          <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => setCheque((prev) => ({ ...prev, photoDataUrl: "" }))}>Retirer la photo</button>
+                        ) : null}
+                      </div>
+                    </div>
+                    {chequePhotoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{chequePhotoErreur}</p> : null}
+                    {chequeAnalyseInfo ? <p role="status" className="mt-2 text-xs text-[#F2D58A]">{chequeAnalyseInfo}</p> : null}
+                    {cheque.photoDataUrl ? (
+                      <div className="mt-3 overflow-hidden rounded-xl border border-[#31ffb0]/15 bg-black/30">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={cheque.photoDataUrl} alt="Photo du chèque capturée" className="max-h-56 w-full object-contain" />
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-[#8DA298]">Aucune photo jointe. La saisie manuelle reste possible.</p>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" className="btn-sec min-h-11 px-4 text-sm" onClick={() => setChequeModalOuvert(false)}>Fermer</button>
+                    <button type="button" className="btn-or min-h-11 px-4 text-sm" onClick={() => setChequeModalOuvert(false)}>Valider les détails</button>
+                  </div>
+                  <p className="mt-2 text-[10px] text-[#8DA298]">La validation enregistre les informations dans le paiement chèque du POS. Aucune donnée n’est envoyée à un service externe.</p>
+                </div>
+              </div>
+            )}
           </div>
         ) : modeEstVirement ? (
           <div className="flex flex-col justify-center gap-1 rounded-xl border border-[#31ffb0]/25 bg-black/35 p-1.5">
@@ -1992,6 +2109,7 @@ export function PosMaquette() {
                   onClick={() => {
                     if (m.cle === "visa") setModeChoisi(carteType);
                     else setModeChoisi(m.cle);
+                    if (m.cle === "cheque") setChequeModalOuvert(true);
                     if (m.cle !== "especes") setMontant("");
                     setPanierOuvert(true);
                   }}
