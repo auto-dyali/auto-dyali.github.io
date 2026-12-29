@@ -38,10 +38,13 @@ export function ScanChamp({
   onCode,
   placeholder = "Scanner ou saisir un code…",
   compact = false,
+  long = false,
 }: {
   onCode: (code: string) => void;
   placeholder?: string;
   compact?: boolean;
+  /** Champ large documenté (ex. barre SCAN du POS) : lève le plafond compact 151 px. */
+  long?: boolean;
 }) {
   const champRef = useRef<HTMLInputElement>(null);
   const dernierCodeRef = useRef<{ code: string; t: number } | null>(null);
@@ -187,7 +190,7 @@ export function ScanChamp({
           autoCapitalize="off"
           spellCheck={false}
           placeholder={placeholder}
-          className={`champ min-h-11 flex-1 text-sm${compact ? " !w-auto min-w-0" : ""}`}
+          className={`champ min-h-11 flex-1 text-sm${compact ? " !w-auto min-w-0" : ""}${long ? " champ--long" : ""}`}
           aria-label="Code-barres ou QR"
           onKeyDown={(e) => {
             if (e.key === "Enter") {
