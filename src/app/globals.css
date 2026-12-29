@@ -3589,3 +3589,17 @@ textarea {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------
+   POS — Barre supérieure AUTO DYALI AUTO POS
+   Les combos Type / Marque / Modèle et la recherche sont regroupés dans
+   la barre portant le logo et occupent toute la largeur disponible.
+   --------------------------------------------------------------------- */
+.maquette-pos .pos-topbar .maquette-search {
+  width: 100%;
+  max-width: 100%;
+}
+.maquette-pos .pos-topbar .pos-filter-combo > .champ {
+  width: 100%;
+  max-width: 100%;
+}

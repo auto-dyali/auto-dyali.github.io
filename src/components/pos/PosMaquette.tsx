@@ -1244,7 +1244,8 @@ export function PosMaquette() {
       className="maquette-pos pos-ecran flex w-full max-w-full flex-col gap-0 overflow-x-hidden pb-36 md:h-full md:min-h-0 md:overflow-hidden md:pb-36 xl:pb-0"
     >
       {/* ---- Barre supérieure pleine largeur (touche la sidebar et le haut) --- */}
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-x-0 border-t-0 border-b border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+      <header className="pos-topbar flex shrink-0 flex-col gap-2 border-x-0 border-t-0 border-b border-[#31ffb0]/20 bg-[#04120c]/85 px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {/* Menu principal (tiroir shell) sur tablette / smartphone uniquement.
             Sur desktop, le menu latéral principal reste visible à gauche. */}
         <button
@@ -1354,6 +1355,110 @@ export function PosMaquette() {
             )}
           </div>
         </div>
+        </div>
+
+        {/* Barre d'outils POS : combos Type / Marque / Modèle, recherche et
+            modes KPI / Liste / Actualiser regroupés dans la barre portant le
+            logo AUTO DYALI AUTO POS, en pleine largeur. */}
+        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,3fr)] xl:items-center">
+          <ComboRecherche
+            panneauSuperpose
+            className="pos-filter-combo min-w-0"
+            ariaLabel="Étape 1 — Type"
+            placeholder="Tous types"
+            value={type}
+            onChange={choisirType}
+            options={[
+              { value: "", label: "Tous types" },
+              ...categoriesAffichees.map((c) => ({ value: c.cle, label: c.label, hint: c.nombre > 0 ? `${c.nombre} produit(s)` : undefined })),
+            ]}
+          />
+          <ComboRecherche
+            panneauSuperpose
+            className="pos-filter-combo min-w-0"
+            ariaLabel="Étape 2 — Marque"
+            placeholder="Toutes marques"
+            value={marque}
+            onChange={choisirMarque}
+            options={[
+              { value: "", label: "Toutes marques" },
+              ...marques.map((m) => ({
+                value: m,
+                label: m,
+                hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
+              })),
+            ]}
+          />
+          <ComboRecherche
+            panneauSuperpose
+            className="pos-filter-combo min-w-0"
+            ariaLabel="Étape 3 — Modèle ou désignation"
+            placeholder="Tous modèles"
+            value={modele}
+            onChange={setModele}
+            disabled={modeles.length === 0}
+            options={[
+              { value: "", label: "Tous modèles" },
+              ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
+            ]}
+          />
+          <div className="flex min-w-0 items-center gap-2 sm:col-span-3 xl:col-span-1">
+            <label className="maquette-search flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
+              <span aria-hidden className="text-[#D9F4E7]">⌕</span>
+              <input
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher un produit…"
+                title="Nom, marque, référence, code-barres"
+                aria-label="Rechercher un produit"
+                className="champ--long w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
+              />
+              {recherche && (
+                <button
+                  type="button"
+                  onClick={() => setRecherche("")}
+                  aria-label="Effacer la recherche"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-[#F2F7F3]"
+                >
+                  ✕
+                </button>
+              )}
+            </label>
+            <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Mode d’affichage">
+              <button
+                type="button"
+                onClick={() => setVue("grille")}
+                aria-pressed={vue === "grille"}
+                title="Mode KPI (grille produits)"
+                aria-label="Mode KPI"
+                className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+              >
+                <span aria-hidden className="text-base leading-none">⊞</span>
+                <span className="hidden sm:inline">KPI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setVue("liste")}
+                aria-pressed={vue === "liste"}
+                title="Mode Liste (lignes compactes)"
+                aria-label="Mode Liste"
+                className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
+              >
+                <span aria-hidden className="text-base leading-none">☰</span>
+                <span className="hidden sm:inline">Liste</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void recataloguer()}
+                title="Actualiser le catalogue (relire le STOCK)"
+                aria-label="Actualiser le catalogue"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D58A]/45 bg-[#F2D58A]/10 text-sm font-bold text-[#F2D58A]"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
@@ -1410,109 +1515,6 @@ export function PosMaquette() {
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
           <div className="flex min-h-0 flex-1">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-              {/* Filtres en cascade Type / Marque / Modèle + recherche (disposition fixe) */}
-              <div className="flex min-w-0 shrink-0 flex-col gap-2">
-                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-                  <ComboRecherche
-                    panneauSuperpose
-                    className="pos-filter-combo"
-                    ariaLabel="Étape 1 — Type"
-                    placeholder="Tous types"
-                    value={type}
-                    onChange={choisirType}
-                    options={[
-                      { value: "", label: "Tous types" },
-                      ...categoriesAffichees.map((c) => ({ value: c.cle, label: c.label, hint: c.nombre > 0 ? `${c.nombre} produit(s)` : undefined })),
-                    ]}
-                  />
-                  <ComboRecherche
-                    panneauSuperpose
-                    className="pos-filter-combo"
-                    ariaLabel="Étape 2 — Marque"
-                    placeholder="Toutes marques"
-                    value={marque}
-                    onChange={choisirMarque}
-                    options={[
-                      { value: "", label: "Toutes marques" },
-                      ...marques.map((m) => ({
-                        value: m,
-                        label: m,
-                        hint: m === SANS_MARQUE ? "Produits sans marque renseignée" : undefined,
-                      })),
-                    ]}
-                  />
-                  <ComboRecherche
-                    panneauSuperpose
-                    className="pos-filter-combo"
-                    ariaLabel="Étape 3 — Modèle ou désignation"
-                    placeholder="Tous modèles"
-                    value={modele}
-                    onChange={setModele}
-                    disabled={modeles.length === 0}
-                    options={[
-                      { value: "", label: "Tous modèles" },
-                      ...modeles.map((m) => ({ value: m.value, label: m.label, hint: m.hint })),
-                    ]}
-                  />
-                </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  <label className="maquette-search flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-3">
-                    <span aria-hidden className="text-[#D9F4E7]">⌕</span>
-                    <input
-                      value={recherche}
-                      onChange={(e) => setRecherche(e.target.value)}
-                      placeholder="Rechercher un produit…"
-                      title="Nom, marque, référence, code-barres"
-                      aria-label="Rechercher un produit"
-                      className="w-full min-w-0 border-0 bg-transparent text-sm text-[#F2F7F3] outline-none placeholder:text-[#8da298]"
-                    />
-                    {recherche && (
-                      <button
-                        type="button"
-                        onClick={() => setRecherche("")}
-                        aria-label="Effacer la recherche"
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs text-[#F2F7F3]"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </label>
-                  <div className="flex shrink-0 items-center gap-1" role="group" aria-label="Mode d’affichage">
-                    <button
-                      type="button"
-                      onClick={() => setVue("grille")}
-                      aria-pressed={vue === "grille"}
-                      title="Mode KPI (grille produits)"
-                      aria-label="Mode KPI"
-                      className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "grille" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
-                    >
-                      <span aria-hidden className="text-base leading-none">⊞</span>
-                      <span className="hidden sm:inline">KPI</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVue("liste")}
-                      aria-pressed={vue === "liste"}
-                      title="Mode Liste (lignes compactes)"
-                      aria-label="Mode Liste"
-                      className={`flex h-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-bold ${vue === "liste" ? "border-[#31ffb0]/60 bg-[#31ffb0]/20 text-[#8dffce]" : "border-[#31ffb0]/20 bg-black/30 text-[#CDE6DA]"}`}
-                    >
-                      <span aria-hidden className="text-base leading-none">☰</span>
-                      <span className="hidden sm:inline">Liste</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void recataloguer()}
-                      title="Actualiser le catalogue (relire le STOCK)"
-                      aria-label="Actualiser le catalogue"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#F2D58A]/45 bg-[#F2D58A]/10 text-sm font-bold text-[#F2D58A]"
-                    >
-                      ↻
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               {/* Grille produits */}
               {chargementCat ? (
                 <p className="py-10 text-center text-xs text-[#A7B7A8]">Chargement du catalogue…</p>
