@@ -62,4 +62,41 @@ Dans `_shared/chatbot-core.ts` (`traiterMessageWhatsApp`) :
 - Pose des secrets `WHATSAPP_*` côté serveur.
 - Déclaration de l'URL webhook dans Meta.
 - Envoi de message sortant réel.
+
+## 7. INSTRUCTIONS EXACTES D'OBTENTION DES ÉLÉMENTS META (externes)
+
+Chaque étape ci-dessous est une action **à faire par le propriétaire** dans son
+compte Meta Business (jamais automatisable par cette mission, jamais simulée) :
+
+1. **App WhatsApp configurée** : <https://developers.facebook.com> → My Apps →
+   Create App → type **Business** → ajouter le produit **WhatsApp** (Cloud API).
+   Conserver l'App ID affiché.
+2. **`WHATSAPP_APP_SECRET`** : même App → App Settings → Basic → **App secret**
+   → Show (saisir le mot de passe du compte) → copier la valeur → la poser
+   comme secret Supabase (étape 5). Ne jamais la commiter.
+3. **Numéro Business approuvé** : WhatsApp → API Setup → suivre l'ajout d'un
+   numéro (nécessite une WABA — WhatsApp Business Account — et une vérification
+   du numéro par SMS/appel). Le numéro de test fourni par Meta est utilisable
+   pour le **test bout-en-bout** (5 messages destinataires max).
+4. **`WHATSAPP_PHONE_NUMBER_ID`** : WhatsApp → API Setup → **Phone number ID**
+   (pas le numéro lui-même) → copier la valeur.
+5. **`WHATSAPP_ACCESS_TOKEN`** : Business Settings (<https://business.facebook.com/settings>)
+   → Users → System users → Add (rôle **Admin**) → Generate token → sélectionner
+   la WABA avec les permissions `whatsapp_business_messaging` +
+   `whatsapp_business_management` → copier le token (permanent, ne jamais
+   l'afficher dans un ticket/chat).
+6. **`WHATSAPP_WEBHOOK_VERIFY_TOKEN`** : choisir une chaîne aléatoire
+   (ex. `openssl rand -hex 32`) — c'est VOTRE valeur, à poser côté Supabase puis
+   à reporter dans Meta (Webhooks → Edit → Verify token).
+7. **Pose des secrets (moyens autorisés, jamais en Git)** :
+   `supabase secrets set --remote=<REF> --env-file=<fichier local 0600 hors Git>`
+   contenant les 4 clés (voir `CHECKLIST-SECRETS.md`), puis vérification sans
+   affichage : `supabase secrets list --remote=<REF>`.
+8. **Déclaration du webhook** : Meta App → WhatsApp → Configuration → Callback
+   URL `https://<REF>.supabase.co/functions/v1/chatbot-whatsapp-webhook` +
+   Verify token (étape 6) → Verify and Save (Meta envoie le GET challenge).
+9. **Souscription** au champ `messages` sur la WABA.
+10. **Test bout-en-bout** : suivre le §5 de cette fiche (numéro de test
+    autorisé, messages réels, STOP/OUI, vérification en base, aucun envoi
+    fictif).
 - Tout achat ou changement d'abonnement Meta/WhatsApp.
