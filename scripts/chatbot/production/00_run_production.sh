@@ -80,7 +80,10 @@ fi
 [ -n "$CONF_HARD" ] || stop "--confirm-hardening-sha requis"
 [ -n "$W_START" ] && [ -n "$W_END" ] || stop "--window-start/--window-end (créneau UTC du GO) requis"
 H_LOCAL="$(git rev-parse HEAD 2>/dev/null || echo INCONNU)"
-[ "$H_LOCAL" = "$HEAD_ATTENDU" ] || stop "HEAD local ($H_LOCAL) ≠ $HEAD_ATTENDU — arrêt (paquet ≠ paquet validé)"
+git fetch origin integration/chatbot-mega --quiet 2>/dev/null || true
+ORIGIN_HEAD="$(git rev-parse origin/integration/chatbot-mega 2>/dev/null || echo INCONNU)"
+[ "$H_LOCAL" = "$ORIGIN_HEAD" ] || stop "HEAD local ($H_LOCAL) ≠ branche poussée origin/integration/chatbot-mega ($ORIGIN_HEAD) — paquet déployable ≠ paquet poussé"
+git merge-base --is-ancestor "$HEAD_ATTENDU" "$H_LOCAL" || stop "HEAD local ($H_LOCAL) n'est pas un descendant du merge validé ($HEAD_ATTENDU)"
 SHA_MEGA_REEL="$(shasum -a 256 "$MIG_MEGA" | awk '{print $1}')"
 [ "$SHA_MEGA_REEL" = "$MIG_SHA_ATTENDU" ] || stop "SHA256 migration chatbot ($SHA_MEGA_REEL) ≠ attendu"
 SHA_HARD_REEL="$(shasum -a 256 "$MIG_HARD" | awk '{print $1}')"

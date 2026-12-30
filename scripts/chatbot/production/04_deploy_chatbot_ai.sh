@@ -78,7 +78,10 @@ log "=== Garde-fous ==="
 CLI_VERSION="$("$SUPABASE_CLI" --version 2>/dev/null | head -1 | awk '{print $1}' || echo INCONNU)"
 log "Supabase CLI version : $CLI_VERSION"
 H_LOCAL="$(git rev-parse HEAD 2>/dev/null || echo INCONNU)"
-[ "$H_LOCAL" = "$HEAD_ATTENDU" ] || stop "HEAD local $H_LOCAL != $HEAD_ATTENDU"
+git fetch origin integration/chatbot-mega --quiet 2>/dev/null || true
+ORIGIN_HEAD="$(git rev-parse origin/integration/chatbot-mega 2>/dev/null || echo INCONNU)"
+[ "$H_LOCAL" = "$ORIGIN_HEAD" ] || stop "HEAD local ($H_LOCAL) ≠ branche poussée origin/integration/chatbot-mega ($ORIGIN_HEAD) — paquet déployable ≠ paquet poussé"
+git merge-base --is-ancestor "$HEAD_ATTENDU" "$H_LOCAL" || stop "HEAD local ($H_LOCAL) n'est pas un descendant du merge validé ($HEAD_ATTENDU)"
 ok "HEAD = $HEAD_ATTENDU ; projet cible = $PROD_REF"
 
 # Migration appliquée ? (lecture seule)
