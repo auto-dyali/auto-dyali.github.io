@@ -1,15 +1,30 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
-export type ChequesRole = 'manager' | 'caissier';
+export type ChequesRole = 'manager' | 'caissier' | 'manager2';
 
 type Creds = { email: string; password: string; baseURL: string };
 
+const CLE_EMAIL: Record<ChequesRole, string> = {
+  manager: 'E2E_MANAGER_EMAIL',
+  caissier: 'E2E_CAISSIER_EMAIL',
+  manager2: 'E2E_MANAGER2_EMAIL',
+};
+const CLE_PASSWORD: Record<ChequesRole, string> = {
+  manager: 'E2E_MANAGER_PASSWORD',
+  caissier: 'E2E_CAISSIER_PASSWORD',
+  manager2: 'E2E_MANAGER2_PASSWORD',
+};
+
 function readCreds(role: ChequesRole): Creds | null {
   const baseURL = process.env.E2E_BASE_URL || process.env.PLAYWRIGHT_BASE_URL || '';
-  const email = process.env[role === 'manager' ? 'E2E_MANAGER_EMAIL' : 'E2E_CAISSIER_EMAIL'] || '';
-  const password = process.env[role === 'manager' ? 'E2E_MANAGER_PASSWORD' : 'E2E_CAISSIER_PASSWORD'] || '';
+  const email = process.env[CLE_EMAIL[role]] || '';
+  const password = process.env[CLE_PASSWORD[role]] || '';
   if (!baseURL || !email || !password) return null;
   return { email, password, baseURL };
+}
+
+export function hasCredsRole(role: ChequesRole): boolean {
+  return readCreds(role) !== null;
 }
 
 export async function loginAs(page: Page, role: ChequesRole) {

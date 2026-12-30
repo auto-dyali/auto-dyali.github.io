@@ -16,8 +16,24 @@
  */
 
 import { supabase } from "@/lib/supabase-browser";
+import { CHEQUE_DOCS_BUCKET, deleteChequePhoto, estDataUrl } from "@/lib/cheque-photo";
 
-export type ChequeDetail = { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" };
+export type ChequeDetail = {
+  numero: string;
+  banque: string;
+  date: string;
+  echeance: string;
+  statut: "en_attente" | "encaisse" | "recu" | "a_deposer";
+  serie?: string;
+  titulaire?: string;
+  beneficiaire?: string;
+  depotPrevu?: string;
+  photoStorageBucket?: string;
+  photoStoragePath?: string;
+  photoCapturedAt?: string;
+  observations?: string;
+  sourceLecture?: "manuel" | "ocr" | "camera";
+};
 export type PaiementPayload = { method?: string; amount?: number; cheque?: ChequeDetail };
 
 export type ChequeCree = { id: string; numero: string; banque: string };
@@ -43,7 +59,13 @@ export async function creerChequesPourVente(venteId: string, paiements: Paiement
   // Anti double enregistrement : la vente a déjà un chèque central ?
   const { data: exist, error: eExist } = await supabase.from("cheques").select("id").eq("sale_id", venteId).limit(1);
   if (eExist) return { cheques: [], echecs: [eExist.message ?? "Lecture des chèques impossible."] };
-  if (exist && exist.length > 0) return { cheques: [], echecs: [] };
+  if (exist && exist.length > 0) {
+    // Chèque central déjà créé : nettoyer toute photo privée éventuellement envoyée.
+    for (const p of candidats) {
+      if (p.cheque?.photoStoragePath) await deleteChequePhoto(p.cheque.photoStoragePath, p.cheque.photoStorageBucket || CHEQUE_DOCS_BUCKET);
+    }
+    return { cheques: [], echecs: [] };
+  }
   // Détail de la vente : établissement, client.
   const { data: vente, error: eVente } = await supabase
     .from("sales")
@@ -72,7 +94,11 @@ export async function creerChequesPourVente(venteId: string, paiements: Paiement
       .eq("number", c.cheque!.numero)
       .limit(1);
     if (eDup) { echecs.push(eDup.message ?? "Lecture des chèques impossible."); continue; }
-    if (dup && dup.length > 0) continue; // déjà enregistré (manuel ou autre vente)
+    if (dup && dup.length > 0) {
+      // Déjà enregistré (manuel ou autre vente) : ne pas laisser d'objet orphelin.
+      if (c.cheque!.photoStoragePath) await deleteChequePhoto(c.cheque!.photoStoragePath, c.cheque!.photoStorageBucket || CHEQUE_DOCS_BUCKET);
+      continue;
+    }
     const amount = Number(c.amount ?? 0);
     if (!(amount > 0)) { echecs.push(`Chèque ${c.cheque!.numero} : montant invalide.`); continue; }
     const { data: cliData } = await supabase
@@ -81,29 +107,56 @@ export async function creerChequesPourVente(venteId: string, paiements: Paiement
       .eq("id", vente.client_id)
       .single();
     const beneficiary = (cliData as { full_name?: string | null } | null)?.full_name ?? "";
-    const { data: inserted, error: eIns } = await supabase
+    const detail = c.cheque!;
+    if (estDataUrl(detail.photoStoragePath)) { echecs.push(`Chèque ${detail.numero} : photo data URL refusée.`); continue; }
+    const statut = detail.statut === "encaisse" ? "encaisse" : (detail.statut === "recu" || detail.statut === "a_deposer" ? detail.statut : "en_attente");
+    const basePayload = {
+      establishment_id: establishmentId,
+      client_id: (vente.client_id as string | null) ?? null,
+      sale_id: venteId,
+      bank: detail.banque,
+      number: detail.numero,
+      holder: detail.titulaire?.trim() || null,
+      beneficiary: detail.beneficiaire?.trim() || beneficiary,
+      amount,
+      issue_date: detail.date || null,
+      due_date: detail.echeance || null,
+      deposit_planned_date: detail.depotPrevu || null,
+      status: statut,
+      image_url: null,
+      notes: detail.observations?.trim() || null,
+      created_by: actorId,
+    };
+    const extendedPayload = {
+      ...basePayload,
+      // Jamais de data URL persistée : uniquement le chemin privé du bucket cheque-docs.
+      photo_storage_bucket: detail.photoStoragePath ? (detail.photoStorageBucket || CHEQUE_DOCS_BUCKET) : null,
+      photo_storage_path: detail.photoStoragePath || null,
+      photo_captured_at: detail.photoStoragePath ? (detail.photoCapturedAt || new Date().toISOString()) : null,
+    };
+    let { data: inserted, error: eIns } = await supabase
       .from("cheques")
-      .insert({
-        establishment_id: establishmentId,
-        client_id: (vente.client_id as string | null) ?? null,
-        sale_id: venteId,
-        bank: c.cheque!.banque,
-        number: c.cheque!.numero,
-        beneficiary,
-        amount,
-        issue_date: c.cheque!.date || null,
-        due_date: c.cheque!.echeance || null,
-        status: c.cheque!.statut === "encaisse" ? "encaisse" : "en_attente",
-        created_by: actorId,
-      })
-      .select("id, numero, bank")
+      .insert(extendedPayload)
+      .select("id, number, bank")
       .single();
+    if (eIns && /column|schema cache|Could not find/i.test(eIns.message ?? "")) {
+      // Migration 0052 non appliquée : on enregistre le chèque financier sans
+      // métadonnées photo, et on supprime l'objet privé pour ne pas le laisser orphelin.
+      if (detail.photoStoragePath) {
+        await deleteChequePhoto(detail.photoStoragePath, detail.photoStorageBucket || CHEQUE_DOCS_BUCKET);
+        echecs.push(`Chèque ${detail.numero} : photo privée non rattachée (migration 0052 manquante) — objet nettoyé.`);
+      }
+      const retry = await supabase.from("cheques").insert(basePayload).select("id, number, bank").single();
+      inserted = retry.data;
+      eIns = retry.error;
+    }
     if (eIns || !inserted) {
+      if (detail.photoStoragePath) await deleteChequePhoto(detail.photoStoragePath, detail.photoStorageBucket || CHEQUE_DOCS_BUCKET);
       echecs.push(eIns?.message ?? "Enregistrement du chèque refusé.");
       continue;
     }
     const row = inserted as unknown as Record<string, unknown>;
-    crees.push({ id: String(row.id ?? ""), numero: String(row.numero ?? c.cheque!.numero), banque: String(row.bank ?? c.cheque!.banque) });
+    crees.push({ id: String(row.id ?? ""), numero: String(row.number ?? detail.numero), banque: String(row.bank ?? detail.banque) });
   }
   return { cheques: crees, echecs };
 }

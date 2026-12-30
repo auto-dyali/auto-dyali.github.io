@@ -58,6 +58,17 @@ declare -a AUTORISES=(
   "0046_subscriptions_lifecycle|supabase/migrations/0046_subscriptions_patch_and_lifecycle_prepared_NOT_APPLIED.sql"
   "0047_storage_quota_and_usage|supabase/migrations/0047_storage_quota_and_usage_prepared_NOT_APPLIED.sql"
   "0040_admin_set_subscription_upsert|supabase/migrations/0040_fix_admin_set_subscription_upsert.sql"
+  # AUTO_D — CHÈQUES MÉGA PRO (0052/0053/0054) : préparées, GO STAGING séparé.
+  # Ordre imposé : 0052 (colonnes/statuts) → 0053 (RPC atomiques) → 0054 (bucket + index).
+  "0052_cheques_mega_pro_PREPARED_NOT_APPLIED|supabase/migrations/0052_cheques_mega_pro_PREPARED_NOT_APPLIED.sql"
+  "0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED|supabase/migrations/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql"
+  "0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED|supabase/migrations/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql"
+  # AUTO_D — 0055 durcissement ACL chèques : PRÊTE à l'application effective
+  # (précontrôles + sauvegarde grants + rollback fidèle : voir
+  # docs/cheques/rapport-preparation-0055-acl-2026-12-30.md).
+  # ⚠ N'exécuter QUE sur GO explicite utilisateur :
+  #   bash scripts/psql-write-staging.sh --go --migration=0055_cheques_acl_hardening_PREPARED_NOT_APPLIED
+  "0055_cheques_acl_hardening_PREPARED_NOT_APPLIED|supabase/migrations/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql"
 )
 FICHIER=""
 for entree in "${AUTORISES[@]}"; do

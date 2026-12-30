@@ -6,6 +6,13 @@
  * transaction, anti-doublon par référence unique. AUCUN repli multi-INSERT :
  * sans RPC joignable, la vente part en file offline (jamais d'écriture partielle).
  *
+ * CHÈQUES MÉGA PRO (0053) : dès qu'un règlement est au chèque, le chemin
+ * ATOMIQUE `create_pos_sale_v2_avec_cheques` est privilégié — vente ET chèque
+ * central dans une seule transaction serveur. Un échec du chèque central
+ * annule la vente : jamais de paiement déclaré réussi sans chèque au registre
+ * central (fin du « succès partiel » avec simple alerte). Repli transitoire
+ * documenté sur le chemin legacy si la base n'a pas encore la migration 0053.
+ *
  * Offline : file d'attente locale idempotente (référence unique en base) ;
  * une vente n'est marquée synchronisée QUE sur confirmation serveur.
  */
@@ -37,9 +44,80 @@ export type ResultatVente = {
 };
 
 /** Validation d'une vente dans le moteur transactionnel serveur. */
+/** Ne jamais transmettre au RPC de vente des métadonnées de photo privée (ni File). */
+function paiementsPourRpc(payments: SalePayload["payments"]): SalePayload["payments"] {
+  return payments.map((pay) => {
+    if (!pay.cheque) return { method: pay.method, amount: pay.amount };
+    const c = pay.cheque;
+    return {
+      method: pay.method,
+      amount: pay.amount,
+      cheque: {
+        numero: c.numero,
+        banque: c.banque,
+        date: c.date,
+        echeance: c.echeance,
+        statut: c.statut,
+        ...(c.serie ? { serie: c.serie } : {}),
+        ...(c.titulaire ? { titulaire: c.titulaire } : {}),
+        ...(c.beneficiaire ? { beneficiaire: c.beneficiaire } : {}),
+        ...(c.depotPrevu ? { depotPrevu: c.depotPrevu } : {}),
+        ...(c.observations ? { observations: c.observations } : {}),
+      },
+    };
+  });
+}
+
+/**
+ * Paiements pour la RPC ATOMIQUE 0053 : détails du chèque COMPLETS,
+ * métadonnées de photo privée incluses (bucket/chemin/capturedAt — jamais
+ * de File ni de data URL). Le serveur recontrôle bucket, chemin établissement
+ * et doublons dans la même transaction que la vente.
+ */
+function paiementsPourRpcAtomique(payments: SalePayload["payments"]): SalePayload["payments"] {
+  return payments.map((pay) => {
+    if (!pay.cheque) return { method: pay.method, amount: pay.amount };
+    const c = pay.cheque;
+    return {
+      method: pay.method,
+      amount: pay.amount,
+      cheque: {
+        numero: c.numero,
+        banque: c.banque,
+        date: c.date,
+        echeance: c.echeance,
+        statut: c.statut,
+        ...(c.serie ? { serie: c.serie } : {}),
+        ...(c.titulaire ? { titulaire: c.titulaire } : {}),
+        ...(c.beneficiaire ? { beneficiaire: c.beneficiaire } : {}),
+        ...(c.depotPrevu ? { depotPrevu: c.depotPrevu } : {}),
+        ...(c.observations ? { observations: c.observations } : {}),
+        ...(c.photoStorageBucket ? { photoStorageBucket: c.photoStorageBucket } : {}),
+        ...(c.photoStoragePath ? { photoStoragePath: c.photoStoragePath } : {}),
+        ...(c.photoCapturedAt ? { photoCapturedAt: c.photoCapturedAt } : {}),
+      },
+    };
+  });
+}
+
+/** Un règlement au chèque exploitable (numéro + banque renseignés) est-il présent ? */
+function aReglementCheque(payments: SalePayload["payments"]): boolean {
+  return payments.some(
+    (pay) => pay.method === "cheque" && pay.cheque
+      && pay.cheque.numero.trim() !== "" && pay.cheque.banque.trim() !== "",
+  );
+}
+
+/** Erreur réseau (pas de code PostgREST) : la transaction serveur est incertaine. */
+function estErreurReseau(message: string): boolean {
+  return /fetch|network|Failed to fetch|Load failed/i.test(message);
+}
+
 export async function validerVente(payload: SalePayload): Promise<ResultatVente> {
   const reference = payload.reference || nouvelleReference();
   const p = { ...payload, reference };
+  const paiementsRpc = paiementsPourRpc(p.payments);
+  const avecCheque = aReglementCheque(p.payments);
 
   // Garde-fou local avant tout envoi réseau.
   const erreurs = payloadValide(p);
@@ -50,8 +128,52 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
     return { ok: false, reference, erreur: "Supabase non configuré — vente conservée hors ligne.", enAttenteSync: true };
   }
 
-  // 1) RPC transactionnel v2 (vérification serveur des totaux — 0025),
-  //    repli sur v1 (0021) si v2 pas encore déployé.
+  // 1) Chemin ATOMIQUE (migration 0053) dès qu'un règlement est au chèque :
+  //    vente + chèque central dans UNE SEULE transaction serveur. Un échec
+  //    du chèque central annule la vente : jamais de paiement déclaré réussi
+  //    sans chèque au registre central.
+  if (avecCheque) {
+    const reqAt = await supabase.rpc("create_pos_sale_v2_avec_cheques", {
+      p_reference: p.reference,
+      p_client_id: p.client_id,
+      p_vehicle_id: p.vehicle_id,
+      p_work_order_id: p.work_order_id,
+      p_items: p.items as unknown as never,
+      p_payments: paiementsPourRpcAtomique(p.payments) as unknown as never,
+    });
+    if (!reqAt.error && reqAt.data) {
+      return { ok: true, venteId: String(reqAt.data), reference: p.reference, statut: p.status };
+    }
+    const msgAt = reqAt.error?.message ?? "";
+    if (msgAt.includes("duplicate")) {
+      // Rejeu idempotent : vente + chèque ont déjà été enregistrés ensemble.
+      return { ok: true, reference: p.reference, statut: "deja_enregistree" };
+    }
+    if (rpcAbsente(reqAt.error)) {
+      // 0053 pas encore déployée sur cette base : repli transitoire sur le
+      // chemin legacy ci-dessous (chèque central créé côté client, échecs
+      // rapportés explicitement — jamais de faux succès silencieux).
+    } else if (!estErreurReseau(msgAt)) {
+      // Échec métier serveur (numéro déjà utilisé, photo hors dossier…) :
+      // la transaction entière est annulée côté serveur, RIEN n'est
+      // enregistré. La photo privée est CONSERVÉE : l'utilisateur corrige la
+      // saisie et revalide avec la même photo (pas de renvoi inutile).
+      return { ok: false, reference, erreur: msgAt || "Enregistrement du chèque central refusé." };
+    } else {
+      // Erreur réseau : transaction incertaine. La référence unique garantit
+      // qu'au rejeu il n'y aura jamais de doublon : on empile pour réessai.
+      empiler(p);
+      return {
+        ok: false, reference,
+        erreur: "Serveur injoignable — vente en attente de synchronisation (aucune écriture partielle).",
+        enAttenteSync: true,
+      };
+    }
+  }
+
+  // 2) Chemin legacy : ventes sans chèque, ou base non migrée 0053 (repli
+  //    transitoire documenté). RPC transactionnel v2 (vérification serveur
+  //    des totaux — 0025), repli sur v1 (0021) si v2 pas encore déployé.
   try {
     const reqV2 = await supabase.rpc("create_pos_sale_v2", {
       p_reference: p.reference,
@@ -59,7 +181,7 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
       p_vehicle_id: p.vehicle_id,
       p_work_order_id: p.work_order_id,
       p_items: p.items as unknown as never,
-      p_payments: p.payments as unknown as never,
+      p_payments: paiementsRpc as unknown as never,
     });
     if (!reqV2.error && reqV2.data) {
       const crees = await creerChequesPourVente(String(reqV2.data), p.payments as unknown as import("./cheques-liaison.ts").PaiementPayload[]);
@@ -88,7 +210,7 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
         p_paid_total: p.paid_total,
         p_status: p.status,
         p_items: p.items as unknown as never,
-        p_payments: p.payments as unknown as never,
+        p_payments: paiementsRpc as unknown as never,
       });
       if (!error && data) {
         const crees = await creerChequesPourVente(String(data), p.payments as unknown as import("./cheques-liaison.ts").PaiementPayload[]);
@@ -106,7 +228,10 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
   }
 
   // Aucun repli multi-INSERT : la transaction atomique RPC est la seule
-  // voie d'écriture. Sans RPC joignable, la vente part en file offline.
+  // voie d'écriture. Sans RPC joignable, la vente part en file offline avec
+  // les détails chèque COMPLETS (métadonnées photo privées incluses) : la
+  // synchronisation réutilisera le chemin atomique 0053 dès qu'il sera
+  // déployé sur la base.
   empiler(p);
   return {
     ok: false, reference,
@@ -392,7 +517,7 @@ export async function retournerVente(
  * La RPC `refund_pos_sale` est-elle absente de la base cible ?
  * (base non migrée : PostgREST renvoie PGRST202 / 42883).
  */
-function rpcAbsente(error: { message?: string; code?: string }): boolean {
+function rpcAbsente(error: { message?: string; code?: string } | null): boolean {
   const code = error?.code ?? "";
   if (code === "PGRST202" || code === "42883") return true;
   return /could not find the function|does not exist|function .*not found/i.test(error?.message ?? "");

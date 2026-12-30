@@ -21,6 +21,23 @@ export type ItemsPayload = {
   discount: number; // montant ligne, MAD
 };
 
+export type SalePayloadCheque = {
+  numero: string;
+  banque: string;
+  date: string;
+  echeance: string;
+  statut: "en_attente" | "encaisse" | "recu" | "a_deposer";
+  serie?: string;
+  titulaire?: string;
+  beneficiaire?: string;
+  depotPrevu?: string;
+  photoStorageBucket?: string;
+  photoStoragePath?: string;
+  photoCapturedAt?: string;
+  observations?: string;
+  sourceLecture?: "manuel" | "ocr" | "camera";
+};
+
 export type SalePayload = {
   reference: string;
   client_id: string | null;
@@ -33,7 +50,7 @@ export type SalePayload = {
   paid_total: number;
   status: string;
   items: ItemsPayload[];
-  payments: { method: string; amount: number; cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" } }[];
+  payments: { method: string; amount: number; cheque?: SalePayloadCheque }[];
 };
 
 export function nouvelleReference(suffixe = ""): string {
@@ -72,9 +89,9 @@ export function ligneVersItem(l: LignePanier): ItemsPayload {
 export function repartirPaiements(
   reglements: Reglement[],
   totalCent: number,
-): { method: string; amount: number; cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" } }[] {
+): { method: string; amount: number; cheque?: SalePayloadCheque }[] {
   let reste = Math.max(0, Math.round(totalCent));
-  const paiements: { method: string; amount: number; cheque?: { numero: string; banque: string; date: string; echeance: string; statut: "en_attente" | "encaisse" } }[] = [];
+  const paiements: { method: string; amount: number; cheque?: SalePayloadCheque }[] = [];
   const ajouter = (r: Reglement) => {
     const montant = Math.round(r.montantCent);
     if (!Number.isFinite(montant) || montant <= 0) return;

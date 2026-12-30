@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { formatMad } from "@/lib/catalogue-test";
 import { modeleBonInterventionHtml, libelleStatut, type DonneesBon, type Etablissement } from "@/lib/print-pro";
@@ -620,11 +621,10 @@ export function AtelierModule() {
                     {employes.map((emp) => <option key={emp.id} value={emp.id}>{emp.full_name}</option>)}
                   </select>
                 </label>
-                <label className="form-field">
-                  <span>Échéance de restitution</span>
-                  <input type="date" className="champ" value={form.dueAt} onChange={(event) => setForm({ ...form, dueAt: event.target.value })} />
+                <div className="form-field">
+                  <ChampDateFr label="Échéance de restitution" value={form.dueAt} onChange={(iso) => setForm({ ...form, dueAt: iso })} />
                   <small>Date promise au client — visible dans le planning atelier.</small>
-                </label>
+                </div>
               </div>
             </fieldset>
 

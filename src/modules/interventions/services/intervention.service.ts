@@ -182,8 +182,29 @@ export type InterventionCheckoutPayment = {
   amount: number;
   /** Statut du règlement (ex. 'en_attente' pour un chèque non encaissé). */
   status?: 'en_attente' | 'encaisse';
-  /** Métadonnées du chèque (informatives ; non persistées par la RPC). */
-  cheque?: { numero: string; banque: string; date: string; echeance: string; statut: 'en_attente' | 'encaisse' };
+  /**
+   * Métadonnées du chèque (CHÈQUES MÉGA PRO) : transmises à la RPC atomique
+   * `pos_checkout_intervention_avec_cheques` (migration 0053), qui rattache le
+   * chèque au registre central DANS LA MÊME TRANSACTION que la vente.
+   * Jamais de data URL : uniquement bucket/chemin privé (cheque-docs),
+   * recontrôlés côté serveur.
+   */
+  cheque?: {
+    numero: string;
+    banque: string;
+    date: string;
+    echeance: string;
+    statut: 'en_attente' | 'recu' | 'a_deposer' | 'encaisse';
+    serie?: string;
+    titulaire?: string;
+    beneficiaire?: string;
+    depotPrevu?: string;
+    observations?: string;
+    photoStorageBucket?: string;
+    photoStoragePath?: string;
+    photoCapturedAt?: string;
+    sourceLecture?: 'manuel' | 'ocr' | 'camera';
+  };
 };
 
 export type InterventionCheckoutResult = {
@@ -202,6 +223,31 @@ export type InterventionCheckoutResult = {
 };
 
 export async function checkoutIntervention(id: string, reference: string, payments: InterventionCheckoutPayment[]): Promise<InterventionCheckoutResult> {
+  // CHÈQUES MÉGA PRO (0053) : dès qu'un règlement est au chèque, chemin
+  // ATOMIQUE `pos_checkout_intervention_avec_cheques` — encaissement de
+  // l'intervention ET chèque central au registre dans UNE SEULE transaction.
+  // Un échec annule tout : l'intervention n'est jamais déclarée encaissée
+  // sans chèque au registre central.
+  const avecCheque = payments.some(
+    (p) => p.method === 'cheque' && p.cheque && p.cheque.numero.trim() !== '' && p.cheque.banque.trim() !== '',
+  );
+  if (avecCheque) {
+    const { data, error } = await sb().rpc('pos_checkout_intervention_avec_cheques', {
+      p_intervention_id: id,
+      p_reference: reference,
+      p_payments: payments,
+    });
+    if (!error) return data as InterventionCheckoutResult;
+    const msg = error.message ?? '';
+    const rpcNonDeployee = error.code === 'PGRST202' || error.code === '42883'
+      || /could not find the function|does not exist|function .*not found/i.test(msg);
+    if (!rpcNonDeployee) {
+      // Échec métier serveur : transaction annulée, rien n'est enregistré.
+      // La photo privée est conservée pour revalider avec la même saisie.
+      throw new Error(msg || 'pos_checkout_intervention_avec_cheques refusée');
+    }
+    // 0053 absente de cette base : repli transitoire sur la RPC legacy.
+  }
   const { data, error } = await sb().rpc('pos_checkout_intervention', {
     p_intervention_id: id,
     p_reference: reference,
