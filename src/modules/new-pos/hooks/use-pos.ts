@@ -261,12 +261,15 @@ export function usePos() {
           // est recalculé depuis les ventes réellement non soldées.
           await recalculerSoldeClient(panier.client.id);
         }
+        const alerteCheques = res.echecs && res.echecs.length > 0
+          ? ` Attention chèque central : ${res.echecs.join(" ; ")}`
+          : "";
         setInfoValidation(
-          venteCredit
+          (venteCredit
             ? `Vente ${res.reference} enregistrée à crédit — ajoutée au compte de ${panier.client?.nomComplet ?? "client"}.`
             : soldeOuvert
               ? `Vente ${res.reference} enregistrée avec un reste à payer — ajoutée au compte de ${panier.client?.nomComplet ?? "client"}.`
-              : `Vente ${res.reference} enregistrée (${res.statut ?? "ok"}).`,
+              : `Vente ${res.reference} enregistrée (${res.statut ?? "ok"}).`) + alerteCheques,
         );
       }
       const photo: TicketTermine = {

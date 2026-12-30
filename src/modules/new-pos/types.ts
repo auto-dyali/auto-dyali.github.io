@@ -126,8 +126,10 @@ export type ReglementChequeDetail = {
   beneficiaire?: string;
   /** Date prévue de dépôt (ISO YYYY-MM-DD). */
   depotPrevu?: string;
-  /** Photo du chèque (data URL locale ou URL signée). */
-  photoDataUrl?: string;
+  /** Métadonnées de la photo privée (bucket cheque-docs) — jamais de data URL persistée. */
+  photoStorageBucket?: string;
+  photoStoragePath?: string;
+  photoCapturedAt?: string;
   observations?: string;
   /** Source de la reconnaissance : manuel / ocr / camera. */
   sourceLecture?: "manuel" | "ocr" | "camera";

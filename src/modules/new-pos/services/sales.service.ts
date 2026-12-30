@@ -37,9 +37,34 @@ export type ResultatVente = {
 };
 
 /** Validation d'une vente dans le moteur transactionnel serveur. */
+/** Ne jamais transmettre au RPC de vente des métadonnées de photo privée (ni File). */
+function paiementsPourRpc(payments: SalePayload["payments"]): SalePayload["payments"] {
+  return payments.map((pay) => {
+    if (!pay.cheque) return { method: pay.method, amount: pay.amount };
+    const c = pay.cheque;
+    return {
+      method: pay.method,
+      amount: pay.amount,
+      cheque: {
+        numero: c.numero,
+        banque: c.banque,
+        date: c.date,
+        echeance: c.echeance,
+        statut: c.statut,
+        ...(c.serie ? { serie: c.serie } : {}),
+        ...(c.titulaire ? { titulaire: c.titulaire } : {}),
+        ...(c.beneficiaire ? { beneficiaire: c.beneficiaire } : {}),
+        ...(c.depotPrevu ? { depotPrevu: c.depotPrevu } : {}),
+        ...(c.observations ? { observations: c.observations } : {}),
+      },
+    };
+  });
+}
+
 export async function validerVente(payload: SalePayload): Promise<ResultatVente> {
   const reference = payload.reference || nouvelleReference();
   const p = { ...payload, reference };
+  const paiementsRpc = paiementsPourRpc(p.payments);
 
   // Garde-fou local avant tout envoi réseau.
   const erreurs = payloadValide(p);
@@ -59,7 +84,7 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
       p_vehicle_id: p.vehicle_id,
       p_work_order_id: p.work_order_id,
       p_items: p.items as unknown as never,
-      p_payments: p.payments as unknown as never,
+      p_payments: paiementsRpc as unknown as never,
     });
     if (!reqV2.error && reqV2.data) {
       const crees = await creerChequesPourVente(String(reqV2.data), p.payments as unknown as import("./cheques-liaison.ts").PaiementPayload[]);
@@ -88,7 +113,7 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
         p_paid_total: p.paid_total,
         p_status: p.status,
         p_items: p.items as unknown as never,
-        p_payments: p.payments as unknown as never,
+        p_payments: paiementsRpc as unknown as never,
       });
       if (!error && data) {
         const crees = await creerChequesPourVente(String(data), p.payments as unknown as import("./cheques-liaison.ts").PaiementPayload[]);
@@ -107,7 +132,7 @@ export async function validerVente(payload: SalePayload): Promise<ResultatVente>
 
   // Aucun repli multi-INSERT : la transaction atomique RPC est la seule
   // voie d'écriture. Sans RPC joignable, la vente part en file offline.
-  empiler(p);
+  empiler({ ...p, payments: paiementsRpc });
   return {
     ok: false, reference,
     erreur: "Serveur injoignable — vente en attente de synchronisation (aucune écriture partielle).",

@@ -31,7 +31,9 @@ export type SalePayloadCheque = {
   titulaire?: string;
   beneficiaire?: string;
   depotPrevu?: string;
-  photoDataUrl?: string;
+  photoStorageBucket?: string;
+  photoStoragePath?: string;
+  photoCapturedAt?: string;
   observations?: string;
   sourceLecture?: "manuel" | "ocr" | "camera";
 };

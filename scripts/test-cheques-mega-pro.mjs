@@ -1,0 +1,146 @@
+/**
+ * AUTO DYALI — Tests STATIQUES (aucune application distante) du chantier
+ * Chèques MEGA PRO : migrations 0052/0053/0054, helper photo privée,
+ * câblage UI/TS sans data URL persistée, RPC fournisseur atomique.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const racine = join(here, "..");
+const lire = (p) => readFileSync(join(racine, p), "utf8");
+
+const m0052 = lire("supabase/migrations/0052_cheques_mega_pro_PREPARED_NOT_APPLIED.sql");
+const m0053 = lire("supabase/migrations/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql");
+const m0054 = lire("supabase/migrations/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql");
+const suppliers = lire("src/components/suppliers-module.tsx");
+const pos = lire("src/components/pos/PosMaquette.tsx");
+const cheques = lire("src/components/cheques-module.tsx");
+const liaison = lire("src/modules/new-pos/services/cheques-liaison.ts");
+const photo = lire("src/lib/cheque-photo.ts");
+
+function argsSignature(sql, nom) {
+  const re = new RegExp(`create or replace function public\\.${nom}\\(([\\s\\S]*?)\\)\\s*returns`, "i");
+  const m = re.exec(sql);
+  assert.ok(m, `signature ${nom} introuvable`);
+  return m[1].split(",").map((x) => x.trim()).filter(Boolean);
+}
+
+test("0053 : RPC atomique fournisseur — signature sans p_client_id, photo privée, dates dépôt", () => {
+  const args = argsSignature(m0053, "registrer_paiement_facture_avec_cheque");
+  assert.equal(args.length, 18, `18 paramètres attendus, reçu ${args.length}`);
+  assert.equal(args.some((a) => /\bp_client_id\b/.test(a)), false);
+  for (const attendu of [
+    "p_cheque_photo_bucket text",
+    "p_cheque_photo_path text",
+    "p_cheque_photo_captured_at timestamptz",
+    "p_cheque_deposit_planned_date date",
+    "p_cheque_deposit_actual_date date",
+  ]) {
+    assert.ok(args.includes(attendu), `paramètre manquant: ${attendu}`);
+  }
+  assert.equal(/p_cheque_photo_url/.test(m0053), false, "aucune URL/data URL photo acceptée");
+  assert.match(m0053, /security definer/);
+  assert.match(m0053, /set search_path = pg_catalog, public/);
+  assert.match(m0053, /supplier_invoice_id = v_inv\.id/);
+  assert.match(m0053, /direction = 'emis_fournisseur'/);
+  assert.match(m0053, /for update/);
+  assert.match(m0053, /contestee/);
+  assert.match(m0053, /already_recorded/);
+  assert.match(m0053, /v_profile\.role not in \('manager','saas_admin'\)/);
+});
+
+test("0053 : grants alignés sur la signature exacte (18 args) et pas d'EXECUTE public", () => {
+  const sig = "uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, timestamptz, date, date, text";
+  assert.ok(m0053.includes(`revoke all on function public.registrer_paiement_facture_avec_cheque(${sig}) from public`));
+  assert.ok(m0053.includes(`revoke execute on function public.registrer_paiement_facture_avec_cheque(${sig}) from anon`));
+  assert.ok(m0053.includes(`grant execute on function public.registrer_paiement_facture_avec_cheque(${sig}) to authenticated`));
+  const nbArgsSig = sig.split(",").length;
+  const nbArgsRpc = argsSignature(m0053, "registrer_paiement_facture_avec_cheque").length;
+  assert.equal(nbArgsSig, nbArgsRpc);
+});
+
+test("0053 : validation photo privée (bucket cheque-docs + chemin établissement) et pas d'image_url", () => {
+  assert.match(m0053, /v_bucket <> 'cheque-docs'/);
+  assert.match(m0053, /v_path not like \(v_profile\.establishment_id::text \|\| '\/cheques\/%'\)/);
+  const callInsert = m0053.slice(m0053.indexOf("insert into public.cheques"));
+  assert.equal(/p_cheque_photo_url/.test(callInsert), false);
+  assert.match(callInsert, /photo_storage_bucket, photo_storage_path, photo_captured_at/);
+  assert.match(callInsert, /image_url, notes, created_by, direction/);
+  assert.match(callInsert, /'emis_fournisseur', p_cheque_deposit_planned_date, p_cheque_deposit_actual_date, v_uid/);
+});
+
+test("0052 : colonnes et statuts chèques fournisseurs préparés, non appliqués", () => {
+  for (const col of ["direction", "supplier_id", "supplier_invoice_id", "supplier_payment_id", "photo_storage_bucket", "photo_storage_path", "photo_captured_at", "series"]) {
+    assert.match(m0052, new RegExp(`add column if not exists ${col}\\b`));
+  }
+  for (const st of ["prepare", "emis", "remis", "en_attente_debit", "debite", "remis_fournisseur"]) {
+    assert.ok(m0052.includes(`'${st}'`), `statut ${st} manquant`);
+  }
+  assert.match(m0052, /PREPARED_NOT_APPLIED/);
+});
+
+test("0054 : bucket cheque-docs privé, policies par établissement et anti-doublon", () => {
+  assert.match(m0054, /values \(\s*'cheque-docs', 'cheque-docs', false, 8388608/);
+  for (const policy of ["cheque_docs_select_own", "cheque_docs_insert_own", "cheque_docs_update_own", "cheque_docs_delete_own"]) {
+    assert.match(m0054, new RegExp(`create policy ${policy} on storage\\.objects`));
+  }
+  assert.match(m0054, /public\.current_establishment_id\(\)::text/);
+  assert.match(m0054, /public\.is_saas_admin\(\)/);
+  assert.match(m0054, /cheques_supplier_payment_unique/);
+  assert.match(m0054, /cheques_supplier_invoice_number_unique/);
+  assert.match(m0054, /cheques_no_data_url_image/);
+  assert.match(m0054, /not ilike 'data:%'/);
+  assert.match(m0054, /PREPARED_NOT_APPLIED/);
+});
+
+test("Photo privée : plus de persistance data URL ni FileReader dans les flux chèques", () => {
+  for (const [nom, src] of [["suppliers", suppliers], ["pos", pos], ["cheques", cheques], ["liaison", liaison]]) {
+    assert.equal(/readAsDataURL/.test(src), false, `${nom} utilise encore FileReader.readAsDataURL`);
+    assert.equal(/photoDataUrl/.test(src), false, `${nom} référence encore photoDataUrl`);
+  }
+  assert.match(liaison, /photo_storage_bucket/);
+  assert.match(liaison, /photo_storage_path/);
+  assert.match(liaison, /photo_captured_at/);
+  assert.match(liaison, /deleteChequePhoto/);
+  assert.match(photo, /CHEQUE_DOCS_BUCKET = "cheque-docs"/);
+  assert.match(photo, /createSignedUrl/);
+});
+
+test("Fournisseur : appel RPC 0053 avec bucket/path/captured_at et nettoyage si échec", () => {
+  assert.match(suppliers, /supabase\.rpc\("registrer_paiement_facture_avec_cheque"/);
+  assert.match(suppliers, /p_cheque_photo_bucket: uploaded\?\.bucket \?\? null/);
+  assert.match(suppliers, /p_cheque_photo_path: uploaded\?\.storagePath \?\? null/);
+  assert.match(suppliers, /p_cheque_photo_captured_at: uploaded\?\.capturedAt \?\? null/);
+  assert.match(suppliers, /p_cheque_deposit_planned_date: chequeDetails\.dateRemise/);
+  assert.match(suppliers, /p_cheque_deposit_actual_date: chequeDetails\.dateDebit/);
+  assert.match(suppliers, /if \(uploaded\) await deleteChequePhoto\(uploaded\.storagePath, uploaded\.bucket\)/);
+  assert.match(suppliers, /RPC atomique 0053 non déployé/);
+});
+
+test("Registre chèques : statuts 0052, photo privée + URL signée, filtres dates FR", () => {
+  for (const st of ["prepare", "emis", "remis", "en_attente_debit", "debite"]) {
+    assert.ok(cheques.includes(`"${st}"`), `statut UI ${st} manquant`);
+  }
+  assert.match(cheques, /signedUrlForChequePhoto/);
+  assert.match(cheques, /uploadChequePhoto/);
+  assert.match(cheques, /deleteChequePhoto/);
+  assert.match(cheques, /Période du/);
+  assert.equal(/<input type="date"/.test(cheques), false);
+});
+
+test("Dates métier : tous les champs hors exceptions justifiées passent par ChampDateFr", () => {
+  for (const p of [
+    "src/components/crm-module.tsx",
+    "src/components/quotes-module.tsx",
+    "src/components/atelier-module.tsx",
+    "src/components/suppliers-module.tsx",
+  ]) {
+    const src = lire(p);
+    assert.equal(/type="date"/.test(src), false, `${p} contient encore un input date natif`);
+    assert.match(src, /ChampDateFr/);
+  }
+});

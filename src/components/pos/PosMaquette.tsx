@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BANQUES_MAROC } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { assertChequePhotoFile, deleteChequePhoto, uploadChequePhoto } from "@/lib/cheque-photo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
@@ -260,13 +261,26 @@ export function PosMaquette() {
     beneficiaire: "",
     depotPrevu: "",
     observations: "",
-    photoDataUrl: "",
+    photoFile: null as File | null,
+    photoPreviewUrl: null as string | null,
+    photoStorageBucket: "",
+    photoStoragePath: "",
+    photoCapturedAt: "",
+    photoUploading: false,
     sourceLecture: "manuel" as "manuel" | "ocr" | "camera",
   });
   const [chequeModalOuvert, setChequeModalOuvert] = useState(false);
   const [chequePhotoErreur, setChequePhotoErreur] = useState<string | null>(null);
   const [chequeCameraOuverte, setChequeCameraOuverte] = useState(false);
   const [chequeAnalyseInfo, setChequeAnalyseInfo] = useState<string | null>(null);
+  // Nettoyage des objets locaux/distants si le POS est quitté sans finaliser la vente.
+  const chequePhotoRef = useRef({ preview: null as string | null, path: "", bucket: "" });
+  chequePhotoRef.current = { preview: cheque.photoPreviewUrl, path: cheque.photoStoragePath, bucket: cheque.photoStorageBucket };
+  useEffect(() => () => {
+    const cur = chequePhotoRef.current;
+    if (cur.preview) URL.revokeObjectURL(cur.preview);
+    if (cur.path) void deleteChequePhoto(cur.path, cur.bucket || undefined);
+  }, []);
   const [refTpe, setRefTpe] = useState("");
   const [refVirement, setRefVirement] = useState("");
 
@@ -458,7 +472,7 @@ export function PosMaquette() {
     resteACouvrir === 0
       ? true
       : modeEstCheque
-        ? cheque.numero.trim().length > 0 && cheque.banque.trim().length > 0
+        ? cheque.numero.trim().length > 0 && cheque.banque.trim().length > 0 && !cheque.photoUploading
         : modeEstVirement
           ? refVirement.trim().length > 0
           : modeEffectif === "credit"
@@ -482,9 +496,20 @@ export function PosMaquette() {
     const r: Reglement = { mode, montantCent: montantDuCent };
     if (mode === "cheque") {
       r.cheque = {
-        ...cheque,
+        numero: cheque.numero.trim(),
+        banque: cheque.banque.trim(),
         date: cheque.date || new Date().toISOString().slice(0, 10),
+        echeance: cheque.echeance,
+        statut: cheque.statut,
+        serie: cheque.serie.trim() || undefined,
+        titulaire: cheque.titulaire.trim() || undefined,
         beneficiaire: cheque.beneficiaire?.trim() || panier.client?.nomComplet || "",
+        depotPrevu: cheque.depotPrevu || undefined,
+        observations: cheque.observations.trim() || undefined,
+        photoStorageBucket: cheque.photoStorageBucket || undefined,
+        photoStoragePath: cheque.photoStoragePath || undefined,
+        photoCapturedAt: cheque.photoCapturedAt || undefined,
+        sourceLecture: cheque.sourceLecture,
       };
     }
     if (mode === "visa" || mode === "mastercard") {
@@ -609,6 +634,18 @@ export function PosMaquette() {
           setMontant("");
           setRefTpe("");
           setRefVirement("");
+          const photoUtilisee = cheque.photoStoragePath && regs.some((r) => r.cheque?.photoStoragePath === cheque.photoStoragePath);
+          if (photoUtilisee) {
+            if (cheque.photoPreviewUrl) URL.revokeObjectURL(cheque.photoPreviewUrl);
+            setCheque((prev) => ({
+              ...prev,
+              photoFile: null,
+              photoPreviewUrl: null,
+              photoStorageBucket: "",
+              photoStoragePath: "",
+              photoCapturedAt: "",
+            }));
+          }
           if (ticket.statut !== "paid") {
             void rechargerClients();
           }
@@ -1233,31 +1270,57 @@ export function PosMaquette() {
                               setChequePhotoErreur(null);
                               setChequeAnalyseInfo(null);
                               try {
-                                const dataUrl = await new Promise<string>((resolve, reject) => {
-                                  const reader = new FileReader();
-                                  reader.onerror = () => reject(new Error("Lecture de la photo impossible."));
-                                  reader.onload = () => resolve(String(reader.result || ""));
-                                  reader.readAsDataURL(file);
+                                assertChequePhotoFile(file);
+                                setCheque((prev) => ({ ...prev, photoUploading: true }));
+                                if (!supabase) throw new Error("Supabase non configuré.");
+                                const { data: profileRows } = await supabase.rpc("get_my_profile");
+                                const establishmentId = (profileRows as { establishment_id?: string }[] | null)?.[0]?.establishment_id;
+                                if (!establishmentId) throw new Error("Établissement introuvable pour le stockage privé de la photo.");
+                                const uploaded = await uploadChequePhoto(file, establishmentId);
+                                const oldPath = cheque.photoStoragePath;
+                                const oldBucket = cheque.photoStorageBucket;
+                                if (oldPath) void deleteChequePhoto(oldPath, oldBucket || uploaded.bucket);
+                                if (cheque.photoPreviewUrl) URL.revokeObjectURL(cheque.photoPreviewUrl);
+                                const preview = URL.createObjectURL(file);
+                                setCheque((prev) => {
+                                  return {
+                                    ...prev,
+                                    photoFile: file,
+                                    photoPreviewUrl: preview,
+                                    photoStorageBucket: uploaded.bucket,
+                                    photoStoragePath: uploaded.storagePath,
+                                    photoCapturedAt: uploaded.capturedAt,
+                                    photoUploading: false,
+                                    sourceLecture: "camera",
+                                  };
                                 });
-                                setCheque((prev) => ({ ...prev, photoDataUrl: dataUrl, sourceLecture: "camera" }));
-                                setChequeAnalyseInfo("Photo capturée et jointe. Aucun lecteur de chèques marocains certifié n’est configuré dans cette version : vérifiez et complétez les champs manuellement avant validation.");
+                                setChequeAnalyseInfo("Photo enregistrée dans le stockage privé (bucket cheque-docs). Aucun lecteur de chèques marocains certifié n’est configuré dans cette version : vérifiez et complétez les champs manuellement avant validation.");
                               } catch (err) {
+                                setCheque((prev) => ({ ...prev, photoUploading: false }));
                                 setChequePhotoErreur(err instanceof Error ? err.message : "Capture photo impossible.");
                               }
                             }}
                           />
                         </label>
-                        {cheque.photoDataUrl ? (
-                          <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => setCheque((prev) => ({ ...prev, photoDataUrl: "" }))}>Retirer la photo</button>
+                        {cheque.photoUploading ? <span className="text-[11px] text-[#F2D58A]">Envoi photo…</span> : null}
+                        {cheque.photoPreviewUrl || cheque.photoStoragePath ? (
+                          <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => {
+                            const path = cheque.photoStoragePath;
+                            const bucket = cheque.photoStorageBucket;
+                            if (path) void deleteChequePhoto(path, bucket);
+                            if (cheque.photoPreviewUrl) URL.revokeObjectURL(cheque.photoPreviewUrl);
+                            setCheque((prev) => ({ ...prev, photoFile: null, photoPreviewUrl: null, photoStorageBucket: "", photoStoragePath: "", photoCapturedAt: "", sourceLecture: "manuel" }));
+                            setChequeAnalyseInfo(null);
+                          }}>Retirer la photo</button>
                         ) : null}
                       </div>
                     </div>
                     {chequePhotoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{chequePhotoErreur}</p> : null}
                     {chequeAnalyseInfo ? <p role="status" className="mt-2 text-xs text-[#F2D58A]">{chequeAnalyseInfo}</p> : null}
-                    {cheque.photoDataUrl ? (
+                    {cheque.photoPreviewUrl ? (
                       <div className="mt-3 overflow-hidden rounded-xl border border-[#31ffb0]/15 bg-black/30">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={cheque.photoDataUrl} alt="Photo du chèque capturée" className="max-h-56 w-full object-contain" />
+                        <img src={cheque.photoPreviewUrl} alt="Photo du chèque capturée" className="max-h-56 w-full object-contain" />
                       </div>
                     ) : (
                       <p className="mt-2 text-xs text-[#8DA298]">Aucune photo jointe. La saisie manuelle reste possible.</p>
@@ -1268,7 +1331,7 @@ export function PosMaquette() {
                     <button type="button" className="btn-sec min-h-11 px-4 text-sm" onClick={() => setChequeModalOuvert(false)}>Fermer</button>
                     <button type="button" className="btn-or min-h-11 px-4 text-sm" onClick={() => setChequeModalOuvert(false)}>Valider les détails</button>
                   </div>
-                  <p className="mt-2 text-[10px] text-[#8DA298]">La validation enregistre les informations dans le paiement chèque du POS. Aucune donnée n’est envoyée à un service externe.</p>
+                  <p className="mt-2 text-[10px] text-[#8DA298]">La validation enregistre les informations dans le paiement chèque du POS. La photo est conservée dans le stockage privé cheque-docs ; aucune donnée n’est envoyée à un service externe de reconnaissance.</p>
                 </div>
               </div>
             )}

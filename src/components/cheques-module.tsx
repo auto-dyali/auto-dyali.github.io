@@ -5,6 +5,13 @@ import { supabase } from "@/lib/supabase-browser";
 import Link from "next/link";
 import { BANQUES_MAROC } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import {
+  assertChequePhotoFile,
+  deleteChequePhoto,
+  estDataUrl,
+  signedUrlForChequePhoto,
+  uploadChequePhoto,
+} from "@/lib/cheque-photo";
 
 /**
  * Gestion des chèques MEGA PRO — Phase B.
@@ -46,6 +53,12 @@ type Cheque = {
   effective_due_date: string | null;
   status: string;
   image_url: string | null;
+  direction?: string | null;
+  supplier_id?: string | null;
+  series?: string | null;
+  photo_storage_bucket?: string | null;
+  photo_storage_path?: string | null;
+  photo_captured_at?: string | null;
   notes: string | null;
   validated_at: string | null;
   client_id: string | null;
@@ -103,9 +116,17 @@ const STATUTS: Record<string, { label: string; classe: string }> = {
   rejete: { label: "Rejeté", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
   remis_fournisseur: { label: "Remis au fournisseur", classe: "bg-[#B89BD6]/15 text-[#D7C2EA]" },
   annule: { label: "Annulé", classe: "bg-[#344440] text-[#A7B7A8]" },
+  prepare: { label: "Préparé", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
+  emis: { label: "Émis", classe: "bg-[#D6A34D]/15 text-[#F2D58A]" },
+  remis: { label: "Remis", classe: "bg-[#B89BD6]/15 text-[#D7C2EA]" },
+  en_attente_debit: { label: "En attente de débit", classe: "bg-[#5BA3D6]/15 text-[#A8D4F0]" },
+  debite: { label: "Débité", classe: "bg-[#8DA298]/25 text-[#8DA298]" },
 };
 
-const STATUT_OPTIONS = ["recu", "en_attente", "a_deposer", "depose", "encaisse", "rejete", "remis_fournisseur", "annule"] as const;
+const STATUT_OPTIONS = [
+  "recu", "en_attente", "a_deposer", "depose", "encaisse", "rejete",
+  "remis_fournisseur", "annule", "prepare", "emis", "remis", "en_attente_debit", "debite",
+] as const;
 
 const URGENCES: Record<string, string> = {
   "EN RETARD": "bg-[#C5716B]/20 text-[#C5716B]",
@@ -149,7 +170,7 @@ const urgencePour = (due: string | null) => {
   return "OK";
 };
 
-const emptyForm = () => ({ bank: "", number: "", holder: "", beneficiary: "", amount: "", issue_date: "", received_date: "", due_date: "", deposit_planned_date: "", deposit_actual_date: "", extra_delay_days: "0", image_url: "", notes: "" });
+const emptyForm = () => ({ direction: "recu_client" as "recu_client" | "emis_fournisseur", bank: "", number: "", series: "", holder: "", beneficiary: "", amount: "", issue_date: "", received_date: "", due_date: "", deposit_planned_date: "", deposit_actual_date: "", extra_delay_days: "0", image_url: "", notes: "" });
 
 function labelStatut(s: string) { return STATUTS[s]?.label ?? s; }
 
@@ -163,6 +184,7 @@ export function ChequesModule() {
 
   // Filtres
   const [filtreStatut, setFiltreStatut] = useState("tous");
+  const [filtreDirection, setFiltreDirection] = useState("tous");
   const [filtreSource, setFiltreSource] = useState("tous");
   const [filtreBanque, setFiltreBanque] = useState("");
   const [filtreClient, setFiltreClient] = useState("");
@@ -173,9 +195,17 @@ export function ChequesModule() {
 
   // Formulaire création
   const [form, setForm] = useState(emptyForm());
+  const [formPhotoFile, setFormPhotoFile] = useState<File | null>(null);
+  const [formPhotoPreview, setFormPhotoPreview] = useState<string | null>(null);
+  const [formPhotoErreur, setFormPhotoErreur] = useState<string | null>(null);
 
   // Fiche détaillée (drawer)
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [fichePhotoFile, setFichePhotoFile] = useState<File | null>(null);
+  const [fichePhotoPreview, setFichePhotoPreview] = useState<string | null>(null);
+  const [fichePhotoUrl, setFichePhotoUrl] = useState<string | null>(null);
+  const [fichePhotoErreur, setFichePhotoErreur] = useState<string | null>(null);
+  const [fichePhotoRemove, setFichePhotoRemove] = useState(false);
   const [events, setEvents] = useState<ChequeEvent[]>([]);
   const [messagesLog, setMessagesLog] = useState<ChequeMessage[]>([]);
   const [internalNotifs, setInternalNotifs] = useState<InternalNotif[]>([]);
@@ -212,7 +242,13 @@ export function ChequesModule() {
       supabase.from("cheque_notifications").select("id, cheque_id, recipient_role, event_type, title, body, severity, status, created_at").order("created_at", { ascending: false }).limit(200),
       supabase.from("cheque_messages").select("status").limit(500),
     ]);
-    const rows = (resCheques.data ?? []) as unknown as Cheque[];
+    // PostgREST renvoie les ressources imbriquées sous `clients` / `sales` :
+    // on les normalise vers `client` / `sale` attendus par l'UI.
+    const rows = ((resCheques.data ?? []) as unknown as (Cheque & { clients?: ClientRef | null; sales?: VenteRef | null })[]).map((r) => ({
+      ...r,
+      client: r.clients ?? r.client ?? null,
+      sale: r.sales ?? r.sale ?? null,
+    }));
     if (resCheques.error) setErreur(resCheques.error.message);
     else {
       setCheques(rows);
@@ -300,13 +336,29 @@ export function ChequesModule() {
     setDelayDraft(String(c.extra_delay_days ?? 0));
     setStatutDraft(c.status ?? "en_attente");
     setMotifStatut("");
+    setFichePhotoFile(null);
+    setFichePhotoPreview(null);
+    setFichePhotoUrl(null);
+    setFichePhotoErreur(null);
+    setFichePhotoRemove(false);
+    if (c.photo_storage_path) {
+      void signedUrlForChequePhoto(c.photo_storage_path, c.photo_storage_bucket || undefined)
+        .then((u) => { if (u) setFichePhotoUrl(u); });
+    } else if (c.image_url && !estDataUrl(c.image_url) && /^https?:\/\//i.test(c.image_url.trim())) {
+      setFichePhotoUrl(c.image_url.trim());
+    }
     void chargerFiche(c.id);
   }
 
   function fermerFiche() {
+    if (fichePhotoPreview) URL.revokeObjectURL(fichePhotoPreview);
     setSelectedId(null);
     setEvents([]);
     setMessagesLog([]);
+    setFichePhotoFile(null);
+    setFichePhotoPreview(null);
+    setFichePhotoUrl(null);
+    setFichePhotoRemove(false);
   }
 
   async function actorId() {
@@ -398,56 +450,86 @@ export function ChequesModule() {
       const delay = Math.max(0, Math.trunc(Number(form.extra_delay_days || 0)));
       const due = form.due_date || null;
       const effective = calcEffective(due, delay);
-      const basePayload = {
-        establishment_id: establishmentId,
-        bank: form.bank.trim(),
-        number: form.number.trim(),
-        beneficiary: form.beneficiary.trim(),
-        amount: Number(form.amount),
-        issue_date: form.issue_date || null,
-        received_date: form.received_date || null,
-        due_date: due,
-        image_url: form.image_url.trim() || null,
-        notes: form.notes.trim() || null,
-        status: "en_attente" as const,
-      };
-      const extendedPayload = {
-        ...basePayload,
-        holder: form.holder.trim() || null,
-        deposit_planned_date: form.deposit_planned_date || null,
-        deposit_actual_date: form.deposit_actual_date || null,
-        extra_delay_days: delay,
-        effective_due_date: effective,
-      };
-      // Compatibilité : si la migration 0052 n'est pas appliquée, retomber sur le schéma 0019.
-      let inserted: { id: string } | null = null;
-      const first = await supabase.from("cheques").insert(extendedPayload).select("id").single();
-      if (first.error) {
-        const msg = first.error.message || "";
-        const missingColumn = /column|schema cache|Could not find/i.test(msg);
-        if (!missingColumn) throw new Error(msg);
-        const fallback = await supabase.from("cheques").insert(basePayload).select("id").single();
-        if (fallback.error) throw new Error(fallback.error.message);
-        inserted = fallback.data as { id: string } | null;
-        setMessage("Chèque enregistré (schéma de base). Appliquer la migration 0052 pour activer délai/historique/messages.");
-      } else {
-        inserted = first.data as { id: string } | null;
-        setMessage("Chèque enregistré (statut : en attente).");
+      if (!form.bank.trim() || !form.number.trim() || !form.beneficiary.trim() || !(Number(form.amount) > 0)) {
+        throw new Error("Banque, numéro, bénéficiaire et montant (> 0) sont obligatoires.");
       }
-      // Historique initial (best effort — table peut ne pas exister avant migration)
-      if (inserted?.id) {
-        const createdCheque = { id: String(inserted.id), number: basePayload.number, bank: basePayload.bank, amount: basePayload.amount, beneficiary: basePayload.beneficiary, status: "en_attente", due_date: basePayload.due_date, effective_due_date: effective, client: null } as unknown as Cheque;
-        await logEvent(createdCheque, { kind: "status_change", old_status: null, new_status: "en_attente", motif: "Création manuelle" });
-        await notifyInternal(createdCheque, {
-          eventType: "cheque_created",
-          title: `Nouveau chèque reçu — ${basePayload.number}`,
-          body: `Chèque ${basePayload.number} (${basePayload.bank}) de ${money(basePayload.amount)} pour ${basePayload.beneficiary}. Statut: en attente.`,
-          severity: "info",
-          roles: ["manager", "caissier"],
-          bucket: String(inserted.id),
-        });
+      // Photo privée : upload AVANT insertion ; supprimée si l'insertion échoue.
+      let uploaded: Awaited<ReturnType<typeof uploadChequePhoto>> | null = null;
+      let enregistreSansPhoto = false;
+      try {
+        if (formPhotoFile) {
+          assertChequePhotoFile(formPhotoFile);
+          uploaded = await uploadChequePhoto(formPhotoFile, establishmentId);
+        }
+        const basePayload = {
+          establishment_id: establishmentId,
+          bank: form.bank.trim(),
+          number: form.number.trim(),
+          beneficiary: form.beneficiary.trim(),
+          amount: Number(form.amount),
+          issue_date: form.issue_date || null,
+          received_date: form.received_date || null,
+          due_date: due,
+          image_url: null,
+          notes: form.notes.trim() || null,
+          status: "en_attente" as const,
+        };
+        const extendedPayload = {
+          ...basePayload,
+          direction: form.direction,
+          series: form.series.trim() || null,
+          holder: form.holder.trim() || null,
+          deposit_planned_date: form.deposit_planned_date || null,
+          deposit_actual_date: form.deposit_actual_date || null,
+          extra_delay_days: delay,
+          effective_due_date: effective,
+          photo_storage_bucket: uploaded?.bucket ?? null,
+          photo_storage_path: uploaded?.storagePath ?? null,
+          photo_captured_at: uploaded?.capturedAt ?? null,
+        };
+        // Compatibilité : si la migration 0052 n'est pas appliquée, retomber sur le schéma 0019.
+        let inserted: { id: string } | null = null;
+        const first = await supabase.from("cheques").insert(extendedPayload).select("id").single();
+        if (first.error) {
+          const msg = first.error.message || "";
+          const missingColumn = /column|schema cache|Could not find/i.test(msg);
+          if (!missingColumn) throw new Error(msg);
+          if (uploaded) {
+            await deleteChequePhoto(uploaded.storagePath, uploaded.bucket);
+            uploaded = null;
+            enregistreSansPhoto = true;
+          }
+          const fallback = await supabase.from("cheques").insert(basePayload).select("id").single();
+          if (fallback.error) throw new Error(fallback.error.message);
+          inserted = fallback.data as { id: string } | null;
+          setMessage("Chèque enregistré (schéma de base). Appliquer la migration 0052 pour activer délai/photo privée/historique/messages.");
+        } else {
+          inserted = first.data as { id: string } | null;
+          setMessage(enregistreSansPhoto ? "Chèque enregistré sans photo (migration 0052 manquante)." : "Chèque enregistré (statut : en attente).");
+        }
+        if (uploaded) uploaded = null; // rattaché au chèque
+        setForm(emptyForm());
+        setFormPhotoFile(null);
+        setFormPhotoErreur(null);
+        if (formPhotoPreview) URL.revokeObjectURL(formPhotoPreview);
+        setFormPhotoPreview(null);
+        // Historique initial (best effort — table peut ne pas exister avant migration)
+        if (inserted?.id) {
+          const createdCheque = { id: String(inserted.id), number: basePayload.number, bank: basePayload.bank, amount: basePayload.amount, beneficiary: basePayload.beneficiary, status: "en_attente", due_date: basePayload.due_date, effective_due_date: effective, client: null } as unknown as Cheque;
+          await logEvent(createdCheque, { kind: "status_change", old_status: null, new_status: "en_attente", motif: "Création manuelle" });
+          await notifyInternal(createdCheque, {
+            eventType: "cheque_created",
+            title: `Nouveau chèque reçu — ${basePayload.number}`,
+            body: `Chèque ${basePayload.number} (${basePayload.bank}) de ${money(basePayload.amount)} pour ${basePayload.beneficiary}. Statut: en attente.`,
+            severity: "info",
+            roles: ["manager", "caissier"],
+            bucket: String(inserted.id),
+          });
+        }
+      } catch (e) {
+        if (uploaded) await deleteChequePhoto(uploaded.storagePath, uploaded.bucket);
+        throw e;
       }
-      setForm(emptyForm());
       await charger();
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Enregistrement impossible.");
@@ -474,16 +556,73 @@ export function ChequesModule() {
         image_url: selected.image_url,
         notes: selected.notes,
       };
-      const extUpdate = { ...baseUpdate, holder: selected.holder, deposit_planned_date: selected.deposit_planned_date, deposit_actual_date: selected.deposit_actual_date, extra_delay_days: delay, effective_due_date: effective };
-      let updErr = (await supabase.from("cheques").update(extUpdate).eq("id", selected.id)).error;
-      if (updErr && /column|schema cache|Could not find/i.test(updErr.message || "")) {
-        updErr = (await supabase.from("cheques").update(baseUpdate).eq("id", selected.id)).error;
-        if (updErr) throw new Error(updErr.message);
-        setMessage("Fiche enregistrée (champs de base). Appliquer la migration 0052 pour délai/dépôt/titulaire.");
-      } else if (updErr) {
-        throw new Error(updErr.message);
-      } else {
-        setMessage("Fiche chèque enregistrée.");
+      const oldPhotoPath = selected.photo_storage_path ?? null;
+      const oldPhotoBucket = selected.photo_storage_bucket ?? null;
+      let uploaded: Awaited<ReturnType<typeof uploadChequePhoto>> | null = null;
+      let photoPatch: Record<string, unknown> = {};
+      let supprimerAnciennePhotoApresSucces = false;
+      try {
+        if (fichePhotoRemove && oldPhotoPath) {
+          photoPatch = { photo_storage_bucket: null, photo_storage_path: null, photo_captured_at: null };
+          supprimerAnciennePhotoApresSucces = true;
+        } else if (fichePhotoFile) {
+          assertChequePhotoFile(fichePhotoFile);
+          const { data: profileRows } = await supabase.rpc("get_my_profile");
+          const establishmentId = (profileRows as { establishment_id?: string }[] | null)?.[0]?.establishment_id;
+          if (!establishmentId) throw new Error("Établissement introuvable pour la photo du chèque.");
+          uploaded = await uploadChequePhoto(fichePhotoFile, establishmentId);
+          photoPatch = {
+            photo_storage_bucket: uploaded.bucket,
+            photo_storage_path: uploaded.storagePath,
+            photo_captured_at: uploaded.capturedAt,
+          };
+          if (oldPhotoPath) supprimerAnciennePhotoApresSucces = true;
+        }
+        const extUpdate = {
+          ...baseUpdate,
+          holder: selected.holder,
+          deposit_planned_date: selected.deposit_planned_date,
+          deposit_actual_date: selected.deposit_actual_date,
+          extra_delay_days: delay,
+          effective_due_date: effective,
+          series: selected.series ?? null,
+          direction: selected.direction ?? "recu_client",
+          ...photoPatch,
+        };
+        let updErr = (await supabase.from("cheques").update(extUpdate).eq("id", selected.id)).error;
+        if (updErr && /column|schema cache|Could not find/i.test(updErr.message || "")) {
+          if (uploaded) {
+            await deleteChequePhoto(uploaded.storagePath, uploaded.bucket);
+            uploaded = null;
+            photoPatch = {};
+          }
+          const sansPhoto = { ...baseUpdate, holder: selected.holder, deposit_planned_date: selected.deposit_planned_date, deposit_actual_date: selected.deposit_actual_date, extra_delay_days: delay, effective_due_date: effective };
+          updErr = (await supabase.from("cheques").update(sansPhoto).eq("id", selected.id)).error;
+          if (updErr) throw new Error(updErr.message);
+          setMessage("Fiche enregistrée (champs de base). Appliquer la migration 0052 pour délai/photo privée/dépôt/titulaire.");
+        } else if (updErr) {
+          throw new Error(updErr.message);
+        } else {
+          if (uploaded) uploaded = null; // rattaché au chèque
+          setMessage("Fiche chèque enregistrée.");
+        }
+        if (supprimerAnciennePhotoApresSucces && oldPhotoPath && (fichePhotoRemove || photoPatch.photo_storage_path !== undefined)) {
+          await deleteChequePhoto(oldPhotoPath, oldPhotoBucket || undefined);
+        }
+        setFichePhotoRemove(false);
+        setFichePhotoFile(null);
+        setFichePhotoErreur(null);
+        if (fichePhotoPreview) URL.revokeObjectURL(fichePhotoPreview);
+        setFichePhotoPreview(null);
+        if (photoPatch.photo_storage_path) {
+          const signed = await signedUrlForChequePhoto(String(photoPatch.photo_storage_path), String(photoPatch.photo_storage_bucket || ""));
+          setFichePhotoUrl(signed);
+        } else if (fichePhotoRemove) {
+          setFichePhotoUrl(null);
+        }
+      } catch (e) {
+        if (uploaded) await deleteChequePhoto(uploaded.storagePath, uploaded.bucket);
+        throw e;
       }
       if (delay !== oldDelay) {
         const ev = await logEvent(selected, {
@@ -734,6 +873,7 @@ export function ChequesModule() {
   const visibles = useMemo(() => {
     return cheques.filter((c) => {
       if (filtreStatut !== "tous" && c.status !== filtreStatut) return false;
+      if (filtreDirection !== "tous" && (c.direction ?? "recu_client") !== filtreDirection) return false;
       if (filtreSource === "pos" && !c.sale_id) return false;
       if (filtreSource === "manuel" && c.sale_id) return false;
       if (filtreBanque && !c.bank.toLowerCase().includes(filtreBanque.toLowerCase())) return false;
@@ -752,7 +892,7 @@ export function ChequesModule() {
       if (filtreEcheance === "delai") { if (Number(c.extra_delay_days ?? 0) <= 0) return false; }
       return true;
     });
-  }, [cheques, filtreStatut, filtreSource, filtreBanque, filtreClient, filtreRecherche, filtrePeriodeDu, filtrePeriodeAu, filtreEcheance]);
+  }, [cheques, filtreStatut, filtreDirection, filtreSource, filtreBanque, filtreClient, filtreRecherche, filtrePeriodeDu, filtrePeriodeAu, filtreEcheance]);
   const whatsappHref = (phone: string | null | undefined, body: string) => {
     const p = (phone ?? "").replace(/[^\d+]/g, "");
     const digits = p.replace(/\+/g, "");
@@ -819,6 +959,12 @@ export function ChequesModule() {
         <fieldset className="form-section mt-4">
           <legend>Identification</legend>
           <div className="form-grid">
+            <label className="form-field"><span>Sens du chèque *</span>
+              <select className="champ" value={form.direction} onChange={(e) => setForm({ ...form, direction: e.target.value as "recu_client" | "emis_fournisseur" })}>
+                <option value="recu_client">Reçu d’un client</option>
+                <option value="emis_fournisseur">Émis à un fournisseur</option>
+              </select>
+            </label>
             <label className="form-field"><span>Banque *</span>
               <select required className="champ" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })}>
                 <option value="">Sélectionner une banque</option>
@@ -827,6 +973,7 @@ export function ChequesModule() {
               </select>
             </label>
             <label className="form-field"><span>Numéro / référence *</span><input required className="champ" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
+            <label className="form-field"><span>Série</span><input className="champ" value={form.series} onChange={(e) => setForm({ ...form, series: e.target.value })} placeholder="Série (optionnel)" /></label>
             <label className="form-field"><span>Titulaire du chèque</span><input className="champ" value={form.holder} onChange={(e) => setForm({ ...form, holder: e.target.value })} /></label>
             <label className="form-field"><span>Bénéficiaire *</span><input required className="champ" value={form.beneficiary} onChange={(e) => setForm({ ...form, beneficiary: e.target.value })} /></label>
             <label className="form-field"><span>Montant (MAD) *</span><input required type="number" min="0.01" step="0.01" inputMode="decimal" className="champ" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
@@ -842,7 +989,33 @@ export function ChequesModule() {
             <ChampDateFr label="Date prévue de dépôt" value={form.deposit_planned_date} onChange={(iso) => setForm({ ...form, deposit_planned_date: iso })} />
             <ChampDateFr label="Date réelle de dépôt" value={form.deposit_actual_date} onChange={(iso) => setForm({ ...form, deposit_actual_date: iso })} />
             <label className="form-field"><span>Échéance effective (calculée)</span><input className="champ" readOnly value={calcEffective(form.due_date, Number(form.extra_delay_days || 0)) ?? ""} placeholder="Auto" /></label>
-            <label className="form-field sm:col-span-2"><span>URL justificatif / scan</span><input className="champ" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." /></label>
+            <div className="form-field sm:col-span-2">
+              <span>Photo du chèque (stockage privé)</span>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <label className="btn-sec inline-flex min-h-11 cursor-pointer items-center px-3 text-xs font-bold">
+                  Photographier / Importer
+                  <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" className="sr-only" onChange={(e) => {
+                    const file = e.target.files?.[0]; e.target.value = "";
+                    if (!file) return;
+                    setFormPhotoErreur(null);
+                    try {
+                      assertChequePhotoFile(file);
+                      if (formPhotoPreview) URL.revokeObjectURL(formPhotoPreview);
+                      setFormPhotoFile(file);
+                      setFormPhotoPreview(URL.createObjectURL(file));
+                    } catch (err) {
+                      setFormPhotoFile(null);
+                      if (formPhotoPreview) URL.revokeObjectURL(formPhotoPreview);
+                      setFormPhotoPreview(null);
+                      setFormPhotoErreur(err instanceof Error ? err.message : "Photo invalide.");
+                    }
+                  }} />
+                </label>
+                {formPhotoPreview ? <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => { if (formPhotoPreview) URL.revokeObjectURL(formPhotoPreview); setFormPhotoFile(null); setFormPhotoPreview(null); }}>Retirer la photo</button> : null}
+              </div>
+              {formPhotoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{formPhotoErreur}</p> : null}
+              {formPhotoPreview ? <img src={formPhotoPreview} alt="Aperçu photo chèque" className="mt-2 max-h-40 w-full rounded-xl border border-[#8FB59B]/15 object-contain" /> : <p className="mt-1 text-[11px] text-[#8DA298]">JPG, PNG, WEBP ou HEIC — 8 Mo max. Envoyée dans le bucket privé cheque-docs à l’enregistrement.</p>}
+            </div>
             <label className="form-field sm:col-span-3"><span>Observations</span><input className="champ" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
           </div>
         </fieldset>
@@ -867,6 +1040,13 @@ export function ChequesModule() {
               {STATUT_OPTIONS.map((s) => <option key={s} value={s}>{labelStatut(s)}</option>)}
             </select>
           </label>
+          <label className="form-field"><span>Sens</span>
+            <select className="champ" value={filtreDirection} onChange={(e) => setFiltreDirection(e.target.value)}>
+              <option value="tous">Clients + fournisseurs</option>
+              <option value="recu_client">Reçus clients</option>
+              <option value="emis_fournisseur">Émis fournisseurs</option>
+            </select>
+          </label>
           <label className="form-field"><span>Source</span>
             <select className="champ" value={filtreSource} onChange={(e) => setFiltreSource(e.target.value)}>
               <option value="tous">POS + manuel</option>
@@ -882,8 +1062,8 @@ export function ChequesModule() {
               <option value="delai">Avec délai supplémentaire</option>
             </select>
           </label>
-          <label className="form-field"><span>Période du</span><input type="date" className="champ" value={filtrePeriodeDu} onChange={(e) => setFiltrePeriodeDu(e.target.value)} /></label>
-          <label className="form-field"><span>Période au</span><input type="date" className="champ" value={filtrePeriodeAu} onChange={(e) => setFiltrePeriodeAu(e.target.value)} /></label>
+          <ChampDateFr label="Période du" value={filtrePeriodeDu} onChange={(iso) => setFiltrePeriodeDu(iso)} inputClassName="champ min-h-11 w-full pr-10" />
+          <ChampDateFr label="Période au" value={filtrePeriodeAu} onChange={(iso) => setFiltrePeriodeAu(iso)} inputClassName="champ min-h-11 w-full pr-10" />
         </div>
       </section>
 
@@ -898,6 +1078,7 @@ export function ChequesModule() {
             <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
               <tr>
                 <th className="px-4 py-3">Banque / N°</th>
+                <th className="px-4 py-3">Sens</th>
                 <th className="px-4 py-3">Client / Bénéficiaire</th>
                 <th className="px-4 py-3">Montant</th>
                 <th className="px-4 py-3">Échéance initiale</th>
@@ -916,6 +1097,9 @@ export function ChequesModule() {
                     <td className="px-4 py-4 font-semibold text-[#DFE7E2]">
                       {c.bank}<p className="text-xs font-normal text-[#A7B8A8]">{c.number}</p>
                       {Number(c.extra_delay_days ?? 0) > 0 && <p className="mt-1 text-[10px] text-[#F2D58A]">+{c.extra_delay_days} j délai</p>}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${(c.direction ?? "recu_client") === "emis_fournisseur" ? "bg-[#B89BD6]/15 text-[#D7C2EA]" : "bg-[#8FB59B]/15 text-[#DFE7E2]"}`}>{(c.direction ?? "recu_client") === "emis_fournisseur" ? "Émis fournisseur" : "Reçu client"}</span>
                     </td>
                     <td className="px-4 py-4">
                       <p>{c.client?.full_name ?? c.beneficiary}</p>
@@ -957,6 +1141,12 @@ export function ChequesModule() {
               <fieldset className="form-section">
                 <legend>Identité du chèque</legend>
                 <div className="form-grid">
+                  <label className="form-field"><span>Sens</span>
+                    <select className="champ" value={selected.direction ?? "recu_client"} onChange={(e) => updateSelected({ direction: e.target.value })}>
+                      <option value="recu_client">Reçu d’un client</option>
+                      <option value="emis_fournisseur">Émis à un fournisseur</option>
+                    </select>
+                  </label>
                   <label className="form-field"><span>Banque *</span>
                     <select className="champ" value={selected.bank} onChange={(e) => updateSelected({ bank: e.target.value })}>
                       <option value="">Sélectionner une banque</option>
@@ -965,6 +1155,7 @@ export function ChequesModule() {
                     </select>
                   </label>
                   <label className="form-field"><span>Numéro / référence *</span><input className="champ" value={selected.number} onChange={(e) => updateSelected({ number: e.target.value })} /></label>
+                  <label className="form-field"><span>Série</span><input className="champ" value={selected.series ?? ""} onChange={(e) => updateSelected({ series: e.target.value || null })} /></label>
                   <label className="form-field"><span>Titulaire (émetteur)</span><input className="champ" value={selected.holder ?? ""} onChange={(e) => updateSelected({ holder: e.target.value })} /></label>
                   <label className="form-field"><span>Bénéficiaire *</span><input className="champ" value={selected.beneficiary} onChange={(e) => updateSelected({ beneficiary: e.target.value })} /></label>
                   <label className="form-field"><span>Montant (MAD) *</span><input type="number" min="0.01" step="0.01" className="champ" value={selected.amount} onChange={(e) => updateSelected({ amount: Number(e.target.value) })} /></label>
@@ -980,7 +1171,42 @@ export function ChequesModule() {
                   <ChampDateFr label="Date d’échéance initiale" value={selected.due_date ?? ""} onChange={(iso) => updateSelected({ due_date: iso || null })} />
                   <ChampDateFr label="Date prévue de dépôt" value={selected.deposit_planned_date ?? ""} onChange={(iso) => updateSelected({ deposit_planned_date: iso || null })} />
                   <ChampDateFr label="Date réelle de dépôt" value={selected.deposit_actual_date ?? ""} onChange={(iso) => updateSelected({ deposit_actual_date: iso || null })} />
-                  <label className="form-field"><span>Justificatif / scan (URL)</span><input className="champ" value={selected.image_url ?? ""} onChange={(e) => updateSelected({ image_url: e.target.value || null })} /></label>
+                  <div className="form-field">
+                    <span>Photo du chèque (stockage privé)</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <label className="btn-sec inline-flex min-h-11 cursor-pointer items-center px-3 text-xs font-bold">
+                        Photographier / Importer
+                        <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" capture="environment" className="sr-only" onChange={(e) => {
+                          const file = e.target.files?.[0]; e.target.value = "";
+                          if (!file) return;
+                          setFichePhotoErreur(null);
+                          try {
+                            assertChequePhotoFile(file);
+                            if (fichePhotoPreview) URL.revokeObjectURL(fichePhotoPreview);
+                            setFichePhotoFile(file);
+                            setFichePhotoPreview(URL.createObjectURL(file));
+                            setFichePhotoRemove(false);
+                          } catch (err) {
+                            setFichePhotoFile(null);
+                            if (fichePhotoPreview) URL.revokeObjectURL(fichePhotoPreview);
+                            setFichePhotoPreview(null);
+                            setFichePhotoErreur(err instanceof Error ? err.message : "Photo invalide.");
+                          }
+                        }} />
+                      </label>
+                      {(fichePhotoPreview || fichePhotoUrl || selected.photo_storage_path) && !fichePhotoRemove ? (
+                        <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => {
+                          if (fichePhotoPreview) URL.revokeObjectURL(fichePhotoPreview);
+                          setFichePhotoFile(null);
+                          setFichePhotoPreview(null);
+                          setFichePhotoUrl(null);
+                          setFichePhotoRemove(true);
+                        }}>Retirer la photo</button>
+                      ) : null}
+                    </div>
+                    {fichePhotoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{fichePhotoErreur}</p> : null}
+                    {fichePhotoPreview ? <img src={fichePhotoPreview} alt="Nouvelle photo du chèque" className="mt-2 max-h-48 w-full rounded-xl border border-[#8FB59B]/15 object-contain" /> : fichePhotoUrl && !fichePhotoRemove ? <img src={fichePhotoUrl} alt="Photo privée du chèque (URL signée temporaire)" className="mt-2 max-h-48 w-full rounded-xl border border-[#8FB59B]/15 object-contain" /> : <p className="mt-1 text-[11px] text-[#8DA298]">{fichePhotoRemove ? "Photo retirée — enregistrez la fiche pour confirmer la suppression." : "Aucune photo privée. JPG/PNG/WEBP/HEIC, 8 Mo max."}</p>}
+                  </div>
                 </div>
               </fieldset>
 

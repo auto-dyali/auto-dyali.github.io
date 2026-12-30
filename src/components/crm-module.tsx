@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { supabase } from "@/lib/supabase-browser";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import { FEATURE_LABEL } from "@/lib/features";
 import { exporterCSV } from "@/lib/crm-csv";
 import { useNotification } from "@/lib/use-notification";
@@ -484,63 +485,39 @@ export function CrmModule() {
           </div>
           {/* Filtre date création debut */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
-              Créé depuis
-              <input
-                type="date"
-                value={filtre.dateCreationDebut}
-                onChange={(e) => {
-                  setFiltre({ ...filtre, dateCreationDebut: e.target.value });
-                  setPage(1);
-              }}
-                className="champ mt-1 min-h-11"
-              />
-            </label>
+            <ChampDateFr
+              label="Créé depuis"
+              value={filtre.dateCreationDebut}
+              onChange={(iso) => { setFiltre({ ...filtre, dateCreationDebut: iso }); setPage(1); }}
+              inputClassName="champ mt-1 min-h-11"
+            />
           </div>
           {/* Filtre date création fin */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
-              jusqu'au
-              <input
-                type="date"
-                value={filtre.dateCreationFin}
-                onChange={(e) => {
-                  setFiltre({ ...filtre, dateCreationFin: e.target.value });
-                  setPage(1);
-              }}
-                className="champ mt-1 min-h-11"
-              />
-            </label>
+            <ChampDateFr
+              label="Créé jusqu'au"
+              value={filtre.dateCreationFin}
+              onChange={(iso) => { setFiltre({ ...filtre, dateCreationFin: iso }); setPage(1); }}
+              inputClassName="champ mt-1 min-h-11"
+            />
           </div>
           {/* Filtre date relance debut */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
-              Relance depuis
-              <input
-                type="date"
-                value={filtre.dateRelanceDebut}
-                onChange={(e) => {
-                  setFiltre({ ...filtre, dateRelanceDebut: e.target.value });
-                  setPage(1);
-              }}
-                className="champ mt-1 min-h-11"
-              />
-            </label>
+            <ChampDateFr
+              label="Relance depuis"
+              value={filtre.dateRelanceDebut}
+              onChange={(iso) => { setFiltre({ ...filtre, dateRelanceDebut: iso }); setPage(1); }}
+              inputClassName="champ mt-1 min-h-11"
+            />
           </div>
           {/* Filtre date relance fin */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
-              jusqu'au
-              <input
-                type="date"
-                value={filtre.dateRelanceFin}
-                onChange={(e) => {
-                  setFiltre({ ...filtre, dateRelanceFin: e.target.value });
-                  setPage(1);
-              }}
-                className="champ mt-1 min-h-11"
-              />
-            </label>
+            <ChampDateFr
+              label="Relance jusqu'au"
+              value={filtre.dateRelanceFin}
+              onChange={(iso) => { setFiltre({ ...filtre, dateRelanceFin: iso }); setPage(1); }}
+              inputClassName="champ mt-1 min-h-11"
+            />
           </div>
           {/* Filtre propriétaire */}
           <div>
@@ -951,17 +928,14 @@ export function CrmModule() {
                   <option value="gold">GOLD</option>
                 </select>
               </label>
-              <label className="text-xs text-[#A7B7A8]">
-                Prochaine relance
-                <input
-                  type="date"
-                  className="champ mt-1 min-h-11"
+              <div className="text-xs text-[#A7B7A8]">
+                <ChampDateFr
+                  label="Prochaine relance"
                   value={form.nextAction}
-                  onChange={(e) =>
-                    setForm({ ...form, nextAction: e.target.value })
-                  }
+                  onChange={(iso) => setForm({ ...form, nextAction: iso })}
+                  inputClassName="champ mt-1 min-h-11"
                 />
-              </label>
+              </div>
               <label className="text-xs text-[#A7B7A8] sm:col-span-2">
                 Notes
                 <textarea
