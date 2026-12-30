@@ -81,6 +81,11 @@ rpc() { # $1=tokenfichier $2=payloadfichier $3=rpc $4=fichiersortiecode
 }
 
 echo; echo "== 1. CONCURRENCE STRICTEMENT PARALLÈLE — même numéro de chèque, deux ventes =="
+# Réapprovisionnement du stock du produit E2E (donnée de test traçable) :
+# le scénario exige stock >= 2 ; les exécutions antérieures le consomment.
+pgpw -c "update public.products set stock = greatest(stock, 10) where id='$PROD1';" > /dev/null 2>&1 || true
+STOCK_PRE="$(pgpw -c "select stock from public.products where id='$PROD1'")"
+echo "▸ Stock produit avant scénario : $STOCK_PRE (réapprovisionnement E2E si < 10)"
 payload_vente "$REF1" "$NUM_CONC" > "$TMP/p1.json"
 payload_vente "$REF2" "$NUM_CONC" > "$TMP/p2.json"
 rpc "$TMP/token_mgr" "$TMP/p1.json" create_pos_sale_v2_avec_cheques "$TMP/codeA" & PA=$!
@@ -124,8 +129,10 @@ VOIT_A="$(curl -sG "$SUP/rest/v1/cheques" --data-urlencode "select=number" --dat
   -H "apikey: $PKEY" -H "Authorization: Bearer $TOK_MGR" | python3 -c "import json,sys;print(len(json.load(sys.stdin)))")"
 VOIT_B="$(curl -sG "$SUP/rest/v1/cheques" --data-urlencode "select=number" --data-urlencode "number=like.E2E-CONC-%" \
   -H "apikey: $PKEY" -H "Authorization: Bearer $TOK_M2" | python3 -c "import json,sys;print(len(json.load(sys.stdin)))")"
-echo "▸ Manager A voit $VOIT_A chèque(s) E2E-CONC (attendu : 1) — Manager2 (B) voit $VOIT_B (attendu : 0)"
-[ "$VOIT_A" = "1" ] && [ "$VOIT_B" = "0" ] || { echo "ÉCHEC : isolation RLS non démontrée." >&2; exit 1; }
+echo "▸ Manager A voit $VOIT_A chèque(s) E2E-CONC (attendu : >= 1 — cumul des exécutions) — Manager2 (B) voit $VOIT_B (attendu : 0 strict)"
+# Isolation : A voit SES chèques (>= 1, cumul multi-exécutions) ; B (autre
+# établissement) ne voit AUCUN chèque E2E-CONC de A (0 strict).
+[ "$VOIT_A" -ge 1 ] && [ "$VOIT_B" = "0" ] || { echo "ÉCHEC : isolation RLS non démontrée." >&2; exit 1; }
 
 echo; echo "== 5. STORAGE PRIVÉ cheque-docs — upload réel + URL signée + isolation =="
 printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=' | base64 -d > "$TMP/test.png"

@@ -97,6 +97,17 @@ declare -a AUTORISES=(
   "0094_supplier_schema_harmonization|supabase/migrations/0094_supplier_schema_harmonization.sql|scripts/achats-pro/rollback-0094.sql"
   "0095_fix_creer_facture_fournisseur_line_totals|supabase/migrations/0095_fix_creer_facture_fournisseur_line_totals.sql|scripts/achats-pro/rollback-0095.sql"
   "0096_purchase_order_items_discount_tva|supabase/migrations/0096_purchase_order_items_discount_tva.sql|scripts/achats-pro/rollback-0096.sql"
+  # CHÈQUES MÉGA PRO — GO propriétaire « ORDRE D'EXÉCUTION — FINALISATION ET MISE
+  # EN PRODUCTION » du 30/12/2026 (ordre explicite : appliquer les migrations
+  # validées STAGING 0052→0053→0054→0055, vérifications ACL + smoke tests
+  # Production smoke). Migrations appliquées et vérifiées sur STAGING
+  # (yocufscgninxiihwiepa) le 30/12/2026 ; rollbacks rejoués en préparation.
+  # Ordre imposé : 0052 (colonnes/statuts) → 0053 (RPC atomiques) →
+  # 0054 (bucket + index/contraintes) → 0055 (durcissement ACL).
+  "0052_cheques_mega_pro|supabase/migrations/0052_cheques_mega_pro_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0052_cheques_mega_pro_PREPARED_NOT_APPLIED.sql"
+  "0053_supplier_payment_cheque_atomic|supabase/migrations/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql"
+  "0054_cheque_photo_storage_private|supabase/migrations/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql"
+  "0055_cheques_acl_hardening|supabase/migrations/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql"
 )
 FICHIER=""
 ROLLBACK=""

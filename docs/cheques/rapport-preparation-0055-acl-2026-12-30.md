@@ -1,9 +1,27 @@
 # Rapport de préparation — Migration 0055 (durcissement ACL fonctions chèques)
 
-Date : 30/12/2026 — Cible : STAGING `yocufscgninxiihwiepa` (UNIQUEMENT, après
-GO explicite). Production : aucune action — interdite sans GO distinct.
-**Statut : PRÉPARÉE, NON APPLIQUÉE, NON AJOUTÉE À LA LISTE BLANCHE** (la liste
-blanche de `scripts/psql-write-staging.sh` sera complétée uniquement au GO).
+Date : 30/12/2026 — Cible : STAGING `yocufscgninxiihwiepa`.
+**Statut : APPLIQUÉE SUR STAGING le 30/12/2026** (GO explicite : « ORDRE
+D'EXÉCUTION — FINALISATION ET MISE EN PRODUCTION CHÈQUES MÉGA PRO », §2).
+Production : whitelistée dans `scripts/psql-write-production.sh` (0052→0055),
+application selon le même ordre d'exécution — vérifications ACL à rejouer.
+
+**Preuves d'application STAGING (30/12/2026) :**
+- Post-check ACL : `supabase/verification/auto-d/20261230195216_postcheck_0055_staging.txt`
+  — `cheques_echeances_proches` : authenticated=oui, anon=non, public=non,
+  service_role=oui ; `generate_cheque_reminders` et
+  `guard_cheque_sensitive_update` : service_role=oui uniquement (authenticated/
+  anon/public = non) ; trigger `trg_guard_cheque_sensitive_update` INTACT.
+- Test transactionnel du trigger (status non sensible, ROLLBACK, 0 résidu) :
+  même fichier de preuve.
+- Tests fonctionnels API réels : anon → **401 42501** sur les deux RPC ;
+  caissier (authentifié) → `cheques_echeances_proches` **200** (app
+  fonctionnelle), `generate_cheque_reminders` **403 42501** ; service_role
+  conserve l'EXECUTE (grant explicite) — Edge Function `cheque-reminders`
+  préservée.
+- Non-régression complète après application : `verify-e2e-staging-reels.sh`
+  (concurrence parallèle 1/2 + 0 résidu, idempotence 409, anon 401, RLS A≠B,
+  Storage upload/URL signée/isolation) + suites E2E réelles et mockées.
 
 ## 1. Relecture intégrale de la migration
 

@@ -36,25 +36,38 @@ e2e.test`, établissements `E2E-TEST-*`, données préfixe `E2E-*`) — **révoc
 documentée** `docs/cheques/demande-provisionnement-e2e-staging-2026-12-30.md` §6.
 Aucun compte/secret/mot de passe dans le dépôt, les logs ou les rapports.
 
-## 0. Contrôle de l'état Production (lecture seule, avant toute chose)
+## 0. Contrôle de l'état Production — EXÉCUTÉ le 30/12/2026 (lecture seule)
 
-```bash
-# Via le canal lecture seule (jamais d'écriture) :
-scripts/psql-readonly.sh --ref=nxmsqqoflskfajqrqddw --allow-production --sql="
-select version, name from supabase_migrations.schema_migrations order by version desc limit 15;
-select column_name from information_schema.columns where table_schema='public' and table_name='cheques' order by ordinal_position;
-select conname, pg_get_constraintdef(c.oid) from pg_constraint c where c.conname like 'cheques_%';
-select id, public, file_size_limit from storage.buckets where id='cheque-docs';
-select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
- where n.nspname='public' and p.proname in ('registrer_paiement_facture_avec_cheque','create_pos_sale_v2_avec_cheques','pos_checkout_intervention_avec_cheques','_cheques_pos_inserer');
-select count(*) from public.cheques;
-select distinct status from public.cheques;
-"
-```
+**Constat structurel important** : Production N'A PAS de table
+`supabase_migrations.schema_migrations` (constat B-05 déjà documenté dans
+`scripts/psql-write-production.sh`) — l'état des migrations s'apprécie par
+l'inspection des OBJETS, pas par le ledger.
 
-Critères d'arrêt immédiats (§8) : bucket `cheque-docs` déjà existant et PUBLIC ;
-doublons de numéros de chèques émis ; colonne `direction` déjà présente avec
-valeurs incohérentes ; contrainte de statut divergente non gérée.
+**État réel relevé (inspection objets, 30/12/2026)** :
+- `public.cheques` : PRÉSENTE avec **25 colonnes** = 0019 + Phase B
+  (holder, deposit_planned_date, deposit_actual_date, extra_delay_days,
+  effective_due_date, validated_at, validated_by) → **prérequis 0019 +
+  20261221160000 VALIDÉS en Production**.
+- Tables Phase B : `cheque_events`, `cheque_messages`,
+  `cheque_notifications` présentes.
+- Fonctions Phase B/POS présentes : `cheques_echeances_proches`,
+  `generate_cheque_reminders`, `guard_cheque_sensitive_update`,
+  `create_pos_sale_v2`, `pos_checkout_intervention`,
+  `current_establishment_id`, `is_saas_admin`,
+  `enregistrer_paiement_facture`.
+- Dépendances du script d'écriture présentes : `is_manager`,
+  `must_change_password`, `autoplus_current_role`.
+- Tables fournisseurs : `suppliers`, `supplier_invoices`,
+  `supplier_payments` présentes.
+- Tables cœur + enums (`sale_status`, `payment_method`, `stock_move_dir`,
+  `user_role`) présents.
+- `cheque-docs` : bucket ABSENT (créé par 0054) ; RPC 0053 absentes (créées
+  par 0053) ; colonne `direction` absente (créée par 0052) → chaîne
+  0052→0055 applicable.
+
+Critères d'arrêt (§8) : re-vérifier le pré-contrôle DOUBLONS ÉMIS avant 0054
+(contrôle interne au fichier 0054 : arrêt propre avec message explicite) et
+l'absence de bucket `cheque-docs` PUBLIC (contrôle interne 0054).
 
 ## 1. Sauvegarde préalable (obligatoire avant chaque migration)
 

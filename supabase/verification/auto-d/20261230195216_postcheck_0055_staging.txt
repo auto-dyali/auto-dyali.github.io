@@ -1,0 +1,34 @@
+BEGIN
+== POST-CHECK 0055 STAGING — ACL réelles ==
+            proname            | auth | anon | public_role | service_role |                                 proacl                                 
+-------------------------------+------+------+-------------+--------------+------------------------------------------------------------------------
+ cheques_echeances_proches     | oui  | non  | non         | oui          | {postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+ generate_cheque_reminders     | non  | non  | non         | oui          | {postgres=X/postgres,service_role=X/postgres}
+ guard_cheque_sensitive_update | non  | non  | non         | oui          | {postgres=X/postgres,service_role=X/postgres}
+(3 rows)
+
+== Trigger intact ==
+              tgname               | tgrelid 
+-----------------------------------+---------
+ trg_guard_cheque_sensitive_update | cheques
+(1 row)
+
+== Test transactionnel du trigger (status non sensible, ROLLBACK) ==
+psql:<stdin>:16: WARNING:  there is already a transaction in progress
+BEGIN
+psql:<stdin>:17: ERROR:  cannot execute CREATE TABLE AS in a read-only transaction
+== Test transactionnel du trigger guard (status non sensible, ROLLBACK — 0055) ==
+BEGIN
+INSERT 0 1
+UPDATE 1
+ statut_apres_update_trigger_ok 
+--------------------------------
+ a_deposer
+(1 row)
+
+ROLLBACK
+ residus_apres_rollback 
+------------------------
+                      0
+(1 row)
+
