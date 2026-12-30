@@ -10,6 +10,10 @@
 --   3. Contraintes/index anti-doublon PostgreSQL sur les chèques fournisseurs :
 --      - un paiement fournisseur => au plus un chèque ;
 --      - une facture fournisseur + un numéro de chèque émis => un seul chèque ;
+--      - unicité GLOBALE par établissement d'un numéro de chèque ÉMIS
+--        (index unique partiel : tranche la course entre deux transactions
+--        simultanées que le seul contrôle transactionnel de 0053 ne peut
+--        pas garantir) ;
 --      - un chemin photo privé unique ;
 --      - interdiction de data URL dans image_url pour les NOUVELLES lignes (NOT VALID :
 --        l'historique éventuel n'est jamais réécrit ni bloqué).
@@ -47,6 +51,20 @@ begin
 
   if exists (select 1 from storage.buckets where id = 'cheque-docs' and public is true) then
     raise exception 'ARRÊT 0054 : le bucket cheque-docs existe déjà et est PUBLIC : correction manuelle requise.';
+  end if;
+
+  -- Pré-contrôle ABSOLU de l'index unique global : aucun doublon de numéro
+  -- de chèque émis par établissement (l'index échouerait sinon ; on arrête
+  -- proprement avec un message explicite plutôt qu'une erreur PostgreSQL
+  -- brute, et l'historique n'est jamais modifié).
+  if exists (
+    select 1 from public.cheques c
+     where c.direction = 'emis_fournisseur'
+       and btrim(coalesce(c.number, '')) <> ''
+     group by c.establishment_id, lower(btrim(c.number))
+    having count(*) > 1
+  ) then
+    raise exception 'ARRÊT 0054 : doublons de numéro de chèque émis par établissement — déduplication manuelle requise avant la création de l''index unique.';
   end if;
 end $$;
 
@@ -149,6 +167,15 @@ create unique index if not exists cheques_supplier_invoice_number_unique
   on public.cheques(establishment_id, supplier_invoice_id, lower(btrim(number)))
   where direction = 'emis_fournisseur' and supplier_invoice_id is not null and number is not null;
 
+-- Unicité GLOBALE par établissement des chèques ÉMIS fournisseur : un numéro
+-- de chèque émis ne peut pas être réutilisé pour une autre facture, même en
+-- concurrence (deux transactions simultanées : l'index unique tranche là où
+-- le seul contrôle transactionnel de 0053 pourrait laisser passer une course).
+-- Les numéros vides (historique) sont exclus de l'index.
+create unique index if not exists cheques_emis_fournisseur_number_unique
+  on public.cheques(establishment_id, lower(btrim(number)))
+  where direction = 'emis_fournisseur' and btrim(coalesce(number, '')) <> '';
+
 create unique index if not exists cheques_photo_path_unique
   on public.cheques(photo_storage_bucket, photo_storage_path)
   where photo_storage_path is not null;
@@ -195,6 +222,7 @@ commit;
 -- delete from storage.buckets where id = 'cheque-docs' and not exists (select 1 from storage.objects where bucket_id = 'cheque-docs');
 -- drop index if exists public.cheques_supplier_payment_unique;
 -- drop index if exists public.cheques_supplier_invoice_number_unique;
+-- drop index if exists public.cheques_emis_fournisseur_number_unique;
 -- drop index if exists public.cheques_photo_path_unique;
 -- alter table public.cheques drop constraint if exists cheques_no_data_url_image;
 -- alter table public.cheques drop constraint if exists cheques_photo_meta_coherent;

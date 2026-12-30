@@ -122,6 +122,16 @@ async function installMocks(page: Page) {
     if (url.includes("/rest/v1/rpc/registrer_paiement_facture_avec_cheque")) {
       return json(route, { ok: true, solde_restant: 0, already_recorded: false });
     }
+    // CHÈQUES MÉGA PRO (0053) : enveloppes POS atomiques. L'ordre compte —
+    // `…_avec_cheques` contient le nom de la RPC legacy en préfixe.
+    if (url.includes("/rest/v1/rpc/create_pos_sale_v2_avec_cheques")) return json(route, "sale-mock-1");
+    if (url.includes("/rest/v1/rpc/create_pos_sale_v2")) return json(route, "sale-mock-1");
+    if (url.includes("/rest/v1/rpc/pos_checkout_intervention_avec_cheques")) {
+      return json(route, { ok: true, sale_id: "sale-mock-1", sale_status: "paid", idempotent: false });
+    }
+    if (url.includes("/rest/v1/rpc/pos_checkout_intervention")) {
+      return json(route, { ok: true, sale_id: "sale-mock-1", sale_status: "paid", idempotent: false });
+    }
     if (url.includes("/rest/v1/suppliers") && method === "GET") {
       return json(route, [{
         id: "sup-1", name: "Fournisseur Pièces SARL", contact_name: "Karim", phone: "+212611111111",

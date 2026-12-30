@@ -563,6 +563,14 @@ export function PosMaquette() {
       const paymentsPayload = regsPourPaiement.map(r => ({
         method: r.mode === 'especes' ? 'cash' : r.mode === 'visa' || r.mode === 'mastercard' ? 'card' : r.mode === 'virement' ? 'transfer' : r.mode === 'cheque' ? 'cheque' : r.mode === 'credit' ? 'credit' : r.mode === 'mobile' ? 'mobile' : 'cash',
         amount: Number((r.montantCent/100).toFixed(2)),
+        // CHÈQUES MÉGA PRO : le détail complet du chèque (photo privée
+        // incluse) est transmis à la RPC atomique 0053 — l'encaissement
+        // n'est validé que si le chèque central est créé dans la même
+        // transaction serveur.
+        ...(r.mode === 'cheque' && r.cheque ? {
+          status: r.cheque.statut === 'encaisse' ? ('encaisse' as const) : ('en_attente' as const),
+          cheque: r.cheque,
+        } : {}),
       }));
       const ticketSnapshot: TicketTermine = {
         reference: ref,

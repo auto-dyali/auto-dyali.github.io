@@ -20,7 +20,7 @@
 
 begin;
 
-drop function if exists public.registrer_paiement_facture_avec_cheque(uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, uuid);
+drop function if exists public.registrer_paiement_facture_avec_cheque(uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, timestamptz, date, date, text);
 
 create or replace function public.registrer_paiement_facture_avec_cheque(
   p_invoice_id uuid,
@@ -116,7 +116,7 @@ begin
    where c.establishment_id = v_inv.establishment_id
      and c.direction = 'emis_fournisseur'
      and c.supplier_invoice_id = v_inv.id
-     and btrim(c.number) = v_numero
+     and lower(btrim(c.number)) = lower(v_numero)
    for update;
   if found then
     return jsonb_build_object(
@@ -137,7 +137,7 @@ begin
     select 1 from public.cheques c
      where c.establishment_id = v_inv.establishment_id
        and c.direction = 'emis_fournisseur'
-       and btrim(c.number) = v_numero
+       and lower(btrim(c.number)) = lower(v_numero)
   ) then
     raise exception 'Un chèque émis portant le numéro % existe déjà pour une autre facture de cet établissement.', v_numero;
   end if;
@@ -228,9 +228,222 @@ revoke all on function public.registrer_paiement_facture_avec_cheque(uuid, numer
 revoke execute on function public.registrer_paiement_facture_avec_cheque(uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, timestamptz, date, date, text) from anon;
 grant execute on function public.registrer_paiement_facture_avec_cheque(uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, timestamptz, date, date, text) to authenticated;
 
+-- ---------------------------------------------------------------------------
+-- Complément POS : vente + chèque central dans UNE SEULE transaction.
+--
+-- Problème corrigé : l'ancien flux créait la vente via create_pos_sale_v2 puis
+-- tentait d'insérer le chèque central depuis le navigateur. En cas d'échec
+-- (RLS, doublon de numéro, coupure réseau), la vente restait enregistrée sans
+-- chèque central alors que le POS pouvait afficher un succès partiel.
+--
+-- Solution : enveloppes atomiques qui appellent la RPC de vente existante PUIS
+-- insèrent le(s) chèque(s) central(aux) dans la même transaction PostgreSQL.
+-- Toute exception (numéro dupliqué, photo hors dossier, validation) annule
+-- l'ensemble : aucune vente, aucun paiement, aucun mouvement de stock orphelin.
+-- Le helper interne insère uniquement des chèques reçus clients (direction
+-- recu_client) rattachés à la vente créée, avec photo privée bucket/path.
+-- ---------------------------------------------------------------------------
+
+create or replace function public._cheques_pos_inserer(
+  p_sale_id uuid,
+  p_establishment_id uuid,
+  p_client_id uuid,
+  p_payments jsonb
+) returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_pay jsonb;
+  v_chq jsonb;
+  v_num text;
+  v_bank text;
+  v_bucket text;
+  v_path text;
+  v_captured timestamptz;
+  v_statut text;
+  v_montant numeric;
+  v_client_name text;
+  v_nb integer := 0;
+begin
+  if p_sale_id is null or p_establishment_id is null then
+    raise exception 'Vente ou établissement manquant pour le chèque central.';
+  end if;
+  select cl.full_name into v_client_name
+    from public.clients cl
+   where cl.id = p_client_id
+     and cl.establishment_id = p_establishment_id;
+
+  for v_pay in select * from jsonb_array_elements(coalesce(p_payments, '[]'::jsonb)) loop
+    if lower(coalesce(v_pay->>'method', '')) <> 'cheque' then
+      continue;
+    end if;
+    v_chq := v_pay->'cheque';
+    if v_chq is null or jsonb_typeof(v_chq) <> 'object' then
+      raise exception 'Règlement par chèque : détails du chèque obligatoires (banque, numéro).';
+    end if;
+    v_num := btrim(coalesce(v_chq->>'numero', ''));
+    v_bank := btrim(coalesce(v_chq->>'banque', ''));
+    if v_num = '' or v_bank = '' then
+      raise exception 'Règlement par chèque : banque et numéro obligatoires.';
+    end if;
+    v_montant := coalesce((v_pay->>'amount')::numeric, 0);
+    if v_montant <= 0 then
+      raise exception 'Règlement par chèque : montant invalide.';
+    end if;
+    if exists (
+      select 1 from public.cheques c
+       where c.establishment_id = p_establishment_id
+         and lower(btrim(c.number)) = lower(v_num)
+    ) then
+      raise exception 'Un chèque portant le numéro % existe déjà pour cet établissement.', v_num;
+    end if;
+    v_bucket := nullif(btrim(coalesce(v_chq->>'photoStorageBucket', '')), '');
+    v_path := nullif(btrim(coalesce(v_chq->>'photoStoragePath', '')), '');
+    if (v_bucket is null) <> (v_path is null) then
+      raise exception 'Métadonnées photo du chèque incomplètes (bucket et chemin obligatoires ensemble).';
+    end if;
+    if v_path is not null then
+      if v_bucket <> 'cheque-docs' then
+        raise exception 'Bucket photo non autorisé (attendu: cheque-docs).';
+      end if;
+      if v_path not like (p_establishment_id::text || '/cheques/%') or position('..' in v_path) > 0 then
+        raise exception 'Chemin photo hors du dossier établissement.';
+      end if;
+      v_captured := nullif(btrim(coalesce(v_chq->>'photoCapturedAt', '')), '')::timestamptz;
+      if v_captured is null then
+        v_captured := now();
+      end if;
+    else
+      v_captured := null;
+    end if;
+
+    v_statut := case
+      when v_chq->>'statut' in ('encaisse','recu','a_deposer') then v_chq->>'statut'
+      else 'en_attente'
+    end;
+
+    insert into public.cheques
+      (establishment_id, client_id, sale_id, bank, number, holder, beneficiary, amount,
+       issue_date, received_date, due_date, deposit_planned_date, status, image_url,
+       notes, created_by, direction, series, photo_storage_bucket, photo_storage_path,
+       photo_captured_at)
+    values
+      (p_establishment_id, p_client_id, p_sale_id, v_bank, v_num,
+       nullif(btrim(coalesce(v_chq->>'titulaire', '')), ''),
+       coalesce(nullif(btrim(coalesce(v_chq->>'beneficiaire', '')), ''), v_client_name, ''),
+       v_montant,
+       nullif(btrim(coalesce(v_chq->>'date', '')), '')::date,
+       current_date,
+       nullif(btrim(coalesce(v_chq->>'echeance', '')), '')::date,
+       nullif(btrim(coalesce(v_chq->>'depotPrevu', '')), '')::date,
+       v_statut,
+       null,
+       nullif(btrim(coalesce(v_chq->>'observations', '')), ''),
+       auth.uid(),
+       'recu_client',
+       nullif(btrim(coalesce(v_chq->>'serie', '')), ''),
+       v_bucket, v_path, v_captured);
+    v_nb := v_nb + 1;
+  end loop;
+  return v_nb;
+end;
+$$;
+
+revoke all on function public._cheques_pos_inserer(uuid, uuid, uuid, jsonb) from public;
+revoke execute on function public._cheques_pos_inserer(uuid, uuid, uuid, jsonb) from anon, authenticated;
+
+create or replace function public.create_pos_sale_v2_avec_cheques(
+  p_reference text,
+  p_client_id uuid,
+  p_vehicle_id uuid,
+  p_work_order_id uuid,
+  p_items jsonb,
+  p_payments jsonb
+) returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_est uuid := public.current_establishment_id();
+  v_sale uuid;
+  v_nb integer;
+begin
+  if v_est is null then
+    raise exception 'Établissement introuvable pour cet utilisateur.';
+  end if;
+  if jsonb_typeof(coalesce(p_payments, '[]'::jsonb)) <> 'array' then
+    raise exception 'Paiements invalides.';
+  end if;
+  -- Vente + lignes + règlements + stock : RPC existante (même transaction).
+  v_sale := public.create_pos_sale_v2(
+    p_reference, p_client_id, p_vehicle_id, p_work_order_id, p_items, p_payments
+  );
+  -- Chèques centraux : toute erreur annule aussi la vente ci-dessus.
+  v_nb := public._cheques_pos_inserer(v_sale, v_est, p_client_id, p_payments);
+  if v_nb < 1 then
+    raise exception 'Aucun chèque à enregistrer pour cette vente.';
+  end if;
+  return v_sale;
+end;
+$$;
+
+revoke all on function public.create_pos_sale_v2_avec_cheques(text, uuid, uuid, uuid, jsonb, jsonb) from public;
+revoke execute on function public.create_pos_sale_v2_avec_cheques(text, uuid, uuid, uuid, jsonb, jsonb) from anon;
+grant execute on function public.create_pos_sale_v2_avec_cheques(text, uuid, uuid, uuid, jsonb, jsonb) to authenticated;
+
+create or replace function public.pos_checkout_intervention_avec_cheques(
+  p_intervention_id uuid,
+  p_reference text,
+  p_payments jsonb
+) returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_res jsonb;
+  v_sale uuid;
+  v_sale_row record;
+  v_nb integer;
+begin
+  v_res := public.pos_checkout_intervention(p_intervention_id, p_reference, p_payments);
+  if v_res is null or coalesce((v_res->>'ok')::boolean, false) is not true then
+    raise exception 'Encaissement intervention non confirmé.';
+  end if;
+  -- Rejeu idempotent : la vente existe déjà, ne jamais ajouter de doublon.
+  if coalesce((v_res->>'idempotent')::boolean, false) is true then
+    return v_res;
+  end if;
+  v_sale := nullif(v_res->>'sale_id', '')::uuid;
+  if v_sale is null then
+    raise exception 'Vente intervention introuvable après encaissement.';
+  end if;
+  select s.id, s.establishment_id, s.client_id into v_sale_row
+    from public.sales s where s.id = v_sale;
+  if not found then
+    raise exception 'Vente intervention introuvable après encaissement.';
+  end if;
+  v_nb := public._cheques_pos_inserer(v_sale, v_sale_row.establishment_id, v_sale_row.client_id, p_payments);
+  if v_nb < 1 then
+    raise exception 'Aucun chèque à enregistrer pour cet encaissement.';
+  end if;
+  return v_res;
+end;
+$$;
+
+revoke all on function public.pos_checkout_intervention_avec_cheques(uuid, text, jsonb) from public;
+revoke execute on function public.pos_checkout_intervention_avec_cheques(uuid, text, jsonb) from anon;
+grant execute on function public.pos_checkout_intervention_avec_cheques(uuid, text, jsonb) to authenticated;
+
 commit;
 
 -- Rollback (préparé, non exécuté) :
 -- begin;
+-- drop function if exists public.pos_checkout_intervention_avec_cheques(uuid, text, jsonb);
+-- drop function if exists public.create_pos_sale_v2_avec_cheques(text, uuid, uuid, uuid, jsonb, jsonb);
+-- drop function if exists public._cheques_pos_inserer(uuid, uuid, uuid, jsonb);
 -- drop function if exists public.registrer_paiement_facture_avec_cheque(uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, timestamptz, date, date, text);
 -- commit;

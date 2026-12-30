@@ -73,6 +73,75 @@ test("0053 : validation photo privée (bucket cheque-docs + chemin établissemen
   assert.match(callInsert, /'emis_fournisseur', p_cheque_deposit_planned_date, p_cheque_deposit_actual_date, v_uid/);
 });
 
+test("0053 : drop de l'ancienne RPC sur la signature EXACTE 18 args (pas 15)", () => {
+  const sig18 = "uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, timestamptz, date, date, text";
+  assert.ok(
+    m0053.includes(`drop function if exists public.registrer_paiement_facture_avec_cheque(${sig18});`),
+    "drop function doit utiliser la signature exacte de 18 args",
+  );
+  assert.equal(/drop function if exists public\.registrer_paiement_facture_avec_cheque\(uuid, numeric, date, text, text, text, text, text, text, date, date, text, text, text, uuid\)/.test(m0053), false);
+});
+
+test("0053 : enveloppes POS atomiques (vente + chèque central, intervention)", () => {
+  assert.match(m0053, /create or replace function public\.create_pos_sale_v2_avec_cheques\(/);
+  assert.match(m0053, /create or replace function public\.pos_checkout_intervention_avec_cheques\(/);
+  assert.match(m0053, /create or replace function public\._cheques_pos_inserer\(/);
+  // helper interne JAMAIS exposé aux rôles applicatifs
+  assert.ok(m0053.includes("revoke execute on function public._cheques_pos_inserer(uuid, uuid, uuid, jsonb) from anon, authenticated"));
+  assert.equal(/grant execute on function public\._cheques_pos_inserer/.test(m0053), false, "_cheques_pos_inserer ne doit recevoir aucun EXECUTE");
+  // RPC publiques accordées à authenticated uniquement
+  assert.ok(m0053.includes("grant execute on function public.create_pos_sale_v2_avec_cheques(text, uuid, uuid, uuid, jsonb, jsonb) to authenticated"));
+  assert.ok(m0053.includes("grant execute on function public.pos_checkout_intervention_avec_cheques(uuid, text, jsonb) to authenticated"));
+  // atomicité : la vente appelle la RPC existante PUIS insère les chèques
+  assert.match(m0053, /v_sale := public\.create_pos_sale_v2\(/);
+  assert.match(m0053, /v_nb := public\._cheques_pos_inserer\(v_sale, v_est, p_client_id, p_payments\)/);
+  assert.match(m0053, /v_res := public\.pos_checkout_intervention\(p_intervention_id, p_reference, p_payments\)/);
+  // rejeu idempotent intervention : jamais de doublon de chèque
+  assert.match(m0053, /coalesce\(\(v_res->>'idempotent'\)::boolean, false\) is true/);
+  // anti-doublon normalisé + photo privée contrôlée côté serveur
+  assert.match(m0053, /lower\(btrim\(c\.number\)\) = lower\(v_numero\)/);
+  assert.match(m0053, /lower\(btrim\(c\.number\)\) = lower\(v_num\)/);
+  assert.match(m0053, /v_path not like \(p_establishment_id::text \|\| '\/cheques\/%'\)/);
+  assert.match(m0053, /v_bucket <> 'cheque-docs'/);
+  // aucun chèque inséré => erreur (jamais de vente sans chèque central)
+  assert.match(m0053, /if v_nb < 1 then/);
+  // rollback préparé pour les 3 nouvelles fonctions
+  assert.match(m0053, /drop function if exists public\.pos_checkout_intervention_avec_cheques\(uuid, text, jsonb\)/);
+  assert.match(m0053, /drop function if exists public\.create_pos_sale_v2_avec_cheques\(text, uuid, uuid, uuid, jsonb, jsonb\)/);
+  assert.match(m0053, /drop function if exists public\._cheques_pos_inserer\(uuid, uuid, uuid, jsonb\)/);
+});
+
+test("0054 : index unique GLOBAL des chèques émis fournisseur (anti-course)", () => {
+  assert.match(m0054, /cheques_emis_fournisseur_number_unique/);
+  assert.match(m0054, /on public\.cheques\(establishment_id, lower\(btrim\(number\)\)\)/);
+  assert.match(m0054, /where direction = 'emis_fournisseur' and btrim\(coalesce\(number, ''\)\) <> ''/);
+  // pré-contrôle doublons AVANT création de l'index
+  assert.match(m0054, /ARRÊT 0054 : doublons de numéro de chèque émis par établissement/);
+  assert.match(m0054, /having count\(\*\) > 1/);
+});
+
+test("Client POS : chemin atomique 0053 privilégié, repli legacy documenté, file offline complète", () => {
+  const sales = lire("src/modules/new-pos/services/sales.service.ts");
+  assert.match(sales, /create_pos_sale_v2_avec_cheques/);
+  assert.match(sales, /aReglementCheque/);
+  assert.match(sales, /paiementsPourRpcAtomique/);
+  assert.match(sales, /photoStorageBucket/);
+  // rejeu idempotent sur référence dupliquée
+  assert.match(sales, /deja_enregistree/);
+  // la file offline conserve les détails chèque COMPLETS (pas de stripping)
+  assert.match(sales, /empiler\(p\)/);
+  assert.equal(/empiler\(\{ \.\.\.p, payments: paiementsRpc \}\)/.test(sales), false);
+
+  const inter = lire("src/modules/interventions/services/intervention.service.ts");
+  assert.match(inter, /pos_checkout_intervention_avec_cheques/);
+  assert.match(inter, /PGRST202/);
+  assert.match(inter, /photoStoragePath/);
+
+  // le détail du chèque (photo privée incluse) est transmis au checkout intervention
+  assert.match(pos, /cheque: r\.cheque/);
+  assert.match(pos, /mode === 'cheque' && r\.cheque/);
+});
+
 test("0052 : colonnes et statuts chèques fournisseurs préparés, non appliqués", () => {
   for (const col of ["direction", "supplier_id", "supplier_invoice_id", "supplier_payment_id", "photo_storage_bucket", "photo_storage_path", "photo_captured_at", "series"]) {
     assert.match(m0052, new RegExp(`add column if not exists ${col}\\b`));
