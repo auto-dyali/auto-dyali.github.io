@@ -1,0 +1,88 @@
+BEGIN
+== POST-CHECK PRODUCTION 0052-0055 ==
+-- 0052 : nouvelles colonnes --
+     column_name      
+----------------------
+ cashout_date
+ direction
+ ocr_confidence
+ ocr_payload
+ ocr_provider
+ photo_captured_at
+ photo_storage_bucket
+ photo_storage_path
+ rejected_at
+ rejection_reason
+ series
+ supplier_id
+ supplier_invoice_id
+ supplier_payment_id
+(14 rows)
+
+-- 0052 : contraintes --
+         conname         |                                                                                                                           pg_get_constraintdef                                                                                                                           
+-------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ cheques_direction_check | CHECK ((direction = ANY (ARRAY['recu_client'::text, 'emis_fournisseur'::text])))
+ cheques_status_check    | CHECK ((status = ANY (ARRAY['recu'::text, 'en_attente'::text, 'a_deposer'::text, 'depose'::text, 'encaisse'::text, 'rejete'::text, 'remis_fournisseur'::text, 'annule'::text, 'prepare'::text, 'emis'::text, 'remis'::text, 'en_attente_debit'::text, 'debite'::text])))
+(2 rows)
+
+-- 0053 : RPC + ACL --
+                proname                 | auth | anon | service_role 
+----------------------------------------+------+------+--------------
+ _cheques_pos_inserer                   | non  | non  | non
+ create_pos_sale_v2_avec_cheques        | oui  | non  | non
+ pos_checkout_intervention_avec_cheques | oui  | non  | non
+ registrer_paiement_facture_avec_cheque | oui  | non  | non
+(4 rows)
+
+-- 0054 : bucket --
+     id      | public | file_size_limit |                   allowed_mime_types                    
+-------------+--------+-----------------+---------------------------------------------------------
+ cheque-docs | f      |         8388608 | {image/jpeg,image/png,image/webp,image/heic,image/heif}
+(1 row)
+
+-- 0054 : policies storage chèques --
+       policyname       |  cmd   | permissive 
+------------------------+--------+------------
+ cheque_docs_delete_own | DELETE | PERMISSIVE
+ cheque_docs_insert_own | INSERT | PERMISSIVE
+ cheque_docs_select_own | SELECT | PERMISSIVE
+ cheque_docs_update_own | UPDATE | PERMISSIVE
+(4 rows)
+
+-- 0054 : index + contraintes --
+               indexname                
+----------------------------------------
+ cheques_emis_fournisseur_number_unique
+ cheques_photo_path_unique
+ cheques_supplier_invoice_number_unique
+ cheques_supplier_payment_unique
+(4 rows)
+
+           conname           
+-----------------------------
+ cheques_no_data_url_image
+ cheques_photo_meta_coherent
+(2 rows)
+
+-- 0055 : ACL durcies --
+            proname            | auth | anon | public_role | service_role 
+-------------------------------+------+------+-------------+--------------
+ cheques_echeances_proches     | oui  | non  | non         | oui
+ generate_cheque_reminders     | non  | non  | non         | oui
+ guard_cheque_sensitive_update | non  | non  | non         | non
+(3 rows)
+
+-- 0055 : trigger intact --
+              tgname               
+-----------------------------------
+ trg_guard_cheque_sensitive_update
+(1 row)
+
+-- empreinte données métier inchangées --
+ cheques | sales | supplier_payments 
+---------+-------+-------------------
+       0 |    12 |                 0
+(1 row)
+
+COMMIT

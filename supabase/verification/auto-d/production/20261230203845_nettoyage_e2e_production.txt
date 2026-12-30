@@ -1,0 +1,29 @@
+== NETTOYAGE E2E PRODUCTION v3 (objets Storage supprimés via API au préalable — gardes 0097 + protect_delete respectées) ==
+BEGIN
+DELETE 1
+UPDATE 2
+DELETE 2
+DELETE 1
+DELETE 0
+DELETE 0
+DELETE 0
+DELETE 6
+DELETE 5
+DELETE 5
+DELETE 5
+DELETE 5
+DELETE 2
+DELETE 14
+DELETE 2
+DELETE 0
+DELETE 4
+DELETE 4
+DELETE 4
+DELETE 2
+COMMIT
+-- État APRÈS (baseline pré-tests : cheques=0, sales=12, sup_payments=0, e2e=0, comptes=0, objets=0) --
+ cheques | sales | sup_payments | etab_e2e | comptes_e2e | objets_cheque_docs 
+---------+-------+--------------+----------+-------------+--------------------
+       0 |    12 |            0 |        0 |           0 |                  0
+(1 row)
+

@@ -1,0 +1,38 @@
+== NETTOYAGE E2E PRODUCTION v2 (conforme aux gardes 0097 — données E2E uniquement) ==
+-- État AVANT --
+ cheques | sales | sup_payments | etab_e2e | comptes_e2e 
+---------+-------+--------------+----------+-------------
+       6 |    17 |            1 |        2 |           4
+(1 row)
+
+BEGIN
+DELETE 1
+UPDATE 2
+DELETE 2
+DELETE 1
+DELETE 0
+DELETE 0
+DELETE 0
+DELETE 6
+DELETE 5
+DELETE 5
+DELETE 5
+DELETE 5
+DELETE 2
+DELETE 14
+DELETE 2
+DELETE 0
+DELETE 4
+DELETE 4
+DELETE 4
+DELETE 2
+psql:/dev/stdin:34: ERROR:  Direct deletion from storage tables is not allowed. Use the Storage API instead.
+HINT:  This prevents accidental data loss from orphaned objects.
+CONTEXT:  PL/pgSQL function storage.protect_delete() line 5 at RAISE
+ROLLBACK
+-- État APRÈS (baseline pré-tests attendue : cheques=0, sales=12, sup_payments=0, e2e=0, objets=0) --
+ cheques | sales | sup_payments | etab_e2e | comptes_e2e | objets_cheque_docs 
+---------+-------+--------------+----------+-------------+--------------------
+       6 |    17 |            1 |        2 |           4 |                  2
+(1 row)
+

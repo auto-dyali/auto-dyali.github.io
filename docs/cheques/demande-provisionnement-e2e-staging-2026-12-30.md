@@ -127,7 +127,26 @@ PLAYWRIGHT_BASE_URL=$E2E_BASE_URL npx playwright test tests/e2e/cheques-mega-pro
 - Durée de vie : les comptes ne servent qu'aux tests E2E CHÈQUES (et futures
   régressions) — révocation §6 dès que l'opérateur le décide.
 
-## 6. Révocation après les tests (procédure exacte)
+## 5-bis. Comptes E2E PRODUCTION (smoke tests du 30/12/2026) — CRÉÉS PUIS RÉVOQUÉS
+
+Pour les smoke tests Production autorisés par l'« ORDRE D'EXÉCUTION » du
+30/12/2026, 4 comptes E2E dédiés ont été créés sur Production
+(`e2e.prod.manager/caissier/manager2/employee@autodyali-e2e.test`,
+établissements `E2E-TEST-PROD-A/B`, suffixe `261230201956`), les smoke tests
+ont été exécutés (10/10 UI + backend complet), puis **tous révoqués et
+supprimés** dans la même soirée : comptes auth + identités + profils +
+permissions + abonnements + établissements + données E2E (ventes, chèques,
+paiements, factures, produits) + objets Storage (via l'API — garde
+`storage.protect_delete` respectée). Baseline Production restaurée et vérifiée :
+`0 chèques / 12 ventes / 0 supplier_payments / 0 établissement E2E / 0 compte
+e2e.prod.% / 0 objet cheque-docs` (preuve :
+`supabase/verification/auto-d/production/20261230203845_nettoyage_e2e_production.txt`).
+Aucun identifiant E2E Production n'est conservé sur disque (`.env.e2e-production.local`
+supprimé). Toute future session de smoke tests Production recreate ces comptes
+de façon éphémère selon la même procédure (création → tests → révocation →
+vérification baseline).
+
+## 6. Révocation après les tests (procédure exacte — STAGING)
 
 1. **Comptes** : Tableau de bord Supabase STAGING → Authentication → Users →
    supprimer `e2e.manager@…`, `e2e.caissier@…`, `e2e.manager2@…` (ou

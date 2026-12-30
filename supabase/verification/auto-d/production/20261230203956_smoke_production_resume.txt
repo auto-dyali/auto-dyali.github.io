@@ -1,0 +1,77 @@
+# RÉSUMÉ PREUVES — SMOKE TESTS PRODUCTION CHÈQUES MÉGA PRO (30/12/2026)
+
+GO : « ORDRE D'EXÉCUTION — FINALISATION ET MISE EN PRODUCTION CHÈQUES MÉGA PRO ».
+Production : nxmsqqoflskfajqrqddw. App : https://auto-dyali.github.io/
+
+## 1. Migrations Production (canal psql-write-production.sh, --go --confirm-project)
+- 0052_cheques_mega_pro : APPLIQUÉE — post-contrôles script CONFORMES.
+- 0053_supplier_payment_cheque_atomic : APPLIQUÉE — CONFORMES.
+- 0054_cheque_photo_storage_private : APPLIQUÉE — CONFORMES.
+- 0055_cheques_acl_hardening : APPLIQUÉE — CONFORMES.
+- Post-vérification explicite : 20261230201550_postcheck_0052_0055_production.txt
+  (14 colonnes, statuts 13, 4 RPC + ACL conformes, bucket privé 8 Mo, 4 policies,
+  4 index dont cheques_emis_fournisseur_number_unique, 2 contraintes NOT VALID,
+  ACL 0055 durcies, trigger intact, données métier inchangées : 0 chèques /
+  12 ventes / 0 paiements fournisseur AVANT smoke tests).
+- Ledger : Production sans supabase_migrations.schema_migrations (constat B-05,
+  notification explicite du script) — suivi par inspection objets.
+
+## 2. Déploiement applicatif
+- Merge PR #33 : commit 558640d sur main (« Merge pull request #33 from
+  auto-dyali/fix/cheques-mega-pro-finalisation »).
+- Workflow « Deploy AUTO DYALI to GitHub Pages » sur 558640d : completed / success.
+- https://auto-dyali.github.io/ → HTTP 200 ; /connexion/ → HTTP 200.
+- Edge Function cheque-reminders (Production) : déploiement existant (20ff1f8)
+  toujours en vigueur ; 0055 conserve l'EXECUTE service_role (post-check ACL).
+
+## 3. Smoke tests PRODUCTION (comptes E2E dédiés — réversibles)
+- Provisionnement E2E PROD (suffixe 261230201956) : établissements
+  E2E-TEST-PROD-A/B (gold), 2 produits, fournisseur + 2 factures, 4 comptes
+  (manager, caissier, manager2, employee) — logins réels HTTP 200 ×4.
+- Suite E2E réels (tests/e2e/cheques-mega-pro-auth.spec.ts) contre
+  https://auto-dyali.github.io : **10 passed / 0 failed / 2 fixme** (1.5 min) :
+  connexions ×3 rôles ×3 viewports, vente POS au chèque (RPC atomique +
+  registre + photo privée + URL signée + doublon refusé), paiement fournisseur
+  (RPC 0053 + chèque émis), isolation inter-établissements UI, caissier refusé.
+- Smoke catalogue + non-régression (spec temporaire, supprimée après exécution) :
+  **passed (21 s)** — groupe « À vérifier » distinct avec les 4 établissements
+  (Banque Al-Amal, Bank Al Yousr, Bank Al Karam, Dar Al Amane — fenêtre, mère
+  non inventée), mentions « À VÉRIFIER », 6 modules chargés sans casse
+  (dashboard, POS, fournisseurs, stock, clients, caisse).
+- Vérifications backend réelles (script temporaire, output résumé ci-dessous) :
+  * Concurrence parallèle stricte (2 RPC simultanées même n° chèque) :
+    1 succès HTTP 200 / 1 refus HTTP 400 / 1 seul chèque / 0 vente orpheline.
+  * Idempotence référence : 200 puis 409, 1 seule vente.
+  * anon : RPC refusée HTTP 401.
+  * RLS lecture : A voit ses chèques (>=1), B (autre établissement) voit 0 strict.
+  * Storage privé : upload A 200, URL signée 200, lecture B 400, écriture B
+    dans dossier A 400, nettoyage objet 200.
+- Permissions par rôle (Production, réel) :
+  * Manager : ventes + paiement chèque fournisseur OK.
+  * Caissier : vente OK ; paiement chèque fournisseur REFUSÉ (400 P0001
+    « Rôle non autorisé : paiement réservé au Manager »).
+  * Employee : vente payée simple OK (conception existante create_pos_sale_v2 :
+    le garde RPC ne couvre que remise/crédit — « comme 0021 » ; gating UI par
+    my_permissions + scope établissement) ; paiement chèque fournisseur REFUSÉ
+    (400 P0001 identique). Credit/remise employee : refusés par le garde RPC
+    (permissions pos.can_edit absentes) — code vérifié, non rejoué (compte
+    révoqué dans la foulée).
+
+## 4. Révocation / nettoyage (opérations réversibles — aucune donnée fictive persistante)
+- Objets Storage de test supprimés via l'API (HTTP 200 ×2 — garde
+  storage.protect_delete respectée : pas de DELETE SQL sur storage.objects).
+- Nettoyage SQL v3 (conforme garde 0097 _supplier_invoices_guard_annulation :
+  suppression des paiements E2E d'abord — aucun trigger sur supplier_payments —
+  puis paid_amount=0, puis factures v_solde=0) : COMMIT.
+- Baseline RESTAURÉE et vérifiée : chèques=0, sales=12, supplier_payments=0,
+  établissements E2E=0, comptes e2e.prod.%=0, objets cheque-docs=0.
+- Trace des 2 tentatives bloquées par les gardes (rollback complet, aucune
+  écriture partielle) : 20261230203417_*.txt et 20261230203722_*.txt.
+- Preuve finale : 20261230203845_nettoyage_e2e_production.txt.
+- .env.e2e-production.local (identifiants révoqués) supprimé du disque.
+
+## 5. OCR / CMC7
+Fonctionnalité NON ACTIVÉE (blocage externe documenté —
+docs/cheques/dossier-decision-ocr-cmc7-2026-12-30.md). Le module Chèques
+fonctionne intégralement en saisie/vérification humaine ; l'absence d'OCR
+n'affecte aucun parcours (getFournisseurLectureCheque() → null, jamais simulé).

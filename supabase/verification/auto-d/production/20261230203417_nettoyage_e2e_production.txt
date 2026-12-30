@@ -1,0 +1,36 @@
+== NETTOYAGE E2E PRODUCTION (révocation complète — opérations réversibles, aucune donnée métier fictive persistante) ==
+-- État AVANT nettoyage --
+ cheques | sales | sup_payments | etablissements_e2e | comptes_e2e 
+---------+-------+--------------+--------------------+-------------
+       6 |    17 |            1 |                  2 |           4
+(1 row)
+
+BEGIN
+DELETE 0
+DELETE 0
+DELETE 0
+DELETE 6
+DELETE 5
+DELETE 5
+DELETE 5
+DELETE 5
+DELETE 1
+psql:/dev/stdin:17: ERROR:  Suppression interdite : la facture E2E-FAC-P1-261230201956 comporte des paiements/règlements (300.00 MAD — paiements 0 + avoirs 0). Document financier traçable : régularisez (contre-écritures / avoirs) puis utilisez le statut « annulee » — aucune suppression silencieuse.
+CONTEXT:  PL/pgSQL function _supplier_invoices_guard_annulation() line 21 at RAISE
+psql:/dev/stdin:18: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:20: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:21: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:22: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:24: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:26: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:27: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:28: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:29: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+psql:/dev/stdin:31: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK
+-- État APRÈS nettoyage (baseline attendue : cheques=0, sales=12, sup_payments=0, e2e=0) --
+ cheques | sales | sup_payments | etablissements_e2e | comptes_e2e | objets_cheque_docs 
+---------+-------+--------------+--------------------+-------------+--------------------
+       6 |    17 |            1 |                  2 |           4 |                  2
+(1 row)
+

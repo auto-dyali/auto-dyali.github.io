@@ -1,8 +1,16 @@
-# Plan de déploiement PRODUCTION — CHÈQUES MÉGA PRO (préparé, NON EXÉCUTÉ)
+# Plan de déploiement PRODUCTION — CHÈQUES MÉGA PRO — **EXÉCUTÉ le 30/12/2026**
 
-⚠ **AUCUNE écriture Production sans GO explicite.** Production =
-`nxmsqqoflskfajqrqddw`. État au 30/12/2026 : **intacte** (aucune migration
-chèques 0052–0055, aucune écriture de cette mission).
+> **STATUT : EXÉCUTÉ** sous GO « ORDRE D'EXÉCUTION — FINALISATION ET MISE EN
+> PRODUCTION CHÈQUES MÉGA PRO ». Migrations 0052→0055 appliquées via
+> `scripts/psql-write-production.sh` (--go --confirm-project, post-contrôles
+> CONFORMES ×4) ; merge PR #33 (`558640d`) ; déploiement GitHub Pages
+> **success** ; app `https://auto-dyali.github.io/` HTTP 200 ; smoke tests
+> Production **10/10 + backend complet OK** ; comptes E2E PROD **révoqués**
+> (baseline restaurée : 0 chèques / 12 ventes / 0 paiements fournisseur /
+> 0 objet cheque-docs). Preuves : `supabase/verification/auto-d/production/`
+> (résumé : `20261230203956_smoke_production_resume.txt`).
+>
+> ⚠ Toute nouvelle écriture Production exige un NOUVEAU GO explicite.
 
 Pré-requis cumulatifs : PR #33 mergée (GO merge) + GO migrations Production +
 GO déploiement applicatif. Chaque étape est séparable par un gate distinct.
