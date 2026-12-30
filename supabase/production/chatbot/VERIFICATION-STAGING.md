@@ -1,12 +1,172 @@
 # VÉRIFICATION RÉELLE STAGING — 2026-12-23
 
+> **Note de mise à jour (2026-12-28)** : les preuves ci-dessous (§1 à §8)
+> datent de la version **initiale** de la migration
+> (`669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf`,
+> validée le 2026-12-23). La migration a ensuite été amendée (anti-rejeu SQL
+> atomique : index unique partiel + RPC
+> `chatbot_inserer_message_entrant_idempotent`, version `cc2c2870…d6969c7`,
+> voir §0), puis **corrigée définitivement** dans cette phase (RPC stricte
+> rejetant les identifiants fournisseur invalides + helper `chatbot_ai_autorise`
+> + RLS droit IA), version finale
+> **`ef7ee79fddba9dc7388211b737e79d83ddc84440a5c02e6d0721ab5a075acfca`** — voir
+> **§0-bis (validation finale)**. La ligne de suivi `schema_migrations`
+> concerne uniquement Staging (absente en Production, constat B-05).
+>
+> **CHANGEMENT DE COMPORTEMENT important** : dans la version « amendée » (§0),
+> les messages **sans** identifiant valide étaient acceptés (4 × `true`). Dans
+> la version **finale** (§0-bis), la RPC **rejette** tout identifiant
+> fournisseur absent/invalide. Le §0 est donc **historique** ; c'est le §0-bis
+> qui décrit l'état courant.
+
 **Cible : STAGING `yocufscgninxiihwiepa` uniquement. Production non touchée.**
 
 Base fonctionnelle : commit `e88818a` + correctif « actions sensibles
-plurielles » et scripts/paquet de finalisation (commit de livraison : SHA dans
-le rapport final).
+plurielles », migration amendée et paquet de finalisation (commit de livraison :
+SHA dans le rapport final).
 
-## 1. Migration et suivi
+## 0. Validation de la migration amendée — 2026-12-28 (UTC)
+
+- **Cible** : STAGING `yocufscgninxiihwiepa` uniquement ; **aucune écriture
+  Production**. Migration
+  `supabase/migrations/20261223120000_chatbot_mega.sql`, SHA256
+  `cc2c2870080fd1b7fcfe65e9b2dd831226c456f7626c6bdd30caeedd5d6969c7`.
+- **État Staging avant application** (lecture seule, 2026-12-28T11:20:04Z) :
+  0 session active, 0 verrou non accordé, 5 tables chatbot existantes,
+  0 doublon entrant, 12 messages / 1 conversation / 7 événements / 1 transfert,
+  index unique partiel absent, RPC idempotente absente, ligne
+  `schema_migrations` 20261223120000 présente (ancienne version). Dry-run
+  précheck : OK, aucune écriture.
+- **Première application** via `scripts/chatbot/02_apply_staging.sh --go`
+  (garde-fou Staging codé en dur, refuse Production) : exit 0 — précheck OK,
+  migration appliquée (`COMMIT`), postcheck OK, tests sécurité OK, tests
+  multi-tenant OK.
+- **Seconde application** via le même script : exit 0, **aucune erreur**,
+  postcheck/sécurité/multi-tenant OK (idempotence confirmée ; le ledger Staging
+  reste à 1 ligne pour `20261223120000`).
+- **Anti-rejeu concurrent réel** (2 sessions psql distinctes, transactions
+  concurrentes, même `provider_message_id`) :
+  - tx1 renvoie `true` ; tx2 reste bloquée (`wait_event_type=Lock`,
+    `wait_event=transactionid`, `pg_blocking_pids` non vide) puis renvoie
+    `false` après COMMIT de tx1 ; **1 seule ligne** insérée pour cet
+    identifiant.
+  - **Messages sans identifiant valide** : 4 appels (`{}`, `NULL`, `""`,
+    `"   "`) → 4 × `true`, **4 lignes acceptées**.
+  - **Isolation** : conversation d'un autre établissement rejetée
+    (`Conversation introuvable pour cet établissement.`).
+  - **ACL RPC** : `anon=false`, `authenticated=false`, `public=false`,
+    `service_role=true` ; `SECURITY DEFINER=true`,
+    `search_path={pg_catalog, public}` ; appel réel en rôle `anon` refusé
+    (`permission denied`). `03_postcheck.sql` et `04_security_tests.sql`
+    couvrent ces contrôles (listing RPC complété avec la nouvelle fonction).
+  - **Nettoyage** : conversation synthétique supprimée (cascade), état final
+    Staging = 12 messages / 1 conversation, **0 résidu** de test.
+- **Preuves brutes versionnées** :
+  `evidence/staging-amende-application-20261228.txt`,
+  `evidence/staging-amende-concurrence-20261228.txt`,
+  `evidence/staging-amende-verification-20261228.txt` (sorties complètes
+  précheck/postcheck/sécurité/multi-tenant/ACL RPC et état final).
+
+## 0-bis. Validation FINALE — corrections SQL PR #25 (2026-12-28, UTC)
+
+> Périmètre de cette phase : **corrections SQL + validations réelles Staging +
+> paquet Production préparé**. **Aucune écriture Production.** `chatbot-ai`
+> uniquement envisagé au déploiement ; **`chatbot-whatsapp-webhook` non déployé**
+> (code conservé) ; **aucun secret Meta modifié** ; **aucune activation
+> WhatsApp**. Nouveau GO requis avant toute exécution Production (créneau
+> 09:25–10:25 UTC expiré).
+
+- **Migration finale** : `supabase/migrations/20261223120000_chatbot_mega.sql`,
+  SHA256 **`ef7ee79fddba9dc7388211b737e79d83ddc84440a5c02e6d0721ab5a075acfca`**
+  (copie paquet resynchronisée, identique). Corrections :
+  1. **RPC `chatbot_inserer_message_entrant_idempotent` stricte** — validation
+     des paramètres (conversation/établissement obligatoires, contenu non vide
+     borné 1–8000, `p_meta` objet JSON), **rejet de tout `provider_message_id`
+     absent/invalide** (vide ou espaces), insertion **atomique** par
+     `INSERT ... SELECT ... JOIN` (conversation + établissement) +
+     `ON CONFLICT ... DO NOTHING`, retour `true` (inséré) / `false` (doublon),
+     classification doublon/conversation invalide **après** l'insertion (aucun
+     « SELECT puis INSERT » non atomique) ;
+  2. **helper `chatbot_ai_autorise()`** (manager actif ∩ `has_feature('ai')`,
+     `SECURITY DEFINER`, `search_path = pg_catalog, public`) exigé par les
+     politiques des 5 tables du chatbot ;
+  3. **noyau webhook** : un message WhatsApp sans identifiant fournisseur
+     exploitable est ignoré (jamais inséré ni répondu) au lieu de provoquer une
+     erreur — aligné sur la RPC stricte (webhook **non déployé**).
+- **Ré-application Staging** (idempotente) : exit 0 — `CREATE FUNCTION` /
+  politiques / `COMMIT`. Vérifications : RPC et helper présents, `SECURITY
+  DEFINER`, `search_path` fixé, 11 politiques contenant `chatbot_ai_autorise`,
+  ACL helper `authenticated/service_role` (anon et PUBLIC révoqués).
+- **`01-audit-pre-migration.sql`** (lecture seule) : exécuté sur Staging —
+  6 tables chatbot/WhatsApp, colonnes, 2 fonctions chatbot, index (dont
+  `chatbot_messages_provider_message_id_uidx`), RLS active sur les 6 tables,
+  13 politiques. Sortie : `evidence/staging-final-audit.txt`.
+- **`02-validation-post-migration.sql`** (lecture seule) : **tout vert** —
+  objets présents ; index unique/valide/prêt avec prédicat
+  `direction='in'` + `provider_message_id` ; RPC `SECURITY DEFINER` +
+  `search_path`, `anon=false`, `authenticated=false`, `service_role=true` ;
+  **0 doublon entrant**. Sortie : `evidence/staging-final-post-migration.txt`.
+- **`03-validation-rls.sql`** (catalogue + comportements en contextes
+  d'authentification **réels** Staging, `SET LOCAL ROLE` + `request.jwt.claims`) :
+  **tout vert** —
+  - catalogue : RLS active + politiques + `establishment_id` sur les 6 tables,
+    anon sans privilège, FK vers establishments, `chatbot_ai_autorise`
+    `SECURITY DEFINER` + `search_path` ;
+  - `anon` : accès aux tables du chatbot **refusé** (`permission denied`) ;
+  - manager **avec** droit IA (établ. gold + permission `ai`) : voit ses
+    conversations/messages, **0** hors établissement, **0** sur filtre d'un
+    autre établissement ;
+  - manager **sans** droit IA effectif : **0** conversation, **0** message ;
+  - **employé** : **0** conversation (rôle non manager refusé) ;
+  - **isolation** avec donnée de test créée puis annulée : conversation de
+    test de l'établissement B **invisible** du manager A ;
+  - `service_role` : accès complet (bypass RLS).
+  Sortie : `evidence/staging-final-rls.txt`.
+- **`scripts/chatbot/09_tests_anti_rejeu_staging.sh --go`** (tests
+  fonctionnels + concurrence, données isolées `pr25-final-*` + nettoyage) :
+  **tout vert, 0 résidu** —
+  - TEST1 première insertion `true` ; TEST2 doublon `false` ; TEST3 même id dans
+    deux établissements `true` ; TEST4 identifiant nul **rejeté** ; TEST5
+    identifiant vide **rejeté** ; TEST5B identifiant espaces **rejeté** ; TEST6
+    établissement invalide **rejeté** ; TEST7 conversation nulle **rejetée** ;
+    TEST8 contenu vide **rejeté** ;
+  - ACL réels : `anon` → `permission denied`, `authenticated` → `permission
+    denied`, `service_role` → `true` ;
+  - **concurrence réelle à 2 sessions psql distinctes** : tx1 `true`, tx2
+    bloquée (`wait_event_type=Lock`, `wait_event=transactionid`,
+    `pg_blocking_pids` non vide) puis `false` après COMMIT de tx1 ; **1 seule
+    ligne** insérée. Sortie : `evidence/staging-final-anti-rejeu.txt`.
+- **`chatbot-ai` non cassé par la migration** (mission 6) :
+  - dépendances réelles inchangées — la migration ne modifie ni la structure ni
+    les grants de `profiles`, `permissions`, `chatbot_ai_config`,
+    `chatbot_events` (aucune RPC chatbot utilisée par `chatbot-ai`) ;
+    `service_role` contourne la RLS ;
+  - simulation SQL des requêtes réelles de `chatbot-ai` sur Staging : droit IA
+    manager avec droit = 1, manager sans droit = 0, config IA lisible, quota
+    comptable, update/insert `service_role` OK (transactions annulées), **0
+    résidu** ;
+  - HTTP réel Staging : `chatbot-ai` sans JWT → **401** ; avec apikey publique
+    sans Authorization → **401** `{ok:false, code:"unauthorized"}` (la fonction
+    répond et vérifie le JWT) ; Bearer invalide → **401**. Un test live `generate`
+    avec JWT manager réel n'a pas été rejoué dans cette phase (comptes E2E en
+    utilisation par une session pair) ; les tests live 2026-12-23 (chatbot-ai v3)
+    restaient verts et la migration ne touche aucun objet utilisé par
+    `chatbot-ai`.
+- **Gate Production `04-gate-production-readonly.sql`** (lecture seule, mission
+  9) : exécuté sur Production `nxmsqqoflskfajqrqddw` — **exit 0** : 73 tables
+  `public`, **0 objet chatbot** (état pré-migration), dépendances socle
+  présentes, `schema_migrations` absent (B-05), **aucun DDL actif / 0 écriture
+  concurrente**, `permissions(ai)=0` (chatbot masqué tant qu'aucun droit IA n'est
+  accordé). Sortie : `evidence/prod-gate-final.txt`. **Ne constitue pas un GO.**
+- **Tests statiques/noyau** : `scripts/test-chatbot-sql.mjs` **33 réussis / 0
+  échoué**, `scripts/test-chatbot-core.mjs` **73 réussis / 0 échoué** (RPC
+  stricte, helper IA, politiques droit IA, webhook guard).
+- **Preuves brutes versionnées** : `evidence/staging-final-audit.txt`,
+  `evidence/staging-final-post-migration.txt`, `evidence/staging-final-rls.txt`,
+  `evidence/staging-final-anti-rejeu.txt`, `evidence/staging-final-chatbot-ai.txt`,
+  `evidence/prod-gate-final.txt`.
+
+## 1. Migration et suivi (preuves historiques du 2026-12-23)
 
 - Migration `20261223120000_chatbot_mega.sql`
   (SHA256 `669693641cc4b9ae9ae75d8710c37ab600945a1e9b461fe31e3651e5abba1ecf`)

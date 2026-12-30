@@ -241,6 +241,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json(403, { ok: false, code: "ai_not_enabled", error: "Droit IA non accordé pour ce rôle et établissement." });
     }
 
+    // Contrôle FORFAIT côté serveur (double barrière) : la permission IA n'est
+    // plus jamais accordable par un manager (migration 20261229120000), mais le
+    // serveur revérifie indépendamment que la formule de l'établissement inclut
+    // bien la fonctionnalité 'ai' — has_feature() applique plan_effectif
+    // (abonnement actif/trial) ∩ plan_features, comme l'interface.
+    const { data: aiFeature, error: aiFeatureError } = await userClient.rpc("has_feature", { p_feature: "ai" });
+    if (aiFeatureError || aiFeature !== true) {
+      return json(403, { ok: false, code: "ai_feature_off", error: "Fonctionnalité IA non incluse dans la formule de cet établissement." });
+    }
+
     const question = tronquerTexte(String(body.question ?? ""), 1500);
     if (!question) return json(400, { ok: false, code: "question_vide", error: "Question vide." });
     const langue = normaliserLangueConfig(body.langue) === "auto" ? "fr" : normaliserLangueConfig(body.langue) as LangueChatbot;

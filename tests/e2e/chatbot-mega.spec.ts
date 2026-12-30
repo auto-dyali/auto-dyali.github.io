@@ -602,4 +602,50 @@ test.describe('AUTO DYALI PRO — chatbot IA flottant partagé', () => {
     await expect(fenetre.getByRole('button', { name: 'Envoyer' })).toBeVisible();
     await page.screenshot({ path: 'test-results/chatbot-mega-mobile.png' });
   });
+
+  test('double envoi : deux clics rapides = un seul message envoyé', async ({ page }) => {
+    await connexionPro(page, { role: 'manager', ai: true });
+    await page.goto('/tableau-de-bord/clients/');
+    await boutonChatbot(page).click();
+    const fenetre = fenetreChatbot(page);
+    // Question déjà démontrée dans la suite : réponse locale déterministe rapide.
+    const question = 'Quelles factures sont impayées ?';
+    await fenetre.locator('input').fill(question);
+    const boutonEnvoyer = fenetre.getByRole('button', { name: 'Envoyer' });
+    // Deux clics DOM quasi simultanés (dispatchEvent sans attente d'actionnabilité —
+    // le bouton se désactive après le 1er clic) : la garde `attente` du moteur +
+    // l'input vidé + le bouton désactivé doivent n'accepter qu'UN seul envoi.
+    await boutonEnvoyer.dispatchEvent('click');
+    await boutonEnvoyer.dispatchEvent('click');
+    // La question n'apparaît qu'UNE seule fois (bulle utilisateur unique).
+    await expect(fenetre.getByText(question, { exact: true })).toHaveCount(1, { timeout: 20_000 });
+    // La réponse de l'assistant est bien produite (aucun double envoi, aucun blocage).
+    await expect(fenetre).toContainText('2 facture(s)/vente(s) impayée(s)', { timeout: 20_000 });
+  });
+
+  test('responsive chatbot : bouton et panneau dans le viewport de 320 à 1440 px', async ({ page }) => {
+    await connexionPro(page, { role: 'manager', ai: true });
+    await page.goto('/tableau-de-bord/clients/');
+    const largeurs = [320, 375, 768, 1024, 1440];
+    for (const w of largeurs) {
+      await page.setViewportSize({ width: w, height: 800 });
+      const bouton = boutonChatbot(page);
+      await expect(bouton).toBeVisible({ timeout: 20_000 });
+      const bb = await bouton.boundingBox();
+      expect(bb, `bouton à ${w}px`).toBeTruthy();
+      expect(bb!.x, `bouton x à ${w}px`).toBeGreaterThanOrEqual(0);
+      expect(bb!.x + bb!.width, `bouton droite à ${w}px`).toBeLessThanOrEqual(w + 1);
+      const fenetre = fenetreChatbot(page);
+      if (!(await fenetre.isVisible())) await bouton.click();
+      await expect(fenetre).toBeVisible();
+      const bf = await fenetre.boundingBox();
+      expect(bf, `panneau à ${w}px`).toBeTruthy();
+      expect(bf!.x, `panneau x à ${w}px`).toBeGreaterThanOrEqual(0);
+      expect(bf!.x + bf!.width, `panneau droite à ${w}px`).toBeLessThanOrEqual(w + 1);
+      expect(bf!.y, `panneau y à ${w}px`).toBeGreaterThanOrEqual(0);
+      expect(bf!.y + bf!.height, `panneau bas à ${w}px`).toBeLessThanOrEqual(801);
+      await fenetre.getByRole('button', { name: /Fermer la fenêtre/i }).click();
+      await expect(fenetre).toBeHidden();
+    }
+  });
 });

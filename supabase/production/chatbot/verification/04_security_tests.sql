@@ -42,7 +42,9 @@ begin
     'public.admin_list_chatbot_events(integer)',
     'public.admin_list_chatbot_transfers(integer)',
     'public.admin_update_chatbot_config(uuid,boolean,boolean,text,boolean,text,text,integer)',
-    'public.admin_update_chatbot_transfer(uuid,text)'
+    'public.admin_update_chatbot_transfer(uuid,text)',
+    'public.chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb)',
+    'public.chatbot_ai_autorise()'
   ]
   loop
     if has_function_privilege('anon', v_fn, 'EXECUTE') then
@@ -52,6 +54,10 @@ begin
       raise exception 'SÉCURITÉ : PUBLIC peut exécuter % (révoquer)', v_fn;
     end if;
   end loop;
+
+  if has_function_privilege('authenticated', 'public.chatbot_inserer_message_entrant_idempotent(uuid,uuid,text,jsonb)', 'EXECUTE') then
+    raise exception 'SÉCURITÉ : authenticated peut exécuter la RPC service_role chatbot_inserer_message_entrant_idempotent';
+  end if;
 
   -- 2. RLS + politiques par établissement.
   foreach v_table in array array['chatbot_ai_config','chatbot_conversations','chatbot_messages','chatbot_events','chatbot_transfers']
@@ -137,8 +143,9 @@ begin
     select p.proname
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
-       and p.proname in ('chatbot_est_manager_courant','admin_chatbot_stats','admin_list_chatbot_establishments',
-                         'admin_list_chatbot_events','admin_list_chatbot_transfers','admin_update_chatbot_config','admin_update_chatbot_transfer')
+       and p.proname in ('chatbot_est_manager_courant','chatbot_ai_autorise','admin_chatbot_stats','admin_list_chatbot_establishments',
+                         'admin_list_chatbot_events','admin_list_chatbot_transfers','admin_update_chatbot_config','admin_update_chatbot_transfer',
+                         'chatbot_inserer_message_entrant_idempotent')
   loop
     select pg_get_functiondef(p.oid) into v_acl
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace

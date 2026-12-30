@@ -1,0 +1,160 @@
+=== 0. Contexte de connexion ===
+BEGIN
+ database_name | database_user |          checked_at           
+---------------+---------------+-------------------------------
+ postgres      | postgres      | 2026-12-28 16:19:55.657915+00
+(1 row)
+
+=== 1. Tables chatbot / WhatsApp existantes ===
+          table_name           
+-------------------------------
+ chatbot_ai_config
+ chatbot_conversations
+ chatbot_events
+ chatbot_messages
+ chatbot_transfers
+ establishment_whatsapp_config
+(6 rows)
+
+=== 2. Colonnes des tables chatbot / WhatsApp ===
+          table_name           |       column_name       |        data_type         | is_nullable |        column_default        
+-------------------------------+-------------------------+--------------------------+-------------+------------------------------
+ chatbot_ai_config             | establishment_id        | uuid                     | NO          | 
+ chatbot_ai_config             | enabled                 | boolean                  | NO          | true
+ chatbot_ai_config             | provider                | text                     | NO          | 'local'::text
+ chatbot_ai_config             | model                   | text                     | NO          | 'auto-dyali-regles-v1'::text
+ chatbot_ai_config             | daily_limit             | integer                  | NO          | 200
+ chatbot_ai_config             | max_tokens              | integer                  | NO          | 600
+ chatbot_ai_config             | temperature             | numeric                  | NO          | 0.20
+ chatbot_ai_config             | fallback_mode           | text                     | NO          | 'local'::text
+ chatbot_ai_config             | last_check_at           | timestamp with time zone | YES         | 
+ chatbot_ai_config             | last_status             | text                     | NO          | 'unknown'::text
+ chatbot_ai_config             | last_error              | text                     | YES         | 
+ chatbot_ai_config             | system_prompt_extra     | text                     | YES         | 
+ chatbot_ai_config             | updated_by              | uuid                     | YES         | 
+ chatbot_ai_config             | created_at              | timestamp with time zone | NO          | now()
+ chatbot_ai_config             | updated_at              | timestamp with time zone | NO          | now()
+ chatbot_conversations         | id                      | uuid                     | NO          | gen_random_uuid()
+ chatbot_conversations         | establishment_id        | uuid                     | NO          | 
+ chatbot_conversations         | channel                 | text                     | NO          | 'app'::text
+ chatbot_conversations         | user_id                 | uuid                     | YES         | 
+ chatbot_conversations         | client_id               | uuid                     | YES         | 
+ chatbot_conversations         | contact_phone           | text                     | YES         | 
+ chatbot_conversations         | contact_name            | text                     | YES         | 
+ chatbot_conversations         | status                  | text                     | NO          | 'active'::text
+ chatbot_conversations         | langue                  | text                     | NO          | 'auto'::text
+ chatbot_conversations         | page                    | text                     | YES         | 
+ chatbot_conversations         | assigned_to             | uuid                     | YES         | 
+ chatbot_conversations         | last_message_at         | timestamp with time zone | YES         | 
+ chatbot_conversations         | created_at              | timestamp with time zone | NO          | now()
+ chatbot_conversations         | updated_at              | timestamp with time zone | NO          | now()
+ chatbot_events                | id                      | uuid                     | NO          | gen_random_uuid()
+ chatbot_events                | establishment_id        | uuid                     | YES         | 
+ chatbot_events                | conversation_id         | uuid                     | YES         | 
+ chatbot_events                | event_type              | text                     | NO          | 
+ chatbot_events                | severity                | text                     | NO          | 'info'::text
+ chatbot_events                | provider                | text                     | YES         | 
+ chatbot_events                | message                 | text                     | NO          | 
+ chatbot_events                | details                 | jsonb                    | NO          | '{}'::jsonb
+ chatbot_events                | created_at              | timestamp with time zone | NO          | now()
+ chatbot_messages              | id                      | uuid                     | NO          | gen_random_uuid()
+ chatbot_messages              | conversation_id         | uuid                     | NO          | 
+ chatbot_messages              | establishment_id        | uuid                     | NO          | 
+ chatbot_messages              | direction               | text                     | NO          | 
+ chatbot_messages              | sender                  | text                     | NO          | 
+ chatbot_messages              | content                 | text                     | NO          | 
+ chatbot_messages              | meta                    | jsonb                    | NO          | '{}'::jsonb
+ chatbot_messages              | created_at              | timestamp with time zone | NO          | now()
+ chatbot_transfers             | id                      | uuid                     | NO          | gen_random_uuid()
+ chatbot_transfers             | conversation_id         | uuid                     | NO          | 
+ chatbot_transfers             | establishment_id        | uuid                     | NO          | 
+ chatbot_transfers             | requested_by            | text                     | NO          | 'client'::text
+ chatbot_transfers             | reason                  | text                     | YES         | 
+ chatbot_transfers             | status                  | text                     | NO          | 'pending'::text
+ chatbot_transfers             | assigned_to             | uuid                     | YES         | 
+ chatbot_transfers             | resolved_at             | timestamp with time zone | YES         | 
+ chatbot_transfers             | notes                   | text                     | YES         | 
+ chatbot_transfers             | created_at              | timestamp with time zone | NO          | now()
+ chatbot_transfers             | updated_at              | timestamp with time zone | NO          | now()
+ establishment_whatsapp_config | establishment_id        | uuid                     | NO          | 
+ establishment_whatsapp_config | enabled                 | boolean                  | NO          | false
+ establishment_whatsapp_config | phone_number_id         | text                     | YES         | 
+ establishment_whatsapp_config | template_name           | text                     | YES         | 
+ establishment_whatsapp_config | template_name_ar        | text                     | YES         | 
+ establishment_whatsapp_config | notify_manager          | boolean                  | NO          | true
+ establishment_whatsapp_config | notify_client           | boolean                  | NO          | true
+ establishment_whatsapp_config | client_consent_required | boolean                  | NO          | true
+ establishment_whatsapp_config | created_at              | timestamp with time zone | NO          | now()
+ establishment_whatsapp_config | updated_at              | timestamp with time zone | NO          | now()
+ establishment_whatsapp_config | chatbot_enabled         | boolean                  | NO          | false
+ establishment_whatsapp_config | chatbot_language        | text                     | NO          | 'auto'::text
+ establishment_whatsapp_config | chatbot_handoff_enabled | boolean                  | NO          | true
+ establishment_whatsapp_config | chatbot_greeting_fr     | text                     | YES         | 
+ establishment_whatsapp_config | chatbot_greeting_ar     | text                     | YES         | 
+(72 rows)
+
+=== 3. Fonctions chatbot (public) ===
+ schema_name |               function_name                |                                   arguments                                   | security_definer 
+-------------+--------------------------------------------+-------------------------------------------------------------------------------+------------------
+ public      | chatbot_ai_autorise                        |                                                                               | t
+ public      | chatbot_est_manager_courant                |                                                                               | t
+ public      | chatbot_inserer_message_entrant_idempotent | p_conversation_id uuid, p_establishment_id uuid, p_content text, p_meta jsonb | t
+(3 rows)
+
+=== 4. Index des tables chatbot / WhatsApp ===
+ schemaname |           tablename           |                   indexname                   |                                                                                                                                       indexdef                                                                                                                                       
+------------+-------------------------------+-----------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ public     | chatbot_ai_config             | chatbot_ai_config_pkey                        | CREATE UNIQUE INDEX chatbot_ai_config_pkey ON public.chatbot_ai_config USING btree (establishment_id)
+ public     | chatbot_conversations         | chatbot_conversations_etab_channel_status_idx | CREATE INDEX chatbot_conversations_etab_channel_status_idx ON public.chatbot_conversations USING btree (establishment_id, channel, status)
+ public     | chatbot_conversations         | chatbot_conversations_etab_updated_idx        | CREATE INDEX chatbot_conversations_etab_updated_idx ON public.chatbot_conversations USING btree (establishment_id, updated_at DESC)
+ public     | chatbot_conversations         | chatbot_conversations_pkey                    | CREATE UNIQUE INDEX chatbot_conversations_pkey ON public.chatbot_conversations USING btree (id)
+ public     | chatbot_conversations         | chatbot_conversations_whatsapp_phone_idx      | CREATE INDEX chatbot_conversations_whatsapp_phone_idx ON public.chatbot_conversations USING btree (establishment_id, contact_phone) WHERE (channel = 'whatsapp'::text)
+ public     | chatbot_events                | chatbot_events_etab_created_idx               | CREATE INDEX chatbot_events_etab_created_idx ON public.chatbot_events USING btree (establishment_id, created_at DESC)
+ public     | chatbot_events                | chatbot_events_pkey                           | CREATE UNIQUE INDEX chatbot_events_pkey ON public.chatbot_events USING btree (id)
+ public     | chatbot_events                | chatbot_events_type_created_idx               | CREATE INDEX chatbot_events_type_created_idx ON public.chatbot_events USING btree (event_type, created_at DESC)
+ public     | chatbot_messages              | chatbot_messages_conversation_idx             | CREATE INDEX chatbot_messages_conversation_idx ON public.chatbot_messages USING btree (conversation_id, created_at)
+ public     | chatbot_messages              | chatbot_messages_etab_created_idx             | CREATE INDEX chatbot_messages_etab_created_idx ON public.chatbot_messages USING btree (establishment_id, created_at DESC)
+ public     | chatbot_messages              | chatbot_messages_pkey                         | CREATE UNIQUE INDEX chatbot_messages_pkey ON public.chatbot_messages USING btree (id)
+ public     | chatbot_messages              | chatbot_messages_provider_message_id_uidx     | CREATE UNIQUE INDEX chatbot_messages_provider_message_id_uidx ON public.chatbot_messages USING btree (establishment_id, ((meta ->> 'provider_message_id'::text))) WHERE ((direction = 'in'::text) AND (NULLIF(btrim((meta ->> 'provider_message_id'::text)), ''::text) IS NOT NULL))
+ public     | chatbot_transfers             | chatbot_transfers_conversation_idx            | CREATE INDEX chatbot_transfers_conversation_idx ON public.chatbot_transfers USING btree (conversation_id)
+ public     | chatbot_transfers             | chatbot_transfers_etab_status_idx             | CREATE INDEX chatbot_transfers_etab_status_idx ON public.chatbot_transfers USING btree (establishment_id, status, created_at DESC)
+ public     | chatbot_transfers             | chatbot_transfers_pkey                        | CREATE UNIQUE INDEX chatbot_transfers_pkey ON public.chatbot_transfers USING btree (id)
+ public     | establishment_whatsapp_config | establishment_whatsapp_config_enabled_idx     | CREATE INDEX establishment_whatsapp_config_enabled_idx ON public.establishment_whatsapp_config USING btree (enabled) WHERE (enabled = true)
+ public     | establishment_whatsapp_config | establishment_whatsapp_config_pkey            | CREATE UNIQUE INDEX establishment_whatsapp_config_pkey ON public.establishment_whatsapp_config USING btree (establishment_id)
+(17 rows)
+
+=== 5. RLS des tables chatbot / WhatsApp ===
+ schemaname |           tablename           | rowsecurity | forcerowsecurity 
+------------+-------------------------------+-------------+------------------
+ public     | chatbot_ai_config             | t           | f
+ public     | chatbot_conversations         | t           | f
+ public     | chatbot_events                | t           | f
+ public     | chatbot_messages              | t           | f
+ public     | chatbot_transfers             | t           | f
+ public     | establishment_whatsapp_config | t           | f
+(6 rows)
+
+=== 6. Politiques RLS des tables chatbot / WhatsApp ===
+ schemaname |           tablename           |           policyname            |      roles      |  cmd   |                                                                                  qual                                                                                   |                                                                               with_check                                                                                
+------------+-------------------------------+---------------------------------+-----------------+--------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ public     | chatbot_ai_config             | chatbot_ai_config_saas_all      | {authenticated} | ALL    | is_saas_admin()                                                                                                                                                         | is_saas_admin()
+ public     | chatbot_ai_config             | chatbot_ai_config_tenant_select | {authenticated} | SELECT | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise())                                                                                             | 
+ public     | chatbot_conversations         | chatbot_conversations_insert    | {authenticated} | INSERT |                                                                                                                                                                         | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND ((user_id = auth.uid()) OR chatbot_est_manager_courant()))
+ public     | chatbot_conversations         | chatbot_conversations_select    | {authenticated} | SELECT | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND (chatbot_est_manager_courant() OR ((channel = 'app'::text) AND (user_id = auth.uid())))) | 
+ public     | chatbot_conversations         | chatbot_conversations_update    | {authenticated} | UPDATE | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND (chatbot_est_manager_courant() OR ((channel = 'app'::text) AND (user_id = auth.uid())))) | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND (chatbot_est_manager_courant() OR ((channel = 'app'::text) AND (user_id = auth.uid()))))
+ public     | chatbot_events                | chatbot_events_insert           | {authenticated} | INSERT |                                                                                                                                                                         | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise())
+ public     | chatbot_events                | chatbot_events_select           | {authenticated} | SELECT | (is_saas_admin() OR ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise()))                                                                        | 
+ public     | chatbot_messages              | chatbot_messages_insert         | {authenticated} | INSERT |                                                                                                                                                                         | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND (EXISTS ( SELECT 1                                                                      +
+            |                               |                                 |                 |        |                                                                                                                                                                         |    FROM chatbot_conversations c                                                                                                                                        +
+            |                               |                                 |                 |        |                                                                                                                                                                         |   WHERE (c.id = chatbot_messages.conversation_id))))
+ public     | chatbot_messages              | chatbot_messages_select         | {authenticated} | SELECT | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND (EXISTS ( SELECT 1                                                                      +| 
+            |                               |                                 |                 |        |    FROM chatbot_conversations c                                                                                                                                        +| 
+            |                               |                                 |                 |        |   WHERE (c.id = chatbot_messages.conversation_id))))                                                                                                                    | 
+ public     | chatbot_transfers             | chatbot_transfers_insert        | {authenticated} | INSERT |                                                                                                                                                                         | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise())
+ public     | chatbot_transfers             | chatbot_transfers_select        | {authenticated} | SELECT | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND chatbot_est_manager_courant())                                                           | 
+ public     | chatbot_transfers             | chatbot_transfers_update        | {authenticated} | UPDATE | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND chatbot_est_manager_courant())                                                           | ((establishment_id = current_establishment_id()) AND chatbot_ai_autorise() AND chatbot_est_manager_courant())
+ public     | establishment_whatsapp_config | tenant_isolation                | {public}        | ALL    | (establishment_id = current_establishment_id())                                                                                                                         | (establishment_id = current_establishment_id())
+(13 rows)
+
+ROLLBACK
+=== AUDIT PRÉ-MIGRATION TERMINÉ (lecture seule) ===

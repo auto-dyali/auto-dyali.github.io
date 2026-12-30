@@ -571,6 +571,12 @@ export async function repondreChatbot(options: OptionsReponseChatbot): Promise<R
         etablissementNom: options.etablissementNom ?? null,
         conversationId: options.conversationId ?? null,
       },
+      // Délai dépassé côté navigateur : une Edge injoignable ne doit pas laisser
+      // l'UI bloquée en « attente » — supabase-js interrompt la requête (AbortController),
+      // le chemin existant enregistre alors un repli LOCAL EXPLICITE + un événement
+      // sanitisé (aucune invention, aucun secret). Borné au-delà du timeout fournisseur
+      // de l'Edge (15 s) pour laisser la marge au réseau.
+      timeout: 20_000,
     });
     const data = (inv.data ?? {}) as Record<string, unknown>;
     const invError = inv.error as { message?: string } | null;
