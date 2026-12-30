@@ -1,0 +1,43 @@
+=== 0. Sélection d'établissements de test réels (lecture) ===
+établissement A = 0362f0f6-104b-4116-9182-c8429531d799
+établissement B = 008cfea2-8902-4c4d-b57e-a03f9f51a6cd
+=== 1. Création des conversations de test (isolées, committées) ===
+conversation A = 87b6e7ed-d126-4cab-8c4d-184c9985761d
+conversation B = 7dee7526-df9c-49c6-a5cf-6ec835ebf251
+=== 2. Tests fonctionnels séquentiels (transaction annulée) ===
+psql:/dev/stdin:75: NOTICE:  TEST1 OK : première insertion = true
+psql:/dev/stdin:75: NOTICE:  TEST2 OK : doublon = false
+psql:/dev/stdin:75: NOTICE:  TEST3 OK : même id dans deux établissements = true
+psql:/dev/stdin:75: NOTICE:  TEST4 OK : identifiant nul rejeté
+psql:/dev/stdin:75: NOTICE:  TEST5 OK : identifiant vide rejeté
+psql:/dev/stdin:75: NOTICE:  TEST5B OK : identifiant espaces rejeté
+psql:/dev/stdin:75: NOTICE:  TEST6 OK : établissement invalide rejeté
+psql:/dev/stdin:75: NOTICE:  TEST7 OK : conversation null rejetée
+psql:/dev/stdin:75: NOTICE:  TEST8 OK : contenu vide rejeté
+psql:/dev/stdin:75: NOTICE:  TESTS FONCTIONNELS SÉQUENTIELS OK
+=== 3. Tests ACL réels (anon / authenticated / service_role) ===
+anon  -> BEGIN
+SET
+ERROR:  permission denied for function chatbot_inserer_message_entrant_idempotent
+authenticated -> BEGIN
+SET
+SET
+ERROR:  permission denied for function chatbot_inserer_message_entrant_idempotent
+service_role -> SERV=true
+=== 4. Test de CONCURRENCE (deux sessions psql distinctes) ===
+observation blocage : wait_event_type=Lock wait_event=transactionid bloque_par=270597
+session A : BEGIN
+A_RESULT=true
+
+COMMIT
+session B : BEGIN
+B_RESULT=false
+COMMIT
+lignes insérées pour pr25-final-20261228T174950Z-6339-conc : 1 (attendu 1)
+=== 5. Verdict ===
+concurrence : A_RESULT=true / B_RESULT=false / lignes=1
+CONCURRENCE OK : tx1=true, tx2=false (bloquée puis doublon absorbé), 1 seule ligne.
+=== TESTS ANTI-REJEU TERMINÉS ===
+--- Nettoyage des données de test (préfixe pr25-final-20261228T174950Z-6339) ---
+résidus messages test : 0 (attendu 0)
+résidus conversations test : 0 (attendu 0)

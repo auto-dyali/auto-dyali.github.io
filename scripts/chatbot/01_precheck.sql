@@ -127,4 +127,29 @@ select table_name, column_name
    and table_name in ('chatbot_ai_config', 'chatbot_conversations', 'chatbot_messages', 'chatbot_events', 'chatbot_transfers')
    and column_name ~* '(^|_)(token|secret|password|api_key|apikey|service_role)($|_)';
 
+\echo '=== 9. Doublons entrants existants sur (establishment_id, provider_message_id) ==='
+do $$
+declare
+  v_doublons bigint := 0;
+begin
+  if to_regclass('public.chatbot_messages') is null then
+    raise notice 'chatbot_messages absente : aucun doublon à vérifier avant création.';
+    return;
+  end if;
+  execute $q$
+    select count(*) from (
+      select establishment_id, meta->>'provider_message_id'
+        from public.chatbot_messages
+       where direction = 'in'
+         and nullif(btrim(meta->>'provider_message_id'), '') is not null
+       group by establishment_id, meta->>'provider_message_id'
+      having count(*) > 1
+    ) d
+  $q$ into v_doublons;
+  if v_doublons > 0 then
+    raise exception 'PRECHECK : % groupe(s) de doublons entrants (establishment_id, provider_message_id) — aucun message ne sera supprimé automatiquement ; corriger manuellement avant migration.', v_doublons;
+  end if;
+  raise notice 'Aucun doublon entrant sur (establishment_id, provider_message_id).';
+end $$;
+
 \echo '=== PRECHECK TERMINÉ (lecture seule) ==='

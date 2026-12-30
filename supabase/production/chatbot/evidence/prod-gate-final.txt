@@ -1,0 +1,49 @@
+=== 0. Contexte de connexion ===
+BEGIN
+ database_name | database_user |          checked_at           |                                   server_version                                    
+---------------+---------------+-------------------------------+-------------------------------------------------------------------------------------
+ postgres      | postgres      | 2026-12-28 17:47:40.385181+00 | PostgreSQL 17.11 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit
+(1 row)
+
+=== 1. Volumétrie tables public ===
+ public_tables 
+---------------
+            73
+(1 row)
+
+=== 2. Objets du chatbot (doivent être ABSENTS avant migration) ===
+ chatbot_ai_config | chatbot_conversations | chatbot_messages | chatbot_events | chatbot_transfers | whatsapp_config | anti_rejeu_index | rpc_idempotente | helper_ai 
+-------------------+-----------------------+------------------+----------------+-------------------+-----------------+------------------+-----------------+-----------
+                   |                       |                  |                |                   |                 |                  |                 | 
+(1 row)
+
+=== 2b. NO-GO si un objet chatbot existe déjà ===
+psql:supabase/production/chatbot/04-gate-production-readonly.sql:80: NOTICE:  GATE OK : aucun objet chatbot présent (état pré-migration conforme).
+DO
+=== 3. Dépendances socle (doivent être PRÉSENTES) ===
+psql:supabase/production/chatbot/04-gate-production-readonly.sql:93: NOTICE:  GATE OK : dépendances socle présentes (establishments, profiles, permissions, plan_features, subscriptions).
+DO
+=== 4. État des données principales (volumétrie, lecture seule) ===
+       objet        | lignes 
+--------------------+--------
+ establishments     |      5
+ permissions (ai)   |      0
+ plan_features (ai) |      3
+ profiles           |      7
+ subscriptions      |      5
+(5 rows)
+
+=== 5. Suivi des migrations (Production : table absente attendue, constat B-05) ===
+ schema_migrations_presente 
+----------------------------
+ 
+(1 row)
+
+=== 6. DDL actif / écritures concurrentes (NO-GO si DDL en cours) ===
+psql:supabase/production/chatbot/04-gate-production-readonly.sql:130: NOTICE:  GATE OK : aucun DDL actif. Sessions actives (hors cette connexion) : 0.
+DO
+=== 7. Doublons entrants (uniquement si chatbot_messages présent — normalement absent) ===
+psql:supabase/production/chatbot/04-gate-production-readonly.sql:154: NOTICE:  GATE : chatbot_messages absente (pré-migration) — aucun doublon à vérifier.
+DO
+ROLLBACK
+=== GATE PRODUCTION TERMINÉ (lecture seule — ne constitue pas un GO) ===

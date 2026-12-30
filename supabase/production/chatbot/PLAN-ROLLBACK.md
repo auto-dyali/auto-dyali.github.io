@@ -1,9 +1,18 @@
-# PLAN DE RETOUR ARRIÈRE — CHATBOT IA + WHATSAPP (PRODUCTION)
+# PLAN DE RETOUR ARRIÈRE — CHATBOT IA (PRODUCTION, PR #25)
 
 **État : PLAN PRÉPARÉ — AUCUN ROLLBACK EXÉCUTÉ. PRODUCTION NON MODIFIÉE.**
 
 Ce plan s'applique uniquement **après** une application réelle du paquet
-`supabase/production/chatbot/` sur la Production `nxmsqqoflskfajqrqddw`.
+`supabase/production/chatbot/` sur la Production `nxmsqqoflskfajqrqddw`, dans le
+périmètre **`chatbot-ai` uniquement** (la migration `20261223120000_chatbot_mega`
+et l'Edge `chatbot-ai` ; `chatbot-whatsapp-webhook` n'est **pas** déployé dans
+cette phase, aucun secret Meta n'est modifié, aucune activation WhatsApp).
+
+> **Rappel GO** : aucune écriture Production n'est autorisée sans **nouveau GO
+> explicite du propriétaire** (le créneau 2026-12-28 09:25–10:25 UTC est expiré).
+> Le rollback **fonctionnel** (§2) est non destructif et recommandé en premier
+> recours ; le rollback **structurel** (§3) est destructif et soumis à une
+> **autorisation séparée**.
 
 ## 1. Principes
 
@@ -71,7 +80,8 @@ Ce plan s'applique uniquement **après** une application réelle du paquet
 ## 3. Rollback structurel optionnel (destructif — uniquement sur GO distinct)
 
 À n'envisager que si le propriétaire exige la suppression complète des objets
-créés **et** après sauvegarde/PITR vérifiée. Cette opération est **irréversible
+créés **et** après sauvegarde vérifiée (restauration isolée testée ; PITR non
+activé). Cette opération est **irréversible
 sans restauration** et supprime toutes les données chatbot éventuelles. Elle
 n'a **pas** été exécutée.
 
@@ -79,26 +89,30 @@ Ordre indicatif (transaction unique, sauvegarde préalable obligatoire) :
 
 ```sql
 -- NE PAS EXÉCUTER SANS GO EXPLICITE + SAUVEGARDE VÉRIFIÉE.
+-- Ordre corrigé : supprimer d'abord les tables (ce qui retire politiques RLS,
+-- triggers, index et dépendances), puis les fonctions, puis les colonnes.
 begin;
+drop table if exists public.chatbot_transfers;
+drop table if exists public.chatbot_messages;
+drop table if exists public.chatbot_events;
+drop table if exists public.chatbot_conversations;
+drop table if exists public.chatbot_ai_config;
 drop function if exists public.admin_update_chatbot_transfer(uuid, text);
 drop function if exists public.admin_update_chatbot_config(uuid, boolean, boolean, text, boolean, text, text, integer);
 drop function if exists public.admin_list_chatbot_transfers(integer);
 drop function if exists public.admin_list_chatbot_events(integer);
 drop function if exists public.admin_list_chatbot_establishments();
 drop function if exists public.admin_chatbot_stats();
+-- chatbot_ai_autorise dépend de chatbot_est_manager_courant : la supprimer avant.
+drop function if exists public.chatbot_ai_autorise();
 drop function if exists public.chatbot_est_manager_courant();
-drop table if exists public.chatbot_transfers;
-drop table if exists public.chatbot_messages;
-drop table if exists public.chatbot_events;
-drop table if exists public.chatbot_conversations;
-drop table if exists public.chatbot_ai_config;
+drop function if exists public.chatbot_inserer_message_entrant_idempotent(uuid, uuid, text, jsonb);
 alter table public.establishment_whatsapp_config
   drop column if exists chatbot_greeting_ar,
   drop column if exists chatbot_greeting_fr,
   drop column if exists chatbot_handoff_enabled,
   drop column if exists chatbot_language,
   drop column if exists chatbot_enabled;
-delete from supabase_migrations.schema_migrations where version = '20261223120000';
 commit;
 ```
 
@@ -116,11 +130,22 @@ Précautions :
 
 ## 4. En cas d'incident critique
 
-1. Geler les écritures applicatives et SQL, noter l'heure UTC.
+1. Geler les écritures applicatives et SQL, noter l'heure UTC
+   (`APPLY_START_EPOCH` consigné au §4 de `PLAN-DEPLOIEMENT.md`).
 2. Désactiver fonctionnellement (section 2) immédiatement.
 3. Conserver logs, preuves, état des tables.
-4. Décider avec le propriétaire : correction ciblée ou restauration PITR à un
-   point antérieur vérifié (procédure Supabase du projet). Chiffrer la perte
-   de données postérieure au point choisi.
-5. Après restauration, vérifier en lecture seule : absence des tables/ligne de
-   migration si point antérieur, objets existants intacts, aucun secret stocké.
+4. Décider avec le propriétaire : correction ciblée ou restauration à un point
+   antérieur vérifié (voir `BACKUP-RESTAURATION.md`). **État vérifié le
+   2026-12-28** : sauvegarde logique fraîche `production.dump` (SHA256
+   `77670040b8c6d9a8fc26b73ebd29d42ecf53345274e274f70b2193fda0316760`,
+   point de restauration `2026-12-28T11:16:35Z UTC`, 0 erreur au test de
+   restauration isolé sur PostgreSQL 18.6 local, 113/113 tables et 637/637
+   lignes identiques) **disponible et testée** ; **PITR désactivé** (plan free,
+   aucun backup physique Supabase listé, add-on payant nécessitant une décision
+   propriétaire). Chiffrer la perte de données postérieure au point choisi si
+   la restauration est décidée. Ne jamais restaurer directement en Production
+   sans GO explicite du propriétaire.
+5. Après restauration, vérifier en lecture seule : absence des tables/index/
+   fonctions chatbot si point antérieur, objets existants intacts, aucun
+   secret stocké, puis re-exécuter `01_precheck.sql` avant toute nouvelle
+   tentative.
