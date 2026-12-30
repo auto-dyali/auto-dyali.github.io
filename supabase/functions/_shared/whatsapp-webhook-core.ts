@@ -83,6 +83,13 @@ export interface DbChatbotWebhook {
   }): Promise<string | null>;
   reactiverConversation(conversationId: string): Promise<void>;
   messageDejaTraite(establishmentId: string, providerMessageId: string): Promise<boolean>;
+  /** TRUE si une réponse a DÉJÀ été envoyée à Meta pour ce message entrant :
+   *  message sortant `meta.in_response_to = providerMessageId` ET `meta.sent = true`,
+   *  OU événement `whatsapp_out` avec `details.in_response_to = providerMessageId`
+   *  (ferme la fenêtre « envoi Meta accepté → crash avant insertion sortante »).
+   *  false ⇒ la réponse n'a jamais atteint Meta : reprise autorisée (Meta rejoue
+   *  le webhook après un 5xx — comportement documenté, 7 jours). */
+  reponseEnvoyeePour(establishmentId: string, providerMessageId: string): Promise<boolean>;
   clientParTelephone(establishmentId: string, phone: string): Promise<{ id: string; consents: Record<string, string> } | null>;
   majConsentementClient(clientId: string, establishmentId: string, consents: Record<string, string>): Promise<void>;
   /** Retourne true si le message a été inséré, false si un doublon atomique a été absorbé (ON CONFLICT). */
@@ -130,6 +137,9 @@ export type RapportMessageTraite = {
   actionConsentement: string | null;
   transfert: boolean;
   idempotent: boolean;
+  /** true = réponse régénérée et renvoyée lors d'une REPRISE (webhook rejoué par
+   *  Meta après un 5xx alors que la réponse initiale n'avait jamais atteint Meta). */
+  reprise?: boolean;
 };
 
 /* ------------------------------------------------------------------ *
@@ -225,6 +235,167 @@ export function extraireEvenementsWebhook(payload: unknown): EvenementWebhook[] 
  * Orchestration RÉELLE du traitement — dépendances injectées
  * ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ *
+ * REPRISE — réponse jamais envoyée (crash après insertion entrante)
+ *
+ * Contexte documenté Meta (webhooks/create-webhook-endpoint, POST requests) :
+ * « If any POST request sent to your server fails, delivery is retried
+ *   immediately, then a few more times with decreasing frequency over the
+ *   next 7 days. Your server should handle deduplication in these cases. »
+ *
+ * L'insertion idempotente du message entrant (RPC) PRÉCÈDE l'envoi de la
+ * réponse : un crash entre les deux marquait le message « traité » sans
+ * réponse — et un simple « déjà traité » au retry perdait la réponse à
+ * jamais. La reprise régénère la réponse (moteur local DÉTERMINISTE : même
+ * texte ⇒ même réponse) et la renvoie, UNIQUEMENT si aucun envoi n'a déjà
+ * atteint Meta pour ce message entrant (contrôle `reponseEnvoyeePour`,
+ * refait juste avant l'envoi pour réduire la fenêtre de course).
+ * ------------------------------------------------------------------ */
+async function reprendreReponseNonEnvoyee(args: {
+  texte: string;
+  phone: string;
+  conversationId: string;
+  conversationStatut: string | null;
+  etablissementNom?: string;
+  cfg: ConfigWhatsAppWebhook;
+  consentement: boolean | null;
+  client: { id: string; consents: Record<string, string> } | null;
+  providerMessageIdIn: string;
+  deps: DepsWebhook;
+}): Promise<RapportMessageTraite> {
+  const { texte, phone, conversationId, conversationStatut, etablissementNom, cfg, consentement, client, providerMessageIdIn, deps } = args;
+
+  // Moteur local déterministe (règles, aucun LLM externe) : régénérer depuis le
+  // même texte redonne la même réponse. Meta rejoue le MÊME payload (signature
+  // HMAC revérifiée à chaque POST) — le texte courant est fidèle à l'original.
+  const resultat = traiterMessageWhatsApp({
+    texte,
+    etablissementNom,
+    langueConfig: (cfg.chatbot_language ?? "auto") as LangueConfigChatbot,
+    consentement,
+  });
+
+  // Consentement : maj IDEMPOTENTE (même valeur réécrite) — aucun événement
+  // dupliqué (déjà tracé lors du premier passage quand il a eu lieu).
+  if (resultat.actionConsentement && client) {
+    const nouveaux = { ...client.consents, service: resultat.actionConsentement === "opt_out" ? "non" : "oui" };
+    await deps.db.majConsentementClient(client.id, cfg.establishment_id, nouveaux);
+  }
+
+  // Transfert : anti-doublon par état — seulement si la conversation n'est pas
+  // déjà en pending_human (premier passage effectué avant le crash).
+  let transfertFait = false;
+  if (resultat.transfertHumain && cfg.chatbot_handoff_enabled) {
+    if (conversationStatut !== "pending_human") {
+      await deps.db.insererTransfert({
+        conversation_id: conversationId,
+        establishment_id: cfg.establishment_id,
+        reason: `whatsapp:${resultat.intention}`,
+      });
+      await deps.db.majConversation(conversationId, { status: "pending_human", updated_at: new Date().toISOString() });
+      transfertFait = true;
+    }
+  }
+
+  if (!resultat.repondre) {
+    return {
+      conversationId,
+      intention: resultat.intention,
+      repondue: false,
+      envoyee: false,
+      erreurEnvoi: null,
+      actionConsentement: resultat.actionConsentement ?? null,
+      transfert: resultat.transfertHumain,
+      idempotent: false,
+      reprise: true,
+    };
+  }
+
+  // Double contrôle juste avant l'envoi : une reprise CONCURRENTE (deux retries
+  // Meta simultanés du même message) peut avoir envoyé entre-temps.
+  if (await deps.db.reponseEnvoyeePour(cfg.establishment_id, providerMessageIdIn)) {
+    return {
+      conversationId,
+      intention: resultat.intention,
+      repondue: true,
+      envoyee: true,
+      erreurEnvoi: null,
+      actionConsentement: resultat.actionConsentement ?? null,
+      transfert: transfertFait || resultat.transfertHumain,
+      idempotent: true,
+      reprise: true,
+    };
+  }
+
+  let envoyee = false;
+  let erreurEnvoi: string | null = null;
+  let providerMessageId: string | null = null;
+
+  const phoneIdResolu = cfg.phone_number_id || deps.defaultPhoneId || null;
+  const resultatEnvoi = await deps.envoyerTexte(phone, resultat.texte, phoneIdResolu);
+  if (resultatEnvoi.ok) {
+    envoyee = true;
+    providerMessageId = resultatEnvoi.providerMessageId;
+    await deps.db.insererEvenement({
+      establishment_id: cfg.establishment_id,
+      conversation_id: conversationId,
+      event_type: "whatsapp_out",
+      severity: "info",
+      provider: "meta_cloud_api",
+      message: "Réponse WhatsApp acceptée par Meta (2xx) — reprise",
+      details: { intention: resultat.intention, sent: true, in_response_to: providerMessageIdIn },
+    });
+  } else {
+    const erreurBrute = resultatEnvoi.erreur === "non_configure" ? "non_configure" : resultatEnvoi.erreur;
+    // Raison TOUJOURS masquée : aucun secret Meta dans chatbot_events.
+    erreurEnvoi = masquerSecrets(erreurBrute).slice(0, 200);
+    await deps.db.insererEvenement({
+      establishment_id: cfg.establishment_id,
+      conversation_id: conversationId,
+      event_type: "send_failed",
+      severity: erreurBrute === "non_configure" ? "warning" : "error",
+      provider: "meta_cloud_api",
+      message: `Reprise : échec d'envoi WhatsApp : ${erreurEnvoi}`,
+      details: { reason: erreurEnvoi, intention: resultat.intention, sent: false, in_response_to: providerMessageIdIn },
+    });
+  }
+
+  await deps.db.insererMessageSortant({
+    conversation_id: conversationId,
+    establishment_id: cfg.establishment_id,
+    content: resultat.texte.slice(0, 6000),
+    meta: {
+      intention: resultat.intention,
+      langue: resultat.langue,
+      bloquee: resultat.bloquee,
+      transfertHumain: resultat.transfertHumain,
+      mode: "local",
+      sent: envoyee,
+      provider: "meta_cloud_api",
+      provider_message_id: providerMessageId,
+      error: erreurEnvoi,
+      in_response_to: providerMessageIdIn,
+      reprise: true,
+    },
+  });
+  await deps.db.majConversation(conversationId, {
+    last_message_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  });
+
+  return {
+    conversationId,
+    intention: resultat.intention,
+    repondue: true,
+    envoyee,
+    erreurEnvoi,
+    actionConsentement: resultat.actionConsentement ?? null,
+    transfert: transfertFait || resultat.transfertHumain,
+    idempotent: false,
+    reprise: true,
+  };
+}
+
 export async function traiterPayloadWebhook(
   payload: unknown,
   deps: DepsWebhook,
@@ -272,18 +443,42 @@ export async function traiterPayloadWebhook(
       }
       if (!conversationId) continue;
 
-      // Idempotence : Meta peut réémettre le même message (retry webhook).
+      // Idempotence : Meta peut réémettre le même message (retry webhook
+      // documenté après un échec 5xx — retry immédiat puis fréquence
+      // décroissante, 7 jours). Si la réponse n'a JAMAIS atteint Meta
+      // (crash entre l'insertion entrante et l'envoi), la réponse est
+      // RÉGÉNÉRÉE et RENVOYÉE (reprise) au lieu d'être perdue.
       if (await deps.db.messageDejaTraite(cfg.establishment_id, providerMessageIdIn)) {
-        rapports.push({
-          conversationId,
-          intention: "idempotent",
-          repondue: false,
-          envoyee: false,
-          erreurEnvoi: null,
-          actionConsentement: null,
-          transfert: false,
-          idempotent: true,
-        });
+        if (await deps.db.reponseEnvoyeePour(cfg.establishment_id, providerMessageIdIn)) {
+          rapports.push({
+            conversationId,
+            intention: "idempotent",
+            repondue: false,
+            envoyee: false,
+            erreurEnvoi: null,
+            actionConsentement: null,
+            transfert: false,
+            idempotent: true,
+          });
+          continue;
+        }
+        const clientReprise = await deps.db.clientParTelephone(cfg.establishment_id, phone);
+        const consentementReprise: boolean | null =
+          clientReprise?.consents["service"] === "non" ? false : clientReprise?.consents["service"] === "oui" ? true : null;
+        rapports.push(
+          await reprendreReponseNonEnvoyee({
+            texte,
+            phone,
+            conversationId,
+            conversationStatut: convExistante?.status ?? null,
+            etablissementNom,
+            cfg,
+            consentement: consentementReprise,
+            client: clientReprise,
+            providerMessageIdIn,
+            deps,
+          }),
+        );
         continue;
       }
 
@@ -304,6 +499,10 @@ export async function traiterPayloadWebhook(
         meta: { provider_message_id: providerMessageIdIn, canal: "whatsapp" },
       });
       if (insere === false) {
+        // Doublon absorbé par la RPC : un POST CONCURRENT vient d'insérer ce
+        // message et TRAITE ACTIVEMENT (il enverra la réponse ou échouera en
+        // 5xx → Meta rejouera → reprise au pré-check). AUCUNE reprise ici :
+        // un double envoi serait possible si le gagnant est encore en cours.
         rapports.push({
           conversationId,
           intention: "idempotent",
@@ -406,7 +605,7 @@ export async function traiterPayloadWebhook(
           severity: "info",
           provider: "meta_cloud_api",
           message: "Réponse WhatsApp acceptée par Meta (2xx)",
-          details: { intention: resultat.intention, sent: true },
+          details: { intention: resultat.intention, sent: true, in_response_to: providerMessageIdIn },
         });
       } else {
         const erreurBrute = resultatEnvoi.erreur === "non_configure" ? "non_configure" : resultatEnvoi.erreur;
@@ -423,7 +622,7 @@ export async function traiterPayloadWebhook(
             erreurBrute === "non_configure"
               ? "WhatsApp non configuré — réponse enregistrée mais non envoyée"
               : `Échec d'envoi WhatsApp : ${erreurEnvoi}`,
-          details: { reason: erreurEnvoi, intention: resultat.intention, sent: false },
+          details: { reason: erreurEnvoi, intention: resultat.intention, sent: false, in_response_to: providerMessageIdIn },
         });
       }
 
@@ -441,6 +640,7 @@ export async function traiterPayloadWebhook(
           provider: "meta_cloud_api",
           provider_message_id: providerMessageId,
           error: erreurEnvoi,
+          in_response_to: providerMessageIdIn,
         },
       });
       await deps.db.majConversation(conversationId, {

@@ -58,10 +58,19 @@ Edge, AUCUNE migration, AUCUNE modification de secret.**
   false`, `backups: []`). Add-on payant (7/14/28 j) nécessitant une décision
   distincte du propriétaire — non bloquant, la sauvegarde logique vérifiée couvre
   l'exécution.
-- **Fraîcheur** : si la Production reçoit des écritures entre le point de
-  restauration et l'exécution, **refaire une sauvegarde juste avant**
-  (`scripts/achats-pro/backup-prod.sh`), revérifier SHA256 + `pg_restore --list`
-  et rejouer le test isolé.
+- **Fraîcheur — RÈGLE OBLIGATOIRE (mission finalisation)** : la sauvegarde du
+  2026-12-28T11:16:35Z **ne couvre PAS** les modifications ultérieures de la
+  Production (dont les changements `plan_features` d'une autre session). Un
+  **backup FRAIS est EXIGÉ immédiatement avant la migration** (étape 02 du
+  runbook `scripts/chatbot/production/02_backup_production.sh`), avec :
+  1. SHA256 du dump fraîchement calculé et consigné ;
+  2. test de restauration isolé REJOUÉ sur ce dump frais
+     (`02_backup_production.sh` intègre `--test-restore` : `pg_restore` exit 0,
+     0 erreur, 113 tables, 637 lignes — à retrouver à l'identique sur le frais) ;
+  3. vérification d'absence d'écriture/DDL concurrente entre le backup et la
+     migration (gate lecture seule du §4.2 REJOUÉE juste avant le GO).
+  Aucun ancien backup ne peut être présenté comme couvrant des modifications
+  postérieures à son point de restauration.
 
 ## 3. Prérequis d'intégrité du paquet (local, sans réseau)
 
@@ -170,6 +179,24 @@ service_role autorisé, **0 doublon**) ; `03-validation-rls` (RLS active,
 politiques, anon sans privilège, isolation, droit IA requis) ;
 `POSTCHECK OK` / `TESTS DE SÉCURITÉ OK` / `TESTS MULTI-TENANT OK`.
 
+Diagnostic visibilité IA (lecture seule, post-migration) — état des causes
+par établissement (règles réelles, aucun verdict inventé) :
+
+```bash
+PGPASSFILE="$HOME/.pgpass" "$PSQL" \
+  --host=aws-0-eu-west-1.pooler.supabase.com --port=5432 \
+  --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
+  -X -At -F '|' \
+  --file="scripts/chatbot/production/07_diagnostic_visibilite.sql"
+```
+
+Attendu : exit 0, un verdict par établissement actif. Post-migration fraîche
+Production : `ACCÈS AUTORISÉ` pour les établissements gold abonnés disposant
+d'un manager actif (dès qu'une permission IA est accordée via §9) ; les autres
+verdicts expliquent chaque non-accès. Validé en Staging : 1 ACCÈS AUTORISÉ /
+4 FORFAIT INCOMPATIBLE / 9 PERMISSION MANAGER ABSENTE / 56 ABONNEMENT ACTIF
+MANQUANT (2026-12-29, lecture seule).
+
 **Consigner** dans un journal d'application horodaté
 (`evidence/prod-application-<UTC>.md`) : heures UTC début/fin, opérateur,
 SHA256 de la migration réellement appliquée, hash des logs precheck/apply,
@@ -214,13 +241,74 @@ clé publishable publique (jamais une clé `service_role` dans un log).
 6. **Webhook** : ne pas tester `chatbot-whatsapp-webhook` (non déployé). Aucun
    envoi Meta, aucune simulation.
 
-## 9. Activation fonctionnelle (distincte, soumise à décision ultérieure)
+## 9. Durcissement des permissions (faille PR #19 — REQUIS AVANT activation)
+
+La faille documentée dans le body de la PR #19 (policies `public.permissions`
+permettant à tout manager d'écrire les permissions de son établissement, dont
+`module='ai'` et `role='saas_admin'`) est corrigée par la migration
+**`20261229120000_permissions_ai_hardening.sql`** (SHA256
+`1bebe0d384cda255b5e2c31099e2e1a287623bba7b4a362d3ed066f985804082`) :
+
+- `permissions_tenant_write` durcie : le manager conserve l'édition de son équipe
+  (modules métier, produit §16) MAIS ne peut ni écrire `module='ai'` ni
+  `role='saas_admin'` ; inter-établissements impossible ; employé/caissier/client
+  jamais (is_manager requis) ;
+- **audit serveur obligatoire** : trigger sur toute écriture de
+  `public.permissions` → `audit_log` (actor `auth.uid()`, avant/après) ;
+- Edge `chatbot-ai` renforcée : contrôle forfait serveur indépendant
+  (`has_feature('ai')` via RPC, code 403 `ai_feature_off`) ;
+- contrat d'administration inchangé : `admin_set_permissions` (saas_admin,
+  contrôle forfait, audit) reste la seule voie d'attribution/révocation IA.
+
+Validation : **Staging appliqué + testé** (faille confirmée 3/0 AVANT ; 14/0
+APRÈS ; rollback exact testé puis re-appliqué ; VERIFY V1-V6 PASSED, zéro
+résidu). Application Production par `09_apply_permissions_hardening.sh`
+(confirmations obligatoires, sauvegarde d'état exact hors Git), orchestré par
+`00_run_production.sh` (Phase 5). Rollback exact :
+`hardening/ROLLBACK_permissions_hardening.sql` (testé sur Staging).
+
+## 9bis. Activation fonctionnelle (distincte, soumise à décision ultérieure)
 
 L'activation de `chatbot_enabled` / IA par établissement **ne fait pas partie
 de cette phase**. Elle relève d'un GO séparé du propriétaire. Par défaut,
 la migration ne crée **aucune configuration** : le chatbot reste désactivé tant
 que le Super Admin n'enregistre rien. Aucun droit `ai` n'est ajouté
 automatiquement.
+
+Quand un GO d'activation sera accordé, utiliser les scripts **07/08** du runbook
+(validés sur base isolée PostgreSQL 18 — 25/25 et 18/18 tests) :
+
+```bash
+# 1) DIAGNOSTIC (lecture seule) — distingue pour CHAQUE établissement la cause
+#    exacte : ABONNEMENT ACTIF MANQUANT / FORFAIT INCOMPATIBLE /
+#    FONCTIONNALITÉ IA NON INCLUSE / PERMISSION MANAGER ABSENTE /
+#    PERMISSION IA ABSENTE / CHATBOT NON CONFIGURÉ / CHATBOT DÉSACTIVÉ /
+#    ACCÈS AUTORISÉ. Règles réelles : plan_effectif (abonnement actif/trial,
+#    fallback standard) → plan_features.ai (seul 'gold') →
+#    chatbot_ai_autorise() = manager actif ∧ has_feature('ai').
+PGPASSFILE="$HOME/.pgpass" "$PSQL" --host=aws-0-eu-west-1.pooler.supabase.com \
+  --port=5432 --username="postgres.${PROD_REF}" --dbname=postgres --no-password \
+  -X -At -F '|' --file="scripts/chatbot/production/07_diagnostic_visibilite.sql"
+
+# 2) ACTIVATION CONTRÔLÉE (écriture, --go requis, UN établissement explicite) :
+#    accorde permissions(role='manager', module='ai', can_view=true) et
+#    SAUVEGARDE l'état initial dans un fichier d'état HORS Git (0600).
+bash scripts/chatbot/production/08_activate_ai_permissions.sh \
+  --go --confirm-project=nxmsqqoflskfajqrqddw --etab-id=<uuid-établissement>
+
+# 3) ROLLBACK EXACT des permissions (restaure l'état initial précis) :
+#    ligne CRÉÉE par l'opération → DELETE de cette ligne (id vérifié) ;
+#    ligne EXISTANTE avant l'opération → UPDATE vers les valeurs initiales
+#    exactes (can_view/can_create/can_edit/can_delete) ;
+#    REFUS si modification concurrente détectée (valeurs ≠ état post-activation).
+bash scripts/chatbot/production/08_activate_ai_permissions.sh \
+  --go --confirm-project=nxmsqqoflskfajqrqddw --etab-id=<uuid-établissement> --revert
+```
+
+**Rappels d'activation** : si le plan de l'établissement n'inclut pas `ai`
+(`plan_effectif` ≠ gold ou `plan_features.ai` absent), le droit peut être accordé
+mais le chatbot RESTERA MASQUÉ — le script 08 l'avertit. Ne jamais activer un
+établissement sans décision explicite du propriétaire.
 
 ## 10. Critères d'arrêt (immédiats)
 
@@ -230,5 +318,14 @@ automatiquement.
   log ou une réponse, fuite inter-tenant, ou toute tentative d'écriture Meta.
 - Conserver tous les logs et empreintes ; ne jamais lancer de `DELETE`, `DROP`,
   `TRUNCATE` ou correction manuelle sans décision explicite du propriétaire.
-- Rollback : **fonctionnel d'abord** (non destructif, `PLAN-ROLLBACK.md` §2) ;
-  **structurel** uniquement sur autorisation séparée (`PLAN-ROLLBACK.md` §3).
+- Rollbacks DISTINCTS (ne jamais combiner sans décision) :
+  - **Permissions IA** : `08_activate_ai_permissions.sh --revert` (rollback
+    exact : DELETE si ligne créée par l'opération, UPDATE vers les valeurs
+    initiales si ligne existante, refus si modification concurrente) ;
+  - **SQL structurel** : `PLAN-ROLLBACK.md` §3 (soumis à autorisation séparée) ;
+  - **Edge `chatbot-ai`** : redeploy de la version précédente (ou `functions
+    delete`) — rollback fonctionnel `PLAN-ROLLBACK.md` §2 ;
+  - **Frontend (Pages)** : redeploy de la version précédente du site (le
+    chatbot masqué côté UI ne dépend que du frontend) ;
+  - **Données** : restauration du dump FRAIS (§2) — uniquement sur décision
+    explicite du propriétaire.

@@ -124,6 +124,30 @@ function creerDbReel(admin: ReturnType<typeof createClient>): DbChatbotWebhook {
         .maybeSingle();
       return data !== null;
     },
+    async reponseEnvoyeePour(establishmentId, providerMessageId) {
+      // 1) Message sortant lié (meta.in_response_to) ET réellement envoyé.
+      const { data: outMsg } = await admin
+        .from("chatbot_messages")
+        .select("id")
+        .eq("establishment_id", establishmentId)
+        .eq("direction", "out")
+        .contains("meta", { in_response_to: providerMessageId })
+        .eq("meta->>sent", "true")
+        .limit(1)
+        .maybeSingle();
+      if (outMsg) return true;
+      // 2) Ferme la fenêtre « envoi Meta accepté (2xx) → crash avant insertion
+      //    sortante » : l'événement whatsapp_out est tracé juste après l'acceptation.
+      const { data: evOut } = await admin
+        .from("chatbot_events")
+        .select("id")
+        .eq("establishment_id", establishmentId)
+        .eq("event_type", "whatsapp_out")
+        .contains("details", { in_response_to: providerMessageId })
+        .limit(1)
+        .maybeSingle();
+      return evOut !== null;
+    },
     async clientParTelephone(establishmentId, phone) {
       const { data } = await admin
         .from("clients")
@@ -269,7 +293,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     return json(200, { ok: true, messagesTraites: resultat.messagesTraites });
   } catch (e) {
+    // Comportement DOCUMENTÉ Meta (webhooks/create-webhook-endpoint) : un POST
+    // qui échoue est rejoué (retry immédiat puis fréquence décroissante, 7 jours).
+    // Un 200 {ok:false} empêchait TOUT retry : toute erreur temporaire (DB,
+    // réseau, timeout) perdait silencieusement le message. On retourne 503
+    // (retryable) : Meta rejoue, l'anti-rejeu RPC + la reprise de réponse
+    // (reponseEnvoyeePour) absorbent les redeliveries. Message masqué (aucun
+    // secret dans la réponse ni les logs).
     const msg = masquerSecrets(e instanceof Error ? e.message : "erreur inattendue");
-    return json(200, { ok: false, error: msg });
+    return json(503, { ok: false, code: "erreur_temporaire", error: msg });
   }
 });

@@ -436,12 +436,17 @@ function cfgEtabA(sur = {}) {
   };
 }
 
-/** Double DB : implémente DbChatbotWebhook en mémoire et enregistre chaque appel. */
-function creerDbFausse({ configs = {}, nomEtab = "Garage Test", conversation = null, dejaTraite = false, client = null } = {}) {
+/** Double DB : implémente DbChatbotWebhook en mémoire et enregistre chaque appel.
+ * `dejaTraite` : le message a déjà été inséré (pré-check positif). Par cohérence
+ * d'état, une réponse déjà envoyée est supposée par défaut (cas nominal d'un
+ * retry Meta après 200) ; `reponseEnvoyee` permet de forcer l'état « traité
+ * mais réponse jamais envoyée » (scénario de reprise). */
+function creerDbFausse({ configs = {}, nomEtab = "Garage Test", conversation = null, dejaTraite = false, client = null, reponseEnvoyee } = {}) {
   const enregistr = {
     messagesEntrants: [], messagesSortants: [], evenements: [], transferts: [],
     consentements: [], conversationsCreees: [], conversationsReactivees: [], majConversations: [],
   };
+  const reponseDejaEnvoyee = reponseEnvoyee === undefined ? dejaTraite : reponseEnvoyee;
   return {
     enregistr,
     async configParPhoneNumber(phoneNumberId) { return configs[phoneNumberId] ?? null; },
@@ -450,6 +455,7 @@ function creerDbFausse({ configs = {}, nomEtab = "Garage Test", conversation = n
     async creerConversation(data) { enregistr.conversationsCreees.push(data); return `conv-${enregistr.conversationsCreees.length}`; },
     async reactiverConversation(id) { enregistr.conversationsReactivees.push(id); },
     async messageDejaTraite() { return dejaTraite; },
+    async reponseEnvoyeePour() { return reponseDejaEnvoyee; },
     async clientParTelephone() { return client; },
     async majConsentementClient(clientId, etabId, consents) { enregistr.consentements.push({ clientId, etabId, consents }); },
     async insererMessageEntrant(data) { enregistr.messagesEntrants.push(data); return true; },
@@ -473,6 +479,9 @@ function creerDbAtomique({ configs = {}, delaiInsertMs = 10 } = {}) {
     consentements: [], conversationsCreees: [], conversationsReactivees: [], majConversations: [],
   };
   const cles = new Set();
+  // État « réponse déjà ATTEINT Meta » : fidèle à l'adaptateur réel (message
+  // sortant lié + sent, OU événement whatsapp_out avec in_response_to).
+  const reponsesAtteintes = new Set();
   const stats = { preVerifications: 0, conflits: 0 };
   return {
     enregistr,
@@ -485,6 +494,9 @@ function creerDbAtomique({ configs = {}, delaiInsertMs = 10 } = {}) {
     async messageDejaTraite(etabId, providerId) {
       stats.preVerifications++;
       return cles.has(`${etabId}:${providerId}`);
+    },
+    async reponseEnvoyeePour(etabId, providerId) {
+      return reponsesAtteintes.has(`${etabId}:${providerId}`);
     },
     async clientParTelephone() { return null; },
     async majConsentementClient() {},
@@ -502,9 +514,19 @@ function creerDbAtomique({ configs = {}, delaiInsertMs = 10 } = {}) {
       return true;
     },
     async majConversation(id, champs) { enregistr.majConversations.push({ id, champs }); },
-    async insererEvenement(data) { enregistr.evenements.push(data); },
+    async insererEvenement(data) {
+      enregistr.evenements.push(data);
+      if (data.event_type === "whatsapp_out" && data.details?.in_response_to) {
+        reponsesAtteintes.add(`${data.establishment_id}:${data.details.in_response_to}`);
+      }
+    },
     async insererTransfert(data) { enregistr.transferts.push(data); },
-    async insererMessageSortant(data) { enregistr.messagesSortants.push(data); },
+    async insererMessageSortant(data) {
+      enregistr.messagesSortants.push(data);
+      if (data.meta?.sent === true && data.meta?.in_response_to) {
+        reponsesAtteintes.add(`${data.establishment_id}:${data.meta.in_response_to}`);
+      }
+    },
   };
 }
 
@@ -722,6 +744,150 @@ test("envoi réussi réel (injecté) : whatsapp_out + sent=true + phoneId résol
   vrai(db.enregistr.evenements.some((e) => e.event_type === "whatsapp_out"), "whatsapp_out");
   egal(db.enregistr.messagesSortants[0].meta.sent, true, "sent=true");
   egal(db.enregistr.messagesSortants[0].meta.provider_message_id, "wamid_out_42", "id Meta");
+});
+
+// ===========================================================================
+// ERREURS / RETRY META / REPRISE (section 4 & 6 — mission finalisation)
+// Comportement DOCUMENTÉ Meta (webhooks/create-webhook-endpoint, POST) : un
+// POST qui échoue est rejoué (retry immédiat puis fréquence décroissante,
+// 7 jours) ; le serveur doit dédupliquer. L'Edge retourne désormais 503 sur
+// exception (retryable) au lieu de 200 {ok:false} (perte silencieuse).
+// ===========================================================================
+
+console.log("ERREURS / RETRY META / REPRISE");
+
+test("échec temporaire DB : l'exception est PROPAGÉE (Edge → 503 retryable), jamais avalée en 200", async () => {
+  const db = creerDbFausse({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  db.insererEvenement = async () => { throw new Error("db indisponible (simulée)"); };
+  let leve = null;
+  try { await traiterPayloadWebhook(payloadTexte("Bonjour"), { db, envoyerTexte: envoyerFaux() }); }
+  catch (e) { leve = e; }
+  vrai(leve !== null, "exception propagée à l'appelant (l'Edge la convertit en 503)");
+  egal(leve.message, "db indisponible (simulée)", "message préservé");
+});
+
+test("reprise réelle : crash après insertion entrante → retry Meta → réponse RÉGÉNÉRÉE et ENVOYÉE (aucune perte)", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_reprise_1" });
+  // 1er POST : crash SIMULÉ juste après l'insertion entrante (avant tout envoi).
+  db.majConversation = async () => { throw new Error("crash simulé après insertion"); };
+  let leve = null;
+  try { await traiterPayloadWebhook(payloadTexte("Bonjour reprise", { messageId: "wamid_crash_1" }), { db, envoyerTexte: envoi }); }
+  catch (e) { leve = e; }
+  vrai(leve !== null, "1er POST planté (l'Edge aurait répondu 503 → Meta rejoue)");
+  egal(envoi.appels.length, 0, "aucun envoi au 1er POST");
+  egal(db.enregistr.messagesEntrants.length, 1, "message entrant inséré avant le crash");
+  // Indisponibilité terminée → Meta rejoue le MÊME payload.
+  db.majConversation = async (id, champs) => { db.enregistr.majConversations.push({ id, champs }); };
+  const r2 = await traiterPayloadWebhook(payloadTexte("Bonjour reprise", { messageId: "wamid_crash_1" }), { db, envoyerTexte: envoi });
+  egal(r2.rapports[0].reprise, true, "rapport marqué reprise");
+  egal(envoi.appels.length, 1, "réponse envoyée au retry");
+  egal(db.enregistr.messagesEntrants.length, 1, "PAS de doublon de message entrant");
+  egal(db.enregistr.messagesSortants.length, 1, "un message sortant");
+  egal(db.enregistr.messagesSortants[0].meta.in_response_to, "wamid_crash_1", "lien sortie→entrée");
+  egal(db.enregistr.messagesSortants[0].meta.reprise, true, "meta reprise");
+  egal(db.enregistr.evenements.filter((e) => e.event_type === "whatsapp_in").length, 0, "crash avant traçage whatsapp_in — artefact accepté (message entrant = source de vérité)");
+});
+
+test("idempotence stricte préservée : réponse déjà envoyée → retry sans AUCUN re-envoi", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_reprise_2" });
+  await traiterPayloadWebhook(payloadTexte("Bonjour déjà traité", { messageId: "wamid_done_1" }), { db, envoyerTexte: envoi });
+  egal(envoi.appels.length, 1, "1er envoi effectué");
+  const r2 = await traiterPayloadWebhook(payloadTexte("Bonjour déjà traité", { messageId: "wamid_done_1" }), { db, envoyerTexte: envoi });
+  egal(r2.rapports[0].idempotent, true, "idempotent strict");
+  egal(envoi.appels.length, 1, "AUCUN re-envoi");
+  egal(db.enregistr.messagesSortants.length, 1, "un seul message sortant");
+});
+
+test("fenêtre fermée : envoi Meta accepté puis crash avant insertion sortante → retry SANS re-envoi (pas de doublon client)", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_window" });
+  // Crash simulé UNIQUEMENT à l'insertion sortante (après envoi Meta accepté + événement whatsapp_out).
+  const vraiInsererSortant = db.insererMessageSortant.bind(db);
+  let crash = true;
+  db.insererMessageSortant = async (data) => { if (crash) throw new Error("crash avant insertion sortante"); return vraiInsererSortant(data); };
+  let leve = null;
+  try { await traiterPayloadWebhook(payloadTexte("Bonjour fenêtre", { messageId: "wamid_window_1" }), { db, envoyerTexte: envoi }); }
+  catch (e) { leve = e; }
+  vrai(leve !== null, "crash simulé après acceptation Meta");
+  egal(envoi.appels.length, 1, "Meta a ACCEPTÉ l'envoi (1er POST)");
+  egal(db.enregistr.messagesSortants.length, 0, "message sortant pas encore inséré");
+  // Retry : la reprise doit voir l'événement whatsapp_out (in_response_to) → idempotent, pas de re-envoi.
+  crash = false;
+  const r2 = await traiterPayloadWebhook(payloadTexte("Bonjour fenêtre", { messageId: "wamid_window_1" }), { db, envoyerTexte: envoi });
+  egal(envoi.appels.length, 1, "AUCUN re-envoi (fenêtre fermée par l'événement whatsapp_out)");
+  egal(r2.rapports[0].idempotent, true, "idempotent");
+  egal(db.enregistr.messagesSortants.length, 0, "aucun message sortant dupliqué");
+});
+
+test("doublon concurrent : le perdant reste idempotent STRICT (pas de reprise → jamais de double envoi)", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() }, delaiInsertMs: 15 });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_strict" });
+  const payload = payloadTexte("Bonjour strict", { messageId: "wamid_strict_1" });
+  const [r1, r2] = await Promise.all([
+    traiterPayloadWebhook(payload, { db, envoyerTexte: envoi }),
+    traiterPayloadWebhook(payload, { db, envoyerTexte: envoi }),
+  ]);
+  const rapports = [...r1.rapports, ...r2.rapports];
+  egal(envoi.appels.length, 1, "un seul envoi Meta au total");
+  egal(db.enregistr.messagesSortants.length, 1, "un seul message sortant");
+  egal(rapports.filter((r) => r.reprise === true).length, 0, "aucune reprise déclenchée par le doublon concurrent (le gagnant traite activement)");
+});
+
+test("reprise après timeout Meta : retry → nouvel envoi réussi (le 1er n'a jamais atteint Meta)", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  let reponseMeta = { ok: false, erreur: "meta_timeout" };
+  const envoi = envoyerFaux(() => reponseMeta);
+  // 1er POST : timeout → send_failed tracé, sortant sent=false, 200 (Meta ne rejouera pas).
+  const r1 = await traiterPayloadWebhook(payloadTexte("Bonjour timeout", { messageId: "wamid_timeout_1" }), { db, envoyerTexte: envoi });
+  egal(r1.rapports[0].envoyee, false, "1er POST : envoi échoué (timeout)");
+  egal(r1.rapports[0].repondue, true, "traité sans exception (200)");
+  // Retry du même message (ex. re-émission après un 5xx ultérieur) : l'envoi réusssit.
+  reponseMeta = { ok: true, providerMessageId: "wamid_out_timeout_ok" };
+  const r2 = await traiterPayloadWebhook(payloadTexte("Bonjour timeout", { messageId: "wamid_timeout_1" }), { db, envoyerTexte: envoi });
+  egal(r2.rapports[0].reprise, true, "reprise au retry");
+  egal(envoi.appels.length, 2, "2e tentative d'envoi");
+  egal(db.enregistr.messagesSortants[1].meta.sent, true, "sortant #2 sent=true");
+  egal(db.enregistr.messagesSortants[0].meta.sent, false, "sortant #1 reste sent=false (historique fidèle)");
+});
+
+test("reprise avec échec PERMANENT Meta (meta_http_400) : re-tentative sans crash, état cohérent", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const envoi = envoyerFaux({ ok: false, erreur: "meta_http_400" });
+  const r1 = await traiterPayloadWebhook(payloadTexte("Bonjour permanent", { messageId: "wamid_perm_1" }), { db, envoyerTexte: envoi });
+  egal(r1.rapports[0].envoyee, false, "1er échec");
+  const r2 = await traiterPayloadWebhook(payloadTexte("Bonjour permanent", { messageId: "wamid_perm_1" }), { db, envoyerTexte: envoi });
+  egal(r2.rapports[0].reprise, true, "reprise tentée au retry");
+  egal(r2.rapports[0].envoyee, false, "toujours en échec (permanent)");
+  egal(db.enregistr.evenements.filter((e) => e.event_type === "send_failed").length, 2, "deux send_failed tracés");
+  egal(db.enregistr.evenements.filter((e) => e.event_type === "whatsapp_out").length, 0, "aucun whatsapp_out (jamais accepté)");
+});
+
+test("reprise STOP (opt-out) : consentement réappliqué IDEMPOTENT + confirmation envoyée", async () => {
+  const db = creerDbFausse({
+    configs: { [FIXTURE_PHONE_ID]: cfgEtabA() },
+    client: { id: "client-stop", consents: { service: "oui" } },
+    dejaTraite: true,
+    reponseEnvoyee: false, // traité mais crashé avant toute réponse
+  });
+  const envoi = envoyerFaux({ ok: true, providerMessageId: "wamid_out_stop" });
+  const r = await traiterPayloadWebhook(payloadTexte("STOP", { messageId: "wamid_stop_1" }), { db, envoyerTexte: envoi });
+  egal(r.rapports[0].reprise, true, "reprise");
+  egal(r.rapports[0].actionConsentement, "opt_out", "opt_out");
+  egal(db.enregistr.consentements[0].consents.service, "non", "opt-out réappliqué (même valeur)");
+  egal(envoi.appels.length, 1, "confirmation d'arrêt envoyée (le moteur répond à STOP)");
+});
+
+test("aucune fuite de secrets en REPRISE : erreur Meta masquée dans tout l'état", async () => {
+  const db = creerDbAtomique({ configs: { [FIXTURE_PHONE_ID]: cfgEtabA() } });
+  const secretFixture = "sk-TESTREPRISE9876543210";
+  const envoi = envoyerFaux({ ok: false, erreur: `échec Bearer ${secretFixture}` });
+  await traiterPayloadWebhook(payloadTexte("Bonjour secret", { messageId: "wamid_sec_1" }), { db, envoyerTexte: envoi });
+  await traiterPayloadWebhook(payloadTexte("Bonjour secret", { messageId: "wamid_sec_1" }), { db, envoyerTexte: envoi });
+  const tout = JSON.stringify(db.enregistr);
+  neContientPas(tout, secretFixture, "secret absent de tout l'état (y compris reprise)");
+  contient(tout, "[secret masqué]", "marqueur de masquage présent");
 });
 
 await Promise.all(promessesTests);
