@@ -237,9 +237,20 @@ test("Banques Maroc : catalogue typé (catégories, fenêtres, aliases) + optgro
   assert.match(banques, /normalize\("NFD"\)/);
   // Entrées non bancaires retirées : AFMA (assurance, afma.ma consulté) et BTI dupliqué
   assert.equal(/id: "afma"/.test(banques), false, "AFMA n'est pas une banque — entrée retirée");
-  assert.equal(/id: "bti"/.test(banques), false, "BTI Bank consolidée dans Bank Al Karam");
+  assert.equal(/id: "bti"/.test(banques), false, "BTI Bank — entrée dupliquée retirée");
   // Domaine officiel Bank Assafa corrigé (.com)
   assert.match(banques, /https:\/\/www\.bankassafa\.com\//);
+  // Umnia Bank : domaine officiel umnia.bank.ma vérifié (snippets officiels 30/12/2026)
+  assert.match(banques, /https:\/\/www\.umnia\.bank\.ma\//);
+  // Objectif mission §3 : plus AUCUNE entrée sélectionnable « a_verifier_externe »
+  assert.equal(/statut: "a_verifier_externe"/.test(banques), false, "aucune entrée sélectionnable non vérifiée");
+  // Établissements écartés tracés (raison + tentatives datées + décision)
+  assert.match(banques, /ETABLISSEMENTS_ECARTE_NON_VERIFIES/);
+  for (const nom of ["Banque Al-Amal", "Bank Al Yousr", "Bank Al Karam", "Dar Al Amane"]) {
+    assert.ok(banques.includes(`nom: "${nom}`), `${nom} doit figurer dans la liste des établissements écartés`);
+  }
+  const nbDateDecision = (banques.match(/dateDecision: "2026-12-30"/g) ?? []).length;
+  assert.equal(nbDateDecision, 4, "4 établissements écartés tracés avec date de décision");
   // Les 4 sélecteurs banque UI rendent des <optgroup> par catégorie
   for (const [nom, src] of [["pos", pos], ["cheques", cheques], ["suppliers", suppliers]]) {
     assert.match(src, /banquePourSelect\(\)\.map/, `${nom} n'utilise pas banquePourSelect()`);

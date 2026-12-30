@@ -1,0 +1,29 @@
+BEGIN
+== SAUVEGARDE DES GRANTS AVANT 0055 (durcissement ACL fonctions chèques) — STAGING ==
+            proname            | auth | anon | public_role | service_role 
+-------------------------------+------+------+-------------+--------------
+ cheques_echeances_proches     | oui  | oui  | oui         | oui
+ generate_cheque_reminders     | oui  | oui  | non         | oui
+ guard_cheque_sensitive_update | oui  | oui  | oui         | oui
+(3 rows)
+
+== ACL détaillées (aclexecute) ==
+            proname            |                                               proacl                                               
+-------------------------------+----------------------------------------------------------------------------------------------------
+ cheques_echeances_proches     | {=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+ generate_cheque_reminders     | {postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+ guard_cheque_sensitive_update | {=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+(3 rows)
+
+== Dépendances : triggers et policies appelant ces fonctions ==
+              tgname               |                                                               pg_get_triggerdef                                                                
+-----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------
+ trg_guard_cheque_sensitive_update | CREATE TRIGGER trg_guard_cheque_sensitive_update BEFORE UPDATE ON public.cheques FOR EACH ROW EXECUTE FUNCTION guard_cheque_sensitive_update()
+(1 row)
+
+    policyname    |                      qual                       
+------------------+-------------------------------------------------
+ tenant_isolation | (establishment_id = current_establishment_id())
+(1 row)
+
+COMMIT
