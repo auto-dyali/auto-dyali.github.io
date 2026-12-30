@@ -1,5 +1,29 @@
 # Chèques — lecture automatique & référentiel bancaire (revue du 30/12/2026)
 
+> **Mise à jour session finale (30/12/2026)** :
+> - **Référentiel bancaire** : catalogue enrichi et re-vérifié (catégories
+>   conventionnelle / participative / fenêtre participative / autre, aliases,
+>   banque mère, sources, dates). Fenêtres vérifiées sur sites officiels :
+>   **Arreda = fenêtre Crédit du Maroc**, **Najmah = fenêtre BMCI**.
+>   Corrections : domaine Bank Assafa (`.com`), « AFMA Bank » retirée
+>   (afma.ma = assureur, pas une banque), BTI Bank consolidée dans
+>   Bank Al Karam. Détail complet + limites : voir
+>   `docs/cheques/referentiel-banques-maroc-2026-12-30.md`.
+> - **OCR/MICR/CMC7** : conclusion inchangée (BLOQUÉ, non simulé). Nouvelle
+>   tentative de recherche de fournisseur le 30/12/2026 (session finale) :
+>   l'outil de recherche web était indisponible (HTTP 402, crédits espace de
+>   travail) et DuckDuckGo bloqué par captcha ; aucune source officielle
+>   nouvelle n'a pu être consultée au-delà des sites déjà étudiés ci-dessous.
+>   Aucun fournisseur sérieux validable n'a été identifié : la conclusion
+>   documentée (§1) et l'architecture prête (`src/lib/cheque-ocr.ts`,
+>   `getFournisseurLectureCheque()` → `null`, validation humaine obligatoire)
+>   restent en vigueur. Conditions de levée inchangées : licence commerciale,
+>   contrat de données (loi 09-08 / CNDP), échantillons marocains anonymisés,
+>   taux d'erreur mesuré, tests navigateurs mobiles réels, validation juridique.
+> - **E2E STAGING réels** : bloqués par l'absence d'identifiants de test —
+>   demande de provisionnement sécurisée détaillée dans
+>   `docs/cheques/demande-provisionnement-e2e-staging-2026-12-30.md`.
+
 ## 1. Lecture automatique (OCR / MICR / CMC7) — état : BLOQUÉ, NON SIMULÉ
 
 Aucun SDK ni service OCR n'est installé, licencié ou configuré. L'interface

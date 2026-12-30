@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BANQUES_MAROC } from "@/lib/banques-maroc";
+import { BANQUES_MAROC, banquePourSelect } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import { assertChequePhotoFile, deleteChequePhoto, uploadChequePhoto } from "@/lib/cheque-photo";
 import Link from "next/link";
@@ -1235,7 +1235,11 @@ export function PosMaquette() {
                       <select className="champ" value={cheque.banque} onChange={(e) => setCheque({ ...cheque, banque: e.target.value })}>
                         <option value="">Sélectionner une banque</option>
                         {!BANQUES_MAROC.some((b) => b.nom === cheque.banque) && cheque.banque ? <option value={cheque.banque}>{cheque.banque} (valeur existante)</option> : null}
-                        {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+                        {banquePourSelect().map((g) => (
+                          <optgroup key={g.categorie} label={g.label}>
+                            {g.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </optgroup>
+                        ))}
                       </select>
                     </label>
                     <label className="form-field"><span>Numéro de chèque *</span><input className="champ" value={cheque.numero} onChange={(e) => setCheque({ ...cheque, numero: e.target.value })} placeholder="N° chèque" /></label>

@@ -1,0 +1,22 @@
+== TEST CONCURRENCE ANTI-DOUBLON - index cheques_emis_fournisseur_number_unique (STAGING yocufscgninxiihwiepa) ==
+== Transactionnel : BEGIN ... ROLLBACK - aucune donnee ne persiste ==
+BEGIN
+SELECT 1
+-- Insertion 1 (numero CHQ-CONC-TEST-001) : doit reussir
+INSERT 0 1
+-- Insertion 2 (MEME numero, casse et espaces differentes) : doit echouer sur index unique normalise
+psql:/private/var/folders/rc/5y3hwpmx3356vmp7kjm1nnb80000gn/T/opencode/test-concurrence-cheques.sql:10: ERROR:  duplicate key value violates unique constraint "cheques_emis_fournisseur_number_unique"
+DETAIL:  Key (establishment_id, lower(btrim(number)))=(c4d48b05-4bba-4529-a14b-7ada05e14313, chq-conc-test-001) already exists.
+-- Rollback integral (aucune trace)
+ROLLBACK
+-- Contrôles post-test (lecture) : pas de residu
+ cheques_total_apres 
+---------------------
+                   1
+(1 row)
+
+ residus_test 
+--------------
+            0
+(1 row)
+

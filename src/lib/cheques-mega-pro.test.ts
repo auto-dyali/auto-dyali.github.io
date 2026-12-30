@@ -3,6 +3,10 @@ import {
   BANQUES_MAROC,
   NOMS_BANQUES_MAROC,
   SOURCE_REFERENTIEL_BANQUES,
+  banqueParAlias,
+  banquePourSelect,
+  estBanqueConnue,
+  normaliserRechercheBanque,
   optionsBanqueAvecHistorique,
   rechercherBanques,
 } from "./banques-maroc";
@@ -20,16 +24,84 @@ import {
 } from "./cheque-ocr";
 import { normaliserDateFrVersIso } from "@/components/ui/champ-date-fr";
 
-describe("Référentiel bancaire marocain unique", () => {
+describe("Référentiel bancaire marocain unique — exhaustivité et traçabilité", () => {
   it("expose les principales banques marocaines avec une URL officielle https", () => {
-    expect(BANQUES_MAROC.length).toBeGreaterThan(10);
+    expect(BANQUES_MAROC.length).toBeGreaterThanOrEqual(21);
     for (const b of BANQUES_MAROC) {
       expect(b.nom.trim().length).toBeGreaterThan(0);
       expect(b.siteOfficiel).toMatch(/^https:\/\//);
+      expect(b.categorie).toMatch(/^(conventionnelle|participative|fenetre_participative|autre_etablissement)$/);
+      expect(b.statut).toMatch(/^(verifie_officiel|verifie_precedent|a_verifier_externe)$/);
+      expect(b.dateVerification).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(b.source.length).toBeGreaterThan(0);
+      // Aucun établissement non vérifié présenté comme agréé : le statut
+      // « verifie_officiel » exige une source http explicite.
+      if (b.statut === "verifie_officiel") expect(b.source).toMatch(/^https:\/\//);
     }
     expect(NOMS_BANQUES_MAROC).toContain("Attijariwafa Bank");
     expect(NOMS_BANQUES_MAROC).toContain("CIH Bank");
-    expect(SOURCE_REFERENTIEL_BANQUES).toBe("https://www.bam.ma/");
+    expect(SOURCE_REFERENTIEL_BANQUES).toBe("https://www.bkam.ma/");
+  });
+
+  it("identifiants et noms normalisés uniques (pas de doublons)", () => {
+    const ids = BANQUES_MAROC.map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const nomsNormalises = BANQUES_MAROC.map((b) => normaliserRechercheBanque(b.nom));
+    expect(new Set(nomsNormalises).size).toBe(nomsNormalises.length);
+    // Consolidation BTI Bank → Bank Al Karam : plus d'entrée dupliquée.
+    expect(ids).not.toContain("bti");
+    expect(ids).toContain("bankalkaram");
+    // AFMA est une société d'assurance (afma.ma consulté le 30/12/2026), pas une banque.
+    expect(ids).not.toContain("afma");
+    expect(estBanqueConnue("AFMA Bank")).toBe(false);
+  });
+
+  it("comptes exacts par catégorie (rapport final)", () => {
+    const par = (c: string) => BANQUES_MAROC.filter((b) => b.categorie === c).length;
+    expect(par("conventionnelle")).toBe(11);
+    expect(par("participative")).toBe(5);
+    expect(par("fenetre_participative")).toBe(3);
+    expect(par("autre_etablissement")).toBe(2);
+    // Émetteurs de chèques : conventionnelles + participatives uniquement.
+    expect(BANQUES_MAROC.filter((b) => b.emissionCheques).length).toBe(16);
+    for (const b of BANQUES_MAROC.filter((x) => x.categorie === "fenetre_participative")) {
+      expect(b.emissionCheques).toBe(false);
+    }
+  });
+
+  it("fenêtres participatives distinguées des banques (Arreda→CDM, Najmah→BMCI vérifiés)", () => {
+    const arreda = banqueParAlias("Arreda");
+    const najmah = banqueParAlias("Najmah");
+    const dar = banqueParAlias("Dar Al Amane");
+    expect(arreda?.categorie).toBe("fenetre_participative");
+    expect(arreda?.banqueMere).toBe("Crédit du Maroc");
+    expect(najmah?.categorie).toBe("fenetre_participative");
+    expect(najmah?.banqueMere).toBe("BMCI");
+    expect(dar?.categorie).toBe("fenetre_participative");
+    // Banque mère non vérifiée depuis cet environnement : jamais inventée.
+    expect(dar?.banqueMere ?? null).toBe(null);
+    const groupes = banquePourSelect();
+    const fenetres = groupes.find((g) => g.categorie === "fenetre_participative");
+    expect(fenetres?.options.some((o) => o.label.includes("fenêtre participative") && o.label.includes("Crédit du Maroc"))).toBe(true);
+  });
+
+  it("recherche par alias et anciennes appellations, sans casse ni accents", () => {
+    expect(banqueParAlias("BMCE")?.id).toBe("boa");
+    expect(banqueParAlias("Chaabi")?.id).toBe("bcp");
+    expect(banqueParAlias("SGMB")?.id).toBe("saham");
+    expect(banqueParAlias("SGMA")?.id).toBe("saham");
+    expect(banqueParAlias("BTI Bank")?.id).toBe("bankalkaram");
+    expect(banqueParAlias("BTI")?.id).toBe("bankalkaram");
+    expect(banqueParAlias("Wafabank")?.id).toBe("attijariwafa");
+    expect(banqueParAlias("BMCI Najmah")?.id).toBe("najmah");
+    // Sans accents ni casse : « credit du maroc » trouve « Crédit du Maroc ».
+    expect(rechercherBanques("credit du maroc").some((b) => b.id === "cdm")).toBe(true);
+    expect(rechercherBanques("CREDIT DU MAROC").some((b) => b.id === "cdm")).toBe(true);
+    expect(rechercherBanques("banque pop").some((b) => b.id === "bcp")).toBe(true);
+    expect(rechercherBanques("attijariwafa").some((b) => b.id === "attijariwafa")).toBe(true);
+    expect(estBanqueConnue("Crédit du Maroc")).toBe(true);
+    expect(estBanqueConnue("credit du maroc")).toBe(true);
+    expect(estBanqueConnue("Banque Inexistante 123")).toBe(false);
   });
 
   it("conserve les valeurs historiques hors référentiel sans réécriture silencieuse", () => {
@@ -38,11 +110,16 @@ describe("Référentiel bancaire marocain unique", () => {
     expect(legacy.noms).toContain("Bank of Africa");
     const known = optionsBanqueAvecHistorique("CIH Bank");
     expect(known.valeurHistorique).toBeNull();
+    // Alias historiques : conservés tels quels (jamais remplacés en silence).
+    expect(optionsBanqueAvecHistorique("BTI Bank").valeurHistorique).toBe("BTI Bank");
+    // Entrée retirée du référentiel (AFMA = assurance) : l'historique survit.
+    expect(optionsBanqueAvecHistorique("AFMA Bank").valeurHistorique).toBe("AFMA Bank");
   });
 
-  it("recherche par alias (BMCE -> Bank of Africa, SGMB -> Saham)", () => {
-    expect(rechercherBanques("BMCE").some((b) => b.id === "boa")).toBe(true);
-    expect(rechercherBanques("SGMB").some((b) => b.id === "saham")).toBe(true);
+  it("Banque Assafa : domaine officiel .com (corrigé le 30/12/2026)", () => {
+    const assafa = banqueParAlias("Bank Assafa");
+    expect(assafa?.siteOfficiel).toBe("https://www.bankassafa.com/");
+    expect(assafa?.categorie).toBe("participative");
   });
 });
 

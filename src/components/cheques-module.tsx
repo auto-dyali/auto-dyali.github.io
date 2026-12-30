@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import Link from "next/link";
-import { BANQUES_MAROC } from "@/lib/banques-maroc";
+import { BANQUES_MAROC, banquePourSelect } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
 import {
   assertChequePhotoFile,
@@ -969,7 +969,11 @@ export function ChequesModule() {
               <select required className="champ" value={form.bank} onChange={(e) => setForm({ ...form, bank: e.target.value })}>
                 <option value="">Sélectionner une banque</option>
                 {!BANQUES_MAROC.some((b) => b.nom === form.bank) && form.bank ? <option value={form.bank}>{form.bank} (valeur existante)</option> : null}
-                {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+                {banquePourSelect().map((g) => (
+                  <optgroup key={g.categorie} label={g.label}>
+                    {g.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label className="form-field"><span>Numéro / référence *</span><input required className="champ" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value })} /></label>
@@ -1151,7 +1155,11 @@ export function ChequesModule() {
                     <select className="champ" value={selected.bank} onChange={(e) => updateSelected({ bank: e.target.value })}>
                       <option value="">Sélectionner une banque</option>
                       {!BANQUES_MAROC.some((b) => b.nom === selected.bank) && selected.bank ? <option value={selected.bank}>{selected.bank} (valeur existante)</option> : null}
-                      {BANQUES_MAROC.map((b) => <option key={b.id} value={b.nom}>{b.nom}</option>)}
+                      {banquePourSelect().map((g) => (
+                        <optgroup key={g.categorie} label={g.label}>
+                          {g.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </optgroup>
+                      ))}
                     </select>
                   </label>
                   <label className="form-field"><span>Numéro / référence *</span><input className="champ" value={selected.number} onChange={(e) => updateSelected({ number: e.target.value })} /></label>

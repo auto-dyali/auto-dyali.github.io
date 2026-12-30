@@ -16,6 +16,7 @@ const lire = (p) => readFileSync(join(racine, p), "utf8");
 const m0052 = lire("supabase/migrations/0052_cheques_mega_pro_PREPARED_NOT_APPLIED.sql");
 const m0053 = lire("supabase/migrations/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql");
 const m0054 = lire("supabase/migrations/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql");
+const m0055 = lire("supabase/migrations/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql");
 const suppliers = lire("src/components/suppliers-module.tsx");
 const pos = lire("src/components/pos/PosMaquette.tsx");
 const cheques = lire("src/components/cheques-module.tsx");
@@ -199,6 +200,51 @@ test("Registre chèques : statuts 0052, photo privée + URL signée, filtres dat
   assert.match(cheques, /deleteChequePhoto/);
   assert.match(cheques, /Période du/);
   assert.equal(/<input type="date"/.test(cheques), false);
+});
+
+test("0055 : durcissement ACL fonctions chèques (préparé, non appliqué, sans DML)", () => {
+  assert.match(m0055, /PREPARED/);
+  // generate_cheque_reminders : service_role uniquement (Edge Function cheque-reminders)
+  assert.ok(m0055.includes("revoke execute on function public.generate_cheque_reminders(uuid) from public, anon, authenticated"));
+  assert.ok(m0055.includes("grant execute on function public.generate_cheque_reminders(uuid) to service_role"));
+  // cheques_echeances_proches : app authentifiée + service_role, anon retiré
+  assert.ok(m0055.includes("revoke execute on function public.cheques_echeances_proches() from public, anon"));
+  assert.ok(m0055.includes("grant execute on function public.cheques_echeances_proches() to authenticated, service_role"));
+  // guard_cheque_sensitive_update : trigger uniquement, EXECUTE appelant retiré
+  assert.ok(m0055.includes("revoke execute on function public.guard_cheque_sensitive_update() from public, anon, authenticated"));
+  // Aucun DML : la migration ne touche qu'aux ACL (les commentaires sont exclus)
+  assert.equal(/^\s*(insert\s+into|update\s|delete\s+from)/im.test(m0055), false, "0055 ne doit contenir aucun DML");
+  // Rollback associé présent
+  const rb = lire("supabase/rollbacks/auto-d/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql");
+  assert.match(rb, /ROLLBACK 0055/);
+});
+
+test("Banques Maroc : catalogue typé (catégories, fenêtres, aliases) + optgroups UI", () => {
+  const banques = lire("src/lib/banques-maroc.ts");
+  // Catégories métier + statuts de vérification honnêtes
+  assert.match(banques, /"conventionnelle"/);
+  assert.match(banques, /"participative"/);
+  assert.match(banques, /"fenetre_participative"/);
+  assert.match(banques, /"autre_etablissement"/);
+  assert.match(banques, /verifie_officiel/);
+  assert.match(banques, /verifie_precedent/);
+  assert.match(banques, /a_verifier_externe/);
+  // Fenêtres participatives rattachées à leur banque mère (sites officiels, 30/12/2026)
+  assert.match(banques, /banqueMere: "Crédit du Maroc"/);
+  assert.match(banques, /banqueMere: "BMCI"/);
+  // Recherche tolérante aux accents et à la casse
+  assert.match(banques, /normaliserRechercheBanque/);
+  assert.match(banques, /normalize\("NFD"\)/);
+  // Entrées non bancaires retirées : AFMA (assurance, afma.ma consulté) et BTI dupliqué
+  assert.equal(/id: "afma"/.test(banques), false, "AFMA n'est pas une banque — entrée retirée");
+  assert.equal(/id: "bti"/.test(banques), false, "BTI Bank consolidée dans Bank Al Karam");
+  // Domaine officiel Bank Assafa corrigé (.com)
+  assert.match(banques, /https:\/\/www\.bankassafa\.com\//);
+  // Les 4 sélecteurs banque UI rendent des <optgroup> par catégorie
+  for (const [nom, src] of [["pos", pos], ["cheques", cheques], ["suppliers", suppliers]]) {
+    assert.match(src, /banquePourSelect\(\)\.map/, `${nom} n'utilise pas banquePourSelect()`);
+    assert.match(src, /<optgroup key=\{g\.categorie\} label=\{g\.label\}>/, `${nom} n'utilise pas d'optgroup`);
+  }
 });
 
 test("Dates métier : tous les champs hors exceptions justifiées passent par ChampDateFr", () => {
