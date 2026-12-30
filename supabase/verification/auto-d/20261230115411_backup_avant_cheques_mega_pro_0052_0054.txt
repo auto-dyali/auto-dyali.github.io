@@ -1,0 +1,120 @@
+BEGIN
+-- ========= SAUVEGARDE AVANT CHÈQUES MÉGA PRO (0052/0053/0054) — STAGING yocufscgninxiihwiepa =========
+     section      |          a           |            b             |  c  |         d          
+------------------+----------------------+--------------------------+-----+--------------------
+ colonnes_cheques | id                   | uuid                     | NO  | uuid_generate_v4()
+ colonnes_cheques | establishment_id     | uuid                     | NO  | 
+ colonnes_cheques | client_id            | uuid                     | YES | 
+ colonnes_cheques | sale_id              | uuid                     | YES | 
+ colonnes_cheques | bank                 | text                     | NO  | ''::text
+ colonnes_cheques | number               | text                     | NO  | ''::text
+ colonnes_cheques | beneficiary          | text                     | NO  | ''::text
+ colonnes_cheques | amount               | numeric                  | NO  | 
+ colonnes_cheques | issue_date           | date                     | YES | 
+ colonnes_cheques | received_date        | date                     | YES | 
+ colonnes_cheques | due_date             | date                     | YES | 
+ colonnes_cheques | status               | text                     | NO  | 'en_attente'::text
+ colonnes_cheques | image_url            | text                     | YES | 
+ colonnes_cheques | ocr_text             | text                     | YES | 
+ colonnes_cheques | notes                | text                     | YES | 
+ colonnes_cheques | created_by           | uuid                     | YES | 
+ colonnes_cheques | created_at           | timestamp with time zone | NO  | now()
+ colonnes_cheques | updated_at           | timestamp with time zone | NO  | now()
+ colonnes_cheques | holder               | text                     | YES | 
+ colonnes_cheques | deposit_planned_date | date                     | YES | 
+ colonnes_cheques | deposit_actual_date  | date                     | YES | 
+ colonnes_cheques | extra_delay_days     | integer                  | NO  | 0
+ colonnes_cheques | effective_due_date   | date                     | YES | 
+ colonnes_cheques | validated_at         | timestamp with time zone | YES | 
+ colonnes_cheques | validated_by         | uuid                     | YES | 
+(25 rows)
+
+       section       |               a                |                                                                                        b                                                                                         
+---------------------+--------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ contraintes_cheques | cheques_amount_check           | CHECK ((amount > (0)::numeric))
+ contraintes_cheques | cheques_client_id_fkey         | FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE SET NULL
+ contraintes_cheques | cheques_created_by_fkey        | FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+ contraintes_cheques | cheques_establishment_id_fkey  | FOREIGN KEY (establishment_id) REFERENCES establishments(id) ON DELETE CASCADE
+ contraintes_cheques | cheques_extra_delay_days_check | CHECK ((extra_delay_days >= 0))
+ contraintes_cheques | cheques_pkey                   | PRIMARY KEY (id)
+ contraintes_cheques | cheques_sale_id_fkey           | FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE SET NULL
+ contraintes_cheques | cheques_status_check           | CHECK ((status = ANY (ARRAY['recu'::text, 'en_attente'::text, 'a_deposer'::text, 'depose'::text, 'encaisse'::text, 'rejete'::text, 'remis_fournisseur'::text, 'annule'::text])))
+ contraintes_cheques | cheques_validated_by_fkey      | FOREIGN KEY (validated_by) REFERENCES auth.users(id) ON DELETE SET NULL
+(9 rows)
+
+    section    |             a             |                                            b                                            
+---------------+---------------------------+-----------------------------------------------------------------------------------------
+ index_cheques | cheques_due_date_idx      | CREATE INDEX cheques_due_date_idx ON public.cheques USING btree (due_date)
+ index_cheques | cheques_establishment_idx | CREATE INDEX cheques_establishment_idx ON public.cheques USING btree (establishment_id)
+ index_cheques | cheques_pkey              | CREATE UNIQUE INDEX cheques_pkey ON public.cheques USING btree (id)
+ index_cheques | cheques_status_idx        | CREATE INDEX cheques_status_idx ON public.cheques USING btree (status)
+(4 rows)
+
+     section      |        a         |  b  |     c      |                        d                        |                        e                        
+------------------+------------------+-----+------------+-------------------------------------------------+-------------------------------------------------
+ policies_cheques | tenant_isolation | ALL | PERMISSIVE | (establishment_id = current_establishment_id()) | (establishment_id = current_establishment_id())
+(1 row)
+
+     section     |               a               |                                                      b                                                       
+-----------------+-------------------------------+--------------------------------------------------------------------------------------------------------------
+ rpc_pertinentes | cheques_echeances_proches     | 
+ rpc_pertinentes | create_pos_sale_v2            | p_reference text, p_client_id uuid, p_vehicle_id uuid, p_work_order_id uuid, p_items jsonb, p_payments jsonb
+ rpc_pertinentes | generate_cheque_reminders     | p_establishment_id uuid
+ rpc_pertinentes | guard_cheque_sensitive_update | 
+ rpc_pertinentes | pos_checkout_intervention     | p_intervention_id uuid, p_reference text, p_payments jsonb
+(5 rows)
+
+ section |       a        |   b   |    c     |                                                                            d                                                                            
+---------+----------------+-------+----------+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ buckets | bons_commande  | false | 52428800 | {application/pdf,image/png,image/jpeg,image/webp}
+ buckets | cheques        | false | 10485760 | {application/pdf,image/png,image/jpeg,image/webp}
+ buckets | devis          | false | 52428800 | {application/pdf}
+ buckets | documents      | false | 52428800 | {application/pdf,image/png,image/jpeg,image/webp,image/tiff}
+ buckets | etablissements | false |          | 
+ buckets | factures       | false | 52428800 | {application/pdf}
+ buckets | fournisseurs   | false | 52428800 | {application/pdf,image/png,image/jpeg,image/webp}
+ buckets | photos         | false | 10485760 | {image/png,image/jpeg,image/webp,image/tiff}
+ buckets | pieces_jointes | false | 20971520 | {application/pdf,image/png,image/jpeg,image/webp,image/tiff,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document}
+ buckets | supplier-docs  | false |          | 
+(10 rows)
+
+     section      |               a                |   b    |      c      
+------------------+--------------------------------+--------+-------------
+ policies_storage | ad_storage_block_direct_delete | DELETE | RESTRICTIVE
+ policies_storage | ad_storage_block_direct_insert | INSERT | RESTRICTIVE
+ policies_storage | ad_storage_block_direct_update | UPDATE | RESTRICTIVE
+ policies_storage | etablissements_insert_own      | INSERT | PERMISSIVE
+ policies_storage | etablissements_select_own      | SELECT | PERMISSIVE
+ policies_storage | etablissements_update_own      | UPDATE | PERMISSIVE
+ policies_storage | storage_objects_delete         | DELETE | PERMISSIVE
+ policies_storage | storage_objects_insert         | INSERT | PERMISSIVE
+ policies_storage | storage_objects_select         | SELECT | PERMISSIVE
+ policies_storage | storage_objects_update         | UPDATE | PERMISSIVE
+ policies_storage | supplier_docs_delete           | DELETE | PERMISSIVE
+ policies_storage | supplier_docs_insert           | INSERT | PERMISSIVE
+ policies_storage | supplier_docs_select           | SELECT | PERMISSIVE
+(13 rows)
+
+ section |         a         | b  
+---------+-------------------+----
+ lignes  | cheques           | 1
+ lignes  | supplier_payments | 0
+ lignes  | supplier_invoices | 1
+ lignes  | sales             | 33
+(4 rows)
+
+        section        |                      a                      |                      b                      
+-----------------------+---------------------------------------------+---------------------------------------------
+ migrations_appliquees | 20261223120000                              | 20261223120000_chatbot_mega
+ migrations_appliquees | 20261215100002                              | 0060_supplier_docs_storage_credit_usage
+ migrations_appliquees | 20261215100001                              | 0059_supplier_receiving_bl_workflow
+ migrations_appliquees | 20261215100000                              | 0020_supplier_returns_invoices
+ migrations_appliquees | 20261213193000_staging_align_0021_products  | 20261213193000_staging_align_0021_products
+ migrations_appliquees | 20261213190000_product_location_description | 20261213190000_product_location_description
+ migrations_appliquees | 20261211091500_products_stock_numeric       | 20261211091500_products_stock_numeric
+ migrations_appliquees | 20261211090000_refund_pos_sale_role_guard   | 20261211090000_refund_pos_sale_role_guard
+ migrations_appliquees | 20261121193043                              | m0042_rls_profiles
+ migrations_appliquees | 20261121191511                              | m0041_updated_at
+(10 rows)
+
+COMMIT
