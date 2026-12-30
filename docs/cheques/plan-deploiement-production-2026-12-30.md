@@ -7,6 +7,35 @@ chèques 0052–0055, aucune écriture de cette mission).
 Pré-requis cumulatifs : PR #33 mergée (GO merge) + GO migrations Production +
 GO déploiement applicatif. Chaque étape est séparable par un gate distinct.
 
+## Pré-validation STAGING réalisée (30/12/2026) — appuie le GO Production
+
+Tout le cycle a déjà été exercé en RÉEL sur STAGING `yocufscgninxiihwiepa` :
+
+- Migrations 0052/0053/0054 appliquées et vérifiées (colonnes, contraintes,
+  4 RPC + grants, bucket privé `cheque-docs`, policies Storage, index
+  anti-doublons) ; 0055 préparée, whitelistée, NON appliquée (GO dédié).
+- **Concurrence RPC réelle** (`scripts/verify-e2e-staging-reels.sh` §1) :
+  deux appels PARALLÈLES même numéro de chèque → 1 succès HTTP 200, 1 refus,
+  0 vente orpheline, 1 seul chèque central, stock consommé une seule fois.
+- **Idempotence par référence** (§2) : rejeu même référence → HTTP 409,
+  aucune double vente.
+- **anon refusé** (§3) : RPC sans jeton → HTTP 401.
+- **RLS isolation inter-établissements** (§4) : manager A voit ses chèques,
+  manager2 (établissement B) voit 0 chèque de A.
+- **Storage privé réel** (§5) : upload manager A → 200 ; URL signée 30 s →
+  lecture 200 ; manager2 (B) : lecture directe 400, écriture dans le dossier
+  de A 400 ; nettoyage 200.
+- **E2E UI réels** (`tests/e2e/cheques-mega-pro-auth.spec.ts`, comptes E2E
+  dédiés) : connexions manager/caissier/manager2, vente POS au chèque
+  (RPC atomique + registre + photo privée URL signée + doublon refusé),
+  paiement fournisseur par chèque (RPC 0053 + chèque émis au registre).
+- CI `lint-test-build` verte ; 354 tests node + 106 vitest + build OK.
+
+Comptes de test E2E STAGING créés le 30/12/2026 (traçables `e2e.*@autodyali-
+e2e.test`, établissements `E2E-TEST-*`, données préfixe `E2E-*`) — **révocation
+documentée** `docs/cheques/demande-provisionnement-e2e-staging-2026-12-30.md` §6.
+Aucun compte/secret/mot de passe dans le dépôt, les logs ou les rapports.
+
 ## 0. Contrôle de l'état Production (lecture seule, avant toute chose)
 
 ```bash

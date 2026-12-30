@@ -242,15 +242,25 @@ test("Banques Maroc : catalogue typé (catégories, fenêtres, aliases) + optgro
   assert.match(banques, /https:\/\/www\.bankassafa\.com\//);
   // Umnia Bank : domaine officiel umnia.bank.ma vérifié (snippets officiels 30/12/2026)
   assert.match(banques, /https:\/\/www\.umnia\.bank\.ma\//);
-  // Objectif mission §3 : plus AUCUNE entrée sélectionnable « a_verifier_externe »
-  assert.equal(/statut: "a_verifier_externe"/.test(banques), false, "aucune entrée sélectionnable non vérifiée");
-  // Établissements écartés tracés (raison + tentatives datées + décision)
-  assert.match(banques, /ETABLISSEMENTS_ECARTE_NON_VERIFIES/);
+  // Réintégration (décision utilisateur 30/12/2026) : les 4 établissements sont
+  // PRÉSENTS dans le référentiel, en statut « a_verifier_externe » distinct.
+  const nbAVerifier = (banques.match(/statut: "a_verifier_externe"/g) ?? []).length;
+  assert.equal(nbAVerifier, 4, "exactement 4 établissements en statut « à vérifier »");
+  for (const id of ["bab", "alyousr", "bankalkaram", "daralmalk"]) {
+    assert.match(banques, new RegExp(`id: "${id}"`), `id ${id} manquant du référentiel`);
+  }
+  // Traçabilité des tentatives de vérification (décision utilisateur tracée)
+  assert.match(banques, /TENTATIVES_VERIFICATION_BANQUES/);
   for (const nom of ["Banque Al-Amal", "Bank Al Yousr", "Bank Al Karam", "Dar Al Amane"]) {
-    assert.ok(banques.includes(`nom: "${nom}`), `${nom} doit figurer dans la liste des établissements écartés`);
+    assert.ok(banques.includes(`nom: "${nom}`), `${nom} doit figurer dans la traçabilité des tentatives`);
   }
   const nbDateDecision = (banques.match(/dateDecision: "2026-12-30"/g) ?? []).length;
-  assert.equal(nbDateDecision, 4, "4 établissements écartés tracés avec date de décision");
+  assert.equal(nbDateDecision, 4, "4 établissements tracés avec date de décision");
+  assert.ok((banques.match(/RÉINTÉGRÉE/g) ?? []).length >= 4, "décision de réintégration tracée");
+  // Groupe select « À vérifier » distinct (jamais mélangé aux émetteurs confirmés)
+  assert.match(banques, /LIBELLE_GROUPE_A_VERIFIER/);
+  assert.match(banques, /categorie: "a_verifier"/);
+  assert.match(banques, /À VÉRIFIER \(éligibilité non confirmée\)/);
   // Les 4 sélecteurs banque UI rendent des <optgroup> par catégorie
   for (const [nom, src] of [["pos", pos], ["cheques", cheques], ["suppliers", suppliers]]) {
     assert.match(src, /banquePourSelect\(\)\.map/, `${nom} n'utilise pas banquePourSelect()`);

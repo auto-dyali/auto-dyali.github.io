@@ -25,12 +25,15 @@
  *     vérifiés sur sites officiels le 30/12/2026) ;
  *   - « autre_etablissement » (CDG Capital…) n'est pas un établissement émetteur
  *     de chèques au sens bancaire ;
- *   - AUCUNE entrée sélectionnable du référentiel ne porte « a_verifier_externe »
- *     (objectif mission §3 atteint le 30/12/2026) : les établissements dont
- *     l'éligibilité n'a pas pu être démontrée depuis cet environnement sont
- *     ÉCARTÉS de la sélection et tracés dans ETABLISSEMENTS_ECARTE_NON_VERIFIES
- *     (Banque Al-Amal, Bank Al Yousr, Bank Al Karam/ex-BTI, Dar Al Amane),
- *     avec tentatives de vérification datées pour réexamen humain.
+ *   - les établissements dont l'éligibilité n'a pas pu être démontrée depuis
+ *     cet environnement (Banque Al-Amal, Bank Al Yousr, Bank Al Karam/ex-BTI,
+ *     Dar Al Amane) sont RÉINTÉGRÉS le 30/12/2026 sur décision utilisateur
+ *     explicite (mission finalisation §1 : ne pas supprimer un établissement
+ *     pour une source momentanément inaccessible), dans un GROUPE DISTINCT
+ *     « À vérifier — éligibilité chèque non confirmée » (statut
+ *     `a_verifier_externe`, `emissionCheques: false`) : présents et
+ *     cherchables, mais JAMAIS présentés comme émetteurs agréés. Tentatives de
+ *     vérification datées conservées dans TENTATIVES_VERIFICATION_BANQUES.
  */
 
 export type CategorieBanqueMaroc =
@@ -147,10 +150,17 @@ export const BANQUES_MAROC: BanqueMaroc[] = [
     categorie: "conventionnelle", emissionCheques: true, statut: "verifie_officiel",
     source: "https://www.cfgbank.com/particuliers/ (snippet officiel, 2026-12-30)", dateVerification: DATE_REVUE_FINALE,
   },
-  // Banque Al-Amal : ÉCARTÉE de la sélection le 30/12/2026 (éligibilité non
-  // démontrée depuis cet environnement — banquealamal.ma inaccessible,
-  // alamal.ma = association homonyme non retenue, zéro résultat officiel Bing)
-  // — voir ETABLISSEMENTS_ECARTE_NON_VERIFIES.
+  {
+    // Réintégré le 30/12/2026 sur décision utilisateur explicite (mission
+    // finalisation §1) — catégorie distincte « à vérifier », JAMAIS présenté
+    // comme émetteur agréé (éligibilité non confirmée depuis cet environnement).
+    id: "bab", nom: "Banque Al-Amal",
+    aliases: ["Bank Al Amal", "Al Amal", "Alamal", "Banque Al Amal"],
+    siteOfficiel: "https://www.banquealamal.ma/",
+    categorie: "conventionnelle", emissionCheques: false, statut: "a_verifier_externe",
+    source: "Tentatives de vérification 2026-12-30 (banquealamal.ma inaccessible ; alamal.ma = association homonyme NON retenue ; zéro résultat officiel Bing) — voir TENTATIVES_VERIFICATION_BANQUES", dateVerification: DATE_REVUE_FINALE,
+    note: "Éligibilité chèque NON confirmée — ne pas présenter comme émetteur agréé. Réintégration demandée par l'utilisateur (30/12/2026).",
+  },
 
   // --- Banques participatives (agréées, émettrices de chèques participatifs) -
   {
@@ -176,9 +186,26 @@ export const BANQUES_MAROC: BanqueMaroc[] = [
     source: "https://www.umnia.bank.ma/ (snippets officiels 2026-12-30 — « Première banque participative au Maroc », indicators au 30/06/2026, 53 agences)", dateVerification: DATE_REVUE_FINALE,
     note: "Domaine officiel umnia.bank.ma (l'entrée antérieure indiquait umnia.bank — corrigée). Actionnariat (CIH/QIB) rapporté par source secondaire (wafir.ma) uniquement : NON retenu comme vérifié.",
   },
-  // Bank Al Yousr et Bank Al Karam (ex-BTI Bank) : ÉCARTÉS de la sélection le
-  // 30/12/2026 (aucune source officielle trouvée, domaines inaccessibles) —
-  // voir ETABLISSEMENTS_ECARTE_NON_VERIFIES.
+  {
+    // Réintégré le 30/12/2026 sur décision utilisateur explicite (mission
+    // finalisation §1) — catégorie distincte « à vérifier ».
+    id: "alyousr", nom: "Bank Al Yousr",
+    aliases: ["Al Yousr", "Bank Alyousr"],
+    siteOfficiel: "https://www.bank-alyousr.ma/",
+    categorie: "participative", emissionCheques: false, statut: "a_verifier_externe",
+    source: "Tentatives de vérification 2026-12-30 (bank-alyousr.ma, alyousr.ma, bankalyousr.ma inaccessibles ; zéro résultat officiel Bing) — voir TENTATIVES_VERIFICATION_BANQUES", dateVerification: DATE_REVUE_FINALE,
+    note: "Éligibilité chèque NON confirmée — ne pas présenter comme émetteur agréé. Réintégration demandée par l'utilisateur (30/12/2026).",
+  },
+  {
+    // Réintégré le 30/12/2026 sur décision utilisateur explicite (mission
+    // finalisation §1) — catégorie distincte « à vérifier ».
+    id: "bankalkaram", nom: "Bank Al Karam",
+    aliases: ["Al Karam", "BTI Bank", "BTI", "Bank Al Karam Maroc"],
+    siteOfficiel: "https://www.bankalkaram.ma/",
+    categorie: "participative", emissionCheques: false, statut: "a_verifier_externe",
+    source: "Tentatives de vérification 2026-12-30 (bankalkaram.ma, bankalkaram.com, btibank.com inaccessibles ; zéro résultat officiel Bing) — voir TENTATIVES_VERIFICATION_BANQUES", dateVerification: DATE_REVUE_FINALE,
+    note: "Ancienne appellation : BTI Bank (filiation « ex-BTI Bank » rapportée par l'énoncé de mission — NON confirmée officiellement depuis cet environnement). Éligibilité chèque NON confirmée.",
+  },
 
   // --- Fenêtres participatives (NON des banques indépendantes) ---------------
   {
@@ -199,12 +226,19 @@ export const BANQUES_MAROC: BanqueMaroc[] = [
     source: "https://www.bmci.ma/ (rubrique officielle « NAJMAH — BMCI Najmah », site consulté le 2026-12-30)", dateVerification: DATE_REVUE_FINALE,
     note: "Fenêtre participative de la BMCI : les chèques sont émis par la BMCI.",
   },
-  // Dar Al Amane : ÉCARTÉE de la sélection le 30/12/2026 (fenêtre
-  // participative dont ni l'existence officielle ni la banque mère n'ont pu
-  // être démontrées depuis cet environnement — instruction mission : ne pas
-  // présenter une fenêtre comme banque indépendante, et écarter tout
-  // établissement dont l'éligibilité n'est pas démontrée) — voir
-  // ETABLISSEMENTS_ECARTE_NON_VERIFIES.
+  {
+    // Réintégré le 30/12/2026 sur décision utilisateur explicite (mission
+    // finalisation §1) — FENÊTRE participative (jamais une banque
+    // indépendante), catégorie distincte « à vérifier », banque mère NON
+    // inventée (null tant que non vérifiée).
+    id: "daralmalk", nom: "Dar Al Amane",
+    aliases: ["Dar Al-Amane", "Dar Amane", "Dar Al Amene"],
+    siteOfficiel: "https://www.daralaman.ma/",
+    categorie: "fenetre_participative", banqueMere: null, emissionCheques: false,
+    statut: "a_verifier_externe",
+    source: "Tentatives de vérification 2026-12-30 (daralaman.ma, dar-al-amane.ma, daralamane.ma inaccessibles ; zéro résultat officiel Bing) — voir TENTATIVES_VERIFICATION_BANQUES", dateVerification: DATE_REVUE_PRECEDENTE,
+    note: "Fenêtre participative — banque mère NON vérifiée (jamais inventée). Éligibilité NON confirmée. Réintégration demandée par l'utilisateur (30/12/2026) ; id et nom conservés pour l'historique.",
+  },
 
   // --- Autres établissements (non émetteurs de chèques) ---------------------
   {
@@ -227,87 +261,84 @@ export const BANQUES_MAROC: BanqueMaroc[] = [
 ];
 
 /**
- * Établissements ÉCARTÉS de la sélection chèques le 30/12/2026 parce que
- * leur éligibilité (agrément/activité) n'a PAS pu être démontrée depuis cet
- * environnement, conformément à l'instruction mission (« écarter de la
- * sélection les établissements dont l'éligibilité n'est pas démontrée » ;
- * « ne jamais inventer un agrément ou une source »).
+ * Traçabilité des tentatives de vérification des 4 établissements dont
+ * l'éligibilité n'a PAS pu être confirmée depuis cet environnement (sites
+ * officiels inaccessibles, zéro résultat officiel — dates et URLs ci-dessous).
  *
- * Ils ne sont PAS présentés comme banques agréées dans l'application. Les
- * chèques historiques portant leur nom restent affichés via l'option
- * « valeur existante » (compatibilité historique) et cette liste trace les
- * tentatives de vérification pour un réexamen humain ultérieur (réintégration
- * possible après vérification officielle — Bank Al-Maghrib / site officiel).
+ * Historique : écartés de la sélection le 30/12/2026 (règle mission « écarter
+ * les établissements dont l'éligibilité n'est pas démontrée »), puis
+ * **réintégrés le 30/12/2026 sur décision utilisateur explicite** (mission
+ * finalisation §1 : « ne les supprime pas du catalogue sous prétexte qu'une
+ * source est momentanément inaccessible ») dans la catégorie distincte
+ * « À vérifier » : statut `a_verifier_externe`, `emissionCheques: false` —
+ * présents dans le référentiel, cherchables (nom/alias/anciennes appellations),
+ * mais JAMAIS présentés comme émetteurs agréés.
+ *
+ * Cette liste conserve pour chacun les tentatives (URL + résultat + date) afin
+ * d'un réexamen humain ultérieur : une vérification officielle (Bank Al-Maghrib
+ * / site officiel de l'établissement) permettra de passer le statut à
+ * `verifie_officiel` et, le cas échéant, l'éligibilité (`emissionCheques: true`)
+ * — ou de confirmer l'écartement définitif.
  */
-export type EtablissementEcarte = {
+export type TentativeVerificationBanque = {
   nom: string;
-  idAnterieur?: string;
-  categorieAnterieure?: CategorieBanqueMaroc;
-  aliases?: string[];
-  raison: string;
+  id: string;
+  raisonNonVerification: string;
   tentatives: { url: string; resultat: string; date: string }[];
   decision: string;
   dateDecision: string;
 };
 
-export const ETABLISSEMENTS_ECARTE_NON_VERIFIES: EtablissementEcarte[] = [
+export const TENTATIVES_VERIFICATION_BANQUES: TentativeVerificationBanque[] = [
   {
     nom: "Banque Al-Amal",
-    idAnterieur: "bab",
-    categorieAnterieure: "conventionnelle",
-    aliases: ["Bank Al Amal", "Al Amal", "Alamal"],
-    raison: "Éligibilité non démontrée : site officiel inaccessible et aucune source officielle trouvée depuis cet environnement.",
+    id: "bab",
+    raisonNonVerification: "Éligibilité non démontrée : site officiel inaccessible et aucune source officielle trouvée depuis cet environnement.",
     tentatives: [
-      { url: "https://www.banquealamal.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
+      { url: "https://www.banquealamal.ma/", resultat: "inaccessible (échec de connexion) — réessayé le 30/12/2026 (phase finalisation)", date: "2026-12-30" },
       { url: "https://www.alamal.ma/", resultat: "site NON concordant : « Association Féminine Alamal » (ONG de Tétouan), pas une banque", date: "2026-12-30" },
       { url: "Bing : «Banque Al Amal» Maroc banque site officiel", resultat: "aucun résultat officiel pertinent", date: "2026-12-30" },
     ],
-    decision: "Écartée de la sélection ; historique préservé via « valeur existante » ; réintégration après vérification officielle possible.",
+    decision: "Écartée puis RÉINTÉGRÉE le 30/12/2026 sur décision utilisateur explicite dans la catégorie « À vérifier » (jamais présentée comme émetteur agréé) ; vérification officielle à réaliser.",
     dateDecision: "2026-12-30",
   },
   {
     nom: "Bank Al Yousr",
-    idAnterieur: "alyousr",
-    categorieAnterieure: "participative",
-    aliases: ["Al Yousr", "Bank Alyousr"],
-    raison: "Éligibilité non démontrée : aucun résultat officiel trouvé et tous les domaines présumés inaccessibles.",
+    id: "alyousr",
+    raisonNonVerification: "Éligibilité non démontrée : aucun résultat officiel trouvé et tous les domaines présumés inaccessibles.",
     tentatives: [
       { url: "https://www.bank-alyousr.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "https://www.alyousr.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "https://www.bankalyousr.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "Bing : «Bank Al Yousr» Maroc", resultat: "aucun résultat officiel pertinent (banques génériques uniquement)", date: "2026-12-30" },
     ],
-    decision: "Écartée de la sélection ; historique préservé via « valeur existante » ; réintégration après vérification officielle possible.",
+    decision: "Écartée puis RÉINTÉGRÉE le 30/12/2026 sur décision utilisateur explicite dans la catégorie « À vérifier » (jamais présentée comme émetteur agréé) ; vérification officielle à réaliser.",
     dateDecision: "2026-12-30",
   },
   {
     nom: "Bank Al Karam (ex-BTI Bank)",
-    idAnterieur: "bankalkaram",
-    categorieAnterieure: "participative",
-    aliases: ["Al Karam", "BTI Bank", "BTI", "Bank Al Karam Maroc"],
-    raison: "Éligibilité non démontrée : aucun résultat officiel trouvé et tous les domaines présumés inaccessibles. La consolidation « Bank Al Karam = ex-BTI Bank » provient de l'énoncé de mission (base de vérification, PAS une source d'agrément) : elle n'est donc pas confirmée officiellement ici.",
+    id: "bankalkaram",
+    raisonNonVerification: "Éligibilité non démontrée : aucun résultat officiel trouvé et tous les domaines présumés inaccessibles. La filiation « ex-BTI Bank » provient de l'énoncé de mission (base de vérification, PAS une source d'agrément) : non confirmée officiellement ici.",
     tentatives: [
-      { url: "https://www.bankalkaram.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
+      { url: "https://www.bankalkaram.ma/", resultat: "inaccessible (échec de connexion) — réessayé le 30/12/2026 (phase finalisation)", date: "2026-12-30" },
       { url: "https://www.bankalkaram.com/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "https://www.btibank.com/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "Bing : «Bank Al Karam» OR «BTI Bank» Maroc", resultat: "aucun résultat officiel pertinent", date: "2026-12-30" },
     ],
-    decision: "Écartée de la sélection ; les noms historiques « BTI Bank »/« BTI » restent affichés via « valeur existante » ; réintégration après vérification officielle possible.",
+    decision: "Écartée puis RÉINTÉGRÉE le 30/12/2026 sur décision utilisateur explicite dans la catégorie « À vérifier » ; alias historiques « BTI Bank »/« BTI » conservés (compatibilité) ; vérification officielle à réaliser.",
     dateDecision: "2026-12-30",
   },
   {
     nom: "Dar Al Amane",
-    idAnterieur: "daralmalk",
-    categorieAnterieure: "fenetre_participative",
-    aliases: ["Dar Al-Amane", "Dar Amane", "Dar Al Amene"],
-    raison: "Fenêtre participative (reclassée selon l'instruction mission) dont ni l'existence officielle ni la banque mère n'ont pu être démontrées depuis cet environnement.",
+    id: "daralmalk",
+    raisonNonVerification: "Fenêtre participative (reclassée selon l'instruction mission) dont ni l'existence officielle ni la banque mère n'ont pu être démontrées depuis cet environnement.",
     tentatives: [
-      { url: "https://www.daralaman.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
+      { url: "https://www.daralaman.ma/", resultat: "inaccessible (échec de connexion) — réessayé le 30/12/2026 (phase finalisation)", date: "2026-12-30" },
       { url: "https://www.dar-al-amane.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "https://www.daralamane.ma/", resultat: "inaccessible (échec de connexion)", date: "2026-12-30" },
       { url: "Bing : «Dar Al Amane» OR «Dar Amane» banque participative Maroc", resultat: "aucun résultat officiel pertinent", date: "2026-12-30" },
     ],
-    decision: "Écartée de la sélection (jamais présentée comme banque indépendante ni comme fenêtre vérifiée) ; historique « Dar Al Amane » préservé via « valeur existante » ; réintégration après vérification officielle possible.",
+    decision: "Écartée puis RÉINTÉGRÉE le 30/12/2026 sur décision utilisateur explicite dans la catégorie « À vérifier » — FENÊTRE participative (jamais une banque indépendante), banque mère NON inventée (null) ; vérification officielle à réaliser.",
     dateDecision: "2026-12-30",
   },
 ];
@@ -397,9 +428,32 @@ export function optionsBanqueAvecHistorique(valeurActuelle: string | null | unde
 }
 
 export type OptionBanqueSelect = { value: string; label: string };
-export type GroupeBanquesSelect = { categorie: CategorieBanqueMaroc; label: string; options: OptionBanqueSelect[] };
+export type GroupeBanquesSelect = {
+  /** Catégorie métier, ou « a_verifier » pour le groupe distinct des non confirmés. */
+  categorie: CategorieBanqueMaroc | "a_verifier";
+  label: string;
+  options: OptionBanqueSelect[];
+};
+
+/** Libellé du groupe distinct des établissements à éligibilité non confirmée. */
+export const LIBELLE_GROUPE_A_VERIFIER =
+  "À vérifier — éligibilité chèque non confirmée (ne pas présenter comme émetteurs agréés)";
+
+function libelleNature(b: BanqueMaroc): string {
+  if (b.categorie === "fenetre_participative") {
+    return `fenêtre participative${b.banqueMere ? ` (${b.banqueMere})` : " (banque mère à vérifier)"}`;
+  }
+  if (b.categorie === "participative") return "banque participative";
+  if (b.categorie === "conventionnelle") return "banque conventionnelle";
+  return "autre établissement";
+}
 
 function libelleOption(b: BanqueMaroc): string {
+  // Établissements réintégrés « à vérifier » (décision utilisateur 30/12/2026) :
+  // nature explicite + avertissement, JAMAIS présentés comme émetteurs agréés.
+  if (b.statut === "a_verifier_externe") {
+    return `${b.nom} — ${libelleNature(b)} — À VÉRIFIER (éligibilité non confirmée)`;
+  }
   if (b.categorie === "fenetre_participative") {
     return `${b.nom} — fenêtre participative${b.banqueMere ? ` (${b.banqueMere})` : " (banque mère à vérifier)"}`;
   }
@@ -410,19 +464,28 @@ function libelleOption(b: BanqueMaroc): string {
 }
 
 /**
- * Groupes prêts pour un <select> avec <optgroup> : catégories dans l'ordre
- * métier, fenêtre participative explicitement distinguée de la banque mère,
- * valeur = nom officiel stocké en base (compatibilité historique).
+ * Groupes prêts pour un <select> avec <optgroup> : catégories métier dans
+ * l'ordre (seulement les établissements À VERIFICATION FAITE), puis un groupe
+ * DISTINCT « À vérifier » pour les établissements réintégrés sur décision
+ * utilisateur mais dont l'éligibilité n'est pas confirmée (jamais mélangés
+ * aux émetteurs agréés). Fenêtre participative explicitement distinguée de la
+ * banque mère ; valeur = nom officiel stocké en base (compatibilité historique).
  */
 export function banquePourSelect(): GroupeBanquesSelect[] {
   const ordre: CategorieBanqueMaroc[] = ["conventionnelle", "participative", "fenetre_participative", "autre_etablissement"];
-  return ordre
+  const confirmes = ordre
     .map((categorie) => ({
       categorie,
       label: LIBELLES_CATEGORIES_BANQUES[categorie],
       options: BANQUES_MAROC
-        .filter((b) => b.categorie === categorie)
+        .filter((b) => b.categorie === categorie && b.statut !== "a_verifier_externe")
         .map((b) => ({ value: b.nom, label: libelleOption(b) })),
     }))
     .filter((g) => g.options.length > 0);
+  const aVerifier = BANQUES_MAROC
+    .filter((b) => b.statut === "a_verifier_externe")
+    .map((b) => ({ value: b.nom, label: libelleOption(b) }));
+  return aVerifier.length > 0
+    ? [...confirmes, { categorie: "a_verifier" as const, label: LIBELLE_GROUPE_A_VERIFIER, options: aVerifier }]
+    : confirmes;
 }

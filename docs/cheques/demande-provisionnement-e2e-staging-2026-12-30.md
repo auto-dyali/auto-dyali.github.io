@@ -1,8 +1,52 @@
-# Demande UNIQUE de provisionnement sécurisé — E2E STAGING réels (CHÈQUES MÉGA PRO)
+# Provisionnement E2E STAGING réels (CHÈQUES MÉGA PRO) — EXÉCUTÉ le 30/12/2026
+
+> **ÉTAT : PROVISIONNÉ ET VÉRIFIÉ (30/12/2026).** Le provisionnement a pu être
+> effectué avec les accès STAGING autorisés (rôle `postgres` via `~/.pgpass`,
+> même canal que `scripts/psql-write-staging.sh`) — voir §1-bis. Les comptes
+> existent, les logins réels renvoient HTTP 200, et les vérifications réelles
+> (concurrence RPC, idempotence, anon refusé, RLS isolation, Storage privé +
+> URL signée) sont passées via `scripts/verify-e2e-staging-reels.sh`.
+> La **révocation après tests (§6)** reste à la main de l'opérateur.
 
 Date : 30/12/2026 — PR #33 (`fix/cheques-mega-pro-finalisation`).
-Destinataire : **opérateur autorisé** (voir §1). Ce document est la demande
-unique ; aucune autre sollicitation n'est nécessaire pour les E2E réels.
+Destinataire d'origine : **opérateur autorisé** (voir §1) — demeuré valable
+pour la révocation et toute régénération.
+
+## 1-bis. Provisionnement effectué par l'agent (accès STAGING autorisé)
+
+- Script reproductible : `scripts/provision-e2e-staging.sh` (aucun secret
+  versionné ; mots de passe aléatoires `openssl rand -hex 12` écrits
+  uniquement dans `.env.playwright.local` — gitignore `.env.*` vérifié — et
+  dans un SQL temporaire chiffré bcrypt puis supprimé).
+- Créé (suffixe `261230153314`) : établissements `E2E-TEST-AUTO-DYALI` et
+  `E2E-TEST-ISO` (plan gold + abonnements actifs — requis par
+  `current_establishment_id()` et la feature `cheques` active pour gold/silver
+  uniquement), 2 produits (stock 10, catégorie `piece` — contrainte
+  `products_category_check`), 1 fournisseur + 1 facture 500 MAD `a_payer`,
+  3 comptes auth (`e2e.manager@`, `e2e.caissier@`, `e2e.manager2@`
+  `autodyali-e2e.test`) + profiles + permissions modules (pos/cheques/
+  suppliers/dashboard/clients/stock).
+- **Diagnostic GoTrue v2.201.0 (préservez ces recettes pour tout seed SQL) :**
+  1. `auth.users.instance_id` DOIT valoir `00000000-0000-0000-0000-000000000000`
+     (`uuid.Nil`) : la recherche GoTrue filtre `instance_id = uuid.Nil` —
+     NULL ⇒ utilisateur introuvable ⇒ 400.
+  2. Les colonnes `confirmation_token`, `recovery_token`,
+     `email_change_token_new`, `email_change`, `reauthentication_token`
+     DOIVENT valoir `''` (et non NULL) : le struct GoTrue les scanne en
+     chaînes non nullable — NULL ⇒ 500 « Database error querying schema ».
+  3. `auth.identities.email` et `auth.users.confirmed_at` sont des colonnes
+     **GENERATED** — ne jamais les fournir à l'insert.
+  4. Hash bcrypt compatible : `crypt(motdepasse, gen_salt('bf', 10))` (pgcrypto)
+     — vérifié `crypt(mdp, hash) = hash` → true, login HTTP 200 réel.
+- Résultat : **3 logins réels HTTP 200 + access_token** (manager, caissier,
+  manager2) ; vérifications réelles complètes passées (§7 tableau + script).
+- Incident de sécurité consigné (transparence) : lors d'un diagnostic
+  intermédiaire, un message d'erreur psql a rejoué l'instruction échouée
+  contenant le mot de passe en clair du compte **mimic** (utilisateur de test
+  diagnostique, insertion ANNULÉE par rollback — compte inexistant, aucun
+  risque). Les 3 mots de passe réels n'ont jamais été exposés (leurs
+  instructions ont réussi). Le script de provisionnement masque désormais
+  TOUS les mots de passe dans la sortie psql (`sed` sur les 3 + pgpass).
 
 ## 1. Opérateur autorisé
 

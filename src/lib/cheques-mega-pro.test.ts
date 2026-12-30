@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   BANQUES_MAROC,
-  ETABLISSEMENTS_ECARTE_NON_VERIFIES,
+  LIBELLE_GROUPE_A_VERIFIER,
   NOMS_BANQUES_MAROC,
   SOURCE_REFERENTIEL_BANQUES,
+  TENTATIVES_VERIFICATION_BANQUES,
   banqueParAlias,
   banquePourSelect,
   estBanqueConnue,
@@ -27,7 +28,7 @@ import { normaliserDateFrVersIso } from "@/components/ui/champ-date-fr";
 
 describe("Référentiel bancaire marocain unique — exhaustivité et traçabilité", () => {
   it("expose les principales banques marocaines avec une URL officielle https", () => {
-    expect(BANQUES_MAROC.length).toBeGreaterThanOrEqual(17);
+    expect(BANQUES_MAROC.length).toBe(21);
     for (const b of BANQUES_MAROC) {
       expect(b.nom.trim().length).toBeGreaterThan(0);
       expect(b.siteOfficiel).toMatch(/^https:\/\//);
@@ -36,10 +37,10 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
       expect(b.dateVerification).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(b.source.length).toBeGreaterThan(0);
       // Aucun établissement non vérifié présenté comme agréé : le statut
-      // « verifie_officiel » exige une source http explicite.
+      // « verifie_officiel » exige une source http explicite ; un établissement
+      // « a_verifier_externe » n'est JAMAIS un émetteur de chèques confirmé.
       if (b.statut === "verifie_officiel") expect(b.source).toMatch(/^https:\/\//);
-      // Objectif mission §3 : plus AUCUNE entrée sélectionnable non vérifiée.
-      expect(b.statut).not.toBe("a_verifier_externe");
+      if (b.statut === "a_verifier_externe") expect(b.emissionCheques).toBe(false);
     }
     expect(NOMS_BANQUES_MAROC).toContain("Attijariwafa Bank");
     expect(NOMS_BANQUES_MAROC).toContain("CIH Bank");
@@ -51,23 +52,29 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
     expect(new Set(ids).size).toBe(ids.length);
     const nomsNormalises = BANQUES_MAROC.map((b) => normaliserRechercheBanque(b.nom));
     expect(new Set(nomsNormalises).size).toBe(nomsNormalises.length);
-    // Consolidation/exclusion BTI Bank : plus d'entrée dupliquée ni non vérifiée.
+    // BTI Bank : alias de Bank Al Karam (réintégré), plus d'entrée dupliquée séparée.
     expect(ids).not.toContain("bti");
-    expect(ids).not.toContain("bankalkaram");
+    expect(ids).toContain("bankalkaram");
     // AFMA est une société d'assurance (afma.ma consulté le 30/12/2026), pas une banque.
     expect(ids).not.toContain("afma");
     expect(estBanqueConnue("AFMA Bank")).toBe(false);
   });
 
-  it("comptes exacts par catégorie (rapport final — référentiel sélectionnable)", () => {
+  it("comptes exacts par catégorie (référentiel complet — 4 réintégrés « à vérifier »)", () => {
     const par = (c: string) => BANQUES_MAROC.filter((b) => b.categorie === c).length;
-    expect(par("conventionnelle")).toBe(10);
-    expect(par("participative")).toBe(3);
-    expect(par("fenetre_participative")).toBe(2);
+    expect(par("conventionnelle")).toBe(11);
+    expect(par("participative")).toBe(5);
+    expect(par("fenetre_participative")).toBe(3);
     expect(par("autre_etablissement")).toBe(2);
-    expect(BANQUES_MAROC.length).toBe(17);
-    // Émetteurs de chèques : conventionnelles + participatives uniquement.
+    expect(BANQUES_MAROC.length).toBe(21);
+    // Émetteurs de chèques CONFIRMÉS : conventionnelles + participatives vérifiées uniquement.
     expect(BANQUES_MAROC.filter((b) => b.emissionCheques).length).toBe(13);
+    // Les 4 établissements réintégrés sur décision utilisateur (30/12/2026) :
+    // présents, mais éligibilité NON confirmée (jamais présentés comme agréés).
+    const aVerifier = BANQUES_MAROC.filter((b) => b.statut === "a_verifier_externe");
+    expect(aVerifier.length).toBe(4);
+    expect(aVerifier.map((b) => b.id).sort()).toEqual(["alyousr", "bab", "bankalkaram", "daralmalk"]);
+    for (const b of aVerifier) expect(b.emissionCheques).toBe(false);
     for (const b of BANQUES_MAROC.filter((x) => x.categorie === "fenetre_participative")) {
       expect(b.emissionCheques).toBe(false);
     }
@@ -83,12 +90,15 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
     const groupes = banquePourSelect();
     const fenetres = groupes.find((g) => g.categorie === "fenetre_participative");
     expect(fenetres?.options.some((o) => o.label.includes("fenêtre participative") && o.label.includes("Crédit du Maroc"))).toBe(true);
-    // Dar Al Amane : ni banque ni fenêtre vérifiée → ÉCARTÉE de la sélection
-    // (non présentée comme banque indépendante, banque mère jamais inventée).
-    expect(banqueParAlias("Dar Al Amane")).toBeNull();
-    const darEcarte = ETABLISSEMENTS_ECARTE_NON_VERIFIES.find((e) => e.nom === "Dar Al Amane");
-    expect(darEcarte?.categorieAnterieure).toBe("fenetre_participative");
-    expect(darEcarte?.tentatives.length).toBeGreaterThanOrEqual(3);
+    // Dar Al Amane : FENÊTRE participative réintégrée « à vérifier », banque
+    // mère NON inventée (null), jamais présentée comme banque indépendante.
+    const dar = banqueParAlias("Dar Al Amane");
+    expect(dar?.categorie).toBe("fenetre_participative");
+    expect(dar?.statut).toBe("a_verifier_externe");
+    expect(dar?.emissionCheques).toBe(false);
+    expect(dar?.banqueMere ?? null).toBe(null);
+    const groupeAVerifier = groupes.find((g) => g.categorie === "a_verifier");
+    expect(groupeAVerifier?.options.some((o) => o.label.includes("Dar Al Amane") && o.label.includes("fenêtre participative") && o.label.includes("À VÉRIFIER"))).toBe(true);
   });
 
   it("recherche par alias et anciennes appellations, sans casse ni accents", () => {
@@ -99,6 +109,11 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
     expect(banqueParAlias("Wafabank")?.id).toBe("attijariwafa");
     expect(banqueParAlias("BMCI Najmah")?.id).toBe("najmah");
     expect(banqueParAlias("الأمنية بنك")?.id).toBe("umnia");
+    // Réintégrés : alias et anciennes appellations résolus (compatibilité historique).
+    expect(banqueParAlias("BTI Bank")?.id).toBe("bankalkaram");
+    expect(banqueParAlias("BTI")?.id).toBe("bankalkaram");
+    expect(banqueParAlias("Bank Al Amal")?.id).toBe("bab");
+    expect(banqueParAlias("Al Yousr")?.id).toBe("alyousr");
     // Sans accents ni casse : « credit du maroc » trouve « Crédit du Maroc ».
     expect(rechercherBanques("credit du maroc").some((b) => b.id === "cdm")).toBe(true);
     expect(rechercherBanques("CREDIT DU MAROC").some((b) => b.id === "cdm")).toBe(true);
@@ -106,10 +121,9 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
     expect(rechercherBanques("attijariwafa").some((b) => b.id === "attijariwafa")).toBe(true);
     expect(estBanqueConnue("Crédit du Maroc")).toBe(true);
     expect(estBanqueConnue("credit du maroc")).toBe(true);
+    expect(estBanqueConnue("Bank Al Yousr")).toBe(true);
+    expect(estBanqueConnue("BTI Bank")).toBe(true);
     expect(estBanqueConnue("Banque Inexistante 123")).toBe(false);
-    // Établisements écartés : plus résolus comme banques connues (non agréés démontrés).
-    expect(estBanqueConnue("Bank Al Yousr")).toBe(false);
-    expect(estBanqueConnue("BTI Bank")).toBe(false);
   });
 
   it("conserve les valeurs historiques hors référentiel sans réécriture silencieuse", () => {
@@ -122,10 +136,11 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
     expect(optionsBanqueAvecHistorique("BTI Bank").valeurHistorique).toBe("BTI Bank");
     // Entrée retirée du référentiel (AFMA = assurance) : l'historique survit.
     expect(optionsBanqueAvecHistorique("AFMA Bank").valeurHistorique).toBe("AFMA Bank");
-    // Établissements écartés le 30/12/2026 : l'historique survit à l'écartement.
-    expect(optionsBanqueAvecHistorique("Bank Al Yousr").valeurHistorique).toBe("Bank Al Yousr");
-    expect(optionsBanqueAvecHistorique("Dar Al Amane").valeurHistorique).toBe("Dar Al Amane");
-    expect(optionsBanqueAvecHistorique("Banque Al-Amal").valeurHistorique).toBe("Banque Al-Amal");
+    // Noms officiels réintégrés : plus besoin d'option « valeur existante ».
+    expect(optionsBanqueAvecHistorique("Bank Al Yousr").valeurHistorique).toBeNull();
+    expect(optionsBanqueAvecHistorique("Dar Al Amane").valeurHistorique).toBeNull();
+    expect(optionsBanqueAvecHistorique("Banque Al-Amal").valeurHistorique).toBeNull();
+    expect(optionsBanqueAvecHistorique("Bank Al Karam").valeurHistorique).toBeNull();
   });
 
   it("Banque Assafa : domaine officiel .com (corrigé le 30/12/2026)", () => {
@@ -142,22 +157,40 @@ describe("Référentiel bancaire marocain unique — exhaustivité et traçabili
     expect(umnia?.emissionCheques).toBe(true);
   });
 
-  it("établissements écartés : traçabilité complète (raison, tentatives datées, décision)", () => {
-    expect(ETABLISSEMENTS_ECARTE_NON_VERIFIES.length).toBe(4);
-    const noms = ETABLISSEMENTS_ECARTE_NON_VERIFIES.map((e) => e.nom);
-    expect(noms).toContain("Banque Al-Amal");
-    expect(noms).toContain("Bank Al Yousr");
-    expect(noms.some((n) => n.includes("Bank Al Karam"))).toBe(true);
-    expect(noms).toContain("Dar Al Amane");
-    for (const e of ETABLISSEMENTS_ECARTE_NON_VERIFIES) {
-      expect(e.raison.length).toBeGreaterThan(0);
-      expect(e.decision.length).toBeGreaterThan(0);
+  it("groupe select « À vérifier » distinct : les 4 réintégrés jamais mélangés aux émetteurs confirmés", () => {
+    const groupes = banquePourSelect();
+    const groupeAVerifier = groupes.find((g) => g.categorie === "a_verifier");
+    expect(groupeAVerifier).toBeDefined();
+    expect(groupeAVerifier?.label).toBe(LIBELLE_GROUPE_A_VERIFIER);
+    expect(groupeAVerifier?.options.length).toBe(4);
+    expect(groupeAVerifier?.label).toMatch(/non confirmée/i);
+    // Les groupes métier ne contiennent AUCUN établissement à vérifier.
+    for (const g of groupes.filter((x) => x.categorie !== "a_verifier")) {
+      const noms = g.options.map((o) => o.value);
+      for (const id of ["bab", "alyousr", "bankalkaram", "daralmalk"]) {
+        const b = BANQUES_MAROC.find((x) => x.id === id);
+        expect(noms).not.toContain(b?.nom);
+      }
+    }
+    // Ordre : le groupe « À vérifier » est en dernier.
+    expect(groupes[groupes.length - 1]?.categorie).toBe("a_verifier");
+  });
+
+  it("établissements réintégrés « à vérifier » : traçabilité complète (tentatives datées, décision utilisateur)", () => {
+    expect(TENTATIVES_VERIFICATION_BANQUES.length).toBe(4);
+    const ids = TENTATIVES_VERIFICATION_BANQUES.map((e) => e.id);
+    expect(ids.sort()).toEqual(["alyousr", "bab", "bankalkaram", "daralmalk"]);
+    for (const e of TENTATIVES_VERIFICATION_BANQUES) {
+      expect(e.raisonNonVerification.length).toBeGreaterThan(0);
+      expect(e.decision).toContain("RÉINTÉGRÉE");
       expect(e.dateDecision).toBe("2026-12-30");
       expect(e.tentatives.length).toBeGreaterThanOrEqual(3);
       for (const t of e.tentatives) {
         expect(t.date).toBe("2026-12-30");
         expect(t.resultat.length).toBeGreaterThan(0);
       }
+      // Chaque id tracé existe bien dans le référentiel (réintégration effective).
+      expect(BANQUES_MAROC.some((b) => b.id === e.id)).toBe(true);
     }
   });
 });

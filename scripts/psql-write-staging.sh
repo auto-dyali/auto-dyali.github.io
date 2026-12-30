@@ -63,6 +63,12 @@ declare -a AUTORISES=(
   "0052_cheques_mega_pro_PREPARED_NOT_APPLIED|supabase/migrations/0052_cheques_mega_pro_PREPARED_NOT_APPLIED.sql"
   "0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED|supabase/migrations/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql"
   "0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED|supabase/migrations/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql"
+  # AUTO_D — 0055 durcissement ACL chèques : PRÊTE à l'application effective
+  # (précontrôles + sauvegarde grants + rollback fidèle : voir
+  # docs/cheques/rapport-preparation-0055-acl-2026-12-30.md).
+  # ⚠ N'exécuter QUE sur GO explicite utilisateur :
+  #   bash scripts/psql-write-staging.sh --go --migration=0055_cheques_acl_hardening_PREPARED_NOT_APPLIED
+  "0055_cheques_acl_hardening_PREPARED_NOT_APPLIED|supabase/migrations/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql"
 )
 FICHIER=""
 for entree in "${AUTORISES[@]}"; do
