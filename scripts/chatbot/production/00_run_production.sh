@@ -33,7 +33,7 @@ RACINE="$(cd "$HERE/../../.." && pwd)"
 cd "$RACINE"
 
 PROD_REF="nxmsqqoflskfajqrqddw"
-HEAD_ATTENDU="cc23ec8b0282b5a65d4e4e14b95d7ddefafa4d41"
+HEAD_ATTENDU="4819ad47c78d55ce10e3bf48273b466d4c358b35"
 MIG_SHA_ATTENDU="ef7ee79fddba9dc7388211b737e79d83ddc84440a5c02e6d0721ab5a075acfca"
 MIG_MEGA="supabase/migrations/20261223120000_chatbot_mega.sql"
 MIG_HARD="supabase/migrations/20261229120000_permissions_ai_hardening.sql"
