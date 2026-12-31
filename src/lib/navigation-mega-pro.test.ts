@@ -52,11 +52,25 @@ describe("Navigation mégapro — Pro", () => {
     }
   });
 
-  it("regroupe les entrées par domaines métier sans liste vide", () => {
-    expect(PRO_NAV_GROUPES.length).toBeGreaterThanOrEqual(6);
+  it("regroupe les entrées dans les 6 groupes prescrits, sans liste vide", () => {
+    expect(PRO_NAV_GROUPES.length).toBe(6);
+    expect(PRO_NAV_GROUPES.map((g) => g.id)).toEqual([
+      "pilotage",
+      "activite",
+      "organisation",
+      "finances",
+      "analyse",
+      "configuration",
+    ]);
     const ids = PRO_NAV_GROUPES.flatMap((g) => g.entrees.map((e) => e.id));
     expect(ids).toHaveLength(29);
     expect(new Set(PRO_NAV_GROUPES.map((g) => g.id)).size).toBe(PRO_NAV_GROUPES.length);
+  });
+
+  it("place Tableau de bord en 1er et Point de vente en 2e position", () => {
+    const ids = PRO_NAV_GROUPES.flatMap((g) => g.entrees.map((e) => e.id));
+    expect(ids[0]).toBe("tableau-de-bord");
+    expect(ids[1]).toBe("point-de-vente");
   });
 
   it("filtre par forfait / permissions et supprime les groupes devenus vides", () => {
@@ -72,10 +86,10 @@ describe("Navigation mégapro — Pro", () => {
       "Stock",
       "Clients & Véhicules",
       "Caisse & Trésorerie",
-      "Comptes & utilisateurs",
-      "Stockage fichiers",
-      "Mon abonnement",
       "Paramètres",
+      "Comptes & utilisateurs",
+      "Mon abonnement",
+      "Stockage fichiers",
     ]);
   });
 
@@ -159,13 +173,12 @@ describe("Navigation mégapro — Super Admin", () => {
     }
     expect(new Set(entrees.map((e) => e.id)).size).toBe(15);
     expect(SUPER_ADMIN_NAV_GROUPES.map((g) => g.label)).toEqual([
-      "Dashboard global",
-      "Établissements",
-      "Abonnements & forfaits",
-      "Utilisateurs & permissions",
-      "Administration & supervision",
-      "Paramètres globaux",
-      "Accès directs",
+      "Supervision",
+      "Gestion de la plateforme",
+      "Développement commercial",
+      "Finance",
+      "Services",
+      "Sécurité et administration",
     ]);
   });
 

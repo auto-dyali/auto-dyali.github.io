@@ -46,6 +46,8 @@ export function EmployeShell({
     reduite,
     basculer: basculerBarre,
     reduireApresSelection,
+    autoReduction,
+    choisirAutoReduction,
   } = useBarreLaterale({
     cleStockage: "auto-dyali-employe-sidebar",
     mediaDesktop: "(min-width: 1024px)",
@@ -195,6 +197,40 @@ export function EmployeShell({
               {!reduite && <span className="ad-sidebar-toggle__label">Réduire</span>}
             </button>
           </div>
+          {!reduite && (
+            <div
+              className="mx-3 mb-2 flex items-center gap-0.5 rounded-lg border border-[#3c5c4d] p-0.5"
+              role="group"
+              aria-label="Comportement du menu en réduction"
+            >
+              <button
+                type="button"
+                onClick={() => choisirAutoReduction(false)}
+                aria-pressed={!autoReduction}
+                title="Mode du menu : Toujours développé"
+                aria-label="Mode du menu : Toujours développé"
+                className={cn(
+                  "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
+                  !autoReduction ? "bg-[#d7b76f] text-[#0d1a15]" : "text-[#9fb3a5] hover:bg-[#1c3026]"
+                )}
+              >
+                Toujours développé
+              </button>
+              <button
+                type="button"
+                onClick={() => choisirAutoReduction(true)}
+                aria-pressed={autoReduction}
+                title="Mode du menu : Réduire après sélection"
+                aria-label="Mode du menu : Réduire après sélection"
+                className={cn(
+                  "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
+                  autoReduction ? "bg-[#d7b76f] text-[#0d1a15]" : "text-[#9fb3a5] hover:bg-[#1c3026]"
+                )}
+              >
+                Réduire après sélection
+              </button>
+            </div>
+          )}
           <div className="ad-emp-sidebar-scroll">{nav(reduite)}</div>
         </aside>
 

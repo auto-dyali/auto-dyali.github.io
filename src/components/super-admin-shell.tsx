@@ -181,6 +181,8 @@ export function SuperAdminShell({
     reduite: compact,
     basculer: basculerCompact,
     reduireApresSelection,
+    autoReduction,
+    choisirAutoReduction,
   } = useBarreLaterale({
     cleStockage: "auto-dyali-super-admin-sidebar",
     mediaDesktop: "(min-width: 768px)",
@@ -301,6 +303,45 @@ export function SuperAdminShell({
               Rôle : saas_admin
             </p>
           </div>
+
+          {!compact && (
+            <div
+              className="mx-3 mb-2 flex items-center gap-0.5 rounded-lg border border-[var(--theme-border,#46524d)] p-0.5"
+              role="group"
+              aria-label="Comportement du menu en réduction"
+            >
+              <button
+                type="button"
+                onClick={() => choisirAutoReduction(false)}
+                aria-pressed={!autoReduction}
+                title="Mode du menu : Toujours développé"
+                aria-label="Mode du menu : Toujours développé"
+                className={cn(
+                  "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
+                  !autoReduction
+                    ? "bg-[var(--theme-accent,#8fb59b)] text-[#252D2D]"
+                    : "text-[var(--theme-sidebar-text,#a7b7a8)] hover:bg-[var(--theme-card-bg,#2c3735)]"
+                )}
+              >
+                Toujours développé
+              </button>
+              <button
+                type="button"
+                onClick={() => choisirAutoReduction(true)}
+                aria-pressed={autoReduction}
+                title="Mode du menu : Réduire après sélection"
+                aria-label="Mode du menu : Réduire après sélection"
+                className={cn(
+                  "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
+                  autoReduction
+                    ? "bg-[var(--theme-accent,#8fb59b)] text-[#252D2D]"
+                    : "text-[var(--theme-sidebar-text,#a7b7a8)] hover:bg-[var(--theme-card-bg,#2c3735)]"
+                )}
+              >
+                Réduire après sélection
+              </button>
+            </div>
+          )}
 
           <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
             {SUPER_ADMIN_NAV_GROUPES.map((groupe) => {

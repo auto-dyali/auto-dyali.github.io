@@ -155,6 +155,8 @@ export function ShellApp({
     reduite: sidebarCollapsed,
     basculer: toggleSidebar,
     reduireApresSelection,
+    autoReduction,
+    choisirAutoReduction,
   } = useBarreLaterale({ cleStockage: "auto-dyali-sidebar" });
   const [aujourdHui, setAujourdHui] = useState("");
   const [heureActuelle, setHeureActuelle] = useState("");
@@ -413,6 +415,40 @@ export function ShellApp({
           </svg>
         </button>
       </div>
+      {!reduite && (
+        <div
+          className="mt-2 flex items-center gap-0.5 rounded-lg border border-[#46524d] p-0.5"
+          role="group"
+          aria-label="Comportement du menu en réduction"
+        >
+          <button
+            type="button"
+            onClick={() => choisirAutoReduction(false)}
+            aria-pressed={!autoReduction}
+            title="Mode du menu : Toujours développé"
+            aria-label="Mode du menu : Toujours développé"
+            className={cn(
+              "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
+              !autoReduction ? "bg-[#8FB59B] text-[#252D2D]" : "text-[#A7B7A8] hover:bg-[#344440]"
+            )}
+          >
+            Toujours développé
+          </button>
+          <button
+            type="button"
+            onClick={() => choisirAutoReduction(true)}
+            aria-pressed={autoReduction}
+            title="Mode du menu : Réduire après sélection"
+            aria-label="Mode du menu : Réduire après sélection"
+            className={cn(
+              "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
+              autoReduction ? "bg-[#8FB59B] text-[#252D2D]" : "text-[#A7B7A8] hover:bg-[#344440]"
+            )}
+          >
+            Réduire après sélection
+          </button>
+        </div>
+      )}
       {reduite && (
         <p className="mt-2 truncate text-center text-[9px] font-bold text-[#A7B7A8]" title={nomEtablissement || "Établissement"}>
           {nomEtablissement ? (nomEtablissement.length > 10 ? nomEtablissement.slice(0, 10) + "…" : nomEtablissement) : "—"}

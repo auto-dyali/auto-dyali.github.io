@@ -330,8 +330,9 @@
   transition: width 200ms ease, min-width 200ms ease;
 }
 .app-sidebar.is-collapsed {
-  width: 72px;
-  min-width: 72px;
+  /* Mode compact ULTRA PREMIUM — largeur cible 76-84 px */
+  width: 80px;
+  min-width: 80px;
 }
 .app-sidebar .menu-label {
   opacity: 1;
@@ -3714,6 +3715,26 @@ textarea {
   outline-offset: 2px;
 }
 
+/* Indicateur latéral actif en mode compact (rail 76-84 px) */
+.app-sidebar.is-collapsed a[aria-current="page"],
+.ad-emp-sidebar.is-collapsed a[aria-current="page"],
+.ad-sa-sidebar.is-compact a[aria-current="page"] {
+  position: relative;
+}
+.app-sidebar.is-collapsed a[aria-current="page"]::before,
+.ad-emp-sidebar.is-collapsed a[aria-current="page"]::before,
+.ad-sa-sidebar.is-compact a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 24px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #8FB59B, #49675B);
+}
+
 /* --- Coquille Employé partagée --- */
 .iv-page.ad-emp-page {
   padding: 0;
@@ -4056,8 +4077,7 @@ textarea {
   padding-top: 0.35rem;
 }
 .ad-sa-sidebar.is-compact .ad-sa-groupe:first-child,
-.ad-sa-sidebar.is-compact .ad-sa-groupe[data-groupe="dashboard-global"],
-.ad-sa-sidebar.is-compact .ad-sa-groupe[data-groupe="acces-directs"] {
+.ad-sa-sidebar.is-compact .ad-sa-groupe[data-groupe="supervision"] {
   border-top: 0;
   padding-top: 0;
 }
