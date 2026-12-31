@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-browser";
 import { Icone, type NomIcone } from "@/components/icones";
+import { EmployeShell } from "@/components/employe-shell";
 import { formatSeconds } from "@/modules/interventions/utils/intervention-format";
 import { useInterventionsDashboardData } from "@/modules/interventions/hooks/use-interventions-dashboard-data";
 import {
@@ -140,22 +141,7 @@ export default function EmployePage() {
   }
 
   return (
-    <main className="iv-page">
-      <div className="iv-shell">
-        <nav className="iv-nav" aria-label="Navigation Employé">
-          <NavLink href="/employe/" icon="dashboard" label="Accueil" active />
-          <NavLink href="/employe/interventions/" icon="rapport" label="Interventions" />
-          <NavLink href="/employe/interventions/nouvelle/" icon="plus" label="Nouvelle intervention" />
-          <NavLink href="/employe/interventions/?filter=transmise" icon="historique" label="Historique" />
-          <NavLink href="/employe/scanner/" icon="barcode" label="Scanner" />
-          <NavLink href="/employe/demandes-achat/" icon="carton" label="Demandes d'achat" />
-          <NavLink href="/employe/plus/" icon="pointage" label="Pointage" />
-          <NavLink href="/employe/#profil" icon="profil" label="Profil" />
-          <button type="button" className="iv-navlink" onClick={() => void onLogout()}>
-            <Icone nom="deconnexion" taille={18} /> Déconnexion
-          </button>
-        </nav>
-
+    <EmployeShell actif="Accueil">
         <header className="iv-hero">
           <div className="iv-hero-main">
             <p className="iv-eyebrow">Atelier Auto Dyali</p>
@@ -271,26 +257,7 @@ export default function EmployePage() {
             </button>
           </div>
         </section>
-      </div>
-    </main>
-  );
-}
-
-function NavLink({
-  href,
-  icon,
-  label,
-  active,
-}: {
-  href: string;
-  icon: NomIcone;
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <Link href={href} className={`iv-navlink${active ? " is-active" : ""}`}>
-      <Icone nom={icon} taille={18} couleur={active ? "#edcf88" : undefined} /> {label}
-    </Link>
+    </EmployeShell>
   );
 }
 

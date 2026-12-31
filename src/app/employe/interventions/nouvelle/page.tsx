@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageNavPremium } from "@/components/page-nav-premium";
+import { EmployeShell } from "@/components/employe-shell";
 import { createIntervention, addInterventionItem } from "@/modules/interventions/services/intervention.service";
 import { listerClients, listerVehicules, creerClient, creerVehicule } from "@/modules/new-pos/services/customers.service";
 import { marquesParCategorie, modelesParCategorie, filtrerParCategorie, OptionModele } from "@/modules/new-pos/core/catalogue-cascade";
@@ -391,8 +392,7 @@ export default function NouvelleInterventionPage() {
   const selectedVehicle = vehicules.find(v => v.id === vehicleId);
 
   return (
-    <main className="iv-page">
-      <div className="iv-shell iv-shell-narrow">
+    <EmployeShell actif="Nouvelle intervention" etroit>
         <PageNavPremium espace="employe" />
         <Link href="/employe/interventions/" className="ad-nav-btn ad-nav-btn--retour">← Retour</Link>
         <header className="iv-hero">
@@ -751,7 +751,6 @@ export default function NouvelleInterventionPage() {
             <Link href="/employe/interventions/" className="iv-btn iv-btn-ghost iv-btn-lg">Annuler</Link>
           </div>
         </form>
-      </div>
-    </main>
+    </EmployeShell>
   );
 }

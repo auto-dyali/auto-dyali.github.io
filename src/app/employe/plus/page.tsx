@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { PageNavPremium } from "@/components/page-nav-premium";
+import { EmployeShell } from "@/components/employe-shell";
 import { supabase } from "@/lib/supabase-browser";
 
 /**
@@ -107,7 +108,7 @@ export default function PlusPage() {
   }, 0);
 
   return (
-    <main className="min-h-screen bg-[#252D2D] p-5 text-[#E8ECE8]">
+    <EmployeShell actif="Pointage" etroit>
       <div className="mx-auto max-w-md">
         {/* Session 3 (UX globale) — navigation premium Employé : retour intelligent
             (historique, sinon /employe), bouton Accueil et fil d'Ariane. */}
@@ -176,6 +177,6 @@ export default function PlusPage() {
           </ul>
         </section>
       </div>
-    </main>
+    </EmployeShell>
   );
 }

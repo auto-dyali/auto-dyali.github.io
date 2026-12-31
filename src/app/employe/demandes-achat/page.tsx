@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
 import { DemandeAchatModule } from "@/components/demande-achat-module";
+import { EmployeShell } from "@/components/employe-shell";
 
 /**
  * Accès EMPLOYÉ aux demandes d'achat (mission ACHATS PRO V2, P0-D).
@@ -81,7 +82,7 @@ export default function EmployeDemandesAchatPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#252D2D] p-4 text-[#E8ECE8] sm:p-6">
+    <EmployeShell actif="Demandes d'achat">
       <div className="mx-auto w-full max-w-6xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -97,6 +98,6 @@ export default function EmployeDemandesAchatPage() {
         </div>
         <DemandeAchatModule />
       </div>
-    </main>
+    </EmployeShell>
   );
 }

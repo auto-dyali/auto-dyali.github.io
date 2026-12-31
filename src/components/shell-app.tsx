@@ -3,7 +3,7 @@
 import { useState, useEffect, type ReactNode, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Icone, type NomIcone } from "@/components/icones";
+import { Icone } from "@/components/icones";
 import { PageNavPremium } from "@/components/page-nav-premium";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase-browser";
@@ -17,6 +17,12 @@ import {
   type PlanCode,
 } from "@/lib/features";
 import { DemandeUpgradeModal } from "@/components/demande-upgrade-modal";
+import { NavPro } from "@/components/nav-mega-pro";
+import { useBarreLaterale } from "@/components/navigation/use-menu-mega-pro";
+import {
+  PRO_NAV_GROUPES,
+  filtrerGroupesNavigation,
+} from "@/lib/navigation-mega-pro";
 
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
 import { RechercheGlobaleDashboard } from "@/components/dashboard/recherche-globale-dashboard";
@@ -36,57 +42,11 @@ import { ChatbotFlottant } from "@/components/chatbot/chatbot-flottant";
  * filtre la navigation selon le forfait (moteur de droits, migration 0009).
  */
 
-const modules: { label: string; icone: NomIcone; href: string; feature: FeatureKey }[] = [
-  { label: "Tableau de bord", icone: "pos", href: "/tableau-de-bord", feature: "dashboard" },
-  { label: "Mini-POS", icone: "pos", href: "/tableau-de-bord#mini-pos", feature: "dashboard" },
-  { label: "Atelier & Interventions", icone: "cle", href: "/tableau-de-bord/atelier", feature: "workshop" },
-  { label: "Clients & Véhicules", icone: "client", href: "/tableau-de-bord/clients", feature: "clients" },
-  { label: "Point de vente", icone: "pos", href: "/tableau-de-bord/point-de-vente", feature: "pos" },
-  { label: "Véhicules", icone: "voiture", href: "/tableau-de-bord/vehicules", feature: "vehicles" },
-  { label: "Historique des ventes", icone: "historique", href: "/tableau-de-bord/historique-ventes", feature: "pos" },
-  { label: "Catalogue", icone: "carton", href: "/tableau-de-bord/catalogue", feature: "catalogue" },
-  { label: "Stock", icone: "carton", href: "/tableau-de-bord/stock", feature: "stock" },
-  { label: "Stockage fichiers", icone: "carton", href: "/tableau-de-bord/stockage", feature: "dashboard" },
-  { label: "Pneumatiques", icone: "resistance", href: "/tableau-de-bord/pneumatiques", feature: "tires" },
-  { label: "Fournisseurs & Achats", icone: "client", href: "/tableau-de-bord/fournisseurs", feature: "suppliers" },
-  { label: "Demandes d’achat", icone: "carton", href: "/tableau-de-bord/demandes-achat", feature: "suppliers" },
-  { label: "Caisse & Trésorerie", icone: "ca", href: "/tableau-de-bord/caisse", feature: "dashboard" },
-  { label: "Chèques", icone: "ca", href: "/tableau-de-bord/cheques", feature: "cheques" },
-  { label: "Créances", icone: "benefice", href: "/tableau-de-bord/creances", feature: "reports_finance" },
-  { label: "Devis", icone: "rapport", href: "/tableau-de-bord/devis", feature: "quotes" },
-  { label: "Facturation", icone: "rapport", href: "/tableau-de-bord/facturation", feature: "invoices" },
-  { label: "Employés & RH", icone: "profil", href: "/tableau-de-bord/employes", feature: "employees" },
-  { label: "Planning & Rendez-vous", icone: "planning", href: "/tableau-de-bord/planning", feature: "appointments" },
-  { label: "Rapports & Analyses", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
-  { label: "Communication IA", icone: "plus", href: "/tableau-de-bord/assistant", feature: "ai" },
-  { label: "Permissions", icone: "cle", href: "/tableau-de-bord/permissions", feature: "advanced_permissions" },
-  { label: "Import / Export", icone: "scanner", href: "/tableau-de-bord/import-export", feature: "excel" },
-  { label: "Support", icone: "cloche", href: "/tableau-de-bord/support", feature: "support" },
-  { label: "Notifications", icone: "cloche", href: "/tableau-de-bord/notifications", feature: "alerts" },
-  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
-  { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
-  { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
-];
-
-const modulesMaquetteDashboard: { label: string; icone: NomIcone; href: string; feature: FeatureKey }[] = [
-  { label: "Dashboard", icone: "pos", href: "/tableau-de-bord", feature: "dashboard" },
-  { label: "Point de Vente", icone: "pos", href: "/tableau-de-bord/point-de-vente", feature: "pos" },
-  { label: "Atelier & Interventions", icone: "cle", href: "/tableau-de-bord/atelier", feature: "workshop" },
-  { label: "Clients & Véhicules", icone: "client", href: "/tableau-de-bord/clients", feature: "clients" },
-  { label: "Catalogue", icone: "carton", href: "/tableau-de-bord/catalogue", feature: "catalogue" },
-  { label: "Stock", icone: "carton", href: "/tableau-de-bord/stock", feature: "stock" },
-  { label: "Fournisseurs & Achats", icone: "client", href: "/tableau-de-bord/fournisseurs", feature: "suppliers" },
-  { label: "Demandes d’achat", icone: "carton", href: "/tableau-de-bord/demandes-achat", feature: "suppliers" },
-  { label: "Caisse & Trésorerie", icone: "ca", href: "/tableau-de-bord/caisse", feature: "dashboard" },
-  { label: "Comptabilité", icone: "rapport", href: "/tableau-de-bord/facturation", feature: "invoices" },
-  { label: "Employés & RH", icone: "profil", href: "/tableau-de-bord/employes", feature: "employees" },
-  { label: "Planning & Rendez-vous", icone: "planning", href: "/tableau-de-bord/planning", feature: "appointments" },
-  { label: "Rapports & Analyses", icone: "rapport", href: "/tableau-de-bord/rapports", feature: "reports_basic" },
-  { label: "Communication IA", icone: "plus", href: "/tableau-de-bord/assistant", feature: "ai" },
-  { label: "Mon abonnement", icone: "ca", href: "/tableau-de-bord/souscription", feature: "dashboard" },
-  { label: "Paramètres", icone: "plus", href: "/tableau-de-bord/parametres", feature: "dashboard" },
-  { label: "Comptes & utilisateurs", icone: "users", href: "/tableau-de-bord/comptes", feature: "dashboard" },
-];
+/**
+ * Navigation Pro : la source de vérité est `PRO_NAV_GROUPES`
+ * (`src/lib/navigation-mega-pro.ts`). Les 29 entrées historiques sont
+ * conservées et filtrées par les droits du forfait dans le shell.
+ */
 
 /**
  * Écran affiché quand le forfait n'inclut pas la fonctionnalité demandée.
@@ -191,10 +151,11 @@ export function ShellApp({
     window.addEventListener("auto-dyali:open-menu", ouvrirMenu);
     return () => window.removeEventListener("auto-dyali:open-menu", ouvrirMenu);
   }, []);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return localStorage.getItem("auto-dyali-sidebar") === "collapsed";
-  });
+  const {
+    reduite: sidebarCollapsed,
+    basculer: toggleSidebar,
+    reduireApresSelection,
+  } = useBarreLaterale({ cleStockage: "auto-dyali-sidebar" });
   const [aujourdHui, setAujourdHui] = useState("");
   const [heureActuelle, setHeureActuelle] = useState("");
   const [confirmerDeconnexion, setConfirmerDeconnexion] = useState(false);
@@ -315,14 +276,6 @@ export function ShellApp({
     return () => { vivant = false; };
   }, [estConnecte]);
 
-  function toggleSidebar() {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem("auto-dyali-sidebar", next ? "collapsed" : "expanded");
-      return next;
-    });
-  }
-
   // Garde de rôle : le tableau de bord professionnel est réservé aux managers / super admin / caissier.
   useEffect(() => {
     if (!estConnecte || profil.loading) return;
@@ -370,11 +323,9 @@ export function ShellApp({
   };
 
   const estMaquette = actif === "Tableau de bord" || actif === "Point de vente";
-  const labelActif = estMaquette ? (actif === "Tableau de bord" ? "Dashboard" : "Point de Vente") : actif;
   // Le POS réutilise le menu latéral principal complet (toutes les options
   // autorisées par le forfait et les permissions), pas un second menu.
-  const baseModules = actif === "Tableau de bord" ? modulesMaquetteDashboard : modules;
-  const navModules = baseModules.filter((m) => droitAllows(m.feature));
+  const navGroupes = filtrerGroupesNavigation(PRO_NAV_GROUPES, (feature) => droitAllows(feature));
 
   function droitAllows(f: FeatureKey) {
     // Pendant le chargement : n'afficher que la base (jamais ouvrir en grand).
@@ -383,28 +334,16 @@ export function ShellApp({
   }
 
   const nav = (reduite: boolean) => (
-    <nav className="flex flex-col gap-1">
-      {navModules.map((m) => (
-        <Link
-          key={m.label}
-          href={m.href}
-          onClick={() => setOuvert(false)}
-          aria-current={labelActif === m.label ? "page" : undefined}
-          title={m.label}
-          aria-label={m.label}
-          className={cn(
-            "maquette-nav-link flex items-center gap-3 rounded-xl py-2.5 text-sm transition",
-            reduite ? "justify-center px-2" : "px-3.5",
-            labelActif === m.label
-              ? "bg-[#8FB59B] font-bold text-[#252D2D]"
-              : "text-[#E8ECE8]/80 hover:bg-[#344440] hover:text-[#E8ECE8]"
-          )}
-        >
-          <Icone nom={m.icone} taille={18} />
-          {!reduite && <span className="menu-label min-w-0 truncate">{m.label}</span>}
-        </Link>
-      ))}
-    </nav>
+    <NavPro
+      groupes={navGroupes}
+      reduite={reduite}
+      actif={actif}
+      onSelect={() => {
+        setOuvert(false);
+        // Desktop : réduction automatique après sélection (jamais en tiroir mobile).
+        reduireApresSelection();
+      }}
+    />
   );
 
   if (erreurSession) {
