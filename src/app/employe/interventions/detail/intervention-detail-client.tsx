@@ -7,6 +7,7 @@ import { getIntervention, listInterventionItems, timerStart, timerPause, timerRe
 import { formatInterventionStatus, interventionStatusColor, formatSeconds, finalizeErrorMessage } from "@/modules/interventions/utils/intervention-format";
 import { Icone } from "@/components/icones";
 import { PageNavPremium } from "@/components/page-nav-premium";
+import { EmployeShell } from "@/components/employe-shell";
 import "../employe-interventions.css";
 import { chargerCatalogue } from "@/modules/new-pos/services/products.service";
 import { listerClients, listerVehicules } from "@/modules/new-pos/services/customers.service";
@@ -147,8 +148,7 @@ export default function InterventionDetailPage() {
   const vehiculePlate = it.vehicle_id ? (vehicules.find(v => v.id === it.vehicle_id)?.plaque ?? '—') : '—';
 
   return (
-    <main className="iv-page">
-      <div className="iv-shell iv-shell-narrow">
+    <EmployeShell actif="Interventions" etroit>
         <PageNavPremium espace="employe" />
         <Link href="/employe/interventions/" className="ad-nav-btn ad-nav-btn--retour">← Retour</Link>
         <header className="iv-hero">
@@ -339,7 +339,6 @@ export default function InterventionDetailPage() {
             </div>
           )}
         </section>
-      </div>
 
       {confirmOpen && it && (
         <div className="iv-modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirmation de validation finale">
@@ -407,7 +406,7 @@ export default function InterventionDetailPage() {
           </div>
         </div>
       )}
-    </main>
+    </EmployeShell>
   );
 }
 

@@ -35,6 +35,7 @@ const RACINE = fileURLToPath(new URL("..", import.meta.url));
 const APP = join(RACINE, "src", "app", "tableau-de-bord");
 const SHELL = join(RACINE, "src", "components", "shell-app.tsx");
 const PAGE_SOUSCRIPTION = join(APP, "souscription", "page.tsx");
+const NAV_PRO = join(RACINE, "src", "lib", "navigation-mega-pro.ts");
 
 // Espace Super Admin (AUTO_D, correctif « double menu latéral »).
 const APP_SUPER_ADMIN = join(RACINE, "src", "app", "super-admin");
@@ -105,22 +106,32 @@ test("Le shell n'affiche jamais deux menus latéraux à la fois", () => {
   assert.match(SOURCE_SHELL, /useState\(false\)/, "le tiroir doit être fermé au démarrage");
 });
 
-test("L'entrée « Mon abonnement » est présente dans les listes de navigation principales", () => {
-  // Le POS réutilise la liste principale complète (plus de 3e liste dédiée).
-  const occurrences = SOURCE_SHELL.match(
-    /\{ label: "Mon abonnement", icone: "ca", href: "\/tableau-de-bord\/souscription", feature: "dashboard" \}/g,
+test("L'entrée « Mon abonnement » est présente dans la source unique de navigation Pro", () => {
+  // Refonte mégapro : la liste unique `PRO_NAV_GROUPES` remplace les 2 listes
+  // historiques du shell (le POS et le dashboard partagent le même menu).
+  const sourceNav = lire(NAV_PRO);
+  const occurrences = sourceNav.match(
+    /label: "Mon abonnement",\s*icone: "ca",\s*href: "\/tableau-de-bord\/souscription",\s*feature: "dashboard"/g,
   ) ?? [];
-  assert.equal(occurrences.length, 2, `attendu 2 occurrences, trouvé ${occurrences.length}`);
+  assert.equal(occurrences.length, 1, `attendu 1 occurrence dans la source unique, trouvé ${occurrences.length}`);
+  assert.ok(
+    SOURCE_SHELL.includes("PRO_NAV_GROUPES") && SOURCE_SHELL.includes("filtrerGroupesNavigation"),
+    "le shell doit consommer la source unique filtrée par les droits",
+  );
+  // Les 29 entrées historiques restent toutes présentes.
+  const entrees = sourceNav.match(/\n\s+id: "[a-z0-9-]+",\n\s+label: "/g) ?? [];
+  assert.ok(entrees.length >= 29, `au moins 29 entrées Pro attendues, trouvé ${entrees.length}`);
 });
 
 test("Le menu « Mon abonnement » pointe vers la page rendue dans le shell", () => {
+  const sourceNav = lire(NAV_PRO);
   assert.ok(
-    SOURCE_SHELL.includes('href: "/tableau-de-bord/souscription"'),
-    "le shell doit pointer vers /tableau-de-bord/souscription",
+    sourceNav.includes('href: "/tableau-de-bord/souscription"'),
+    "la navigation doit pointer vers /tableau-de-bord/souscription",
   );
   assert.ok(
-    SOURCE_SHELL.includes('label: "Mon abonnement"'),
-    "le shell doit exposer « Mon abonnement »",
+    sourceNav.includes('label: "Mon abonnement"'),
+    "la navigation doit exposer « Mon abonnement »",
   );
 });
 

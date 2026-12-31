@@ -23,6 +23,8 @@ import { fileURLToPath } from "node:url";
 const RACINE = fileURLToPath(new URL("..", import.meta.url));
 const ACCUEIL = join(RACINE, "src", "app", "employe", "page.tsx");
 const INTERVENTIONS = join(RACINE, "src", "app", "employe", "interventions", "page.tsx");
+const COQUILLE_EMPLOYE = join(RACINE, "src", "components", "employe-shell.tsx");
+const NAV_EMPLOYE = join(RACINE, "src", "lib", "navigation-mega-pro.ts");
 
 const lire = (chemin) => readFileSync(chemin, "utf8");
 
@@ -73,13 +75,30 @@ test("L'accueil Employé garde la session et le rôle contrôlés", () => {
 });
 
 test("La navigation Employé est harmonisée entre accueil et interventions", () => {
+  // Refonte mégapro : une coquille unique `EmployeShell` remplace les deux
+  // barres dupliquées ; les liens sont définis dans la config partagée.
   for (const source of [sourceAccueil, sourceInterventions]) {
-    assert.ok(source.includes('href="/employe/"'), "lien Accueil");
-    assert.ok(source.includes('href="/employe/interventions/"'), "lien Interventions");
-    assert.ok(source.includes('href="/employe/scanner/"'), "lien Scanner");
-    assert.ok(source.includes('href="/employe/plus/"'), "lien Pointage");
-    assert.ok(source.includes('href="/employe/#profil"'), "lien Profil vers le bloc profil de l'accueil");
-    assert.ok(source.includes("Déconnexion"), "déconnexion disponible");
+    assert.ok(source.includes("EmployeShell"), "coquille Employé partagée attendue");
+    assert.ok(!/<nav[\s>]/.test(source), "aucune barre de navigation dupliquée dans la page");
+  }
+  const coquille = sansCommentaires(lire(COQUILLE_EMPLOYE));
+  assert.ok(coquille.includes('aria-label="Navigation Employé"'), "navigation Employé accessible");
+  assert.ok(coquille.includes("Déconnexion"), "déconnexion disponible");
+  const nav = lire(NAV_EMPLOYE);
+  for (const attendu of [
+    'href: "/employe/"',
+    'href: "/employe/interventions/"',
+    'href: "/employe/interventions/nouvelle/"',
+    'href: "/employe/interventions/?filter=transmise"',
+    'href: "/employe/scanner/"',
+    'href: "/employe/demandes-achat/"',
+    'href: "/employe/plus/"',
+    'href: "/employe/#profil"',
+  ]) {
+    assert.ok(nav.includes(attendu), `entrée Employé attendue : ${attendu}`);
+  }
+  for (const label of ["Accueil", "Interventions", "Nouvelle intervention", "Historique", "Scanner", "Demandes d'achat", "Pointage", "Profil"]) {
+    assert.ok(nav.includes(`label: "${label}"`) || nav.includes(`label: "${label}"`), `libellé Employé attendu : ${label}`);
   }
 });
 
