@@ -36,10 +36,14 @@ import {
   type OnboardingPayload,
   type PermissionGrant,
 } from "@/lib/onboarding-contract";
-import { DELIVERY_STATUS_LABEL } from "@/lib/activation";
+import { DELIVERY_STATUS_LABEL, ACTIVATION_MIN_PASSWORD_LENGTH } from "@/lib/activation";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { useNotification } from "@/lib/use-notification";
 import { Champ3D, Zone3D, Section3D } from "@/components/abonne-form-primitives";
 import { ChampGeographieMaroc } from "@/components/ChampGeographieMaroc";
+import { chargerVillesParPays, diagnostiquerGeographie, libellePays } from "@/lib/geographie";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { dateLocaleIso } from "@/lib/date-locale";
 import { validerIdentite, validerCoordonnees } from "@/lib/abonne-rules";
 
 type Plan = {
@@ -107,7 +111,9 @@ function initialRequestId(): string {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  /* Date locale du poste (et non UTC) : évite le décalage d'un jour entre
+     00h00 et 00h59 locales en UTC+1 (mission formulaires, Phase 3). */
+  return dateLocaleIso();
 }
 
 export default function OnboardingPage() {
@@ -117,6 +123,7 @@ export default function OnboardingPage() {
   const [verification, setVerification] = useState(false);
   const [resultat, setResultat] = useState<Record<string, unknown> | null>(null);
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null);
+  const [erreurGeo, setErreurGeo] = useState<string | null>(null);
   const [dispo, setDispo] = useState<Disponibilite>({});
   const [dispoErreur, setDispoErreur] = useState<string | null>(null);
   // GV5 §83 — confirmation supplémentaire quand l'unicité n'a pas pu être
@@ -136,7 +143,7 @@ export default function OnboardingPage() {
     address: "",
     city: "",
     region: "",
-    country: "Maroc",
+    country: "MA",
     phone: "",
     email: "",
     complementaryContacts: "",
@@ -248,6 +255,9 @@ export default function OnboardingPage() {
   );
 
   function modifier<K extends keyof typeof form>(cle: K, valeur: (typeof form)[K]) {
+    /* Toute modification d'un champ géographique lève l'erreur de
+       cohérence : la validation a lieu à la soumission. */
+    if (cle === "city" || cle === "region" || cle === "country") setErreurGeo(null);
     setForm((f) => {
       const suivant = { ...f, [cle]: valeur };
       if (cle === "name" && !f.slug.trim()) suivant.slug = slugify(String(valeur));
@@ -451,6 +461,28 @@ export default function OnboardingPage() {
       return;
     }
 
+    /* Empêche l'enregistrement d'une combinaison géographique incohérente
+       (ville d'un autre pays, ou ville d'une autre région au Maroc).
+       Les anciennes adresses hors référentiel ne sont jamais bloquées. */
+    const listesGeo = await chargerVillesParPays();
+    const diagnosticGeo = diagnostiquerGeographie(
+      form.city,
+      form.region,
+      form.country,
+      listesGeo,
+    );
+    if (diagnosticGeo === "incoherent") {
+      const message =
+        "Combinaison géographique incohérente : la ville n'appartient pas au pays (ou à la région) sélectionnés.";
+      setErreurGeo(message);
+      notifyWarning({
+        title: "Formulaire invalide",
+        message: `${message} Corrigez les champs signalés avant de valider.`,
+      });
+      return;
+    }
+    setErreurGeo(null);
+
     setEnCours(true);
     setErreurGlobale(null);
     try {
@@ -583,7 +615,7 @@ export default function OnboardingPage() {
                   address: "",
                   city: "",
                   region: "",
-                  country: "Maroc",
+                  country: "MA",
                   phone: "",
                   email: "",
                   complementaryContacts: "",
@@ -681,7 +713,7 @@ export default function OnboardingPage() {
                 region={form.region}
                 country={form.country}
                 onChange={(champ, valeur) => modifier(champ === "country" ? "country" : champ === "region" ? "region" : "city", valeur)}
-                erreur={erreur("establishment.city") ?? erreur("establishment.region") ?? erreursPartagees.city}
+                erreur={erreur("establishment.city") ?? erreur("establishment.region") ?? erreursPartagees.city ?? erreurGeo ?? undefined}
               />
               <Champ3D label="Téléphone professionnel" type="tel" value={form.phone} onChange={(v) => modifier("phone", v)} placeholder="+212 6 00 00 00 00" erreur={erreur("establishment.phone") ?? erreursPartagees.phone} />
               <Champ3D label="Adresse e-mail professionnelle" obligatoire type="email" value={form.email} onChange={(v) => modifier("email", v)} placeholder="contact@garage.com" erreur={erreur("establishment.email") ?? erreursPartagees.email} />
@@ -724,8 +756,24 @@ export default function OnboardingPage() {
                 value={form.loginId} onChange={(v) => modifier("loginId", v.toLowerCase())} placeholder="a.naji"
                 action={<button type="button" onClick={() => modifier("loginId", `mgr.${genererIdentifiantProfessionnel().replace("ADY-PRO-", "").toLowerCase()}`)} className="sa3d-btn sa3d-btn-fantome shrink-0 px-3 py-2 text-xs">Générer</button>}
                 erreur={erreur("manager.loginId") ?? (dispo.login_id_available === false ? "Identifiant déjà utilisé." : undefined)} />
-              <Champ3D label="Mot de passe temporaire" obligatoire type="password" value={form.temporaryPassword} onChange={(v) => modifier("temporaryPassword", v)} placeholder="10 caractères minimum" erreur={erreur("manager.temporaryPassword")} />
-              <Champ3D label="Confirmer le mot de passe" obligatoire type="password" value={form.temporaryPasswordConfirm} onChange={(v) => modifier("temporaryPasswordConfirm", v)} placeholder="Confirmer" erreur={erreur("manager.temporaryPasswordConfirm")} />
+              {/* Règle Phase 4 : critères affichés, validation visuelle, œil,
+                  confirmation — revalidée côté serveur par le contrat partagé
+                  (onboard-tenant). Minimum 10 caractères conservé. */}
+              <div className="lg:col-span-3">
+                <ChampMotDePasse
+                  obligatoire
+                  id="mot-de-passe-temporaire"
+                  label="Mot de passe temporaire"
+                  labelConfirmation="Confirmer le mot de passe"
+                  value={form.temporaryPassword}
+                  onChange={(v) => modifier("temporaryPassword", v)}
+                  confirmation={form.temporaryPasswordConfirm}
+                  onConfirmationChange={(v) => modifier("temporaryPasswordConfirm", v)}
+                  minLongueur={ACTIVATION_MIN_PASSWORD_LENGTH}
+                  inputClassName="sa3d-champ w-full"
+                  erreur={erreur("manager.temporaryPassword") ?? erreur("manager.temporaryPasswordConfirm")}
+                />
+              </div>
             </div>
             <p className="mt-3 text-[11px] text-[#A7B7A8]">Le mot de passe temporaire est transmis une seule fois au serveur (Auth) et n'est ni stocké en clair, ni renvoyé, ni envoyé par e-mail/WhatsApp. Le Manager choisit son propre mot de passe via le lien d'activation.</p>
             <div className="mt-6 flex justify-between">
@@ -803,7 +851,12 @@ export default function OnboardingPage() {
               </div>
               <div>
                 <label className="sa3d-label">Date de début *</label>
-                <input type="date" value={form.startDate} onChange={(e) => modifier("startDate", e.target.value)} className="sa3d-champ w-full" />
+                <ChampDateFr
+                  value={form.startDate}
+                  onChange={(iso) => modifier("startDate", iso)}
+                  inputClassName="sa3d-champ w-full pr-10"
+                  ariaLabel="Date de début"
+                />
                 {erreur("subscription.startDate") && <p className="mt-1 text-xs text-[#C5716B]">{erreur("subscription.startDate")}</p>}
               </div>
             </div>
@@ -952,7 +1005,7 @@ export default function OnboardingPage() {
                 <p className="text-sm text-[#E8ECE8]">{form.legalName || "—"}</p>
                 <p className="text-[11px] text-[#A7B7A8]">Nom commercial : {form.name || "—"}</p>
                 <p className="text-[11px] text-[#A7B7A8]">Slug : {form.slug || "—"} · Activité : {form.activityType || "—"}</p>
-                <p className="text-[11px] text-[#A7B7A8]">{[form.address, form.city, form.region, form.country].filter(Boolean).join(", ")}</p>
+                <p className="text-[11px] text-[#A7B7A8]">{[form.address, form.city, form.region, libellePays(form.country) || form.country].filter(Boolean).join(", ")}</p>
                 <p className="text-[11px] text-[#A7B7A8]">Tél. : {form.phone || "—"} · E-mail : {form.email || "—"}</p>
                 <p className="text-[11px] text-[#A7B7A8]">Dossier : {form.dossierState}</p>
                 {([

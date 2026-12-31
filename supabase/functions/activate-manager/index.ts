@@ -42,13 +42,18 @@ function env(name: string): string | null {
   return value && value.trim() ? value.trim() : null;
 }
 
+/* Règle Phase 4 (mission formulaires) : minimum 10 caractères (plancher
+   existant) + majuscule + minuscule + chiffre + caractère spécial, message
+   précis par critère manquant. Réf. cliente : `src/lib/mot-de-passe.ts`
+   (duplication autonome volontaire : bundling Deno du dossier functions/). */
 function validatePassword(password: unknown, confirmation: unknown): string | null {
   if (typeof password !== "string" || password.length < 10) {
     return "Le mot de passe doit contenir au moins 10 caractères.";
   }
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
-  }
+  if (!/[A-Z]/.test(password)) return "Le mot de passe doit contenir au moins une majuscule.";
+  if (!/[a-z]/.test(password)) return "Le mot de passe doit contenir au moins une minuscule.";
+  if (!/\d/.test(password)) return "Le mot de passe doit contenir au moins un chiffre.";
+  if (!/[^A-Za-z0-9]/.test(password)) return "Le mot de passe doit contenir au moins un caractère spécial.";
   if (confirmation !== password) return "Les mots de passe ne correspondent pas.";
   return null;
 }

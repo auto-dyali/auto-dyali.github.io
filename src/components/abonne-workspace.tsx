@@ -38,6 +38,9 @@ import {
   Recapitulatif3D,
 } from "./abonne-form-primitives";
 import { ChampGeographieMaroc } from "@/components/ChampGeographieMaroc";
+import { chargerVillesParPays, diagnostiquerGeographie } from "@/lib/geographie";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { dateLocaleIso } from "@/lib/date-locale";
 import {
   DUREES_ESSAI,
   DUREES_PAYANTES,
@@ -144,6 +147,12 @@ function vrai(v: unknown): boolean {
 function formEtab(d: Enregistrement | null, abonne: AbonneRow): EtabForm {
   const notes = txt(d?.notes ?? abonne.notes);
   const historique = lireChampsAdminDepuisNotes(notes);
+  /* Anciennes adresses conservées : le pays historiquement saisi en toutes
+     lettres (« Maroc ») est normalisé vers le code ISO « MA » attendu par le
+     sélecteur international ; toute autre valeur héritée est préservée telle
+     quelle (aucune écriture n'est faite tant que l'opérateur ne sauvegarde
+     pas). */
+  const countryHerite = txt(d?.country) || historique.country || "";
   return {
     name: txt(d?.name ?? abonne.name),
     legal_name: txt(d?.legal_name ?? abonne.legal_name),
@@ -155,7 +164,7 @@ function formEtab(d: Enregistrement | null, abonne: AbonneRow): EtabForm {
     address: txt(d?.address ?? abonne.address),
     city: txt(d?.city ?? abonne.city),
     region: txt(d?.region ?? abonne.region),
-    country: txt(d?.country) || historique.country || "",
+    country: countryHerite === "Maroc" ? "MA" : countryHerite,
     legal_info: txt(d?.legal_info) || historique.legalInfo || "",
     fiscal_info: txt(d?.fiscal_info) || historique.fiscalInfo || "",
     admin_info: txt(d?.admin_info) || historique.adminInfo || "",
@@ -215,7 +224,7 @@ export function AbonneWorkspace({
   const [plan, setPlan] = useState(abonne.plan);
   const [paidMonths, setPaidMonths] = useState(12);
   const [trialDays, setTrialDays] = useState(0);
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(dateLocaleIso());
   const [editSub, setEditSub] = useState(false);
   const [traitement, setTraitement] = useState<string | null>(null);
 
@@ -295,7 +304,7 @@ export function AbonneWorkspace({
     setPlan(txt(d.establishment?.plan ?? abonne.plan));
     setPaidMonths(1);
     setTrialDays(0);
-    setStartDate(txt(sub.started_at).slice(0, 10) || new Date().toISOString().slice(0, 10));
+    setStartDate(txt(sub.started_at).slice(0, 10) || dateLocaleIso());
 
     // Quota (forfait) et occupation réelle (registre 0047). Si la migration
     // d'occupation n'est pas appliquée, le quota reste affiché et l'absence
@@ -390,9 +399,23 @@ export function AbonneWorkspace({
     });
   }
 
+  /* Bloque l'enregistrement d'une combinaison géographique incohérente (ville
+     d'un autre pays, ou au Maroc ville d'une autre région). Les anciennes
+     adresses enregistrées hors référentiel ne sont jamais bloquées. */
+  async function erreurGeographique(f: EtabForm): Promise<string | null> {
+    const listes = await chargerVillesParPays();
+    const diagnostic = diagnostiquerGeographie(f.city, f.region, f.country, listes);
+    if (diagnostic === "incoherent") {
+      return "Combinaison géographique incohérente : la ville n'appartient pas au pays (ou à la région) sélectionnés. Corrigez avant d'enregistrer.";
+    }
+    return null;
+  }
+
   async function executerEtab() {
     if (traitement) return; // anti double-soumission
     const erreurs = validerEtab(etab);
+    const geoErreur = await erreurGeographique(etab);
+    if (geoErreur) erreurs.city = geoErreur;
     setErreursEtab(erreurs);
     if (Object.keys(erreurs).length > 0) {
       warning({ title: "Formulaire invalide", message: "Corrigez les champs signalés." });
@@ -428,10 +451,12 @@ export function AbonneWorkspace({
     }
   }
 
-  function enregistrerEtab(e: FormEvent) {
+  async function enregistrerEtab(e: FormEvent) {
     e.preventDefault();
     if (traitement) return; // anti double-soumission
     const erreurs = validerEtab(etab);
+    const geoErreur = await erreurGeographique(etab);
+    if (geoErreur) erreurs.city = geoErreur;
     setErreursEtab(erreurs);
     if (Object.keys(erreurs).length > 0) {
       warning({ title: "Formulaire invalide", message: "Corrigez les champs signalés." });
@@ -941,10 +966,13 @@ export function AbonneWorkspace({
                           {["standard", "silver", "gold"].map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
                         </select>
                       </label>
-                      <label>
-                        <span className="sa3d-label">Date de début</span>
-                        <input type="date" className="sa3d-champ" value={startDate} disabled={!editSub} onChange={(e) => setStartDate(e.target.value)} aria-label="Date de début" />
-                      </label>
+                      <ChampDateFr
+                        label="Date de début"
+                        value={startDate}
+                        onChange={setStartDate}
+                        disabled={!editSub}
+                        inputClassName="sa3d-champ w-full pr-10"
+                      />
                       <label>
                         <span className="sa3d-label">Durée payante (mois)</span>
                         <input type="number" min={1} max={120} className="sa3d-champ" value={paidMonths} disabled={!editSub} onChange={(e) => setPaidMonths(Number(e.target.value))} aria-label="Durée payante en mois" />

@@ -1,9 +1,11 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, @next/next/no-img-element, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, react-hooks/purity */
+/* eslint-disable @typescript-eslint/no-explicit-any, react/no-unescaped-entities, @next/next/no-img-element, react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars */
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BANQUES_MAROC, banquePourSelect } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { ChampVille } from "@/components/ui/champ-ville";
+import { dateLocaleIso } from "@/lib/date-locale";
 import { assertChequePhotoFile, deleteChequePhoto, uploadChequePhoto } from "@/lib/cheque-photo";
 import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase-browser";
@@ -244,7 +246,7 @@ export function FournisseursModule() {
   const [showAvoirForm, setShowAvoirForm] = useState(false);
   const [showRetourForm, setShowRetourForm] = useState(false);
   const [showFactureForm, setShowFactureForm] = useState(false);
-  const [factureForm, setFactureForm] = useState({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "", delivery_note_id: "", reception_id: "" });
+  const [factureForm, setFactureForm] = useState({ number: "", invoice_date: dateLocaleIso(), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "", delivery_note_id: "", reception_id: "" });
   type FactureLine = { label: string; quantity: string; unit_price: string; discount_pct: string; tva_pct: string; product_id: string | null; kind: 'product'|'service'; typeCat: string; marque: string; modele: string; search: string };
   const emptyFactureLine = (): FactureLine => ({ label: "", quantity: "1", unit_price: "0", discount_pct: "0", tva_pct: "20", product_id: null, kind: 'product', typeCat: '', marque: '', modele: '', search: '' });
   const [factureLines, setFactureLines] = useState<FactureLine[]>([emptyFactureLine()]);
@@ -449,7 +451,7 @@ export function FournisseursModule() {
       setLoading(false);
       return;
     }
-    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const aujourdhui = dateLocaleIso();
     const [prodRes, cntEnCours, cntRetard, facRes, itemsFacRes, avoirsRes, cntRetours, cntFournisseurs, bcRes] = await Promise.all([
       // P0-B : colonnes RÉELLES du catalogue STOCK (prix d'achat, TVA, stock, unité).
       supabase.from("products").select("id, name, sku, brand, barcode, category, manufacturer_ref, purchase_price, tax_rate, stock, unit").eq("is_active", true).order("name").limit(1000),
@@ -1374,7 +1376,7 @@ export function FournisseursModule() {
       if (prev.photoPreviewUrl) URL.revokeObjectURL(prev.photoPreviewUrl);
       return {
         banque: "", numero: "", serie: "", titulaire: "", beneficiaire: selection.name ?? "",
-        dateEmission: new Date().toISOString().slice(0, 10), echeance: "", dateRemise: "", dateDebit: "",
+        dateEmission: dateLocaleIso(), echeance: "", dateRemise: "", dateDebit: "",
         statut: "en_attente", photoFile: null, photoPreviewUrl: null, observations: "", analyseInfo: null, photoErreur: null,
       };
     });
@@ -1413,7 +1415,7 @@ export function FournisseursModule() {
           const { data, error } = await supabase.rpc("registrer_paiement_facture_avec_cheque", {
             p_invoice_id: f.id,
             p_amount: montant,
-            p_payment_date: new Date().toISOString().slice(0, 10),
+            p_payment_date: dateLocaleIso(),
             p_reference: refPaiement?.trim() || (chequeDetails.numero ? `CHQ ${chequeDetails.numero.trim()}` : null),
             p_cheque_bank: chequeDetails.banque.trim(),
             p_cheque_number: chequeDetails.numero.trim(),
@@ -1456,7 +1458,7 @@ export function FournisseursModule() {
           p_invoice_id: f.id,
           p_amount: montant,
           p_mode: mode,
-          p_payment_date: new Date().toISOString().slice(0, 10),
+          p_payment_date: dateLocaleIso(),
           p_reference: refPaiement,
           p_notes: null,
         });
@@ -2272,7 +2274,7 @@ export function FournisseursModule() {
       }
       const res = data as { ok?: boolean; number?: string; lines?: number; receptions?: number; total?: number } | null;
       if (!res?.ok) throw new Error("Création facture non confirmée par le serveur. Aucun document créé.");
-      setFactureForm({ number: "", invoice_date: new Date().toISOString().slice(0,10), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "", delivery_note_id: "", reception_id: "" });
+      setFactureForm({ number: "", invoice_date: dateLocaleIso(), due_date: "", total: "", paid_amount: "0", status: "a_payer", purchase_order_id: "", delivery_note_id: "", reception_id: "" });
       setFactureReceptions([]);
       setFactureLines([emptyFactureLine()]);
       setShowFactureForm(false);
@@ -2299,7 +2301,7 @@ export function FournisseursModule() {
         establishment_id: establishmentId,
         supplier_id: selection.id,
         number: avoirForm.number.trim(),
-        credit_date: avoirForm.credit_date || new Date().toISOString().slice(0,10),
+        credit_date: avoirForm.credit_date || dateLocaleIso(),
         amount_ht: ht, vat_amount: tva, amount_ttc: ttc,
         // amount_used reste à 0 : les utilisations/remboursements passent
         // exclusivement par la RPC apply_supplier_credit_note_usage (source de
@@ -3061,7 +3063,8 @@ export function FournisseursModule() {
                       <div className="grid gap-2 sm:grid-cols-2">
                         <input className="champ" placeholder="N° facture fournisseur *" value={factureForm.number} onChange={e=>setFactureForm({...factureForm,number:e.target.value})} />
                         <ChampDateFr label="Date de facture" value={factureForm.invoice_date} onChange={(iso)=>setFactureForm({...factureForm,invoice_date:iso})} />
-                        <ChampDateFr label="Échéance de facture" value={factureForm.due_date} onChange={(iso)=>setFactureForm({...factureForm,due_date:iso})} />
+                        {/* Cohérence : une facture ne peut être échue avant sa date. */}
+                        <ChampDateFr label="Échéance de facture" value={factureForm.due_date} onChange={(iso)=>setFactureForm({...factureForm,due_date:iso})} min={factureForm.invoice_date || undefined} />
                         <input className="champ" placeholder="Total TTC" value={factureForm.total} onChange={e=>setFactureForm({...factureForm,total:e.target.value})} />
                         <input className="champ" placeholder="Montant payé" value={factureForm.paid_amount} onChange={e=>setFactureForm({...factureForm,paid_amount:e.target.value})} />
                         <select className="champ" value={factureForm.status} onChange={e=>setFactureForm({...factureForm,status:e.target.value})}><option value="a_payer">À payer</option><option value="partiellement_payee">Partiellement payée</option><option value="payee">Payée</option><option value="contestee">Contestée</option><option value="annulee">Annulée</option></select>
@@ -3527,7 +3530,7 @@ export function FournisseursModule() {
                 </label>
                 <label className="form-field">
                   <span>Ville</span>
-                  <input className="champ" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} autoComplete="address-level2" placeholder="Casablanca" />
+                  <ChampVille value={form.city} onChange={(v) => setForm({ ...form, city: v })} ariaLabel="Ville" placeholder="Casablanca" inputClassName="champ w-full" />
                 </label>
               </div>
             </fieldset>
@@ -3760,7 +3763,8 @@ export function FournisseursModule() {
                   <label className="form-field"><span>Bénéficiaire (fournisseur)</span><input className="champ" value={chequeFournisseur.beneficiaire} onChange={(e) => setChequeFournisseur({ ...chequeFournisseur, beneficiaire: e.target.value })} /></label>
                   <label className="form-field"><span>Montant (MAD)</span><input className="champ" readOnly value={paiement.montant || paiement.reste.toFixed(2)} /></label>
                   <ChampDateFr label="Date d'émission" value={chequeFournisseur.dateEmission} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, dateEmission: iso })} />
-                  <ChampDateFr label="Date d'échéance" value={chequeFournisseur.echeance} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, echeance: iso })} />
+                  {/* Cohérence : une échéance antérieure à l'émission est impossible. */}
+                  <ChampDateFr label="Date d'échéance" value={chequeFournisseur.echeance} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, echeance: iso })} min={chequeFournisseur.dateEmission || undefined} />
                   <ChampDateFr label="Date prévue de remise" value={chequeFournisseur.dateRemise} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, dateRemise: iso })} />
                   <ChampDateFr label="Date de débit" value={chequeFournisseur.dateDebit} onChange={(iso) => setChequeFournisseur({ ...chequeFournisseur, dateDebit: iso })} />
                   <label className="form-field"><span>Statut</span>

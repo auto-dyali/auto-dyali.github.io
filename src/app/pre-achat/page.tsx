@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { supabase } from "@/lib/supabase-browser";
+import { ChampVille } from "@/components/ui/champ-ville";
 import {
   SECTEURS_AUTOMOBILES,
   PERIODES_ABONNEMENT,
@@ -261,7 +262,7 @@ function PreAchatInner() {
               <label className="text-sm text-[#C9D3CA]">Secteur *<input className="champ mt-1 min-h-11 w-full" value={form.sector} onChange={(e) => set("sector", e.target.value)} placeholder="Ex. Automobile" /><FieldErr msg={fieldErrors.sector} /></label>
               <label className="text-sm text-[#C9D3CA] sm:col-span-2">Métier automobile *<select className="champ mt-1 min-h-11 w-full" value={form.businessType} onChange={(e) => set("businessType", e.target.value)}><option value="">Sélectionner…</option>{SECTEURS_AUTOMOBILES.map((s) => <option key={s} value={s}>{s}</option>)}</select><FieldErr msg={fieldErrors.businessType} /></label>
               <label className="text-sm text-[#C9D3CA] sm:col-span-2">Adresse *<input className="champ mt-1 min-h-11 w-full" value={form.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" /><FieldErr msg={fieldErrors.address} /></label>
-              <label className="text-sm text-[#C9D3CA]">Ville (Maroc) *<input className="champ mt-1 min-h-11 w-full" value={form.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" /><FieldErr msg={fieldErrors.city} /></label>
+              <label className="text-sm text-[#C9D3CA]">Ville (Maroc) *<ChampVille value={form.city} onChange={(v) => set("city", v)} ariaLabel="Ville (Maroc)" inputClassName="champ mt-1 min-h-11 w-full" /><FieldErr msg={fieldErrors.city} /></label>
               <label className="text-sm text-[#C9D3CA]">Téléphone professionnel *<input className="champ mt-1 min-h-11 w-full" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+2126..." autoComplete="tel" /><FieldErr msg={fieldErrors.phone} /></label>
               <label className="text-sm text-[#C9D3CA] sm:col-span-2">E-mail professionnel *<input type="email" className="champ mt-1 min-h-11 w-full" value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" /><FieldErr msg={fieldErrors.email} /></label>
             </div>

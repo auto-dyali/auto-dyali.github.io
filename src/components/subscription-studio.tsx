@@ -22,6 +22,7 @@ import { ModuleHeader, Chargement, Erreur, Vide } from "@/components/super-admin
 import { useNotification } from "@/lib/use-notification";
 import { ComboRecherche } from "@/components/combo-recherche";
 import { dateFrCourte } from "@/lib/csv-export";
+import { dateLocaleIso } from "@/lib/date-locale";
 import { formatPrix, peutSouscrire, prixMensuelEffectif, totalSouscription, traduireErreurRpc } from "@/lib/comptes-actions";
 import { formaterQuotaMo } from "@/lib/stockage";
 
@@ -165,8 +166,8 @@ export function SubscriptionStudio() {
 
   const calculerDateAffiche = useMemo(() => {
     const dates: string[] = [];
-    if (dateFinEssai) dates.push(`fin d'essai : ${dateFrCourte(dateFinEssai.toISOString().slice(0, 10))}`);
-    if (dateEcheancePayante) dates.push(`échéance payante : ${dateFrCourte(dateEcheancePayante.toISOString().slice(0, 10))}`);
+    if (dateFinEssai) dates.push(`fin d'essai : ${dateFrCourte(dateLocaleIso(dateFinEssai))}`);
+    if (dateEcheancePayante) dates.push(`échéance payante : ${dateFrCourte(dateLocaleIso(dateEcheancePayante))}`);
     return dates.join(" · ");
   }, [dateFinEssai, dateEcheancePayante]);
 
@@ -196,7 +197,7 @@ export function SubscriptionStudio() {
         p_plan: planSelectionneObj.code,
         p_paid_months: paidMonths,
         p_trial_days: trialDays,
-        p_start_date: maintenant.toISOString().slice(0, 10),
+        p_start_date: dateLocaleIso(maintenant),
       });
       if (subError) throw subError;
 
@@ -204,9 +205,9 @@ export function SubscriptionStudio() {
         plan: planSelectionneObj.code,
         paid_months: paidMonths,
         trial_days: trialDays,
-        date_debut: maintenant.toISOString().slice(0, 10),
-        fin_essai: dateFinEssai?.toISOString().slice(0, 10) ?? null,
-        echeance_payante: dateEcheancePayante?.toISOString().slice(0, 10) ?? null,
+        date_debut: dateLocaleIso(maintenant),
+        fin_essai: dateFinEssai ? dateLocaleIso(dateFinEssai) : null,
+        echeance_payante: dateEcheancePayante ? dateLocaleIso(dateEcheancePayante) : null,
         personnalisation,
       } as SouscriptionResultat);
       setEtape("confirmation");

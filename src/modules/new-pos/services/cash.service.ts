@@ -6,6 +6,7 @@
  */
 
 import { supabase } from "@/lib/supabase-browser";
+import { dateLocaleIso } from "@/lib/date-locale";
 
 export type SessionCaisse = {
   id: string;
@@ -85,9 +86,15 @@ export async function resumeJour(): Promise<{
   erreur: string | null;
 }> {
   if (!supabase) return { parMode: [], depenses: 0, erreur: "Supabase non configuré." };
-  const auj = new Date().toISOString().slice(0, 10);
+  /* « Aujourd'hui » = jour CIVIL LOCAL du poste (et non jour UTC) : entre
+     00h00 et 00h59 locales en UTC+1, l'ancienne version affichait la
+     veille. Les bornes du jour sont converties en UTC via la date locale,
+     sans décalage quel que soit le fuseau du navigateur. */
+  const auj = dateLocaleIso();
+  const debutJour = new Date(`${auj}T00:00:00`).toISOString();
+  const finJour = new Date(`${auj}T23:59:59.999`).toISOString();
   const [reqPayes, reqDespenses] = await Promise.all([
-    supabase.from("payments").select("method, amount").gte("paid_at", `${auj}T00:00:00.000Z`).lt("paid_at", `${auj}T23:59:59.999Z`),
+    supabase.from("payments").select("method, amount").gte("paid_at", debutJour).lt("paid_at", finJour),
     supabase.from("expenses").select("amount").eq("spent_at", auj),
   ]);
   if (reqPayes.error) return { parMode: [], depenses: 0, erreur: reqPayes.error.message };

@@ -24,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-browser";
 import { Logo } from "@/components/logo";
 import { ACTIVATION_MIN_PASSWORD_LENGTH, validatePasswordPair } from "@/lib/activation";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 
 type EtatSecurite = {
   role?: string;
@@ -175,32 +176,20 @@ export default function ChangerMotDePassePage() {
           </div>
         ) : (
           <form onSubmit={changer} className="auth-form space-y-4">
-            <div>
-              <label className="block text-xs text-[#A7B7A8] mb-1">Nouveau mot de passe *</label>
-              <input
-                type="password"
-                required
-                minLength={ACTIVATION_MIN_PASSWORD_LENGTH}
-                autoComplete="new-password"
-                value={motDePasse}
-                onChange={(e) => setMotDePasse(e.target.value)}
-                className="champ mt-1 min-h-11 w-full"
-                placeholder={`Au moins ${ACTIVATION_MIN_PASSWORD_LENGTH} caractères`}
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-[#A7B7A8] mb-1">Confirmer *</label>
-              <input
-                type="password"
-                required
-                minLength={ACTIVATION_MIN_PASSWORD_LENGTH}
-                autoComplete="new-password"
-                value={confirmation}
-                onChange={(e) => setConfirmation(e.target.value)}
-                className="champ mt-1 min-h-11 w-full"
-                placeholder="Confirmer le mot de passe"
-              />
-            </div>
+            {/* Règle Phase 4 : critères affichés, validation visuelle, œil,
+                confirmation — la paire est revalidée avant tout appel serveur. */}
+            <ChampMotDePasse
+              obligatoire
+              id="mot-de-passe-changement"
+              label="Nouveau mot de passe"
+              labelConfirmation="Confirmer"
+              value={motDePasse}
+              onChange={setMotDePasse}
+              confirmation={confirmation}
+              onConfirmationChange={setConfirmation}
+              minLongueur={ACTIVATION_MIN_PASSWORD_LENGTH}
+              inputClassName="champ mt-1 min-h-11 w-full"
+            />
 
             {message && <p className="text-xs text-[#C5716B]">{message}</p>}
             {succes && <p className="text-xs text-[#5D9E7F]">{succes}</p>}

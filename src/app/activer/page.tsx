@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase-browser";
 import { Logo } from "@/components/logo";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import {
   ACTIVATION_MIN_PASSWORD_LENGTH,
   classifyActivationError,
@@ -304,32 +305,20 @@ function ActiverPage() {
         </div>
 
         <form onSubmit={activer} className="auth-form space-y-4">
-          <div>
-            <label className="block text-xs text-[#A7B7A8] mb-1">Nouveau mot de passe *</label>
-            <input
-              type="password"
-              required
-              minLength={ACTIVATION_MIN_PASSWORD_LENGTH}
-              autoComplete="new-password"
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-              className="champ mt-1 min-h-11 w-full"
-              placeholder={`Au moins ${ACTIVATION_MIN_PASSWORD_LENGTH} caractères`}
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-[#A7B7A8] mb-1">Confirmer le mot de passe *</label>
-            <input
-              type="password"
-              required
-              minLength={ACTIVATION_MIN_PASSWORD_LENGTH}
-              autoComplete="new-password"
-              value={confirmation}
-              onChange={(e) => setConfirmation(e.target.value)}
-              className="champ mt-1 min-h-11 w-full"
-              placeholder="Confirmez le mot de passe"
-            />
-          </div>
+          {/* Règle Phase 4 : critères affichés, validation visuelle, œil,
+              confirmation — revalidée côté serveur (activate-manager). */}
+          <ChampMotDePasse
+            obligatoire
+            id="mot-de-passe-activation"
+            label="Nouveau mot de passe"
+            labelConfirmation="Confirmer le mot de passe"
+            value={motDePasse}
+            onChange={setMotDePasse}
+            confirmation={confirmation}
+            onConfirmationChange={setConfirmation}
+            minLongueur={ACTIVATION_MIN_PASSWORD_LENGTH}
+            inputClassName="champ mt-1 min-h-11 w-full"
+          />
 
           {message && <p className="text-xs text-[#C5716B]">{message}</p>}
 

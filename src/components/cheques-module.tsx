@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase-browser";
 import Link from "next/link";
 import { BANQUES_MAROC, banquePourSelect } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { ajouterJoursIso, dateLocaleIso } from "@/lib/date-locale";
 import {
   assertChequePhotoFile,
   deleteChequePhoto,
@@ -140,12 +141,10 @@ const URGENCES: Record<string, string> = {
 
 const money = (v: unknown) => `${Number(v ?? 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`;
 const dateFr = (v: string | null | undefined) => (v ? new Date(v + (v.length === 10 ? "T00:00:00" : "")).toLocaleDateString("fr-FR") : "—");
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-const addDays = (dateStr: string, days: number) => {
-  const d = new Date(dateStr + "T00:00:00");
-  d.setDate(d.getDate() + days);
-  return iso(d);
-};
+/* Arithmétique de jours en UTC pur : l'ancienne implementation
+   (minuit local → toISOString) décalait l'échéance effective d'un jour
+   en UTC+1 entre 00h00 et 00h59 locales (bug corrigé, mission Phase 3). */
+const addDays = (dateStr: string, days: number) => ajouterJoursIso(dateStr, days);
 const calcEffective = (due: string | null, delay: number | null | undefined) => {
   if (!due) return null;
   const n = Number(delay ?? 0);
@@ -397,7 +396,7 @@ export function ChequesModule() {
     if (!establishmentId) return;
     const recipients = await resolveRecipients(establishmentId, opts.roles);
     if (recipients.length === 0) return;
-    const bucket = opts.bucket ?? new Date().toISOString().slice(0, 10);
+    const bucket = opts.bucket ?? dateLocaleIso();
     const rows = recipients.map((r) => ({
       establishment_id: establishmentId,
       cheque_id: cheque.id,
@@ -702,7 +701,7 @@ export function ChequesModule() {
         annule: { type: "cheque_cancelled", title: `Chèque annulé — ${cheque.number}`, severity: "warning", roles: ["manager"] },
       };
       const evt = eventMap[statut];
-      if (evt) await notifyInternal({ ...cheque, status: statut }, { eventType: evt.type, title: evt.title, body: baseBody + " Ouvrir: /tableau-de-bord/cheques?open=" + encodeURIComponent(cheque.number), severity: evt.severity, roles: evt.roles, bucket: `${statut}:${new Date().toISOString().slice(0,10)}` });
+      if (evt) await notifyInternal({ ...cheque, status: statut }, { eventType: evt.type, title: evt.title, body: baseBody + " Ouvrir: /tableau-de-bord/cheques?open=" + encodeURIComponent(cheque.number), severity: evt.severity, roles: evt.roles, bucket: `${statut}:${dateLocaleIso()}` });
       setMessage(`Chèque ${cheque.number} : ${labelStatut(old)} → ${labelStatut(statut)}.`);
       await charger();
       if (selectedId === cheque.id) await chargerFiche(cheque.id);
@@ -989,7 +988,8 @@ export function ChequesModule() {
           <div className="form-grid form-grid--3">
             <ChampDateFr label="Date d’émission" value={form.issue_date} onChange={(iso) => setForm({ ...form, issue_date: iso })} />
             <ChampDateFr label="Date de réception" value={form.received_date} onChange={(iso) => setForm({ ...form, received_date: iso })} />
-            <ChampDateFr label="Date d’échéance initiale" value={form.due_date} onChange={(iso) => setForm({ ...form, due_date: iso })} />
+            {/* Cohérence : une échéance antérieure à l'émission est impossible. */}
+            <ChampDateFr label="Date d’échéance initiale" value={form.due_date} onChange={(iso) => setForm({ ...form, due_date: iso })} min={form.issue_date || undefined} />
             <ChampDateFr label="Date prévue de dépôt" value={form.deposit_planned_date} onChange={(iso) => setForm({ ...form, deposit_planned_date: iso })} />
             <ChampDateFr label="Date réelle de dépôt" value={form.deposit_actual_date} onChange={(iso) => setForm({ ...form, deposit_actual_date: iso })} />
             <label className="form-field"><span>Échéance effective (calculée)</span><input className="champ" readOnly value={calcEffective(form.due_date, Number(form.extra_delay_days || 0)) ?? ""} placeholder="Auto" /></label>
@@ -1176,7 +1176,7 @@ export function ChequesModule() {
                 <div className="form-grid form-grid--3">
                   <ChampDateFr label="Date d’émission" value={selected.issue_date ?? ""} onChange={(iso) => updateSelected({ issue_date: iso || null })} />
                   <ChampDateFr label="Date de réception" value={selected.received_date ?? ""} onChange={(iso) => updateSelected({ received_date: iso || null })} />
-                  <ChampDateFr label="Date d’échéance initiale" value={selected.due_date ?? ""} onChange={(iso) => updateSelected({ due_date: iso || null })} />
+                  <ChampDateFr label="Date d’échéance initiale" value={selected.due_date ?? ""} onChange={(iso) => updateSelected({ due_date: iso || null })} min={selected.issue_date ?? undefined} />
                   <ChampDateFr label="Date prévue de dépôt" value={selected.deposit_planned_date ?? ""} onChange={(iso) => updateSelected({ deposit_planned_date: iso || null })} />
                   <ChampDateFr label="Date réelle de dépôt" value={selected.deposit_actual_date ?? ""} onChange={(iso) => updateSelected({ deposit_actual_date: iso || null })} />
                   <div className="form-field">

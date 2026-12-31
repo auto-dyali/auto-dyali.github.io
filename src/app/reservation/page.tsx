@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
+import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { dateLocaleIso } from "@/lib/date-locale";
 
 type Service = {
   id: string;
@@ -233,13 +235,16 @@ export default function ReservationPage() {
           <div>
             <label className="block text-sm text-[#A7B7A8] mb-1">Date et heure</label>
             <div>
-              <input
-                type="date"
+              {/* Calendrier harmonisé ; min = aujourd'hui : aucune réservation
+                  dans le passé n'est possible (mission formulaires, Phase 3). */}
+              <ChampDateFr
                 name="slot_start"
                 required
                 value={form.slot_start}
-                onChange={(e) => setForm({ ...form, slot_start: e.target.value })}
-                className="champ w-full min-h-11 rounded border border-[#8FB59B]/15 bg-[#2C3735] text-[#E8ECE8] placeholder-[#A7B7A8]"
+                onChange={(iso) => setForm({ ...form, slot_start: iso })}
+                min={dateLocaleIso()}
+                inputClassName="champ w-full min-h-11 pr-10 rounded border border-[#8FB59B]/15 bg-[#2C3735] text-[#E8ECE8] placeholder-[#A7B7A8]"
+                ariaLabel="Date de réservation"
               />
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <input

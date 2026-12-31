@@ -9,6 +9,7 @@
 import { useState } from "react";
 import type { Client } from "../types";
 import { PaireMarqueModele } from "@/components/selection-vehicule";
+import { ChampVille } from "@/components/ui/champ-ville";
 import { creerClient, creerVehicule } from "../services/customers.service.ts";
 
 export function ClientFormulaire({
@@ -166,7 +167,7 @@ export function ClientFormulaire({
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-[#A7B7A8]">Ville</span>
-              <input className="min-h-10 rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" value={ville} onChange={(e) => setVille(e.target.value)} aria-label="Ville" />
+              <ChampVille value={ville} onChange={setVille} ariaLabel="Ville" inputClassName="min-h-10 w-full rounded-lg border border-[#46524D] bg-[#344440] px-2 text-sm text-[#E8ECE8]" />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-[#A7B7A8]">WhatsApp</span>

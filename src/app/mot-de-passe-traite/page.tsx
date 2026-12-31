@@ -14,6 +14,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
 import { Logo } from "@/components/logo";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
+import { MOT_DE_PASSE_MIN, validerPaireMotsDePasse } from "@/lib/mot-de-passe";
 
 function FormulaireNouveauMotDePasse() {
   const router = useRouter();
@@ -36,13 +38,17 @@ function FormulaireNouveauMotDePasse() {
     setErreur(null);
     setEnCours(true);
 
-    if (nouveauMotDePasse.length < 6) {
-      setErreur("Le mot de passe doit contenir au moins 6 caractères.");
-      setEnCours(false);
-      return;
-    }
-    if (nouveauMotDePasse !== confirmMotDePasse) {
-      setErreur("Les mots de passe ne correspondent pas.");
+    /* Règle Phase 4 : le parcours de récupération n'est plus le plus faible
+       du dépôt (ancien minimum 6 caractères sans complexité) — il applique
+       la règle de référence : 8 caractères + majuscule + minuscule +
+       chiffre + caractère spécial. */
+    const invalide = validerPaireMotsDePasse(
+      nouveauMotDePasse,
+      confirmMotDePasse,
+      MOT_DE_PASSE_MIN,
+    );
+    if (invalide) {
+      setErreur(invalide);
       setEnCours(false);
       return;
     }
@@ -100,32 +106,18 @@ function FormulaireNouveauMotDePasse() {
 
         {!succes && !erreur && resetToken && (
           <form onSubmit={motDePasseValide} className="auth-form mt-5 grid gap-3">
-            <label className="grid gap-1 text-xs text-[#A7B7A8]">
-              Nouveau mot de passe
-              <input
-                type="password"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                placeholder="Au moins 6 caractères"
-                value={nouveauMotDePasse}
-                onChange={(e) => setNouveauMotDePasse(e.target.value)}
-                className="champ min-h-11"
-              />
-            </label>
-            <label className="grid gap-1 text-xs text-[#A7B7A8]">
-              Confirmer le mot de passe
-              <input
-                type="password"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                placeholder="Répétez le mot de passe"
-                value={confirmMotDePasse}
-                onChange={(e) => setConfirmMotDePasse(e.target.value)}
-                className="champ min-h-11"
-              />
-            </label>
+            <ChampMotDePasse
+              obligatoire
+              id="mot-de-passe-recuperation"
+              label="Nouveau mot de passe"
+              labelConfirmation="Confirmer le mot de passe"
+              value={nouveauMotDePasse}
+              onChange={setNouveauMotDePasse}
+              confirmation={confirmMotDePasse}
+              onConfirmationChange={setConfirmMotDePasse}
+              minLongueur={MOT_DE_PASSE_MIN}
+              inputClassName="champ min-h-11 w-full"
+            />
             <button type="submit" className="btn-or min-h-11" disabled={enCours}>
               {enCours ? "Enregistrement…" : "Définir le nouveau mot de passe"}
             </button>

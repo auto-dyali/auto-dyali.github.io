@@ -15,6 +15,8 @@ export type ActivationView =
   | "deja_utilisee"
   | "erreur";
 
+import { premierCritereManquant } from "./mot-de-passe.ts";
+
 export const ACTIVATION_MIN_PASSWORD_LENGTH = 10;
 
 /** Extrait le jeton d'une chaîne de requête (`?token=...`). */
@@ -36,17 +38,19 @@ export function isValidTokenFormat(token: string): boolean {
 /**
  * Valide la paire mot de passe / confirmation avant appel serveur.
  * Retourne `null` si tout est correct, sinon un message explicite.
+ *
+ * Règle (mission formulaires, Phase 4) : minimum 10 caractères (plancher
+ * existant, plus strict que la règle de référence de 8) + au moins une
+ * majuscule, une minuscule, un chiffre et un caractère spécial — logique
+ * mutualisée dans `@/lib/mot-de-passe`, revalidée côté serveur par
+ * l'Edge Function `activate-manager`.
  */
 export function validatePasswordPair(
   password: string,
   confirmation: string,
 ): string | null {
-  if (password.length < ACTIVATION_MIN_PASSWORD_LENGTH) {
-    return `Le mot de passe doit contenir au moins ${ACTIVATION_MIN_PASSWORD_LENGTH} caractères.`;
-  }
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
-  }
+  const erreur = premierCritereManquant(password, ACTIVATION_MIN_PASSWORD_LENGTH);
+  if (erreur) return erreur;
   if (password !== confirmation) {
     return "Les mots de passe ne correspondent pas.";
   }

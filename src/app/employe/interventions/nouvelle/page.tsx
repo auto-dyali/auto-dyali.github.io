@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageNavPremium } from "@/components/page-nav-premium";
 import { EmployeShell } from "@/components/employe-shell";
+import { ChampVille } from "@/components/ui/champ-ville";
 import { createIntervention, addInterventionItem } from "@/modules/interventions/services/intervention.service";
 import { listerClients, listerVehicules, creerClient, creerVehicule } from "@/modules/new-pos/services/customers.service";
 import { marquesParCategorie, modelesParCategorie, filtrerParCategorie, OptionModele } from "@/modules/new-pos/core/catalogue-cascade";
@@ -428,7 +429,7 @@ export default function NouvelleInterventionPage() {
                   <label className="iv-field"><span>Téléphone principal *</span><input className="iv-input" value={ncTel} onChange={e=>setNcTel(e.target.value)} /></label>
                   <label className="iv-field"><span>Téléphone secondaire</span><input className="iv-input" value={ncTel2} onChange={e=>setNcTel2(e.target.value)} /></label>
                   <label className="iv-field"><span>Email</span><input className="iv-input iv-input--long" value={ncEmail} onChange={e=>setNcEmail(e.target.value)} /></label>
-                  <label className="iv-field"><span>Ville</span><input className="iv-input" value={ncVille} onChange={e=>setNcVille(e.target.value)} /></label>
+                  <label className="iv-field"><span>Ville</span><ChampVille value={ncVille} onChange={setNcVille} ariaLabel="Ville" inputClassName="iv-input iv-input--long" /></label>
                 </div>
                 <label className="iv-field"><span>Adresse</span><input className="iv-input iv-input--long" value={ncAdresse} onChange={e=>setNcAdresse(e.target.value)} /></label>
                 <div className="iv-form-actions"><button type="button" className="iv-btn" disabled={ncSaving} onClick={onCreateClient}>{ncSaving ? 'Création…' : 'Créer le client'}</button></div>

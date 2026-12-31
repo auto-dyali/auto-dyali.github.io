@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { formatMad } from "@/lib/catalogue-test";
+import { ChampVille } from "@/components/ui/champ-ville";
 import { prochaineEcheance } from "@/lib/crm";
 import { objetModifie, peutAbandonner } from "@/lib/form-annulation";
 import { PaireMarqueModele } from "@/components/selection-vehicule";
@@ -1139,7 +1140,7 @@ export function ClientsModule() {
                 </label>
                 <label className="form-field">
                   <span>Ville</span>
-                  <input className="champ" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} autoComplete="address-level2" placeholder="Agadir" />
+                  <ChampVille value={form.city} onChange={(v) => setForm({ ...form, city: v })} ariaLabel="Ville" placeholder="Agadir" inputClassName="champ w-full" />
                 </label>
               </div>
             </fieldset>

@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BANQUES_MAROC, banquePourSelect } from "@/lib/banques-maroc";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { dateLocaleIso } from "@/lib/date-locale";
 import { assertChequePhotoFile, deleteChequePhoto, uploadChequePhoto } from "@/lib/cheque-photo";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -255,7 +256,7 @@ export function PosMaquette() {
     banque: "",
     echeance: "",
     statut: "en_attente" as "en_attente" | "recu" | "a_deposer" | "encaisse",
-    date: new Date().toISOString().slice(0, 10),
+    date: dateLocaleIso(),
     serie: "",
     titulaire: "",
     beneficiaire: "",
@@ -498,7 +499,7 @@ export function PosMaquette() {
       r.cheque = {
         numero: cheque.numero.trim(),
         banque: cheque.banque.trim(),
-        date: cheque.date || new Date().toISOString().slice(0, 10),
+        date: cheque.date || dateLocaleIso(),
         echeance: cheque.echeance,
         statut: cheque.statut,
         serie: cheque.serie.trim() || undefined,
@@ -1248,7 +1249,8 @@ export function PosMaquette() {
                     <label className="form-field"><span>Bénéficiaire</span><input className="champ" value={cheque.beneficiaire} onChange={(e) => setCheque({ ...cheque, beneficiaire: e.target.value })} placeholder={panier.client?.nomComplet || "Bénéficiaire"} /></label>
                     <label className="form-field"><span>Montant (MAD)</span><input className="champ" readOnly value={(resteACouvrir / 100).toFixed(2)} /></label>
                     <ChampDateFr label="Date d'émission" value={cheque.date} onChange={(iso) => setCheque({ ...cheque, date: iso })} />
-                    <ChampDateFr label="Date d'échéance" value={cheque.echeance} onChange={(iso) => setCheque({ ...cheque, echeance: iso })} />
+                    {/* Cohérence : une échéance antérieure à l'émission est impossible. */}
+                    <ChampDateFr label="Date d'échéance" value={cheque.echeance} onChange={(iso) => setCheque({ ...cheque, echeance: iso })} min={cheque.date || undefined} />
                     <ChampDateFr label="Date prévue de dépôt" value={cheque.depotPrevu} onChange={(iso) => setCheque({ ...cheque, depotPrevu: iso })} />
                     <label className="form-field"><span>Statut initial</span>
                       <select className="champ" value={cheque.statut} onChange={(e) => setCheque({ ...cheque, statut: e.target.value as typeof cheque.statut })}>

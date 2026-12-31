@@ -38,14 +38,17 @@ test("le mot de passe doit contenir au moins 10 caractères", () => {
   assert.equal(ACTIVATION_MIN_PASSWORD_LENGTH, 10);
 });
 
-test("le mot de passe doit contenir lettre et chiffre", () => {
+test("le mot de passe doit contenir lettre, chiffre, casse mixte et caractère spécial (Phase 4)", () => {
   assert.ok(validatePasswordPair("onlyletters", "onlyletters"));
   assert.ok(validatePasswordPair("1234567890", "1234567890"));
-  assert.equal(validatePasswordPair("Password123", "Password123"), null);
+  // Ancien cas « lettre + chiffre » seulement : désormais refusé (pas de spécial).
+  assert.ok(validatePasswordPair("Password123", "Password123"));
+  // Mot de passe conforme à la règle de référence + minimum 10 : accepté.
+  assert.equal(validatePasswordPair("Password123!", "Password123!"), null);
 });
 
 test("la confirmation doit correspondre", () => {
-  assert.match(validatePasswordPair("Password123", "Password124") ?? "", /correspondent/);
+  assert.match(validatePasswordPair("Password123!", "Password124!") ?? "", /correspondent/);
 });
 
 test("les erreurs serveur sont classées sans divulguer de détail", () => {
