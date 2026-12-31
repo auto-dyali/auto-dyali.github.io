@@ -13,6 +13,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
+import { readFunctionError } from "@/lib/fonctions-edge";
 import { Logo } from "@/components/logo";
 import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
 import { MOT_DE_PASSE_MIN, validerPaireMotsDePasse } from "@/lib/mot-de-passe";
@@ -67,9 +68,20 @@ function FormulaireNouveauMotDePasse() {
         setEnCours(false);
         return;
       }
-      const { error } = await supabase.auth.updateUser({ password: nouveauMotDePasse });
-      if (error) {
-        setErreur(error.message);
+      /* Le changement passe par l'Edge Function `secure-update-password`
+         (revalidation serveur de la règle Phase 4). Aucun repli sur
+         `auth.updateUser` (contournement interdit). */
+      const { data: resultat, error: invokeError } = await supabase.functions.invoke("secure-update-password", {
+        body: { password: nouveauMotDePasse },
+      });
+      if (invokeError) {
+        const { message } = await readFunctionError(invokeError);
+        setErreur(message);
+        setEnCours(false);
+        return;
+      }
+      if (resultat?.ok === false) {
+        setErreur(typeof resultat.error === "string" ? resultat.error : "Le mot de passe n'a pas pu être modifié.");
         setEnCours(false);
         return;
       }

@@ -10,8 +10,9 @@
  *
  * Cette page :
  *   1. vérifie la session et l'état de sécurité serveur ;
- *   2. change le mot de passe via `supabase.auth.updateUser` (jamais stocké
- *      en clair côté application) ;
+ *   2. change le mot de passe via l'Edge Function `secure-update-password`
+ *      (revalidation serveur de la règle Phase 4 ; jamais de repli sur
+ *      `auth.updateUser`, contournement interdit) ;
  *   3. appelle `admin_complete_password_change()` qui vérifie la preuve
  *      `auth.users.updated_at > temporary_password_issued_at` avant de lever
  *      le drapeau ;
@@ -22,6 +23,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-browser";
+import { readFunctionError } from "@/lib/fonctions-edge";
 import { Logo } from "@/components/logo";
 import { ACTIVATION_MIN_PASSWORD_LENGTH, validatePasswordPair } from "@/lib/activation";
 import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
@@ -91,9 +93,19 @@ export default function ChangerMotDePassePage() {
 
     setEnCours(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password: motDePasse });
-      if (updateError) {
-        setMessage(updateError.message);
+      /* Le changement passe par l'Edge Function `secure-update-password` :
+         la règle serveur (Phase 4) est revalidée côté serveur. Aucun
+         repli sur `auth.updateUser` (contournement interdit). */
+      const { data: resultat, error: invokeError } = await supabase.functions.invoke("secure-update-password", {
+        body: { password: motDePasse },
+      });
+      if (invokeError) {
+        const { message } = await readFunctionError(invokeError);
+        setMessage(message);
+        return;
+      }
+      if (resultat?.ok === false) {
+        setMessage(typeof resultat.error === "string" ? resultat.error : "Le mot de passe n'a pas pu être modifié.");
         return;
       }
 

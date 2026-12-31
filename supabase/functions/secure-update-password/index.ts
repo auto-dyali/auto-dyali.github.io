@@ -8,6 +8,8 @@
  * Pourquoi une Edge Function : `supabase.auth.updateUser` n'est contraint
  * que par GoTrue (minimum 6 caractères, aucune complexité) — un appel
  * direct peut contourner la règle client. Cette fonction :
+ *   0. n'accepte que le champ `password` dans le corps (aucune autre
+ *      cible n'est acceptée) ;
  *   1. identifie l'appelant via SON propre JWT (`auth.getUser`) — il ne
  *      peut donc changer que SON mot de passe ;
  *   2. revalide la règle complète (minimum 8 caractères + majuscule +
@@ -16,20 +18,19 @@
  *
  * Sécurité :
  *   - le mot de passe n'est jamais journalisé ni renvoyé ;
- *   - aucune élévation de privilèges : seul le champ `password` est écrit ;
- *   - 401 si session absente/inactive, 400 `weak_password` si règle non satisfaite.
+ *   - aucune élévation de privilèges : seul le champ `password` est écrit,
+ *     sur le compte de l'appelant (jamais un autre compte) ;
+ *   - 401 si session absente/inactive, 400 `weak_password` si règle non
+ *     satisfaite, 400 `payload` si le corps est invalide.
  *
  * Réf. partagée côté client : `src/lib/mot-de-passe.ts` (logique dupliquée
  * volontairement : bundling Deno autonome du dossier `functions/`).
  *
  * ⚠ DÉPLOIEMENT — en attente d'autorisation explicite (mission : aucun
- *   déploiement sans GO). Procedure :
+ * déploiement sans GO). Procedure :
  *     supabase functions deploy secure-update-password --project-ref <ref>
- *   Puis basculer les pages `/changer-mot-de-passe/` et
- *   `/mot-de-passe-traite/` de `auth.updateUser` vers :
- *     supabase.functions.invoke("secure-update-password", { body: { password } })
- *   (la bascule client doit être SYNTROUNE du déploiement : pas de repli
- *   silencieux, qui serait un contournement de la règle serveur).
+ * Les pages `/changer-mot-de-passe/` et `/mot-de-passe-traite/` invoquent
+ * désormais cette fonction (aucun repli sur `auth.updateUser`).
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -87,12 +88,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return fail(400, "payload", "Corps JSON invalide.");
+    if (typeof body.password !== "string" || !body.password) {
+      return fail(400, "payload", 'Champ "password" (chaîne) requis.');
+    }
+    for (const cle of Object.keys(body)) {
+      if (cle !== "password") {
+        return fail(400, "payload", `Champ inconnu refusé : "${cle}".`);
+      }
+    }
 
-    // 1) Règle revalidée côté serveur — la validation JavaScript ne fait pas foi.
-    const passwordError = validatePassword(body.password);
-    if (passwordError) return fail(400, "weak_password", passwordError);
-
-    // 2) Identité de l'appelant via SON JWT : il ne change que son propre mot de passe.
+    // 1) Identité de l'appelant via SON JWT : il ne change que son propre mot de passe.
     const clientUser = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
       auth: { autoRefreshToken: false, persistSession: false },
@@ -101,6 +106,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (userError || !userData?.user) {
       return fail(401, "auth", "Session expirée ou invalide.");
     }
+
+    // 2) Règle revalée côté serveur — la validation JavaScript ne fait pas foi.
+    const passwordError = validatePassword(body.password);
+    if (passwordError) return fail(400, "weak_password", passwordError);
 
     // 3) Application du changement (aucun autre champ n'est touché).
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
