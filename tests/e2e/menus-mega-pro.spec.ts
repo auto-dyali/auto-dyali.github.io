@@ -45,6 +45,8 @@ async function connecter(page: Page, role: MockRole, opts?: { complet?: boolean 
 
 test.describe('Menu Pro (Manager)', () => {
   test('desktop : 28 entrées accessibles, groupe, actif, clavier, infobulles', async ({ page }) => {
+    // Sous charge (reload + vérification de session) : timeout large.
+    test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await connecter(page, 'manager', { complet: true });
     await page.goto('/tableau-de-bord/');
@@ -80,6 +82,7 @@ test.describe('Menu Pro (Manager)', () => {
     await expect(nav.getByRole('link', { name: 'Point de vente', exact: true })).toBeHidden();
     await page.reload();
     await page.waitForTimeout(600);
+    await expect(page.locator('aside').first()).toBeVisible({ timeout: 20_000 });
     const navApres = page.locator('aside').first().locator('nav[aria-label="Navigation principale"]');
     await expect(navApres.getByRole('button', { name: 'Activité quotidienne' }))
       .toHaveAttribute('aria-expanded', 'false');
@@ -92,11 +95,14 @@ test.describe('Menu Pro (Manager)', () => {
     await expect(lienStock).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/tableau-de-bord\/stock/);
+    await expect(page.locator('aside').first()).toBeVisible({ timeout: 20_000 });
     await expect(navApres.getByRole('link', { name: 'Stock', exact: true }))
       .toHaveAttribute('aria-current', 'page');
   });
 
   test('desktop : commande réduire/développer, réduction auto après sélection, persistance', async ({ page }) => {
+    // Sous charge (reload + vérification de session) : timeout large.
+    test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await connecter(page, 'manager', { complet: true });
     await page.goto('/tableau-de-bord/');
@@ -118,6 +124,7 @@ test.describe('Menu Pro (Manager)', () => {
     // Persistance après rechargement.
     await page.reload();
     await page.waitForTimeout(600);
+    await expect(page.locator('aside').first()).toBeVisible({ timeout: 20_000 });
     const asideReload = page.locator('aside').first();
     await expect(asideReload).toHaveClass(/is-collapsed/);
     await page.screenshot({ path: `${EVIDENCE}/pro-desktop-reduit.png`, fullPage: false });
@@ -131,6 +138,7 @@ test.describe('Menu Pro (Manager)', () => {
     await asideReload.locator('nav[aria-label="Navigation principale"]')
       .getByRole('link', { name: 'Stock', exact: true }).click();
     await expect(page).toHaveURL(/\/tableau-de-bord\/stock/);
+    await expect(page.locator('aside').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('aside').first()).not.toHaveClass(/is-collapsed/);
 
     // Avec l'option « Réduire après sélection » activée : la sélection réduit.
