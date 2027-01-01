@@ -236,3 +236,30 @@ Corrections de scripts associées (réellement exécutées et testées) :
 - `test-staging-runner-safety.mjs` re-exécuté : **11/11 PASS**.
 
 Validations antérieures conservées (non refaites) : 354 tests globaux, 14 E2E locaux, 17 storage preflight, PGlite SUCCES_GLOBAL, concurrence PASS, audits staging read-only EXECUTED_OK.
+
+## LIVRAISON EFFECTIVE — Production (2027-01-01)
+
+### Migration Supabase Production `nxmsqqoflskfajqrqddw` — APPLIQUÉE
+- Méthode documentée (`docs/plans-production-deployment.md`) : psql pooler port 6543, user `postgres.nxmsqqoflskfajqrqddw`, mot de passe depuis `~/.pgpass` (jamais affiché), `--single-transaction -v ON_ERROR_STOP=1`.
+- Fichier appliqué : **uniquement** `supabase/migrations/20261231100000_reset_compte_pro.sql` (aucune migration globale).
+- Précontrôle lecture seule : migration absente avant application (table + 3 fonctions inexistantes).
+- Résultat : `PSQL_EXIT=0` (transaction unique committée).
+- Vérification lecture seule après application :
+  - `commercial_documents_archive` : table presente, RLS activee.
+  - 3 fonctions présentes, `prosecdef=true`, `search_path=public, auth, pg_temp`.
+  - Gardes `is_saas_admin` présentes dans `admin_reset_establishment` et `admin_reset_establishment_preview`.
+  - Policy `commercial_documents_archive_saas_admin` = SELECT ; grant `authenticated` = SELECT uniquement.
+
+### Frontend GitHub Pages — DÉPLOYÉ
+- Workflow `deploy-pages.yml` (push `main`) : build avec `NEXT_PUBLIC_SUPABASE_URL=https://nxmsqqoflskfajqrqddw.supabase.co`.
+- Dernier déploiement Pages : SHA `ed34d0278f4b656d5a6b4a0bec87172ab87f8f61` (= `main`), environment `github-pages`, statut **success** (2027-01-01T14:40:42Z).
+- Site en ligne : `https://auto-dyali.github.io/` → HTTP 200 (application AUTO DYALI servie).
+- SHA de merge fonctionnel : `4ca209dcbf2a9e83ef50ce712fae8772f7724fc6` (PR #38).
+
+### Contrôles post-déploiement (non destructifs)
+- Backend Supabase Production joignable : `GET /rest/v1/plans?select=code&limit=1` (clé publishable publique) → **HTTP 200**, données réelles renvoyées.
+- `/auth/v1/health` sans `apikey` → 401 (comportement attendu de la passerelle : `apikey` requis sur toutes les routes) — non bloquant.
+- **Aucun reset de compte client réel exécuté. Aucune purge physique Storage exécutée.**
+
+### Rollback
+- Restauration possible via `supabase/rollbacks/reset-compte-pro/20261231100000.sql` (supprime les 3 fonctions ; table archive conservée si non vide — sécurité légale).

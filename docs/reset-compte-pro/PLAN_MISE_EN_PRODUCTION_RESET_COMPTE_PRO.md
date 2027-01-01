@@ -43,7 +43,8 @@
 - Pas de push/merge/deploy sans autorisation explicite.
 
 ## État préparation (2027-01-01) — commit prêt, déploiement NON AUTORISÉ
-- Commit de merge sur `main` : `4ca209dcbf2a9e83ef50ce712fae8772f7724fc6` (PR #38, branche source `feat/reset-compte-pro-super-admin`, head `abf9063`, base initiale `69e4160`). **POUSSÉ / FUSIONNÉ dans `main`. CI du merge verte.** Déploiement Production : NON effectué (autorisation distincte requise).
+- Commit de merge sur `main` : `4ca209dcbf2a9e83ef50ce712fae8772f7724fc6` (PR #38, branche source `feat/reset-compte-pro-super-admin`, head `abf9063`, base initiale `69e4160`). **POUSSÉ / FUSIONNÉ dans `main`. CI du merge verte.**
+- **DÉPLOIEMENT PRODUCTION EFFECTUÉ (2027-01-01) :** migration `20261231100000_reset_compte_pro.sql` appliquée sur `nxmsqqoflskfajqrqddw` (vérifiée) ; frontend GitHub Pages déployé (`ed34d02`, `success`, HTTP 200) ; backend Production joignable (REST 200). Aucun reset client réel, aucune purge Storage. Preuves : `CLOTURE_PREUVES.md` § « LIVRAISON EFFECTIVE — Production ».
 - Arbre de travail propre après commit ; aucune route E2E/temporaire/fixture livrée dans `src/app`.
 - Migration à appliquer en Production : `supabase/migrations/20261231100000_reset_compte_pro.sql` (additive ; order après `20261229120000_permissions_ai_hardening.sql`).
 - Rollback SQL : `supabase/rollbacks/reset-compte-pro/20261231100000.sql`.
