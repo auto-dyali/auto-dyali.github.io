@@ -4111,7 +4111,7 @@ textarea {
 .chatbot-fenetre {
   right: 0.5rem;
   left: 0.5rem;
-  bottom: calc(6rem + env(safe-area-inset-bottom, 0.5rem));
+  bottom: calc(13rem + env(safe-area-inset-bottom, 0.5rem));
 }
 @media (min-width: 640px) {
   .chatbot-bouton-fixe {
@@ -4122,7 +4122,28 @@ textarea {
     right: 1.5rem;
     left: auto;
     width: 400px;
+    bottom: calc(8.5rem + env(safe-area-inset-bottom, 0.5rem));
+  }
+}
+
+/* Conteneur des 2 boutons flottants 3D (WhatsApp + Robot IA) — bas droite,
+   safe area respectée, jamais superposés (flex-col gap). */
+.chatbot-flottants-conteneur {
+  right: 1rem;
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0.5rem));
+}
+.chatbot-flottants-conteneur--sa {
+  right: 0.75rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+}
+@media (min-width: 640px) {
+  .chatbot-flottants-conteneur {
+    right: 1.5rem;
     bottom: calc(1.5rem + env(safe-area-inset-bottom, 0.5rem));
+  }
+  .chatbot-flottants-conteneur--sa {
+    right: 1.25rem;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
   }
 }
 
@@ -4135,7 +4156,7 @@ textarea {
 .chatbot-fenetre--sa {
   right: 0.5rem;
   left: 0.5rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+  bottom: calc(8.25rem + env(safe-area-inset-bottom, 0.5rem));
 }
 @media (min-width: 640px) {
   .chatbot-bouton-fixe--sa {
@@ -4146,7 +4167,7 @@ textarea {
     right: 1.25rem;
     left: auto;
     width: 400px;
-    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+    bottom: calc(8.25rem + env(safe-area-inset-bottom, 0.5rem));
   }
 }
 
