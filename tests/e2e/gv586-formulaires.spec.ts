@@ -58,7 +58,7 @@ test.describe('GV5 §86 — Formulaires et sélecteurs', () => {
     await page.goto('/mot-de-passe-traite/?reset=1');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await expect(page.getByRole('heading', { name: /Nouveau mot de passe/i })).toBeVisible();
-    await expect(page.getByPlaceholder(/Au moins 6 caractères/i)).toBeVisible();
+    await expect(page.getByPlaceholder(/Au moins 8 caractères/i)).toBeVisible();
     await page.screenshot({ path: 'docs/audits/screenshots-85/mot-de-passe-traite.png', fullPage: true });
     expect(erreurs).toEqual([]);
   });

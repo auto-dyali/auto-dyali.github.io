@@ -15,6 +15,8 @@ import { ShellApp } from "@/components/shell-app";
 import { ModuleHeader, Chargement, Vide, Erreur } from "@/components/super-admin-page";
 import { useNotification } from "@/lib/use-notification";
 import { useProfil } from "@/lib/features";
+import { ChampMotDePasse } from "@/components/ui/champ-mot-de-passe";
+import { validerMotDePasse } from "@/lib/mot-de-passe";
 
 type RoleOption = { valeur: string; label: string; description: string; roleBase: "manager" | "employee" };
 
@@ -52,10 +54,12 @@ function planLabel(plan: string) {
   return (plan || "standard").toUpperCase();
 }
 
+/* Règle Phase 4 : minimum 12 caractères (plancher existant, plus strict que
+   la référence de 8) + majuscule + minuscule + chiffre + caractère spécial.
+   Logique mutualisée, revalidée côté serveur par `create-member-account`. */
+const COMPTE_MIN_PASSWORD_LENGTH = 12;
 function validatePasswordClient(password: string): string | null {
-  if (password.length < 12) return "Le mot de passe doit contenir au moins 12 caractères.";
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
-  return null;
+  return validerMotDePasse(password, COMPTE_MIN_PASSWORD_LENGTH);
 }
 
 export default function ComptesPage() {
@@ -260,13 +264,19 @@ export default function ComptesPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-[#A7B7A8] font-semibold">Mot de passe temporaire <span className="text-[#C5716B]">*</span></label>
-              <input type="password" value={formState.password} onChange={(e) => handleChange("password", e.target.value)} placeholder="Minimum 12 caractères, lettre + chiffre" className="champ w-full min-h-11" required minLength={12} />
-              <p className="text-[10px] text-[#A7B7A8]">Minimum 12 caractères, au moins une lettre et un chiffre. Le collaborateur devra le changer à sa première connexion.</p>
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs text-[#A7B7A8] font-semibold">Confirmer le mot de passe <span className="text-[#C5716B]">*</span></label>
-              <input type="password" value={formState.confirmPassword} onChange={(e) => handleChange("confirmPassword", e.target.value)} placeholder="Confirmer le mot de passe" className="champ w-full min-h-11" required minLength={12} />
+              <ChampMotDePasse
+                obligatoire
+                id="mot-de-passe-collaborateur"
+                label="Mot de passe temporaire"
+                labelConfirmation="Confirmer le mot de passe"
+                value={formState.password}
+                onChange={(v) => handleChange("password", v)}
+                confirmation={formState.confirmPassword}
+                onConfirmationChange={(v) => handleChange("confirmPassword", v)}
+                minLongueur={COMPTE_MIN_PASSWORD_LENGTH}
+                inputClassName="champ w-full min-h-11"
+              />
+              <p className="text-[10px] text-[#A7B7A8]">Minimum 12 caractères, avec majuscule, minuscule, chiffre et caractère spécial. Le collaborateur devra le changer à sa première connexion.</p>
             </div>
             <div className="space-y-2">
               <label className="text-xs text-[#A7B7A8] font-semibold">Téléphone</label>

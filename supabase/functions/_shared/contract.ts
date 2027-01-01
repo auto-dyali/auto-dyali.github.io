@@ -375,10 +375,22 @@ export function validateOnboardingPayload(
   const temporaryPassword = typeof manager.temporaryPassword === "string" ? manager.temporaryPassword : "";
   const temporaryPasswordConfirm =
     typeof manager.temporaryPasswordConfirm === "string" ? manager.temporaryPasswordConfirm : "";
+  /* Règle Phase 4 (mission formulaires) : minimum 10 caractères (plancher
+     existant) + majuscule + minuscule + chiffre + caractère spécial, avec un
+     message précis par critère manquant. Réf. partagée côté client :
+     `src/lib/mot-de-passe.ts` — logique dupliquée ici volontairement : ce
+     fichier est bundlé pour Deno (Edge Function `onboard-tenant`) et doit
+     rester autonome, sans import hors du dossier `functions/`. */
   if (temporaryPassword.length < 10) {
     errors["manager.temporaryPassword"] = "Le mot de passe temporaire doit contenir au moins 10 caractères.";
-  } else if (!/[A-Za-z]/.test(temporaryPassword) || !/[0-9]/.test(temporaryPassword)) {
-    errors["manager.temporaryPassword"] = "Le mot de passe temporaire doit contenir au moins une lettre et un chiffre.";
+  } else if (!/[A-Z]/.test(temporaryPassword)) {
+    errors["manager.temporaryPassword"] = "Le mot de passe temporaire doit contenir au moins une majuscule.";
+  } else if (!/[a-z]/.test(temporaryPassword)) {
+    errors["manager.temporaryPassword"] = "Le mot de passe temporaire doit contenir au moins une minuscule.";
+  } else if (!/\d/.test(temporaryPassword)) {
+    errors["manager.temporaryPassword"] = "Le mot de passe temporaire doit contenir au moins un chiffre.";
+  } else if (!/[^A-Za-z0-9]/.test(temporaryPassword)) {
+    errors["manager.temporaryPassword"] = "Le mot de passe temporaire doit contenir au moins un caractère spécial.";
   }
   if (temporaryPasswordConfirm !== temporaryPassword) {
     errors["manager.temporaryPasswordConfirm"] = "Les mots de passe ne correspondent pas.";

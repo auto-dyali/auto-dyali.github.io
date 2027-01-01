@@ -495,7 +495,8 @@ td,th{padding:6px;border-bottom:1px solid #ddd;text-align:left}.tot{margin-top:1
                     </div>
                     <div className="text-[11px] text-[#A7B7A8]">
                       <span className="mb-1 block">Échéance</span>
-                      <ChampDateFr value={chequeEcheance} onChange={setChequeEcheance} inputClassName="champ mt-1 min-h-10 w-full pr-10" ariaLabel="Échéance du chèque" />
+                      {/* Cohérence : une échéance antérieure à l'émission est impossible. */}
+                      <ChampDateFr value={chequeEcheance} onChange={setChequeEcheance} min={chequeEmission || undefined} inputClassName="champ mt-1 min-h-10 w-full pr-10" ariaLabel="Échéance du chèque" />
                     </div>
                     <p className="sm:col-span-2 text-[10px] text-[#A7B7A8]">
                       Le chèque est créé dans le registre central <code>cheques</code> (statut « en attente »), relié au client et à la vente.

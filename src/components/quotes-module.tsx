@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useFermetureEchap } from "@/lib/use-fermeture-echap";
 import { supabase } from "@/lib/supabase-browser";
 import { ChampDateFr } from "@/components/ui/champ-date-fr";
+import { dateLocaleIso } from "@/lib/date-locale";
 import { catalogueTest, formatMad, type ProduitTest } from "@/lib/catalogue-test";
 import { messageRuptures, rupturesStock } from "@/lib/stock-guard";
 import { peutAbandonner } from "@/lib/form-annulation";
@@ -523,7 +524,9 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
                     {clients.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
                   </select>
                 </label>
-                <ChampDateFr label="Valable jusqu’au" value={validite} onChange={(iso) => setValidite(iso)} />
+                {/* Cohérence : un devis ne peut plus être « valable » dans le passé.
+                    Les valeurs historiques déjà enregistrées ne sont jamais écrasées. */}
+                <ChampDateFr label="Valable jusqu’au" value={validite} onChange={(iso) => setValidite(iso)} min={dateLocaleIso()} />
               </div>
             </fieldset>
 

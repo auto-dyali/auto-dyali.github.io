@@ -1,6 +1,22 @@
 "use client";
 
+/**
+ * AUTO DYALI — Champ date français JJ/MM/AAAA (composant MUTUALISÉ).
+ *
+ * Phase 3 mission formulaires : le calendrier natif du navigateur (non
+ * harmonisé, illisible en FR, variable selon l'OS) est remplacé par le
+ * calendrier professionnel maison `CalendrierFr` (navigation jours/mois/
+ * années, min/max, « Aujourd'hui », Escape, cible tactile 40 px).
+ *
+ * - Saisie manuelle JJ/MM/AAAA conservée (rapide pour les professionnels) ;
+ * - valeur interne toujours ISO `YYYY-MM-DD` (aucun changement de contrat
+ *   pour les formulaires appelants) ;
+ * - validation stricte via Date.UTC : aucun décalage UTC/fuseau ;
+ * - min/max appliqués à la saisie comme au calendrier.
+ */
+
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendrierFr } from "@/components/ui/calendrier-fr";
 
 type Props = {
   value: string; // ISO YYYY-MM-DD ou ""
@@ -59,8 +75,9 @@ export function ChampDateFr({
 }: Props) {
   const [texte, setTexte] = useState(() => isoToFr(value));
   const [erreur, setErreur] = useState<string | null>(null);
-  const pickerRef = useRef<HTMLInputElement>(null);
+  const [ouvert, setOuvert] = useState(false);
   const lastIso = useRef(value);
+  const conteneurRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (value !== lastIso.current) {
@@ -69,6 +86,18 @@ export function ChampDateFr({
       setErreur(null);
     }
   }, [value]);
+
+  /* Clic hors du champ : le calendrier se referme. */
+  useEffect(() => {
+    if (!ouvert) return;
+    const surMouseDown = (e: MouseEvent) => {
+      if (conteneurRef.current && !conteneurRef.current.contains(e.target as Node)) {
+        setOuvert(false);
+      }
+    };
+    document.addEventListener("mousedown", surMouseDown);
+    return () => document.removeEventListener("mousedown", surMouseDown);
+  }, [ouvert]);
 
   const minFr = useMemo(() => isoToFr(min ?? ""), [min]);
   const maxFr = useMemo(() => isoToFr(max ?? ""), [max]);
@@ -100,10 +129,18 @@ export function ChampDateFr({
     onChange(iso);
   }
 
+  function selectionCalendrier(iso: string) {
+    setErreur(null);
+    lastIso.current = iso;
+    setTexte(isoToFr(iso));
+    onChange(iso);
+    setOuvert(false);
+  }
+
   return (
     <div className={className}>
       {label ? <span className="mb-1 block text-xs font-semibold text-[#A7B7A8]">{label}{required ? " *" : ""}</span> : null}
-      <div className="relative flex items-center gap-1">
+      <div className="relative flex items-center gap-1" ref={conteneurRef}>
         <input
           id={id}
           name={name}
@@ -128,44 +165,30 @@ export function ChampDateFr({
         <button
           type="button"
           disabled={disabled}
-          aria-label="Ouvrir le calendrier"
+          aria-label={ouvert ? "Fermer le calendrier" : "Ouvrir le calendrier"}
           title="Choisir une date"
+          aria-haspopup="dialog"
+          aria-expanded={ouvert}
           className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-[#31ffb0]/20 bg-black/30 text-[#A7B7A8] hover:text-[#8dffce]"
-          onClick={() => {
-            const el = pickerRef.current;
-            if (!el) return;
-            try {
-              const picker = el as HTMLInputElement & { showPicker?: () => void };
-              if (typeof picker.showPicker === "function") picker.showPicker();
-              else { el.focus(); el.click(); }
-            } catch {
-              el.focus(); el.click();
-            }
-          }}
+          onClick={() => setOuvert((o) => !o)}
         >
           <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
             <rect x="3" y="4" width="14" height="13" rx="2" />
             <path d="M3 8h14M7 2v4M13 2v4" />
           </svg>
         </button>
-        <input
-          ref={pickerRef}
-          type="date"
-          tabIndex={-1}
-          aria-hidden="true"
-          className="sr-only"
-          value={value || ""}
-          min={min}
-          max={max}
-          disabled={disabled}
-          onChange={(e) => {
-            const iso = e.target.value;
-            lastIso.current = iso;
-            setTexte(isoToFr(iso));
-            setErreur(null);
-            onChange(iso);
-          }}
-        />
+        {ouvert && !disabled ? (
+          <div className="absolute right-0 top-full z-40 mt-1">
+            <CalendrierFr
+              value={value}
+              onSelect={selectionCalendrier}
+              onClose={() => setOuvert(false)}
+              min={min}
+              max={max}
+              ariaLabel={ariaLabel ? `Calendrier — ${ariaLabel}` : "Calendrier"}
+            />
+          </div>
+        ) : null}
       </div>
       {erreur ? <p role="alert" className="mt-1 text-[11px] text-[#F0A8A4]">{erreur}</p> : null}
     </div>
