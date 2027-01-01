@@ -44,7 +44,7 @@ async function connecter(page: Page, role: MockRole, opts?: { complet?: boolean 
 }
 
 test.describe('Menu Pro (Manager)', () => {
-  test('desktop : 29 entrées accessibles, groupe, actif, clavier, infobulles', async ({ page }) => {
+  test('desktop : 28 entrées accessibles, groupe, actif, clavier, infobulles', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await connecter(page, 'manager', { complet: true });
     await page.goto('/tableau-de-bord/');
@@ -55,7 +55,7 @@ test.describe('Menu Pro (Manager)', () => {
     await expect(nav).toBeVisible({ timeout: 10_000 });
 
     for (const libelle of [
-      'Tableau de bord', 'Mini-POS', 'Point de vente', 'Historique des ventes',
+      'Tableau de bord', 'Point de vente', 'Historique des ventes',
       'Devis', 'Facturation', 'Stock', 'Catalogue', 'Pneumatiques',
       'Fournisseurs & Achats', 'Demandes d’achat', 'Clients & Véhicules',
       'Véhicules', 'Atelier & Interventions', 'Planning & Rendez-vous',
@@ -283,7 +283,7 @@ test.describe('Menu Employé', () => {
 });
 
 test.describe('Menu Super Admin', () => {
-  test('desktop : identité dédiée, groupes, 13 rubriques + 2 accès Services uniques', async ({ page }) => {
+  test('desktop : identité dédiée, groupes, 13 rubriques + 1 accès Services (Chatbot IA)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await connecter(page, 'saas_admin');
     await page.goto('/super-admin/');
@@ -300,11 +300,14 @@ test.describe('Menu Super Admin', () => {
       'Abonnements & formules', 'Souscription de forfait', 'CRM commercial',
       'Finance & facturation', 'Support & assistance', 'Intégrations & API',
       'Communications', 'Sécurité & permissions', "Journal d'activité",
-      'Système & paramètres', 'WhatsApp Business', 'Chatbot IA',
+      'Système & paramètres', 'Chatbot IA',
     ]) {
       await expect(nav.getByRole('link', { name: new RegExp(libelle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first(), libelle).toBeVisible();
     }
-    await expect(nav.getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(1);
+    // WhatsApp : absent du menu latéral, présent dans le header (et sur la
+    // page d'accueil, via la carte d'accès directs).
+    await expect(nav.getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'WhatsApp Business', exact: true }).first()).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Chatbot IA', exact: true })).toHaveCount(1);
 
     // Identité SaaS Control Center et groupe actif.
@@ -354,15 +357,16 @@ test.describe('Menu Super Admin', () => {
     await expect(page).toHaveURL(/\/super-admin\/audit/);
   });
 
-  test('mobile : tiroir #menu-super-admin s’ouvre, accès Services uniques, sélection referme', async ({ page }) => {
+  test('mobile : tiroir #menu-super-admin s’ouvre, accès Services unique (Chatbot IA), sélection referme', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await connecter(page, 'saas_admin');
     await page.goto('/super-admin/');
     await page.waitForTimeout(800);
 
     await expect(page.locator('aside#menu-super-admin')).toHaveClass(/-translate-x-full/);
-    await expect(page.getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(1);
-    await expect(page.getByRole('link', { name: 'Chatbot IA', exact: true })).toHaveCount(1);
+    // WhatsApp absent du menu latéral (header topbar + carte d'accueil conservent le lien).
+    await expect(page.locator('aside#menu-super-admin nav').getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(0);
+    await expect(page.locator('aside#menu-super-admin nav').getByRole('link', { name: 'Chatbot IA', exact: true })).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click();
     await expect(page.locator('aside#menu-super-admin')).not.toHaveClass(/-translate-x-full/);

@@ -4098,3 +4098,74 @@ textarea {
   width: 2.25rem;
   height: 2.25rem;
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+ * Chatbot IA flottant — coin bas droit, safe area mobile.
+ * Aucun chevauchement avec la navigation mobile fixe ni avec les dernières
+ * lignes de contenu (espace réservé par `main-avec-chat`).
+ * ───────────────────────────────────────────────────────────────────── */
+.chatbot-bouton-fixe {
+  right: 1rem;
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0.5rem));
+}
+.chatbot-fenetre {
+  right: 0.5rem;
+  left: 0.5rem;
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0.5rem));
+}
+@media (min-width: 640px) {
+  .chatbot-bouton-fixe {
+    right: 1.5rem;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0.5rem));
+  }
+  .chatbot-fenetre {
+    right: 1.5rem;
+    left: auto;
+    width: 400px;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0.5rem));
+  }
+}
+
+/* Variante Super Admin : pas de navigation mobile fixe — bouton plus près,
+   toujours dans le coin bas droit, safe area respectée. */
+.chatbot-bouton-fixe--sa {
+  right: 0.75rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+}
+.chatbot-fenetre--sa {
+  right: 0.5rem;
+  left: 0.5rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+}
+@media (min-width: 640px) {
+  .chatbot-bouton-fixe--sa {
+    right: 1.25rem;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+  }
+  .chatbot-fenetre--sa {
+    right: 1.25rem;
+    left: auto;
+    width: 400px;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0.5rem));
+  }
+}
+
+/* Contenu réservant l'espace du bouton flottant (PRO, non-POS). */
+.main-avec-chat {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0.5rem));
+}
+@media (min-width: 1024px) {
+  .main-avec-chat {
+    padding-bottom: 6rem;
+  }
+}
+
+/* Contenu réservant l'espace du bouton flottant (Super Admin). */
+.sa-main-avec-chat {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0.5rem));
+}
+@media (min-width: 1024px) {
+  .sa-main-avec-chat {
+    padding-bottom: 5rem;
+  }
+}

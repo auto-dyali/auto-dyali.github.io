@@ -105,14 +105,6 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "pos",
       },
       {
-        id: "mini-pos",
-        label: "Mini-POS",
-        icone: "pos",
-        href: "/tableau-de-bord#mini-pos",
-        feature: "dashboard",
-        correspondanceParChemin: false,
-      },
-      {
         id: "atelier",
         label: "Atelier & Interventions",
         icone: "cle",
@@ -520,14 +512,6 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
         href: "/super-admin/integrations/",
         icone: "chat",
         description: "Inventaire des services, état réel, WhatsApp, Chatbot, webhooks et journaux.",
-      },
-      {
-        id: "whatsapp",
-        label: "WhatsApp Business",
-        href: "/super-admin/whatsapp/",
-        icone: "whatsapp",
-        description: "Configuration, envois, historique",
-        ariaLabel: "WhatsApp Business",
       },
       {
         id: "chatbot",

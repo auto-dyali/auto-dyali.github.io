@@ -27,7 +27,6 @@ import {
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
 import { RechercheGlobaleDashboard } from "@/components/dashboard/recherche-globale-dashboard";
 import {
-  EntreeWhatsAppSidebar,
   BoutonWhatsAppIcone,
   useAttentionWhatsApp,
 } from "@/components/whatsapp-centre-entry";
@@ -391,9 +390,6 @@ export function ShellApp({
 
   const blocHaut = (reduite: boolean) => (
     <div className={cn("shrink-0 border-b border-[#46524d] pb-3", reduite ? "px-1" : "px-1")}>
-      {whatsappAutorise && (
-        <EntreeWhatsAppSidebar reduite={reduite} attention={attentionWhatsApp} />
-      )}
       <div className={cn("flex items-center gap-2", reduite ? "justify-center" : "justify-between")}>
         {!reduite && (
           <div className="min-w-0 flex-1">
@@ -518,7 +514,7 @@ export function ShellApp({
   );
 
   return (
-    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente", "Mini-POS"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundColor: "var(--theme-bg, #252D2D)", backgroundImage: "var(--theme-texture-image, none), linear-gradient(rgba(37,45,45,.45),rgba(37,45,45,.62)), var(--theme-bg-image, url('" + basePath + "/images/backgrounds/connexion.webp'))" }}>
+    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundColor: "var(--theme-bg, #252D2D)", backgroundImage: "var(--theme-texture-image, none), linear-gradient(rgba(37,45,45,.45),rgba(37,45,45,.62)), var(--theme-bg-image, url('" + basePath + "/images/backgrounds/connexion.webp'))" }}>
       {/* Sidebar desktop */}
       <aside
         className={cn(
@@ -545,9 +541,6 @@ export function ShellApp({
                   <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Établissement</p>
                   <p className="mt-1 truncate text-xs font-bold text-[#E8ECE8]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
                 </div>
-                {whatsappAutorise && (
-                  <BoutonWhatsAppIcone attention={attentionWhatsApp} onClick={() => setOuvert(false)} />
-                )}
                 <button
                   type="button"
                   onClick={() => setOuvert(false)}
@@ -669,7 +662,9 @@ export function ShellApp({
           </p>
         )}
 
-        <main className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-0" : actif === "Tableau de bord" ? "flex-1 p-4 pb-28 lg:px-5 lg:pt-4 lg:pb-5" : "flex-1 p-4 pb-28 lg:pb-7 lg:p-7"}>
+        <main
+          className={estPosFixe ? "md:min-h-0 md:flex-1 md:overflow-hidden p-0" : actif === "Tableau de bord" ? "main-avec-chat flex-1 p-4 lg:px-5 lg:pt-4" : "main-avec-chat flex-1 p-4 lg:p-7"}
+        >
           {/* Session 3 (UX globale) — navigation premium sur les pages Manager.
               Exclus : Point de vente (POS conserve SON design, consigne stricte)
               et la racine Tableau de bord (le composant renvoie null). */}
@@ -757,8 +752,10 @@ export function ShellApp({
         </div>
       )}
 
-      {/* Chatbot IA flottant partagé (PRO) — icône IA dédiée, gated par le forfait. */}
-      <ChatbotFlottant mode="pro" />
+      {/* Chatbot IA flottant partagé (PRO) — icône IA dédiée, gated par le forfait.
+          Exclu du POS : l'écran POS tient sa propre barre fixe de paiement et
+          son bouton valider en bas à droite (aucun chevauchement). */}
+      {!estPosFixe && <ChatbotFlottant mode="pro" />}
     </div>
   );
 }
