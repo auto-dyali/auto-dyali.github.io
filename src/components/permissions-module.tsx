@@ -36,23 +36,33 @@ const ROLES: { code: Role; label: string; desc: string }[] = [
   { code: "saas_admin", label: "Super Admin", desc: "Administration plateforme — non modifiable ici" },
 ];
 
+/* Modules affichés = clés réelles de la matrice `plan_features` / table
+ * public.permissions (feature_key). Les anciennes clés métier affichées
+ * ici ("atelier", "caisse", "devis", …) ne correspondaient à aucune
+ * ligne serveur : elles ne produisaient aucun effet. */
 const MODULES: { code: string; label: string }[] = [
   { code: "pos", label: "Point de vente" },
+  { code: "workshop", label: "Atelier & Interventions" },
   { code: "stock", label: "Stock" },
+  { code: "stock_advanced", label: "Stock avancé" },
   { code: "catalogue", label: "Catalogue" },
-  { code: "atelier", label: "Atelier" },
-  { code: "caisse", label: "Caisse" },
+  { code: "tires", label: "Pneumatiques" },
+  { code: "barcode", label: "Codes-barres" },
   { code: "clients", label: "Clients" },
-  { code: "fournisseurs", label: "Fournisseurs" },
-  { code: "achats", label: "Achats" },
-  { code: "facturation", label: "Facturation" },
-  { code: "devis", label: "Devis" },
-  { code: "pneumatiques", label: "Pneumatiques" },
-  { code: "planning", label: "Planning" },
-  { code: "employes", label: "Employés" },
-  { code: "rapports", label: "Rapports" },
-  { code: "import_export", label: "Import / Export" },
+  { code: "vehicles", label: "Véhicules" },
+  { code: "suppliers", label: "Fournisseurs & Achats" },
+  { code: "purchasing", label: "Demandes d’achat" },
+  { code: "appointments", label: "Planning & Rendez-vous" },
+  { code: "employees", label: "Employés & RH" },
+  { code: "quotes", label: "Devis" },
+  { code: "invoices", label: "Facturation" },
+  { code: "reports_basic", label: "Rapports" },
+  { code: "reports_finance", label: "Créances / Finance" },
+  { code: "cheques", label: "Chèques" },
+  { code: "crm", label: "CRM" },
+  { code: "excel", label: "Import / Export" },
   { code: "support", label: "Support" },
+  { code: "advanced_permissions", label: "Permissions avancées" },
 ];
 
 const ACTIONS: { cle: keyof Omit<Droits, "id">; label: string; court: string }[] = [

@@ -72,6 +72,21 @@ declare -a AUTORISES=(
   # Audit PSR 2027-01-01 — gardes permissions serveur + backfill fiches employés (GO Staging).
   "20270101120000_audit_psr_perm_guards|supabase/migrations/20270101120000_audit_psr_perm_guards.sql"
   "20270101121000_audit_psr_backfill_employee_fiches|supabase/migrations/20270101121000_audit_psr_backfill_employee_fiches.sql"
+  # Audit PSR 2027-01-01 — alignement modules annoncés (mêmes migrations que pour Production).
+  "0013_tires_and_quotes|supabase/migrations/0013_tires_and_quotes.sql"
+  "0015_support_tickets|supabase/migrations/0015_support_tickets.sql"
+  "0016_vehicle_catalog_compat|supabase/migrations/0016_vehicle_catalog_compat.sql"
+  "0018_crm_super_admin|supabase/migrations/0018_crm_super_admin.sql"
+  "0023_scan_pro_barcodes|supabase/migrations/0023_scan_pro_barcodes.sql"
+  "0024_print_pro|supabase/migrations/0024_print_pro.sql"
+  "0029_crm_extension_prepared_NOT_APPLIED|supabase/migrations/0029_crm_extension_prepared_NOT_APPLIED.sql"
+  # Audit PSR 2027-01-01 — alignement Staging (workflow interventions manager + RPC stock).
+  "20270101124000_audit_psr_interventions_manager_workflow_staging|supabase/migrations/20270101124000_audit_psr_interventions_manager_workflow_staging.sql"
+  "20270101124500_audit_psr_decrement_stock_rpc_staging|supabase/migrations/20270101124500_audit_psr_decrement_stock_rpc_staging.sql"
+  # Audit PSR 2027-01-01 — backend pré-achat consolidé (idempotent : valide le pack Production).
+  "20270101125000_audit_psr_pre_purchase_backend|supabase/migrations/20270101125000_audit_psr_pre_purchase_backend.sql"
+  # Audit PSR 2027-01-01 — gardes permissions/ACL/RPC des tables de modules.
+  "20270101126000_audit_psr_module_guards_hardening|supabase/migrations/20270101126000_audit_psr_module_guards_hardening.sql"
 )
 FICHIER=""
 for entree in "${AUTORISES[@]}"; do

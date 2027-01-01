@@ -89,15 +89,24 @@ export function PrintProModule() {
     try {
       if (!supabase) throw new Error("Supabase n'est pas configuré.");
       // Permission : édition du module « pos » requise (comme le POS).
+      // Source de vérité : table `permissions` filtrée par établissement + rôle.
       const profil = await supabase.rpc("get_my_profile");
       const role = profil.data?.[0]?.role;
+      const establishmentId = profil.data?.[0]?.establishment_id;
       if (!role || !["manager", "saas_admin"].includes(role)) {
-        const { data: perms } = await supabase
-          .from("role_permissions")
+        if (!establishmentId) {
+          setPermissionOk(false);
+          setChargement(false);
+          return;
+        }
+        const { data: perms, error: permsError } = await supabase
+          .from("permissions")
           .select("module, can_edit")
+          .eq("establishment_id", establishmentId)
+          .eq("role", role)
           .eq("module", "pos")
           .limit(1);
-        if (!perms?.[0]?.can_edit) {
+        if (permsError || !perms?.[0]?.can_edit) {
           setPermissionOk(false);
           setChargement(false);
           return;

@@ -79,7 +79,7 @@ export function SalesHistoryModule() {
   const [motifRetour, setMotifRetour] = useState("");
 
   /* ---------------------------------------------------------------
-   * Permission remboursement (module pos ou caisse · can_edit) :
+   * Permission remboursement (module pos · can_edit) :
    * acte sensible vérifié côté client AVANT toute exécution.
    * --------------------------------------------------------------- */
   const profil = useProfil();
@@ -95,7 +95,7 @@ export function SalesHistoryModule() {
         .from("permissions")
         .select("module, can_edit")
         .eq("role", profil.role)
-        .in("module", ["pos", "caisse"])
+        .in("module", ["pos"])
         .then(({ data }) => { if (vivant) setPermRows((data ?? []) as { module: string; can_edit: boolean }[]); });
     }, 0);
     return () => { vivant = false; window.clearTimeout(timer); };

@@ -165,17 +165,17 @@ try {
     await insertRow("profiles", { id, full_name: full, login_id: login, establishment_id: est, role, is_active: true, must_change_password: false });
   }
   // Employé A : permissions volontairement limitées à la LECTURE (sauf dashboard/atelier) + stock/pos view-only.
-  for (const [module, cv, cc, ce, cd] of [
+  for (const [featureKey, cv, cc, ce, cd] of [
     ["dashboard", true, false, false, false],
     ["stock", true, false, false, false],
     ["pos", true, false, false, false],
-    ["atelier", true, false, false, false],
+    ["workshop", true, false, false, false],
   ]) {
-    await insertRow("permissions", { establishment_id: estA.id, role: "employee", module, can_view: cv, can_create: cc, can_edit: ce, can_delete: cd });
+    await insertRow("permissions", { establishment_id: estA.id, role: "employee", module: featureKey, can_view: cv, can_create: cc, can_edit: ce, can_delete: cd });
   }
   // Manager A a des permissions manager complètes (comme PSR).
-  for (const module of ["dashboard", "stock", "catalogue", "pos", "atelier", "clients", "employes", "interventions"]) {
-    await insertRow("permissions", { establishment_id: estA.id, role: "manager", module, can_view: true, can_create: true, can_edit: true, can_delete: true });
+  for (const featureKey of ["dashboard", "stock", "catalogue", "pos", "workshop", "clients", "employees"]) {
+    await insertRow("permissions", { establishment_id: estA.id, role: "manager", module: featureKey, can_view: true, can_create: true, can_edit: true, can_delete: true });
   }
   const ficheA = await insertRow("employees", { establishment_id: estA.id, profile_id: idEmpA, code: `EMP-${TS}-A`, full_name: `Audit PSR ${TS} Employe A`, job_title: "Employé", weekly_hours: 40, active_permanent: true });
   SETUP.employees.empA = ficheA.id;

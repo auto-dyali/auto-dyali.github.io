@@ -108,6 +108,20 @@ declare -a AUTORISES=(
   "0053_supplier_payment_cheque_atomic|supabase/migrations/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0053_supplier_payment_cheque_atomic_PREPARED_NOT_APPLIED.sql"
   "0054_cheque_photo_storage_private|supabase/migrations/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0054_cheque_photo_storage_private_PREPARED_NOT_APPLIED.sql"
   "0055_cheques_acl_hardening|supabase/migrations/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql"
+
+  # AUDIT PSR — migrations préparées (GO explicite requis). Voir
+  # docs/missions/preuves/audit-psr-livraison/PRODUCTION_PACK.md pour l'ordre et
+  # les contrôles détaillés.
+  "20270101120000_audit_psr_perm_guards|supabase/migrations/20270101120000_audit_psr_perm_guards.sql|supabase/rollbacks/auto-d/20270101120000_audit_psr_perm_guards.sql"
+  "20270101121000_audit_psr_backfill_employee_fiches|supabase/migrations/20270101121000_audit_psr_backfill_employee_fiches.sql|supabase/rollbacks/auto-d/20270101121000_audit_psr_backfill_employee_fiches.sql"
+  "20270101122000_audit_psr_enable_rls_admin_tables|supabase/migrations/20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED.sql"
+  "20270101123000_audit_psr_align_plan_features_silver|supabase/migrations/20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED.sql|supabase/rollbacks/auto-d/20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED.sql"
+  "0013_tires_and_quotes|supabase/migrations/0013_tires_and_quotes.sql|supabase/rollbacks/auto-d/0013_tires_and_quotes.sql"
+  "0016_vehicle_catalog_compat|supabase/migrations/0016_vehicle_catalog_compat.sql|supabase/rollbacks/auto-d/0016_vehicle_catalog_compat.sql"
+  "0023_scan_pro_barcodes|supabase/migrations/0023_scan_pro_barcodes.sql|supabase/rollbacks/auto-d/0023_scan_pro_barcodes.sql"
+  "0024_print_pro|supabase/migrations/0024_print_pro.sql|supabase/rollbacks/auto-d/0024_print_pro.sql"
+  "20270101125000_audit_psr_pre_purchase_backend|supabase/migrations/20270101125000_audit_psr_pre_purchase_backend.sql|supabase/rollbacks/auto-d/20270101125000_audit_psr_pre_purchase_backend.sql"
+  "20270101126000_audit_psr_module_guards_hardening|supabase/migrations/20270101126000_audit_psr_module_guards_hardening.sql|supabase/rollbacks/auto-d/20270101126000_audit_psr_module_guards_hardening.sql"
 )
 FICHIER=""
 ROLLBACK=""
@@ -378,6 +392,72 @@ controles_prealables() {
         echo "AVERTISSEMENT : ${storage_objects} objet(s) existent déjà dans storage.objects — 0049 ne déplace ni ne supprime aucun objet (il ne crée qu'un bucket et des policies)." >&2
       fi
       ;;
+    20270101120000_audit_psr_perm_guards)
+      if [ "$(lire_valeur_sql "select case when to_regprocedure('public.audit_psr_has_permission') is not null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : audit_psr_has_permission existe déjà — S-01/S-02 déjà appliqué (ne pas rejouer)." >&2
+        return 3
+      fi
+      if [ "${guards:-0}" != "0" ]; then
+        echo "REFUS : ${guards} policy(s) '*_guard' existent déjà — S-01/S-02 a déjà été appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    20270101121000_audit_psr_backfill_employee_fiches)
+      # Idempotent (0 profil sans fiche = rien à faire) ; n'exige pas d'absence.
+      ;;
+    20270101122000_audit_psr_enable_rls_admin_tables)
+      if [ "$(lire_valeur_sql "select case when (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('establishment_purge_requests','purge_approvals','quota_config','quota_reservations') and c.relrowsecurity) = 4 then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : les 4 tables sont déjà à RLS actif — 20270101122000 déjà appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    20270101123000_audit_psr_align_plan_features_silver)
+      if [ "$(lire_valeur_sql "select case when count(*) = 0 then 'true' else 'false' end as v from public.plan_features where plan_code='silver' and enabled=true and feature_key in ('advanced_suppliers','ai','analytics','automation','multisite','whatsapp');")" = "true" ]; then
+        echo "REFUS : aucune clé SILVER hors contrat active — 20270101123000 déjà appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    0013_tires_and_quotes)
+      if [ "$(lire_valeur_sql "select case when to_regclass('public.quotes') is not null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : la table quotes existe déjà — 0013 a déjà été appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    0016_vehicle_catalog_compat)
+      if [ "$(lire_valeur_sql "select case when to_regclass('public.vehicle_catalog') is not null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : la table vehicle_catalog existe déjà — 0016 a déjà été appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    0023_scan_pro_barcodes)
+      if [ "$(lire_valeur_sql "select case when to_regclass('public.product_barcodes') is not null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : la table product_barcodes existe déjà — 0023 a déjà été appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    0024_print_pro)
+      if [ "$(lire_valeur_sql "select case when to_regclass('public.print_jobs') is not null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : la table print_jobs existe déjà — 0024 a déjà été appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    20270101125000_audit_psr_pre_purchase_backend)
+      if [ "$(lire_valeur_sql "select case when to_regclass('public.pre_purchase_requests') is not null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : la table pre_purchase_requests existe déjà — 20270101125000 a déjà été appliquée (ne pas rejouer)." >&2
+        return 3
+      fi
+      ;;
+    20270101126000_audit_psr_module_guards_hardening)
+      # Nécessite les tables du pack modules (0013/0016/0023/0024/`20270101125000`).
+      if [ -n "$(lire_valeur_sql "select string_agg(x, ',') as v from unnest(array['quotes','quote_items','tire_specs','part_compatibilities','product_barcodes','printer_configs','print_jobs','support_tickets','ticket_messages','pre_purchase_requests','pre_purchase_events']) x where to_regclass('public.'||x) is null;")" ]; then
+        echo "REFUS : tables modules absentes (0013/0016/0023/0024/20270101125000 non appliquées ?) — $(lire_valeur_sql "select string_agg(x, ',') as v from unnest(array['quotes','quote_items','tire_specs','part_compatibilities','product_barcodes','printer_configs','print_jobs','support_tickets','ticket_messages','pre_purchase_requests','pre_purchase_events']) x where to_regclass('public.'||x) is null;")" >&2
+        return 3
+      fi
+      if [ "$(lire_valeur_sql "select case when to_regprocedure('public.audit_psr_has_permission') is null then 'true' else 'false' end as v;")" = "true" ]; then
+        echo "REFUS : audit_psr_has_permission absente — 20270101120000 doit être appliquée d'abord." >&2
+        return 3
+      fi
+      ;;
   esac
   return 0
 }
@@ -418,6 +498,37 @@ controles_posterieurs() {
       [ "$bucket_public" = "false" ] || { echo "ÉCHEC : le bucket 'etablissements' est public après migration." >&2; ko=1; }
       [ "${storage_policies:-0}" = "3" ] || { echo "ÉCHEC : ${storage_policies:-0} policy(s) AUTO DYALI sur storage.objects au lieu de 3." >&2; ko=1; }
       [ "${storage_delete_policies:-0}" = "0" ] || { echo "ÉCHEC : une policy DELETE existe sur storage.objects." >&2; ko=1; }
+      ;;
+    20270101120000_audit_psr_perm_guards)
+      [ "$(lire_valeur_sql "select case when to_regprocedure('public.audit_psr_has_permission') is not null then 'true' else 'false' end as v;")" = "true" ] || { echo "ÉCHEC : audit_psr_has_permission absente après migration." >&2; ko=1; }
+      [ "$(lire_valeur_sql "select count(*)::int as v from pg_policy where polname like 'audit_psr_%';")" -ge 29 ] || { echo "ÉCHEC : moins de 29 policies audit_psr_* après migration ($(lire_valeur_sql "select count(*)::int as v from pg_policy where polname like 'audit_psr_%';"))." >&2; ko=1; }
+      ;;
+    20270101121000_audit_psr_backfill_employee_fiches)
+      [ "$(lire_valeur_sql "select count(*)::int as v from public.profiles p where p.role='employee' and p.is_active=true and not exists (select 1 from public.employees e where e.profile_id=p.id);")" = "0" ] || { echo "ÉCHEC : profils employee sans fiche après migration ($(lire_valeur_sql "select count(*)::int as v from public.profiles p where p.role='employee' and p.is_active=true and not exists (select 1 from public.employees e where e.profile_id=p.id);"))." >&2; ko=1; }
+      ;;
+    20270101122000_audit_psr_enable_rls_admin_tables)
+      [ "$(lire_valeur_sql "select case when (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('establishment_purge_requests','purge_approvals','quota_config','quota_reservations') and c.relrowsecurity) = 4 then 'true' else 'false' end as v;")" = "true" ] || { echo "ÉCHEC : les 4 tables sont pas à RLS actif après migration." >&2; ko=1; }
+      ;;
+    20270101123000_audit_psr_align_plan_features_silver)
+      [ "$(lire_valeur_sql "select count(*)::int as v from public.plan_features where plan_code='silver' and enabled=true and feature_key in ('advanced_suppliers','ai','analytics','automation','multisite','whatsapp');")" = "0" ] || { echo "ÉCHEC : des clés SILVER hors contrat restent actives après migration ($(lire_valeur_sql "select count(*)::int as v from public.plan_features where plan_code='silver' and enabled=true and feature_key in ('advanced_suppliers','ai','analytics','automation','multisite','whatsapp');"))." >&2; ko=1; }
+      ;;
+    0013_tires_and_quotes)
+      [ "$(lire_valeur_sql "select count(*)::int as v from unnest(array['quotes','quote_items','tire_specs']) x where to_regclass('public.'||x) is not null;")" = "3" ] || { echo "ÉCHEC : tables quotes/quote_items/tire_specs absentes après migration." >&2; ko=1; }
+      ;;
+    0016_vehicle_catalog_compat)
+      [ "$(lire_valeur_sql "select count(*)::int as v from unnest(array['vehicle_catalog','part_compatibilities']) x where to_regclass('public.'||x) is not null;")" = "2" ] || { echo "ÉCHEC : tables vehicle_catalog/part_compatibilities absentes après migration." >&2; ko=1; }
+      ;;
+    0023_scan_pro_barcodes)
+      [ "$(lire_valeur_sql "select case when to_regclass('public.product_barcodes') is not null and to_regprocedure('public.add_product_barcode') is not null and to_regprocedure('public.resolve_product_by_barcode') is not null then 'true' else 'false' end as v;")" = "true" ] || { echo "ÉCHEC : product_barcodes/RPC absents après migration." >&2; ko=1; }
+      ;;
+    0024_print_pro)
+      [ "$(lire_valeur_sql "select case when to_regclass('public.print_jobs') is not null and to_regclass('public.printer_configs') is not null and to_regprocedure('public.count_print_jobs') is not null then 'true' else 'false' end as v;")" = "true" ] || { echo "ÉCHEC : print_jobs/printer_configs/RPC absents après migration." >&2; ko=1; }
+      ;;
+    20270101125000_audit_psr_pre_purchase_backend)
+      [ "$(lire_valeur_sql "select case when to_regclass('public.pre_purchase_requests') is not null and to_regclass('public.pre_purchase_events') is not null and to_regprocedure('public.submit_pre_purchase_request') is not null and to_regprocedure('public.admin_get_pre_purchase_history') is not null and to_regprocedure('public.admin_set_pre_purchase_status') is not null then 'true' else 'false' end as v;")" = "true" ] || { echo "ÉCHEC : tables/RPC pré-achat absentes après migration." >&2; ko=1; }
+      ;;
+    20270101126000_audit_psr_module_guards_hardening)
+      [ "$(lire_valeur_sql "select count(*)::int as v from pg_policy where polname like 'audit_psr_%';")" -ge 51 ] || { echo "ÉCHEC : moins de 51 policies audit_psr_* après migration ($(lire_valeur_sql "select count(*)::int as v from pg_policy where polname like 'audit_psr_%';"))." >&2; ko=1; }
       ;;
   esac
   # Empreinte du stock : doit être INCHANGÉE (formule invariante de type).

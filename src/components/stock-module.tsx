@@ -389,9 +389,9 @@ export function StockModule() {
       if (saleItems.error) throw saleItems.error;
       if (mouvements.error) throw mouvements.error;
 
-      // Vérification complémentaire lots/achats si la table existe.
+      // Vérification complémentaire des lots (table réelle `product_lots`).
       let nbLots = 0;
-      const lots = await supabase.from("stock_lots").select("id", { count: "exact", head: true }).eq("product_id", suppression.id);
+      const lots = await supabase.from("product_lots").select("id", { count: "exact", head: true }).eq("product_id", suppression.id);
       if (!lots.error) nbLots = lots.count ?? 0;
 
       const totalLiens = (saleItems.count ?? 0) + (mouvements.count ?? 0) + nbLots;
