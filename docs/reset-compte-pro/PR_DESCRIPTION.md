@@ -1,7 +1,7 @@
 # PR — feat(super-admin): réinitialisation individuelle des comptes Pro (Reset compte PRO)
 
 **Branche :** `feat/reset-compte-pro-super-admin` → base : `main` (ou branche cible autorisée)
-**Commit :** `ed2cc32` (base `69e4160`)
+**Commit :** `ed2cc32` (base `69e4160`) — **FUSIONNÉ** via PR #38, commit de merge `4ca209dcbf2a9e83ef50ce712fae8772f7724fc6` sur `main` (head `abf9063`).
 **Périmètre :** 42 fichiers, mission exclusively Reset compte PRO. Aucun autre projet touché.
 
 ## Résumé
