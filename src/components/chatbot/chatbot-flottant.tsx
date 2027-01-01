@@ -61,6 +61,7 @@ type Libelles = {
   sousTitre: string;
   ouvrir: string;
   fermer: string;
+  whatsappOuvrir: string;
   fermerFenetre: string;
   placeholder: string;
   envoyer: string;
@@ -90,6 +91,7 @@ const LIBELLES: Record<"fr" | "ar", Libelles> = {
     sousTitre: "Données réelles autorisées · aucune action sensible",
     ouvrir: "Ouvrir l’assistant IA AUTO DYALI",
     fermer: "Fermer l’assistant IA",
+    whatsappOuvrir: "Ouvrir l’espace WhatsApp AUTO DYALI",
     fermerFenetre: "Fermer la fenêtre",
     placeholder: "Posez votre question… (ex. factures impayées)",
     envoyer: "Envoyer",
@@ -117,6 +119,7 @@ const LIBELLES: Record<"fr" | "ar", Libelles> = {
     sousTitre: "معطيات حقيقية مسموح بها · بدون أي عملية حساسة",
     ouvrir: "فتح مساعد AUTO DYALI الذكي",
     fermer: "إغلاق المساعد الذكي",
+    whatsappOuvrir: "فتح فضاء واتساب AUTO DYALI",
     fermerFenetre: "إغلاق النافذة",
     placeholder: "اطرح سؤالك… (مثال: فواتير غير مدفوعة)",
     envoyer: "إرسال",
@@ -395,25 +398,85 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
 
   return (
     <>
-      {/* Bouton flottant — icône IA dédiée */}
-      <button
-        type="button"
-        onClick={() => setOuvert((v) => !v)}
-        aria-label={ouvert ? L.fermer : L.ouvrir}
-        title={ouvert ? L.fermer : L.ouvrir}
-        aria-expanded={ouvert}
-        data-testid="chatbot-flottant-bouton"
+      {/* Boutons flottants premium 3D — WhatsApp + Assistant IA (bas droite, jamais superposés) */}
+      <div
         className={cn(
-          "fixed z-40 flex h-12 w-12 items-center justify-center rounded-full border border-[#E9D998]/50 bg-[#2C3735] text-[#E9D998] shadow-xl transition hover:bg-[#344440] focus:outline-none focus:ring-2 focus:ring-[#E9D998]/70 sm:h-14 sm:w-14",
-          mode === "super-admin" ? "chatbot-bouton-fixe chatbot-bouton-fixe--sa" : "chatbot-bouton-fixe",
-          ouvert && "ring-2 ring-[#E9D998]/50",
+          "fixed z-40 flex flex-col items-center gap-3",
+          mode === "super-admin" ? "chatbot-flottants-conteneur chatbot-flottants-conteneur--sa" : "chatbot-flottants-conteneur",
         )}
       >
-        <Icone nom={ouvert ? "deconnexion" : "ia"} taille={24} couleur="#E9D998" />
-      </button>
+        {/* WhatsApp — icône officielle verte, volume 3D */}
+        <Link
+          href={mode === "super-admin" ? "/super-admin/whatsapp" : "/tableau-de-bord/whatsapp"}
+          aria-label={L.whatsappOuvrir}
+          title={L.whatsappOuvrir}
+          data-testid="whatsapp-flottant-bouton"
+          className="group relative flex h-12 w-12 items-center justify-center rounded-full transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.06] active:scale-95 motion-reduce:hover:transform-none sm:h-14 sm:w-14"
+        >
+          <span aria-hidden className="absolute inset-0 rounded-full shadow-[0_10px_24px_-6px_rgba(37,211,102,0.55),0_3px_8px_rgba(0,0,0,0.45)]" />
+          <span aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-b from-[#5FFA8D] via-[#25D366] to-[#0E7A5F] ring-1 ring-[#9FFFBE]/70" />
+          <span aria-hidden className="absolute left-[18%] right-[38%] top-[9%] h-[30%] rounded-full bg-gradient-to-b from-white/60 to-white/0 blur-[2px]" />
+          <svg viewBox="0 0 32 32" className="relative h-6 w-6 drop-shadow-[0_2px_2px_rgba(0,0,0,0.35)] sm:h-7 sm:w-7" aria-hidden fill="#FFFFFF">
+            <path d="M16.04 5.33c-5.87 0-10.63 4.76-10.63 10.63 0 1.87.49 3.7 1.42 5.31L5.33 26.67l5.54-1.45a10.6 10.6 0 0 0 5.17 1.32h.01c5.86 0 10.62-4.76 10.62-10.63 0-2.84-1.1-5.5-3.11-7.51a10.55 10.55 0 0 0-7.52-3.07Zm0 19.34h-.01a8.8 8.8 0 0 1-4.48-1.23l-.32-.19-3.29.86.88-3.21-.21-.33a8.78 8.78 0 0 1-1.35-4.68c0-4.87 3.97-8.83 8.84-8.83 2.36 0 4.58.92 6.25 2.59a8.78 8.78 0 0 1 2.59 6.25c0 4.87-3.97 8.77-8.9 8.77Zm4.85-6.57c-.27-.14-1.57-.77-1.81-.86-.24-.09-.42-.13-.6.13-.17.27-.68.86-.84 1.04-.15.17-.31.2-.58.07-.27-.14-1.13-.42-2.15-1.33-.79-.71-1.33-1.58-1.48-1.85-.15-.27-.02-.42.12-.55.12-.12.27-.31.4-.47.14-.15.18-.27.27-.44.09-.18.04-.33-.02-.47-.07-.13-.6-1.44-.82-1.97-.22-.52-.43-.45-.6-.46h-.5c-.17 0-.45.06-.68.33-.24.27-.9.87-.9 2.13s.92 2.47 1.05 2.64c.13.17 1.79 2.73 4.33 3.83.61.26 1.08.42 1.44.53.61.2 1.16.17 1.6.1.49-.07 1.57-.64 1.79-1.26.22-.62.22-1.15.16-1.26-.07-.11-.24-.18-.51-.31Z" />
+          </svg>
+        </Link>
+
+        {/* Assistant IA — robot 3D */}
+        <button
+          type="button"
+          onClick={() => setOuvert((v) => !v)}
+          aria-label={ouvert ? L.fermer : L.ouvrir}
+          title={ouvert ? L.fermer : L.ouvrir}
+          aria-expanded={ouvert}
+          data-testid="chatbot-flottant-bouton"
+          className={cn(
+            "group relative flex h-12 w-12 items-center justify-center rounded-full transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.06] active:scale-95 motion-reduce:hover:transform-none sm:h-14 sm:w-14",
+            ouvert && "ring-2 ring-[#E9D998]/60",
+          )}
+        >
+          <span aria-hidden className="absolute inset-0 rounded-full shadow-[0_10px_26px_-6px_rgba(233,217,152,0.45),0_4px_10px_rgba(0,0,0,0.5)]" />
+          <span aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-b from-[#4E615B] via-[#2C3735] to-[#161D1B] ring-1 ring-[#E9D998]/60" />
+          <span aria-hidden className="absolute left-[16%] right-[40%] top-[8%] h-[28%] rounded-full bg-gradient-to-b from-white/35 to-white/0 blur-[2px]" />
+          <svg viewBox="0 0 32 32" className="relative h-6 w-6 sm:h-7 sm:w-7" aria-hidden>
+            <defs>
+              <linearGradient id="chatbotRobotCorps" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FFF7D6" />
+                <stop offset="45%" stopColor="#E9D998" />
+                <stop offset="100%" stopColor="#B3A05C" />
+              </linearGradient>
+              <linearGradient id="chatbotRobotVisiere" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#122018" />
+                <stop offset="100%" stopColor="#0B1410" />
+              </linearGradient>
+              <linearGradient id="chatbotRobotAntenne" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#8FFFA9" />
+                <stop offset="100%" stopColor="#25D366" />
+              </linearGradient>
+            </defs>
+            <line x1="16" y1="4.2" x2="16" y2="8" stroke="url(#chatbotRobotAntenne)" strokeWidth="1.6" strokeLinecap="round" />
+            <circle cx="16" cy="3.4" r="1.9" fill="url(#chatbotRobotAntenne)">
+              <animate attributeName="opacity" values="1;0.45;1" dur="2.6s" repeatCount="indefinite" />
+            </circle>
+            <rect x="4.6" y="14.2" width="2.6" height="6.4" rx="1.3" fill="url(#chatbotRobotCorps)" opacity="0.9" />
+            <rect x="24.8" y="14.2" width="2.6" height="6.4" rx="1.3" fill="url(#chatbotRobotCorps)" opacity="0.9" />
+            <rect x="7.4" y="8.6" width="17.2" height="13.2" rx="4.6" fill="url(#chatbotRobotCorps)" stroke="#8A7B3E" strokeWidth="0.7" />
+            <rect x="9.4" y="9.8" width="9" height="2.6" rx="1.3" fill="#FFFFFF" opacity="0.5" />
+            <rect x="9.2" y="12.6" width="13.6" height="7" rx="3.2" fill="url(#chatbotRobotVisiere)" stroke="#6F6230" strokeWidth="0.5" />
+            <circle cx="13" cy="16.1" r="1.5" fill="#8FFFA9">
+              <animate attributeName="opacity" values="1;0.5;1" dur="3.2s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="19" cy="16.1" r="1.5" fill="#8FFFA9">
+              <animate attributeName="opacity" values="1;0.5;1" dur="3.2s" repeatCount="indefinite" />
+            </circle>
+            <path d="M13.6 18.4q2.4 1.5 4.8 0" stroke="#8FFFA9" strokeWidth="0.9" strokeLinecap="round" fill="none" />
+            <rect x="14" y="21.8" width="4" height="1.6" rx="0.8" fill="#B3A05C" />
+            <path d="M10 25.2h12a1.6 1.6 0 0 1 1.6 1.6v.9a1 1 0 0 1-1 1H9.4a1 1 0 0 1-1-1v-.9a1.6 1.6 0 0 1 1.6-1.6Z" fill="url(#chatbotRobotCorps)" stroke="#8A7B3E" strokeWidth="0.6" />
+          </svg>
+        </button>
+      </div>
 
       {ouvert && (
-        <section
+        <div
           role="dialog"
           aria-modal="false"
           aria-label={L.titre}
@@ -458,6 +521,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
                 title={L.fermerFenetre}
                 className="flex h-11 w-11 items-center justify-center rounded-lg text-[#A7B7A8] transition hover:bg-[#344440] hover:text-[#E8ECE8]"
               >
+                <span className="sr-only">Fermer</span>
                 <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <path d="M5 5l10 10M15 5L5 15" />
                 </svg>
@@ -600,7 +664,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
             {persistance === "memoire" && <><br />{L.memoire}</>}
             {persistance === "active" && <><br />{L.persiste}</>}
           </p>
-        </section>
+        </div>
       )}
     </>
   );
