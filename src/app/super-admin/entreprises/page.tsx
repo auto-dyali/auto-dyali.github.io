@@ -17,6 +17,7 @@ import { useNotification } from "@/lib/use-notification";
 import { AbonneActionsMenu, type AbonneAction } from "@/components/super-admin-actions-menu";
 import { AbonneWorkspace, type AbonneRow, type Espace } from "@/components/abonne-workspace";
 import { CartesMobileDataTable, type ColonneDataTable } from "@/components/data-table";
+import { ResetCompteModal } from "@/components/reset-compte-modal";
 
 type Sub = { status: string | null; plan_code: string | null; trial_ends_at: string | null; current_period_end: string | null };
 type ManagerRow = {
@@ -95,6 +96,7 @@ export default function EntreprisesPage() {
   const [demandes, setDemandes] = useState<DemandeNiveau[]>([]);
   const [demandesLoading, setDemandesLoading] = useState(false);
   const [traitementDemande, setTraitementDemande] = useState<string | null>(null);
+  const [resetPour, setResetPour] = useState<Row | null>(null);
   const { success: toastSuccess, error: toastError } = useNotification();
 
   useEffect(() => {
@@ -260,6 +262,7 @@ export default function EntreprisesPage() {
     switch (a) {
       case "consulter": ouvrirFiche(row, "etablissement"); break;
       case "modifier": ouvrirFiche(row, "etablissement", "etablissement"); break;
+      case "reinitialiser": setResetPour(row); break;
       case "identifiants": ouvrirFiche(row, "manager", "manager"); break;
       case "renouveler": void renouveler(row); break;
       case "suspendre": void basculer(row); break;
@@ -271,7 +274,11 @@ export default function EntreprisesPage() {
   }
 
   function actionsPour(r: Row): AbonneAction[] {
-    const base: AbonneAction[] = ["consulter", "modifier", "identifiants", "renouveler"];
+    // « Réinitialiser le compte » est placé à côté de « Modifier » (colonne
+    // Actions, à côté de Modifier et Supprimer). L'action ouvre la fenêtre de
+    // réinitialisation INDIVIDUELLE (isolation absolue côté serveur : RPC
+    // admin_reset_establishment filtrée par establishment_id).
+    const base: AbonneAction[] = ["consulter", "modifier", "reinitialiser", "identifiants", "renouveler"];
     if (r.is_active) base.push("suspendre"); else base.push("reactiver");
     if (r.archived_at) base.push("restaurer"); else base.push("archiver");
     // La suppression définitive est toujours proposée (avec confirmation par le nom de l'établissement).
@@ -668,6 +675,23 @@ export default function EntreprisesPage() {
           openEditMode={openEditMode}
           onClose={() => { setSelection(null); setOpenEditMode(null); }}
           onSaved={() => void charger()}
+        />
+      )}
+
+      {resetPour && (
+        <ResetCompteModal
+          key={resetPour.id}
+          etablissement={{ id: resetPour.id, name: resetPour.name, slug: resetPour.slug }}
+          onFermer={() => {
+            setResetPour(null);
+            void charger();
+          }}
+          onSucces={(rapport) => {
+            toastSuccess({
+              title: "Compte réinitialisé",
+              message: `« ${rapport.etablissement.name} » — ${rapport.mode} réinitialisé (aucun autre établissement concerné, opération journalisée).`,
+            });
+          }}
         />
       )}
     </ModulePage>

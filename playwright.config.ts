@@ -17,6 +17,19 @@ export default defineConfig({
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
     trace: 'retain-on-failure',
     ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+    // Restriction réseau process/navigateur pour les tests locaux reset-compte:
+    // empêche toute résolution/routage hors localhost (défense en profondeur,
+    // en complément du blocage Playwright dans les specs).
+    ...(process.env.RESET_E2E_LOCAL === '1'
+      ? {
+          launchOptions: {
+            args: [
+              '--host-resolver-rules=MAP * ~NOTFOUND,EXCLUDE localhost,EXCLUDE 127.0.0.1,EXCLUDE ::1',
+              '--disable-background-networking',
+            ],
+          },
+        }
+      : {}),
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined

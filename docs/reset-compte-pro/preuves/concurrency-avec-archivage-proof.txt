@@ -1,0 +1,208 @@
+== initdb ==
+== start postgres ==
+== schema stub ==
+CREATE EXTENSION
+CREATE SCHEMA
+DO
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+== load migration ==
+psql:/Users/hind/Documents/Default Project/auto-plus/worktrees/reset-compte-pro/supabase/migrations/20261231100000_reset_compte_pro.sql:80: NOTICE:  reset_compte_pro pré-contrôles OK.
+psql:/Users/hind/Documents/Default Project/auto-plus/worktrees/reset-compte-pro/supabase/migrations/20261231100000_reset_compte_pro.sql:105: NOTICE:  policy "commercial_documents_archive_saas_admin" for relation "public.commercial_documents_archive" does not exist, skipping
+psql:/Users/hind/Documents/Default Project/auto-plus/worktrees/reset-compte-pro/supabase/migrations/20261231100000_reset_compte_pro.sql:717: NOTICE:  reset_compte_pro : 3 fonctions créées, archive légale prête.
+== fixtures ==
+INSERT 0 2
+INSERT 0 1
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+== SNAPSHOT BEFORE ==
+BEFORE|ZZ_CONC_A|2|2|1|1|1|1|1|1|0
+BEFORE|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== SCENARIO A: meme etablissement, 2 resets simultanes ==
+CREATE FUNCTION
+NOTICE:  trigger "trg_test_sleep_sale_delete" for relation "public.sales" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+--- A1 out ---
+00000000-0000-0000-0000-000000000099
+500
+A1|2026-12-31 17:09:59.268543+00|true
+A1|2026-12-31 17:10:00.330002+00|DONE
+--- A1 err ---
+--- A2 out ---
+00000000-0000-0000-0000-000000000099
+500
+A2|2026-12-31 17:09:59.261837+00|true
+A2|2026-12-31 17:10:00.376696+00|DONE
+--- A2 err ---
+== SNAPSHOT AFTER A ==
+AFTER_A|ZZ_CONC_A|0|0|0|0|0|1|1|1|2
+AFTER_A|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== ASSERT A ==
+NOTICE:  SCENARIO_A_OK audit=2 (2 appels concurrents meme etablissement, etat final coherent, B intact)
+DO
+== SCENARIO B: etablissements differents en parallele ==
+INSERT 0 2
+INSERT 0 2
+--- B1 out ---
+00000000-0000-0000-0000-000000000099
+500
+B1|2026-12-31 17:10:01.425948+00|true
+B1|2026-12-31 17:10:01.996385+00|DONE
+--- B2 out ---
+00000000-0000-0000-0000-000000000099
+500
+B2|2026-12-31 17:10:01.421109+00|true
+B2|2026-12-31 17:10:02.499784+00|DONE
+--- B1 err ---
+--- B2 err ---
+== SNAPSHOT AFTER B ==
+AFTER_B|ZZ_CONC_A|0|0|0|0|0|1|1|1|3
+AFTER_B|ZZ_CONC_B|0|0|0|0|0|1|1|0|1
+== ASSERT B ==
+NOTICE:  SCENARIO_B_OK (deux etablissements differents en parallele, isoles)
+DO
+== SCENARIO C: erreur sur A pendant concurrence avec B ==
+INSERT 0 2
+INSERT 0 2
+CREATE FUNCTION
+NOTICE:  trigger "trg_test_fail_a" for relation "public.sales" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+--- C1 out ---
+00000000-0000-0000-0000-000000000099
+500
+1
+--- C1 err ---
+ERROR:  ECHEC_FORCE_CONCURRENCE
+CONTEXT:  PL/pgSQL function _test_fail_delete_sales_a() line 4 at RAISE
+SQL statement "delete from public.sales where establishment_id = $1"
+PL/pgSQL function admin_reset_establishment(uuid,text,text,boolean) line 117 at EXECUTE
+--- C2 out ---
+00000000-0000-0000-0000-000000000099
+100
+C2|2026-12-31 17:10:03.515547+00|true
+C2|2026-12-31 17:10:03.588502+00|DONE
+--- C2 err ---
+== SNAPSHOT AFTER C ==
+AFTER_C|ZZ_CONC_A|1|1|0|0|0|1|1|1|3
+AFTER_C|ZZ_CONC_B|0|0|0|0|0|1|1|0|2
+== ASSERT C ==
+NOTICE:  SCENARIO_C_OK (A rollback erreur, B reset OK, verrou libere)
+DO
+== SCENARIO D: meme etablissement, factures archivables, 2 resets concurrents (repete) ==
+DROP TRIGGER
+DROP FUNCTION
+DELETE 5
+DELETE 0
+-- repetition 1 --
+DELETE 0
+DELETE 1
+DELETE 0
+DELETE 1
+DELETE 0
+DELETE 0
+INSERT 0 3
+INSERT 0 3
+INSERT 0 2
+INSERT 0 3
+--- D1a out ---
+00000000-0000-0000-0000-000000000099
+300
+D1a|2026-12-31 17:10:04.787204+00|true
+D1a|2026-12-31 17:10:04.918339+00|DONE
+--- D1a err ---
+--- D1b out ---
+00000000-0000-0000-0000-000000000099
+300
+D1b|2026-12-31 17:10:04.777038+00|true
+D1b|2026-12-31 17:10:04.844645+00|DONE
+--- D1b err ---
+== SNAPSHOT AFTER D1 ==
+AFTER_D1|ZZ_CONC_A|0|0|0|0|0|1|1|1|2
+AFTER_D1|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== ASSERT D1 ==
+NOTICE:  SCENARIO_D1_OK archive_a=2 archive_total=2 audit=2 (chaque facture archivee 1 fois, B intact)
+DO
+-- repetition 2 --
+DELETE 1
+DELETE 1
+DELETE 1
+DELETE 1
+DELETE 2
+DELETE 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 2
+INSERT 0 3
+--- D2a out ---
+00000000-0000-0000-0000-000000000099
+300
+D2a|2026-12-31 17:10:05.935753+00|true
+D2a|2026-12-31 17:10:06.003842+00|DONE
+--- D2a err ---
+--- D2b out ---
+00000000-0000-0000-0000-000000000099
+300
+D2b|2026-12-31 17:10:05.956112+00|true
+D2b|2026-12-31 17:10:06.047854+00|DONE
+--- D2b err ---
+== SNAPSHOT AFTER D2 ==
+AFTER_D2|ZZ_CONC_A|0|0|0|0|0|1|1|1|2
+AFTER_D2|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== ASSERT D2 ==
+NOTICE:  SCENARIO_D2_OK archive_a=2 archive_total=2 audit=2 (chaque facture archivee 1 fois, B intact)
+DO
+-- repetition 3 --
+DELETE 1
+DELETE 1
+DELETE 1
+DELETE 1
+DELETE 2
+DELETE 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 2
+INSERT 0 3
+--- D3a out ---
+00000000-0000-0000-0000-000000000099
+300
+D3a|2026-12-31 17:10:07.104451+00|true
+D3a|2026-12-31 17:10:07.192212+00|DONE
+--- D3a err ---
+--- D3b out ---
+00000000-0000-0000-0000-000000000099
+300
+D3b|2026-12-31 17:10:07.090271+00|true
+D3b|2026-12-31 17:10:07.149738+00|DONE
+--- D3b err ---
+== SNAPSHOT AFTER D3 ==
+AFTER_D3|ZZ_CONC_A|0|0|0|0|0|1|1|1|2
+AFTER_D3|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== ASSERT D3 ==
+NOTICE:  SCENARIO_D3_OK archive_a=2 archive_total=2 audit=2 (chaque facture archivee 1 fois, B intact)
+DO
+== DONE ==
+RESULT=PASS
