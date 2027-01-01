@@ -5,9 +5,10 @@ import { installSupabaseMocks, type MockRole } from './mock-supabase';
  * AUTO DYALI — Menus latéraux mégapro (Pro / Employé / Super Admin).
  *
  * 100 % LOCAL et MOCKÉ : aucune requête réelle Supabase, aucune écriture
- * distante. Vérifie modes développé/réduit, réduction automatique après
- * sélection desktop, persistance, groupes repliables, infobulles, clavier,
- * page active, responsive desktop/tablette/mobile et non-régression POS.
+ * distante. Vérifie modes développé/réduit, préférence « Réduire après
+ * sélection » (opt-in, desktop uniquement), persistance, groupes repliables,
+ * infobulles, clavier, page active, responsive desktop/tablette/mobile et
+ * non-régression POS.
  */
 
 const FEATURES_COMPLETES = [
@@ -43,7 +44,7 @@ async function connecter(page: Page, role: MockRole, opts?: { complet?: boolean 
 }
 
 test.describe('Menu Pro (Manager)', () => {
-  test('desktop : 29 entrées accessibles, groupe, actif, clavier, infobulles', async ({ page }) => {
+  test('desktop : 28 entrées accessibles, groupe, actif, clavier, infobulles', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await connecter(page, 'manager', { complet: true });
     await page.goto('/tableau-de-bord/');
@@ -54,7 +55,7 @@ test.describe('Menu Pro (Manager)', () => {
     await expect(nav).toBeVisible({ timeout: 10_000 });
 
     for (const libelle of [
-      'Tableau de bord', 'Mini-POS', 'Point de vente', 'Historique des ventes',
+      'Tableau de bord', 'Point de vente', 'Historique des ventes',
       'Devis', 'Facturation', 'Stock', 'Catalogue', 'Pneumatiques',
       'Fournisseurs & Achats', 'Demandes d’achat', 'Clients & Véhicules',
       'Véhicules', 'Atelier & Interventions', 'Planning & Rendez-vous',
@@ -72,7 +73,7 @@ test.describe('Menu Pro (Manager)', () => {
     await page.screenshot({ path: `${EVIDENCE}/pro-desktop-developpe.png`, fullPage: false });
 
     // Groupe repliable : repli + persistance après rechargement.
-    const boutonVentes = nav.getByRole('button', { name: 'Ventes & facturation' });
+    const boutonVentes = nav.getByRole('button', { name: 'Activité quotidienne' });
     await expect(boutonVentes).toHaveAttribute('aria-expanded', 'true');
     await boutonVentes.click();
     await expect(boutonVentes).toHaveAttribute('aria-expanded', 'false');
@@ -80,10 +81,10 @@ test.describe('Menu Pro (Manager)', () => {
     await page.reload();
     await page.waitForTimeout(600);
     const navApres = page.locator('aside').first().locator('nav[aria-label="Navigation principale"]');
-    await expect(navApres.getByRole('button', { name: 'Ventes & facturation' }))
+    await expect(navApres.getByRole('button', { name: 'Activité quotidienne' }))
       .toHaveAttribute('aria-expanded', 'false');
     // Réouvrir pour la suite.
-    await navApres.getByRole('button', { name: 'Ventes & facturation' }).click();
+    await navApres.getByRole('button', { name: 'Activité quotidienne' }).click();
 
     // Clavier : focus + Entrée sur une entrée.
     const lienStock = navApres.getByRole('link', { name: 'Stock', exact: true });
@@ -126,8 +127,17 @@ test.describe('Menu Pro (Manager)', () => {
     await expect(asideReload).not.toHaveClass(/is-collapsed/);
     expect(await page.evaluate(() => localStorage.getItem('auto-dyali-sidebar'))).toBe('expanded');
 
-    // Réduction automatique après sélection sur desktop.
+    // Par défaut (Toujours développé) : la sélection ne réduit pas le menu.
     await asideReload.locator('nav[aria-label="Navigation principale"]')
+      .getByRole('link', { name: 'Stock', exact: true }).click();
+    await expect(page).toHaveURL(/\/tableau-de-bord\/stock/);
+    await expect(page.locator('aside').first()).not.toHaveClass(/is-collapsed/);
+
+    // Avec l'option « Réduire après sélection » activée : la sélection réduit.
+    await page.locator('aside').first()
+      .getByRole('button', { name: /Réduire après sélection/ }).click();
+    expect(await page.evaluate(() => localStorage.getItem('auto-dyali-sidebar-auto-reduce'))).toBe('1');
+    await page.locator('aside').first()
       .getByRole('link', { name: 'Stock', exact: true }).click();
     await expect(page).toHaveURL(/\/tableau-de-bord\/stock/);
     await expect(page.locator('aside').first()).toHaveClass(/is-collapsed/);
@@ -221,7 +231,7 @@ test.describe('Menu Employé', () => {
     await expect(nav.getByRole('link', { name: 'Point de vente', exact: true })).toHaveCount(0);
 
     // Groupe repliable + persistance.
-    const groupeOutils = nav.getByRole('button', { name: 'Outils atelier' });
+    const groupeOutils = nav.getByRole('button', { name: 'Activité quotidienne' });
     await groupeOutils.click();
     await expect(nav.getByRole('link', { name: 'Scanner', exact: true })).toBeHidden();
     // Cible tactile ≥ 44 px sur les liens visibles.
@@ -245,7 +255,7 @@ test.describe('Menu Employé', () => {
     await expect(asideReload).not.toHaveClass(/is-collapsed/);
 
     // Clavier : Entrée sur Scanner.
-    await nav.getByRole('button', { name: 'Outils atelier' }).click();
+    await nav.getByRole('button', { name: 'Activité quotidienne' }).click();
     const lienScanner = nav.getByRole('link', { name: 'Scanner', exact: true });
     await lienScanner.focus();
     await expect(lienScanner).toBeFocused();
@@ -273,7 +283,7 @@ test.describe('Menu Employé', () => {
 });
 
 test.describe('Menu Super Admin', () => {
-  test('desktop : identité dédiée, groupes, 13 rubriques + 2 accès directs uniques', async ({ page }) => {
+  test('desktop : identité dédiée, groupes, 13 rubriques + 1 accès Services (Chatbot IA)', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await connecter(page, 'saas_admin');
     await page.goto('/super-admin/');
@@ -290,18 +300,21 @@ test.describe('Menu Super Admin', () => {
       'Abonnements & formules', 'Souscription de forfait', 'CRM commercial',
       'Finance & facturation', 'Support & assistance', 'Intégrations & API',
       'Communications', 'Sécurité & permissions', "Journal d'activité",
-      'Système & paramètres', 'WhatsApp Business', 'Chatbot IA',
+      'Système & paramètres', 'Chatbot IA',
     ]) {
       await expect(nav.getByRole('link', { name: new RegExp(libelle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first(), libelle).toBeVisible();
     }
-    await expect(nav.getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(1);
+    // WhatsApp : absent du menu latéral, présent dans le header (et sur la
+    // page d'accueil, via la carte d'accès directs).
+    await expect(nav.getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'WhatsApp Business', exact: true }).first()).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Chatbot IA', exact: true })).toHaveCount(1);
 
     // Identité SaaS Control Center et groupe actif.
     await expect(page.locator('header').getByText('SaaS Control Center')).toBeVisible();
     await expect(nav.getByRole('link', { name: /Vue générale/ }).first())
       .toHaveAttribute('aria-current', 'page');
-    await expect(nav.locator('.ad-sa-groupe__titre--actif')).toContainText('Dashboard global');
+    await expect(nav.locator('.ad-sa-groupe__titre--actif')).toContainText('Supervision');
 
     await page.screenshot({ path: `${EVIDENCE}/super-admin-desktop.png`, fullPage: false });
   });
@@ -316,14 +329,14 @@ test.describe('Menu Super Admin', () => {
     const nav = aside.locator('nav');
 
     // Groupe repliable + persistance.
-    const groupeAdmin = nav.getByRole('button', { name: 'Administration & supervision' });
+    const groupeAdmin = nav.getByRole('button', { name: 'Sécurité et administration' });
     await groupeAdmin.click();
     await expect(nav.getByRole('link', { name: /Journal d'activité/ })).toBeHidden();
     await page.reload();
     await page.waitForTimeout(700);
     const navReload = page.locator('aside#menu-super-admin nav');
     await expect(navReload.getByRole('link', { name: /Journal d'activité/ })).toBeHidden();
-    await navReload.getByRole('button', { name: 'Administration & supervision' }).click();
+    await navReload.getByRole('button', { name: 'Sécurité et administration' }).click();
 
     // Mode compact.
     await page.getByRole('button', { name: 'Réduire le menu', exact: true }).click();
@@ -344,15 +357,16 @@ test.describe('Menu Super Admin', () => {
     await expect(page).toHaveURL(/\/super-admin\/audit/);
   });
 
-  test('mobile : tiroir #menu-super-admin s’ouvre, accès directs uniques, sélection referme', async ({ page }) => {
+  test('mobile : tiroir #menu-super-admin s’ouvre, accès Services unique (Chatbot IA), sélection referme', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await connecter(page, 'saas_admin');
     await page.goto('/super-admin/');
     await page.waitForTimeout(800);
 
     await expect(page.locator('aside#menu-super-admin')).toHaveClass(/-translate-x-full/);
-    await expect(page.getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(1);
-    await expect(page.getByRole('link', { name: 'Chatbot IA', exact: true })).toHaveCount(1);
+    // WhatsApp absent du menu latéral (header topbar + carte d'accueil conservent le lien).
+    await expect(page.locator('aside#menu-super-admin nav').getByRole('link', { name: 'WhatsApp Business', exact: true })).toHaveCount(0);
+    await expect(page.locator('aside#menu-super-admin nav').getByRole('link', { name: 'Chatbot IA', exact: true })).toHaveCount(1);
 
     await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click();
     await expect(page.locator('aside#menu-super-admin')).not.toHaveClass(/-translate-x-full/);

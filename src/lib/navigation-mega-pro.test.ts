@@ -10,16 +10,15 @@ import {
 import type { FeatureKey } from "./features";
 
 describe("Navigation mégapro — Pro", () => {
-  it("conserve les 29 entrées historiques, uniques, avec des libellés et destinations exacts", () => {
+  it("conserve les 28 entrées, uniques, avec des libellés et destinations exacts", () => {
     const entrees = entreesPro();
-    expect(entrees).toHaveLength(29);
-    expect(new Set(entrees.map((e) => e.id)).size).toBe(29);
-    expect(new Set(entrees.map((e) => e.href)).size).toBe(29);
+    expect(entrees).toHaveLength(28);
+    expect(new Set(entrees.map((e) => e.id)).size).toBe(28);
+    expect(new Set(entrees.map((e) => e.href)).size).toBe(28);
 
     const libelles = entrees.map((e) => e.label).sort();
     for (const attendu of [
       "Tableau de bord",
-      "Mini-POS",
       "Atelier & Interventions",
       "Clients & Véhicules",
       "Point de vente",
@@ -52,11 +51,25 @@ describe("Navigation mégapro — Pro", () => {
     }
   });
 
-  it("regroupe les entrées par domaines métier sans liste vide", () => {
-    expect(PRO_NAV_GROUPES.length).toBeGreaterThanOrEqual(6);
+  it("regroupe les entrées dans les 6 groupes prescrits, sans liste vide", () => {
+    expect(PRO_NAV_GROUPES.length).toBe(6);
+    expect(PRO_NAV_GROUPES.map((g) => g.id)).toEqual([
+      "pilotage",
+      "activite",
+      "organisation",
+      "finances",
+      "analyse",
+      "configuration",
+    ]);
     const ids = PRO_NAV_GROUPES.flatMap((g) => g.entrees.map((e) => e.id));
-    expect(ids).toHaveLength(29);
+    expect(ids).toHaveLength(28);
     expect(new Set(PRO_NAV_GROUPES.map((g) => g.id)).size).toBe(PRO_NAV_GROUPES.length);
+  });
+
+  it("place Tableau de bord en 1er et Point de vente en 2e position", () => {
+    const ids = PRO_NAV_GROUPES.flatMap((g) => g.entrees.map((e) => e.id));
+    expect(ids[0]).toBe("tableau-de-bord");
+    expect(ids[1]).toBe("point-de-vente");
   });
 
   it("filtre par forfait / permissions et supprime les groupes devenus vides", () => {
@@ -68,14 +81,13 @@ describe("Navigation mégapro — Pro", () => {
     expect(groupes.every((g) => g.entrees.length > 0)).toBe(true);
     expect(groupes.flatMap((g) => g.entrees.map((e) => e.label))).toEqual([
       "Tableau de bord",
-      "Mini-POS",
       "Stock",
       "Clients & Véhicules",
       "Caisse & Trésorerie",
-      "Comptes & utilisateurs",
-      "Stockage fichiers",
-      "Mon abonnement",
       "Paramètres",
+      "Comptes & utilisateurs",
+      "Mon abonnement",
+      "Stockage fichiers",
     ]);
   });
 
@@ -86,7 +98,6 @@ describe("Navigation mégapro — Pro", () => {
     const dashboard = parLabel.find((e) => e.label === "Tableau de bord")!;
     const facturation = parLabel.find((e) => e.label === "Facturation")!;
     const achats = parLabel.find((e) => e.label === "Fournisseurs & Achats")!;
-    const miniPos = parLabel.find((e) => e.label === "Mini-POS")!;
 
     expect(estEntreeActive(stock, "/tableau-de-bord/stock", "Stock")).toBe(true);
     expect(estEntreeActive(stock, "/tableau-de-bord/stock/sous-page", undefined)).toBe(true);
@@ -96,8 +107,6 @@ describe("Navigation mégapro — Pro", () => {
     expect(estEntreeActive(dashboard, "/tableau-de-bord/stock", undefined)).toBe(false);
     expect(estEntreeActive(facturation, "/tableau-de-bord/facturation", "Comptabilité")).toBe(true);
     expect(estEntreeActive(achats, "/tableau-de-bord/achats", undefined)).toBe(true);
-    expect(estEntreeActive(miniPos, "/tableau-de-bord", "Tableau de bord")).toBe(false);
-    expect(estEntreeActive(miniPos, "/tableau-de-bord", "Mini-POS")).toBe(true);
   });
 });
 
@@ -135,9 +144,9 @@ describe("Navigation mégapro — Employé", () => {
 });
 
 describe("Navigation mégapro — Super Admin", () => {
-  it("conserve les 13 rubriques + 2 accès directs dans des groupes dédiés", () => {
+  it("conserve les 13 rubriques + 1 accès Services (Chatbot IA) dans des groupes dédiés", () => {
     const entrees = SUPER_ADMIN_NAV_GROUPES.flatMap((g) => g.entrees);
-    expect(entrees).toHaveLength(15);
+    expect(entrees).toHaveLength(14);
     for (const label of [
       "Vue générale",
       "Abonnés professionnels",
@@ -152,20 +161,18 @@ describe("Navigation mégapro — Super Admin", () => {
       "Sécurité & permissions",
       "Journal d'activité",
       "Système & paramètres",
-      "WhatsApp Business",
       "Chatbot IA",
     ]) {
       expect(entrees.map((e) => e.label)).toContain(label);
     }
-    expect(new Set(entrees.map((e) => e.id)).size).toBe(15);
+    expect(new Set(entrees.map((e) => e.id)).size).toBe(14);
     expect(SUPER_ADMIN_NAV_GROUPES.map((g) => g.label)).toEqual([
-      "Dashboard global",
-      "Établissements",
-      "Abonnements & forfaits",
-      "Utilisateurs & permissions",
-      "Administration & supervision",
-      "Paramètres globaux",
-      "Accès directs",
+      "Supervision",
+      "Gestion de la plateforme",
+      "Développement commercial",
+      "Finance",
+      "Services",
+      "Sécurité et administration",
     ]);
   });
 
@@ -176,7 +183,6 @@ describe("Navigation mégapro — Super Admin", () => {
     const plans = entrees.find((e) => e.id === "plans")!;
     const utilisateurs = entrees.find((e) => e.id === "utilisateurs")!;
     const parametres = entrees.find((e) => e.id === "parametres")!;
-    const whatsapp = entrees.find((e) => e.id === "whatsapp")!;
     const chatbot = entrees.find((e) => e.id === "chatbot")!;
 
     expect(estEntreeActive(vue, "/super-admin/")).toBe(true);
@@ -188,7 +194,6 @@ describe("Navigation mégapro — Super Admin", () => {
     expect(estEntreeActive(utilisateurs, "/super-admin/invitations/")).toBe(true);
     expect(estEntreeActive(parametres, "/super-admin/sauvegarde/")).toBe(true);
     expect(estEntreeActive(parametres, "/super-admin/rapports/")).toBe(true);
-    expect(estEntreeActive(whatsapp, "/super-admin/whatsapp/")).toBe(true);
     expect(estEntreeActive(chatbot, "/super-admin/chatbot/")).toBe(true);
   });
 });

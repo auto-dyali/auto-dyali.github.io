@@ -91,19 +91,11 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         href: "/tableau-de-bord",
         feature: "dashboard",
       },
-      {
-        id: "mini-pos",
-        label: "Mini-POS",
-        icone: "pos",
-        href: "/tableau-de-bord#mini-pos",
-        feature: "dashboard",
-        correspondanceParChemin: false,
-      },
     ],
   },
   {
-    id: "ventes",
-    label: "Ventes & facturation",
+    id: "activite",
+    label: "Activité quotidienne",
     entrees: [
       {
         id: "point-de-vente",
@@ -113,33 +105,14 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "pos",
       },
       {
-        id: "historique-ventes",
-        label: "Historique des ventes",
-        icone: "historique",
-        href: "/tableau-de-bord/historique-ventes",
-        feature: "pos",
+        id: "atelier",
+        label: "Atelier & Interventions",
+        icone: "cle",
+        href: "/tableau-de-bord/atelier",
+        feature: "workshop",
+        aliasActifs: ["Interventions"],
+        prefixes: ["/tableau-de-bord/interventions"],
       },
-      {
-        id: "devis",
-        label: "Devis",
-        icone: "rapport",
-        href: "/tableau-de-bord/devis",
-        feature: "quotes",
-      },
-      {
-        id: "facturation",
-        label: "Facturation",
-        icone: "rapport",
-        href: "/tableau-de-bord/facturation",
-        feature: "invoices",
-        aliasActifs: ["Comptabilité"],
-      },
-    ],
-  },
-  {
-    id: "stock-achats",
-    label: "Stock & achats",
-    entrees: [
       {
         id: "stock",
         label: "Stock",
@@ -162,6 +135,26 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "tires",
       },
       {
+        id: "clients",
+        label: "Clients & Véhicules",
+        icone: "client",
+        href: "/tableau-de-bord/clients",
+        feature: "clients",
+      },
+      {
+        id: "vehicules",
+        label: "Véhicules",
+        icone: "voiture",
+        href: "/tableau-de-bord/vehicules",
+        feature: "vehicles",
+      },
+    ],
+  },
+  {
+    id: "organisation",
+    label: "Organisation",
+    entrees: [
+      {
         id: "fournisseurs",
         label: "Fournisseurs & Achats",
         icone: "client",
@@ -176,35 +169,6 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         href: "/tableau-de-bord/demandes-achat",
         feature: "suppliers",
       },
-    ],
-  },
-  {
-    id: "clients-atelier",
-    label: "Clients & atelier",
-    entrees: [
-      {
-        id: "clients",
-        label: "Clients & Véhicules",
-        icone: "client",
-        href: "/tableau-de-bord/clients",
-        feature: "clients",
-      },
-      {
-        id: "vehicules",
-        label: "Véhicules",
-        icone: "voiture",
-        href: "/tableau-de-bord/vehicules",
-        feature: "vehicles",
-      },
-      {
-        id: "atelier",
-        label: "Atelier & Interventions",
-        icone: "cle",
-        href: "/tableau-de-bord/atelier",
-        feature: "workshop",
-        aliasActifs: ["Interventions"],
-        prefixes: ["/tableau-de-bord/interventions"],
-      },
       {
         id: "planning",
         label: "Planning & Rendez-vous",
@@ -212,19 +176,19 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         href: "/tableau-de-bord/planning",
         feature: "appointments",
       },
+      {
+        id: "employes",
+        label: "Employés & RH",
+        icone: "profil",
+        href: "/tableau-de-bord/employes",
+        feature: "employees",
+      },
     ],
   },
   {
-    id: "cheques-caisse",
-    label: "Chèques & caisse",
+    id: "finances",
+    label: "Finances",
     entrees: [
-      {
-        id: "cheques",
-        label: "Chèques",
-        icone: "ca",
-        href: "/tableau-de-bord/cheques",
-        feature: "cheques",
-      },
       {
         id: "caisse",
         label: "Caisse & Trésorerie",
@@ -233,17 +197,39 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "dashboard",
       },
       {
+        id: "cheques",
+        label: "Chèques",
+        icone: "ca",
+        href: "/tableau-de-bord/cheques",
+        feature: "cheques",
+      },
+      {
         id: "creances",
         label: "Créances",
         icone: "benefice",
         href: "/tableau-de-bord/creances",
         feature: "reports_finance",
       },
+      {
+        id: "devis",
+        label: "Devis",
+        icone: "rapport",
+        href: "/tableau-de-bord/devis",
+        feature: "quotes",
+      },
+      {
+        id: "facturation",
+        label: "Facturation",
+        icone: "rapport",
+        href: "/tableau-de-bord/facturation",
+        feature: "invoices",
+        aliasActifs: ["Comptabilité"],
+      },
     ],
   },
   {
-    id: "rapports-pilotage",
-    label: "Rapports & pilotage",
+    id: "analyse",
+    label: "Analyse",
     entrees: [
       {
         id: "rapports",
@@ -253,18 +239,11 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "reports_basic",
       },
       {
-        id: "assistant",
-        label: "Communication IA",
-        icone: "plus",
-        href: "/tableau-de-bord/assistant",
-        feature: "ai",
-      },
-      {
-        id: "support",
-        label: "Support",
-        icone: "cloche",
-        href: "/tableau-de-bord/support",
-        feature: "support",
+        id: "historique-ventes",
+        label: "Historique des ventes",
+        icone: "historique",
+        href: "/tableau-de-bord/historique-ventes",
+        feature: "pos",
       },
       {
         id: "notifications",
@@ -273,18 +252,32 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         href: "/tableau-de-bord/notifications",
         feature: "alerts",
       },
+      {
+        id: "assistant",
+        label: "Communication IA",
+        icone: "plus",
+        href: "/tableau-de-bord/assistant",
+        feature: "ai",
+      },
     ],
   },
   {
-    id: "equipe-permissions",
-    label: "Équipe & permissions",
+    id: "configuration",
+    label: "Configuration",
     entrees: [
       {
-        id: "employes",
-        label: "Employés & RH",
-        icone: "profil",
-        href: "/tableau-de-bord/employes",
-        feature: "employees",
+        id: "parametres",
+        label: "Paramètres",
+        icone: "plus",
+        href: "/tableau-de-bord/parametres",
+        feature: "dashboard",
+      },
+      {
+        id: "comptes",
+        label: "Comptes & utilisateurs",
+        icone: "users",
+        href: "/tableau-de-bord/comptes",
+        feature: "dashboard",
       },
       {
         id: "permissions",
@@ -294,10 +287,17 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "advanced_permissions",
       },
       {
-        id: "comptes",
-        label: "Comptes & utilisateurs",
-        icone: "users",
-        href: "/tableau-de-bord/comptes",
+        id: "mon-abonnement",
+        label: "Mon abonnement",
+        icone: "ca",
+        href: "/tableau-de-bord/souscription",
+        feature: "dashboard",
+      },
+      {
+        id: "stockage",
+        label: "Stockage fichiers",
+        icone: "carton",
+        href: "/tableau-de-bord/stockage",
         feature: "dashboard",
       },
       {
@@ -308,31 +308,11 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
         feature: "excel",
       },
       {
-        id: "stockage",
-        label: "Stockage fichiers",
-        icone: "carton",
-        href: "/tableau-de-bord/stockage",
-        feature: "dashboard",
-      },
-    ],
-  },
-  {
-    id: "abonnement-parametres",
-    label: "Abonnement & paramètres",
-    entrees: [
-      {
-        id: "mon-abonnement",
-        label: "Mon abonnement",
-        icone: "ca",
-        href: "/tableau-de-bord/souscription",
-        feature: "dashboard",
-      },
-      {
-        id: "parametres",
-        label: "Paramètres",
-        icone: "plus",
-        href: "/tableau-de-bord/parametres",
-        feature: "dashboard",
+        id: "support",
+        label: "Support",
+        icone: "cloche",
+        href: "/tableau-de-bord/support",
+        feature: "support",
       },
     ],
   },
@@ -344,8 +324,8 @@ export const PRO_NAV_GROUPES: GroupeNavigation[] = [
 
 export const EMPLOYE_NAV_GROUPES: GroupeNavigationEmploye[] = [
   {
-    id: "atelier",
-    label: "Mon atelier",
+    id: "pilotage",
+    label: "Pilotage",
     entrees: [
       {
         id: "employe-accueil",
@@ -353,6 +333,12 @@ export const EMPLOYE_NAV_GROUPES: GroupeNavigationEmploye[] = [
         href: "/employe/",
         icone: "dashboard",
       },
+    ],
+  },
+  {
+    id: "activite",
+    label: "Activité quotidienne",
+    entrees: [
       {
         id: "employe-interventions",
         label: "Interventions",
@@ -374,18 +360,18 @@ export const EMPLOYE_NAV_GROUPES: GroupeNavigationEmploye[] = [
         aliasActifs: ["Historique"],
         correspondanceParChemin: false,
       },
-    ],
-  },
-  {
-    id: "outils",
-    label: "Outils atelier",
-    entrees: [
       {
         id: "employe-scanner",
         label: "Scanner",
         href: "/employe/scanner/",
         icone: "barcode",
       },
+    ],
+  },
+  {
+    id: "organisation",
+    label: "Organisation",
+    entrees: [
       {
         id: "employe-demandes",
         label: "Demandes d'achat",
@@ -399,6 +385,12 @@ export const EMPLOYE_NAV_GROUPES: GroupeNavigationEmploye[] = [
         href: "/employe/plus/",
         icone: "pointage",
       },
+    ],
+  },
+  {
+    id: "configuration",
+    label: "Configuration",
+    entrees: [
       {
         id: "employe-profil",
         label: "Profil",
@@ -417,8 +409,8 @@ export const EMPLOYE_NAV_GROUPES: GroupeNavigationEmploye[] = [
 
 export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
   {
-    id: "dashboard-global",
-    label: "Dashboard global",
+    id: "supervision",
+    label: "Supervision",
     entrees: [
       {
         id: "vue-generale",
@@ -430,8 +422,8 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
     ],
   },
   {
-    id: "etablissements",
-    label: "Établissements",
+    id: "plateforme",
+    label: "Gestion de la plateforme",
     entrees: [
       {
         id: "abonnes",
@@ -446,18 +438,13 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
         ],
       },
       {
-        id: "crm",
-        label: "CRM commercial",
-        href: "/super-admin/crm/",
-        icone: "target",
-        description: "Prospects, suivi commercial, opportunités, historique et conversion.",
+        id: "utilisateurs",
+        label: "Utilisateurs",
+        href: "/super-admin/managers/",
+        icone: "users",
+        description: "Managers et utilisateurs professionnels, rôles, accès, activation.",
+        prefixes: ["/super-admin/employes", "/super-admin/invitations"],
       },
-    ],
-  },
-  {
-    id: "abonnements-forfaits",
-    label: "Abonnements & forfaits",
-    entrees: [
       {
         id: "plans",
         label: "Abonnements & formules",
@@ -476,29 +463,28 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
     ],
   },
   {
-    id: "utilisateurs-permissions",
-    label: "Utilisateurs & permissions",
+    id: "commercial",
+    label: "Développement commercial",
     entrees: [
       {
-        id: "utilisateurs",
-        label: "Utilisateurs",
-        href: "/super-admin/managers/",
-        icone: "users",
-        description: "Managers et utilisateurs professionnels, rôles, accès, activation.",
-        prefixes: ["/super-admin/employes", "/super-admin/invitations"],
+        id: "crm",
+        label: "CRM commercial",
+        href: "/super-admin/crm/",
+        icone: "target",
+        description: "Prospects, suivi commercial, opportunités, historique et conversion.",
       },
       {
-        id: "securite",
-        label: "Sécurité & permissions",
-        href: "/super-admin/roles/",
-        icone: "shield",
-        description: "Rôles, permissions, RLS, isolation multi-tenant et opérations sensibles.",
+        id: "communications",
+        label: "Communications",
+        href: "/super-admin/communications/",
+        icone: "whatsapp",
+        description: "Modèles d'e-mail et WhatsApp, prévisualisation, suivi des envois.",
       },
     ],
   },
   {
-    id: "administration-supervision",
-    label: "Administration & supervision",
+    id: "finance",
+    label: "Finance",
     entrees: [
       {
         id: "finance",
@@ -507,6 +493,12 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
         icone: "card",
         description: "Facturation SaaS, estimations, montants dus et état réel des paiements.",
       },
+    ],
+  },
+  {
+    id: "services",
+    label: "Services",
+    entrees: [
       {
         id: "support",
         label: "Support & assistance",
@@ -522,11 +514,25 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
         description: "Inventaire des services, état réel, WhatsApp, Chatbot, webhooks et journaux.",
       },
       {
-        id: "communications",
-        label: "Communications",
-        href: "/super-admin/communications/",
-        icone: "whatsapp",
-        description: "Modèles d'e-mail et WhatsApp, prévisualisation, suivi des envois.",
+        id: "chatbot",
+        label: "Chatbot IA",
+        href: "/super-admin/chatbot/",
+        icone: "ia",
+        description: "Etat du service, suivi",
+        ariaLabel: "Chatbot IA",
+      },
+    ],
+  },
+  {
+    id: "securite",
+    label: "Sécurité et administration",
+    entrees: [
+      {
+        id: "securite",
+        label: "Sécurité & permissions",
+        href: "/super-admin/roles/",
+        icone: "shield",
+        description: "Rôles, permissions, RLS, isolation multi-tenant et opérations sensibles.",
       },
       {
         id: "audit",
@@ -535,12 +541,6 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
         icone: "scroll",
         description: "Actions, acteurs, établissements, horodatage, recherche et export.",
       },
-    ],
-  },
-  {
-    id: "parametres-globaux",
-    label: "Paramètres globaux",
-    entrees: [
       {
         id: "parametres",
         label: "Système & paramètres",
@@ -548,28 +548,6 @@ export const SUPER_ADMIN_NAV_GROUPES: GroupeNavigationSuperAdmin[] = [
         icone: "gear",
         description: "Paramètres plateforme, santé, sauvegardes, rapports et configuration.",
         prefixes: ["/super-admin/sauvegarde", "/super-admin/rapports"],
-      },
-    ],
-  },
-  {
-    id: "acces-directs",
-    label: "Accès directs",
-    entrees: [
-      {
-        id: "whatsapp",
-        label: "WhatsApp Business",
-        href: "/super-admin/whatsapp/",
-        icone: "whatsapp",
-        description: "Configuration, envois, historique",
-        ariaLabel: "WhatsApp Business",
-      },
-      {
-        id: "chatbot",
-        label: "Chatbot IA",
-        href: "/super-admin/chatbot/",
-        icone: "ia",
-        description: "Etat du service, suivi",
-        ariaLabel: "Chatbot IA",
       },
     ],
   },

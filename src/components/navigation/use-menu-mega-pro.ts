@@ -5,7 +5,9 @@
  *
  * Deux comportements partagés Pro / Employé / Super Admin :
  *   • barre latérale : mode développé / réduit persisté par espace et
- *     réduction automatique après sélection sur desktop (jamais sur mobile) ;
+ *     réduction automatique après sélection sur desktop (jamais sur mobile),
+ *     OPTIONNELLE : la réduction ne s'applique que si la préférence « Réduire
+ *     après sélection » est activée (défaut : Toujours développé) ;
  *   • groupes : repli/dépli persisté par espace, sans jamais masquer les
  *     entrées en mode réduit (icônes seules) ni bloquer l'entrée active.
  */
@@ -44,6 +46,10 @@ export function useBarreLaterale({
   // Toujours démarrer sur l'état par défaut pour hydrater sans écart avec le
   // HTML statique, puis appliquer le choix persisté côté navigateur.
   const [reduite, setReduite] = useState(false);
+  // Préférence « Réduire après sélection » : OFF par défaut (Toujours
+  // développé). Persistée par espace, indépendamment de l'état réduit.
+  const [autoReduction, setAutoReduction] = useState(false);
+  const cleReductionAuto = `${cleStockage}-auto-reduce`;
 
   useEffect(() => {
     const stocke = lireStockage(cleStockage);
@@ -51,6 +57,11 @@ export function useBarreLaterale({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReduite(stocke === valeurReduite);
   }, [cleStockage, valeurReduite]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAutoReduction(lireStockage(cleReductionAuto) === "1");
+  }, [cleReductionAuto]);
 
   const appliquer = useCallback(
     (suivante: boolean) => {
@@ -68,15 +79,25 @@ export function useBarreLaterale({
     });
   }, [cleStockage, valeurReduite, valeurDeveloppee]);
 
+  const choisirAutoReduction = useCallback(
+    (active: boolean) => {
+      setAutoReduction(active);
+      ecrireStockage(cleReductionAuto, active ? "1" : "0");
+    },
+    [cleReductionAuto],
+  );
+
   const reduireApresSelection = useCallback(() => {
+    // La réduction automatique ne s'applique que si la préférence est activée.
+    if (!autoReduction) return;
     if (typeof window === "undefined") return;
     if (window.matchMedia(mediaDesktop).matches) {
       setReduite(true);
       ecrireStockage(cleStockage, valeurReduite);
     }
-  }, [cleStockage, mediaDesktop, valeurReduite]);
+  }, [autoReduction, cleStockage, mediaDesktop, valeurReduite]);
 
-  return { reduite, appliquer, basculer, reduireApresSelection };
+  return { reduite, appliquer, basculer, reduireApresSelection, autoReduction, choisirAutoReduction };
 }
 
 function lireGroupesFermes(cleStockage: string): Record<string, boolean> {
