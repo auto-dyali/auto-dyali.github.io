@@ -35,11 +35,11 @@ import { useMemo, useState, type ReactNode } from "react";
 export type TonStatut = "succes" | "info" | "attention" | "danger" | "neutre";
 
 const TONS: Record<TonStatut, string> = {
-  succes: "bg-[#5D9E7F]/15 text-[#9fc9b2] border-[#5D9E7F]/30",
-  info: "bg-[#5B7FC7]/15 text-[#9FB7E0] border-[#5B7FC7]/30",
-  attention: "bg-[#D6A34D]/15 text-[#F2D58A] border-[#D6A34D]/30",
-  danger: "bg-[#C66A68]/15 text-[#F0A8A4] border-[#C66A68]/30",
-  neutre: "bg-[#8FB59B]/10 text-[#A7B7A8] border-[#8FB59B]/20",
+  succes: "bg-[#6FA88B]/15 text-[#9fc9b2] border-[#6FA88B]/30",
+  info: "bg-[#6E86B8]/15 text-[#9FB7E0] border-[#6E86B8]/30",
+  attention: "bg-[#D6A34D]/15 text-[#E8CD9A] border-[#D6A34D]/30",
+  danger: "bg-[#C5716B]/15 text-[#F0A8A4] border-[#C5716B]/30",
+  neutre: "bg-[#C6AA78]/10 text-[#A7AEA8] border-[#C6AA78]/20",
 };
 
 export function StatutBadge({ label, ton = "neutre", className = "" }: { label: string; ton?: TonStatut; className?: string }) {
@@ -148,14 +148,14 @@ function EtatVide({ titre, détail }: { titre: string; détail?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
       <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" fill="none">
-        <rect x="10" y="16" width="44" height="34" rx="5" stroke="rgba(143,181,155,0.45)" strokeWidth="2" />
-        <path d="M10 26h44" stroke="rgba(143,181,155,0.3)" strokeWidth="2" />
-        <path d="M22 36h20M22 42h13" stroke="rgba(208,198,174,0.4)" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="47" cy="45" r="9" fill="rgba(93,158,127,0.12)" stroke="rgba(143,181,155,0.5)" strokeWidth="2" />
-        <path d="M53.5 51.5L58 56" stroke="rgba(212,179,106,0.65)" strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="10" y="16" width="44" height="34" rx="5" stroke="rgba(198, 170, 120,0.45)" strokeWidth="2" />
+        <path d="M10 26h44" stroke="rgba(198, 170, 120,0.3)" strokeWidth="2" />
+        <path d="M22 36h20M22 42h13" stroke="rgba(198, 170, 120,0.4)" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="47" cy="45" r="9" fill="rgba(111, 168, 139,0.12)" stroke="rgba(198, 170, 120,0.5)" strokeWidth="2" />
+        <path d="M53.5 51.5L58 56" stroke="rgba(198, 170, 120,0.65)" strokeWidth="2.4" strokeLinecap="round" />
       </svg>
-      <p className="text-sm font-bold text-[#E8ECE8]">{titre}</p>
-      {détail && <p className="max-w-sm text-xs leading-5 text-[#A7B7A8]">{détail}</p>}
+      <p className="text-sm font-bold text-[#D8DAD5]">{titre}</p>
+      {détail && <p className="max-w-sm text-xs leading-5 text-[#A7AEA8]">{détail}</p>}
     </div>
   );
 }
@@ -168,10 +168,10 @@ function Squelettes({ lignes = 4, colonnes }: { lignes?: number; colonnes: numbe
   return (
     <>
       {Array.from({ length: lignes }).map((_, i) => (
-        <tr key={i} className="border-t border-[#8FB59B]/8">
+        <tr key={i} className="border-t border-[#C6AA78]/8">
           {Array.from({ length: colonnes }).map((__, j) => (
             <td key={j} className="px-4 py-4">
-              <span className="block h-3 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" style={{ width: `${55 + ((i * 13 + j * 29) % 40)}%` }} />
+              <span className="block h-3 animate-pulse rounded bg-[#C6AA78]/12 motion-reduce:animate-none" style={{ width: `${55 + ((i * 13 + j * 29) % 40)}%` }} />
             </td>
           ))}
         </tr>
@@ -189,7 +189,7 @@ function Pagination({ page, pages, total, debut, fin, onPagination }: {
   onPagination: (p: number) => void;
 }) {
   if (pages <= 1) {
-    return <p className="px-4 py-3 text-xs text-[#A7B7A8]">{total} résultat{total > 1 ? "s" : ""}</p>;
+    return <p className="px-4 py-3 text-xs text-[#A7AEA8]">{total} résultat{total > 1 ? "s" : ""}</p>;
   }
   const nums: (number | "…")[] = [];
   for (let i = 1; i <= pages; i++) {
@@ -197,31 +197,31 @@ function Pagination({ page, pages, total, debut, fin, onPagination }: {
     else if (nums[nums.length - 1] !== "…") nums.push("…");
   }
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-[#8FB59B]/10 px-4 py-3" aria-label="Pagination">
-      <p className="text-xs text-[#A7B7A8]">
-        <span className="font-semibold text-[#E8ECE8]">{debut}–{fin}</span> sur {total}
+    <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-[#C6AA78]/10 px-4 py-3" aria-label="Pagination">
+      <p className="text-xs text-[#A7AEA8]">
+        <span className="font-semibold text-[#D8DAD5]">{debut}–{fin}</span> sur {total}
       </p>
       <div className="flex items-center gap-1">
         <button type="button" disabled={page <= 1} onClick={() => onPagination(page - 1)} aria-label="Page précédente"
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#8FB59B]/25 text-sm text-[#DFE7E2] transition hover:bg-[#344440] disabled:cursor-not-allowed disabled:opacity-35">
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#C6AA78]/25 text-sm text-[#D8DAD5] transition hover:bg-[#323d37] disabled:cursor-not-allowed disabled:opacity-35">
           <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12.5 4L6.5 10l6 6" /></svg>
         </button>
         {nums.map((n, idx) =>
           n === "…" ? (
-            <span key={`gap-${idx}`} className="px-1 text-xs text-[#A7B7A8]">…</span>
+            <span key={`gap-${idx}`} className="px-1 text-xs text-[#A7AEA8]">…</span>
           ) : (
             <button key={n} type="button" onClick={() => onPagination(n)} aria-current={n === page ? "page" : undefined}
               className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg border text-xs font-bold transition ${
                 n === page
-                  ? "border-[#8FB59B]/60 bg-[#8FB59B]/15 text-[#E8ECE8]"
-                  : "border-[#8FB59B]/20 text-[#A7B7A8] hover:bg-[#344440] hover:text-[#E8ECE8]"
+                  ? "border-[#C6AA78]/60 bg-[#C6AA78]/15 text-[#D8DAD5]"
+                  : "border-[#C6AA78]/20 text-[#A7AEA8] hover:bg-[#323d37] hover:text-[#D8DAD5]"
               }`}>
               {n}
             </button>
           ),
         )}
         <button type="button" disabled={page >= pages} onClick={() => onPagination(page + 1)} aria-label="Page suivante"
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#8FB59B]/25 text-sm text-[#DFE7E2] transition hover:bg-[#344440] disabled:cursor-not-allowed disabled:opacity-35">
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#C6AA78]/25 text-sm text-[#D8DAD5] transition hover:bg-[#323d37] disabled:cursor-not-allowed disabled:opacity-35">
           <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7.5 4l6 6-6 6" /></svg>
         </button>
       </div>
@@ -282,17 +282,17 @@ export function DataTable<T extends Record<string, unknown>>({
   }
 
   return (
-    <section className="ad-table rounded-xl border border-[#8FB59B]/12 bg-[#27312e]" aria-label="Tableau de données">
+    <section className="ad-table rounded-xl border border-[#C6AA78]/12 bg-[#27312e]" aria-label="Tableau de données">
       {erreur && (
         <p role="alert" className="border-b border-[#C5716B]/20 bg-[#C5716B]/10 px-4 py-3 text-sm text-[#F0A8A4]">{erreur}</p>
       )}
 
       {/* ===== Barre d'outils : recherche intégrée + filtres ===== */}
       {(avecRecherche || filtres) && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[#8FB59B]/10 p-3 sm:p-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[#C6AA78]/10 p-3 sm:p-4">
           {avecRecherche && (
             <label className="relative flex min-w-0 max-w-[151px] flex-[0_1_151px] items-center">
-              <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm leading-none text-[#8da298]">⌕</span>
+              <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm leading-none text-[#8e968f]">⌕</span>
               <input
                 type="search"
                 value={recherche}
@@ -311,14 +311,14 @@ export function DataTable<T extends Record<string, unknown>>({
       {/* ===== VUE TABLETTE / PC : tableau enterprise ===== */}
       <div className="table-wrap hidden sm:block">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="bg-[#22302d] text-[10px] uppercase tracking-[0.14em] text-[#A7B7A8]">
+          <thead className="bg-[#22302d] text-[10px] uppercase tracking-[0.14em] text-[#A7AEA8]">
             <tr>
               {colonnes.map((c) => (
                 <th key={c.cle} scope="col" className={`px-4 py-3 font-bold ${c.cellClass ?? ""}`}>
                   {onTri ? (
-                    <button type="button" onClick={() => onTri(c.cle)} className="inline-flex min-h-11 min-w-11 items-center gap-1 text-left uppercase tracking-[0.14em] transition hover:text-[#E8ECE8]" aria-label={`Trier par ${c.libelle}`}>
+                    <button type="button" onClick={() => onTri(c.cle)} className="inline-flex min-h-11 min-w-11 items-center gap-1 text-left uppercase tracking-[0.14em] transition hover:text-[#D8DAD5]" aria-label={`Trier par ${c.libelle}`}>
                       {c.libelle}
-                      <span aria-hidden className={`text-[9px] ${tri?.cle === c.cle ? "text-[#F2D58A]" : "opacity-40"}`}>
+                      <span aria-hidden className={`text-[9px] ${tri?.cle === c.cle ? "text-[#E8CD9A]" : "opacity-40"}`}>
                         {tri?.cle === c.cle ? (tri.direction === "asc" ? "▲" : "▼") : "▲"}
                       </span>
                     </button>
@@ -336,12 +336,12 @@ export function DataTable<T extends Record<string, unknown>>({
                 <tr
                   key={id}
                   onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}
-                  className={`group border-t border-[#8FB59B]/8 transition-colors hover:bg-[#344440]/40 ${onLigneClick ? "cursor-pointer" : ""}`}
+                  className={`group border-t border-[#C6AA78]/8 transition-colors hover:bg-[#323d37]/40 ${onLigneClick ? "cursor-pointer" : ""}`}
                 >
                   {colonnes.map((c) => {
                     const numeriqueClass = c.numerique ? "text-right tabular-nums" : "";
                     return (
-                      <td key={c.cle} className={`px-4 ${py} text-[#E8ECE8]/85 ${numeriqueClass} ${c.cellClass ?? ""}`}>
+                      <td key={c.cle} className={`px-4 ${py} text-[#D8DAD5]/85 ${numeriqueClass} ${c.cellClass ?? ""}`}>
                         {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                       </td>
                     );
@@ -364,29 +364,29 @@ export function DataTable<T extends Record<string, unknown>>({
       {/* ===== VUE SMARTPHONE : cartes intelligentes ===== */}
       <div className="flex flex-col gap-3 p-3 sm:hidden">
         {chargement && Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-[#8FB59B]/10 p-4">
-            <span className="block h-4 w-1/2 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
-            <span className="mt-3 block h-3 w-3/4 animate-pulse rounded bg-[#8FB59B]/8 motion-reduce:animate-none" />
+          <div key={i} className="rounded-xl border border-[#C6AA78]/10 p-4">
+            <span className="block h-4 w-1/2 animate-pulse rounded bg-[#C6AA78]/12 motion-reduce:animate-none" />
+            <span className="mt-3 block h-3 w-3/4 animate-pulse rounded bg-[#C6AA78]/8 motion-reduce:animate-none" />
           </div>
         ))}
         {!chargement && visibles.map((ligne, indexLigne) => {
           const id = String((ligne as Record<string, unknown>)[cleId] ?? JSON.stringify(ligne).slice(0, 48));
           const secondaires = cartesMobile.filter((c) => !prioritaires.includes(c));
           return (
-            <article key={id} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4" onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}>
+            <article key={id} className="rounded-xl border border-[#C6AA78]/12 bg-[#29322e] p-4" onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}>
               <div className="min-w-0">
                 {prioritaires.map((c) => (
-                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? `break-words whitespace-normal text-sm font-bold text-[#E8ECE8]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
+                  <p key={c.cle} className={prioritaires.indexOf(c) === 0 ? `break-words whitespace-normal text-sm font-bold text-[#D8DAD5]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
                     {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                   </p>
                 ))}
               </div>
               {secondaires.length > 0 && (
-                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#8FB59B]/10 pt-3">
+                <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#C6AA78]/10 pt-3">
                   {secondaires.map((c) => (
                     <div key={c.cle} className="min-w-0">
-                      <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                      <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                      <dt className="text-[10px] uppercase tracking-wide text-[#8e968f]">{c.libelle}</dt>
+                      <dd className={`mt-0.5 text-xs text-[#D8DAD5]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
                         {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne) || "—"}
                       </dd>
                     </div>
@@ -394,7 +394,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 </dl>
               )}
               {actions && (
-                <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
+                <div className="mt-3 flex items-center gap-2 border-t border-[#C6AA78]/10 pt-3">
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:min-h-11">{actions(ligne)}</div>
                 </div>
               )}
@@ -409,7 +409,7 @@ export function DataTable<T extends Record<string, unknown>>({
         <Pagination page={pageCourante} pages={pages} total={total} debut={debutIndex + 1} fin={Math.min(debutIndex + parPage, total)} onPagination={setPage} />
       )}
       {!chargement && total > 0 && parPage === 0 && (
-        <p className="border-t border-[#8FB59B]/10 px-4 py-3 text-xs text-[#A7B7A8]">{total} résultat{total > 1 ? "s" : ""}</p>
+        <p className="border-t border-[#C6AA78]/10 px-4 py-3 text-xs text-[#A7AEA8]">{total} résultat{total > 1 ? "s" : ""}</p>
       )}
     </section>
   );
@@ -457,9 +457,9 @@ export function CartesMobileDataTable<T>({
   return (
     <div className="flex flex-col gap-3 p-3 sm:hidden">
       {chargement && Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="rounded-xl border border-[#8FB59B]/10 p-4">
-          <span className="block h-4 w-1/2 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
-          <span className="mt-3 block h-3 w-3/4 animate-pulse rounded bg-[#8FB59B]/8 motion-reduce:animate-none" />
+        <div key={i} className="rounded-xl border border-[#C6AA78]/10 p-4">
+          <span className="block h-4 w-1/2 animate-pulse rounded bg-[#C6AA78]/12 motion-reduce:animate-none" />
+          <span className="mt-3 block h-3 w-3/4 animate-pulse rounded bg-[#C6AA78]/8 motion-reduce:animate-none" />
         </div>
       ))}
       {!chargement && lignes.map((ligne, indexLigne) => {
@@ -467,22 +467,22 @@ export function CartesMobileDataTable<T>({
         return (
           <article
             key={id}
-            className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-4"
+            className="rounded-xl border border-[#C6AA78]/12 bg-[#29322e] p-4"
             onClick={onLigneClick ? () => onLigneClick(ligne) : undefined}
           >
             <div className="min-w-0">
               {primaires.map((c, i) => (
-                <p key={c.cle} className={i === 0 ? `break-words whitespace-normal text-sm font-bold text-[#E8ECE8]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
+                <p key={c.cle} className={i === 0 ? `break-words whitespace-normal text-sm font-bold text-[#D8DAD5]` : `mt-1 break-words whitespace-normal text-xs text-[#9fc9b2]`}>
                   {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                 </p>
               ))}
             </div>
             {secondaires.length > 0 && (
-              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#8FB59B]/10 pt-3">
+              <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#C6AA78]/10 pt-3">
                 {secondaires.map((c) => (
                   <div key={c.cle} className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{c.libelle}</dt>
-                    <dd className={`mt-0.5 text-xs text-[#E8ECE8]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
+                    <dt className="text-[10px] uppercase tracking-wide text-[#8e968f]">{c.libelle}</dt>
+                    <dd className={`mt-0.5 text-xs text-[#D8DAD5]/85 break-words whitespace-normal ${c.numerique ? "text-right tabular-nums" : ""}`}>
                       {c.render ? c.render(ligne, indexLigne) : valeurTextuelle(c, ligne)}
                     </dd>
                   </div>
@@ -490,10 +490,10 @@ export function CartesMobileDataTable<T>({
               </dl>
             )}
             {renduExtra && (
-              <div className="mt-3 border-t border-[#8FB59B]/10 pt-3">{renduExtra(ligne, indexLigne)}</div>
+              <div className="mt-3 border-t border-[#C6AA78]/10 pt-3">{renduExtra(ligne, indexLigne)}</div>
             )}
             {actions && (
-              <div className="mt-3 flex items-center gap-2 border-t border-[#8FB59B]/10 pt-3">
+              <div className="mt-3 flex items-center gap-2 border-t border-[#C6AA78]/10 pt-3">
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>button]:min-h-11">{actions(ligne)}</div>
               </div>
             )}
@@ -501,7 +501,7 @@ export function CartesMobileDataTable<T>({
         );
       })}
       {!chargement && !lignes.length && (
-        vide ? <EtatVide titre={vide.titre} détail={vide.détail} /> : <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun résultat.</p>
+        vide ? <EtatVide titre={vide.titre} détail={vide.détail} /> : <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun résultat.</p>
       )}
     </div>
   );

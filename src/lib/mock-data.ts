@@ -22,9 +22,9 @@ export const caMensuel = [
 
 /* CA par service (donut) — pourcentages de la maquette */
 export const caParService = [
-  { label: "Vidange", pourcent: 22, couleur: "#D6B66F" },
+  { label: "Vidange", pourcent: 22, couleur: "#CBAA6E" },
   { label: "Pneumatiques", pourcent: 21, couleur: "#38A987" },
-  { label: "Freinage", pourcent: 15, couleur: "#E9D998" },
+  { label: "Freinage", pourcent: 15, couleur: "#E6D3A0" },
   { label: "Réparation", pourcent: 12, couleur: "#D69B6A" },
   { label: "Diagnostic", pourcent: 9, couleur: "#5B8A8F" },
   { label: "Autres", pourcent: 11, couleur: "#A8BB87" },

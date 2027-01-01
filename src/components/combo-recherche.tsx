@@ -169,16 +169,16 @@ export function ComboRecherche({
         onKeyDown={surTouche}
         title={libelle}
       >
-        <span className={`min-w-0 flex-1 truncate ${selection ? "" : "text-[#A7B7A8]"}`}>{libelle}</span>
-        <span aria-hidden className={`shrink-0 text-xs text-[#A7B7A8] transition-transform ${ouvert ? "rotate-180" : ""}`}>▾</span>
+        <span className={`min-w-0 flex-1 truncate ${selection ? "" : "text-[#A7AEA8]"}`}>{libelle}</span>
+        <span aria-hidden className={`shrink-0 text-xs text-[#A7AEA8] transition-transform ${ouvert ? "rotate-180" : ""}`}>▾</span>
       </button>
 
       {ouvert && (
         <div
           className={
             panneauSuperpose
-              ? `combo-panneau absolute left-0 z-50 w-max min-w-[151px] max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-[#8FB59B]/30 bg-[#1d2823] p-2 shadow-2xl ${versLeHaut ? "bottom-full mb-1" : "top-full mt-1"}`
-              : "combo-panneau mt-1 rounded-xl border border-[#8FB59B]/25 bg-[#1d2823] p-2 shadow-xl"
+              ? `combo-panneau absolute left-0 z-50 w-max min-w-[151px] max-w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-[#C6AA78]/30 bg-[#1d2823] p-2 shadow-2xl ${versLeHaut ? "bottom-full mb-1" : "top-full mt-1"}`
+              : "combo-panneau mt-1 rounded-xl border border-[#C6AA78]/25 bg-[#1d2823] p-2 shadow-xl"
           }
         >
           <input
@@ -197,7 +197,7 @@ export function ComboRecherche({
           />
           <ul id={`${id}-liste`} role="listbox" aria-labelledby={`${id}-bouton`} className="combo-liste mt-2 max-h-80 overflow-y-auto overscroll-contain pr-1" aria-activedescendant={filtrees[actif] ? `${id}-option-${actif}` : undefined}>
             {filtrees.length === 0 && (
-              <li className="px-3 py-3 text-xs text-[#A7B7A8]">{vide}</li>
+              <li className="px-3 py-3 text-xs text-[#A7AEA8]">{vide}</li>
             )}
             {filtrees.map((option, index) => {
               const choisi = option.value === value;
@@ -209,13 +209,13 @@ export function ComboRecherche({
                     disabled={option.disabled}
                     onClick={() => choisir(option)}
                     onMouseEnter={() => setActif(index)}
-                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm ${index === actif ? "bg-[#344440]" : ""} ${choisi ? "text-[#F0DCae]" : "text-[#E8ECE8] disabled:opacity-40"}`}
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm ${index === actif ? "bg-[#323d37]" : ""} ${choisi ? "text-[#ecd9ae]" : "text-[#D8DAD5] disabled:opacity-40"}`}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block whitespace-normal break-words">{option.label}</span>
-                      {option.hint && <span className="block whitespace-normal break-words text-[11px] text-[#A7B7A8]">{option.hint}</span>}
+                      {option.hint && <span className="block whitespace-normal break-words text-[11px] text-[#A7AEA8]">{option.hint}</span>}
                     </span>
-                    {choisi && <span aria-hidden className="text-[#8FB59B]">✓</span>}
+                    {choisi && <span aria-hidden className="text-[#C6AA78]">✓</span>}
                   </button>
                 </li>
               )}

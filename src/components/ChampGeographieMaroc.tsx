@@ -129,17 +129,17 @@ export function ChampGeographieMaroc({
             disabled={disabled}
             className={`champ w-full ${
               disabled
-                ? "bg-[#252D2D] text-[#6B7B73]"
-                : "bg-black/40 text-[#F2F7F3]"
+                ? "bg-[#111514] text-[#6E7772]"
+                : "bg-black/40 text-[#EEF1EE]"
             }`}
           />
           {champVilleFocus && suggestionsVille.length > 0 && !disabled && (
-            <ul className="absolute z-20 w-full mt-1 max-h-48 overflow-y-auto border border-[#8FB59B]/30 rounded-lg bg-[#1a2420] shadow-lg">
+            <ul className="absolute z-20 w-full mt-1 max-h-48 overflow-y-auto border border-[#C6AA78]/30 rounded-lg bg-[#161d1a] shadow-lg">
               {suggestionsVille.map((v) => (
                 <li
                   key={v}
                   onClick={() => choixVille(v)}
-                  className="px-3 py-2 text-sm text-[#F2F7F3] cursor-pointer hover:bg-[#8FB59B]/15"
+                  className="px-3 py-2 text-sm text-[#EEF1EE] cursor-pointer hover:bg-[#C6AA78]/15"
                 >
                   {v}
                 </li>
@@ -159,8 +159,8 @@ export function ChampGeographieMaroc({
           disabled={disabled}
           className={`champ w-full ${
             disabled
-              ? "bg-[#252D2D] text-[#6B7B73]"
-              : "bg-black/40 text-[#F2F7F3]"
+              ? "bg-[#111514] text-[#6E7772]"
+              : "bg-black/40 text-[#EEF1EE]"
           }`}
         >
           <option value="">Sélectionner une région…</option>
@@ -181,8 +181,8 @@ export function ChampGeographieMaroc({
           disabled={disabled}
           className={`champ w-full ${
             disabled
-              ? "bg-[#252D2D] text-[#6B7B73]"
-              : "bg-black/40 text-[#F2F7F3]"
+              ? "bg-[#111514] text-[#6E7772]"
+              : "bg-black/40 text-[#EEF1EE]"
           }`}
         >
           {PAYS_DISPONIBLES.map((p) => (
@@ -191,7 +191,7 @@ export function ChampGeographieMaroc({
             </option>
           ))}
         </select>
-        <p className="text-[10px] text-[#A7B7A8]">
+        <p className="text-[10px] text-[#A7AEA8]">
           Valeur par défaut : {PAYS_DEFAUT}.
         </p>
       </div>

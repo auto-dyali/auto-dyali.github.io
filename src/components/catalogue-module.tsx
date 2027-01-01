@@ -44,13 +44,13 @@ type Compat = {
 const COLONNES_COMPAT: ColonneDataTable<Compat>[] = [
   { cle: "piece", libelle: "Pièce", cartePrimaire: true, valeur: (c) => `${c.product_nom ?? ""} ${c.product_sku ?? ""}`.trim(), render: (c) => (
     <div className="min-w-0">
-      <p className="font-semibold text-[#E8ECE8] truncate">{c.product_nom ?? "Produit supprimé"}</p>
-      <p className="text-[11px] text-[#A7B7A8] truncate">{c.product_sku}</p>
+      <p className="font-semibold text-[#D8DAD5] truncate">{c.product_nom ?? "Produit supprimé"}</p>
+      <p className="text-[11px] text-[#A7AEA8] truncate">{c.product_sku}</p>
     </div>
   ) },
   { cle: "position", libelle: "Position", valeur: (c) => c.position ?? "—" },
   { cle: "source", libelle: "Source", valeur: (c) => c.source },
-  { cle: "validation", libelle: "Validation", valeur: (c) => c.verified ? "Validée" : "Non confirmée", render: (c) => <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${c.verified ? "bg-[#5D9E7F]/20 text-[#7FBF9E]" : "bg-[#8FB59B]/15 text-[#DFE7E2]"}`}>{c.verified ? "✓ Validée" : "Non confirmée"}</span> },
+  { cle: "validation", libelle: "Validation", valeur: (c) => c.verified ? "Validée" : "Non confirmée", render: (c) => <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${c.verified ? "bg-[#6FA88B]/20 text-[#8FC3A5]" : "bg-[#C6AA78]/15 text-[#D8DAD5]"}`}>{c.verified ? "✓ Validée" : "Non confirmée"}</span> },
 ];
 
 
@@ -89,20 +89,20 @@ function CouvertureCatalogue() {
   ];
   return (
     <section className="carte p-5" aria-label="Couverture réelle du catalogue automobile">
-      <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Couverture du catalogue (données réelles)</p>
+      <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Couverture du catalogue (données réelles)</p>
       <h2 className="titre-or mt-1 text-xl font-extrabold">Ce que le catalogue couvre aujourd&apos;hui</h2>
-      <p className="mt-2 max-w-3xl text-sm text-[#A7B7A8]">
+      <p className="mt-2 max-w-3xl text-sm text-[#A7AEA8]">
         Chiffres calculés sur les données présentes (base AUTO DYALI + dataset
         gor3a/vehicle-makes-models v1.0.3, ODbL, attribution autoevolution.com). Aucune valeur
         inventée : les lacunes sont affichées telles quelles.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cellules.map((c) => (
-          <div key={c.label} className="rounded-xl border border-[#8FB59B]/15 bg-[#2C3735]/60 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">{c.label}</p>
+          <div key={c.label} className="rounded-xl border border-[#C6AA78]/15 bg-[#29322E]/60 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#A7AEA8]">{c.label}</p>
             <p
               className={`mt-1 text-xl font-extrabold ${
-                c.ton === "gold" ? "text-[#D7B76F]" : c.ton === "amber" ? "text-[#F0B65B]" : "text-[#E8ECE8]"
+                c.ton === "gold" ? "text-[#D7B76F]" : c.ton === "amber" ? "text-[#F0B65B]" : "text-[#D8DAD5]"
               }`}
             >
               {c.valeur}
@@ -111,14 +111,14 @@ function CouvertureCatalogue() {
         ))}
       </div>
       {stats.marquesSansModele.length > 0 && (
-        <p className="mt-3 text-xs text-[#A7B7A8]">
+        <p className="mt-3 text-xs text-[#A7AEA8]">
           Marques sans modèle documenté : {stats.marquesSansModele.join(", ")}.
         </p>
       )}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">Motorisations par énergie</p>
-          <ul className="mt-2 grid gap-1 text-sm text-[#DFE7E2]">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#A7AEA8]">Motorisations par énergie</p>
+          <ul className="mt-2 grid gap-1 text-sm text-[#D8DAD5]">
             {energies.map((e) => (
               <li key={e.valeur} className="flex items-center justify-between gap-3">
                 <span>{e.libelle}</span>
@@ -128,8 +128,8 @@ function CouvertureCatalogue() {
           </ul>
         </div>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#A7B7A8]">Marques par pays (10 premiers)</p>
-          <ul className="mt-2 grid gap-1 text-sm text-[#DFE7E2]">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#A7AEA8]">Marques par pays (10 premiers)</p>
+          <ul className="mt-2 grid gap-1 text-sm text-[#D8DAD5]">
             {pays.map(([p, n]) => (
               <li key={p} className="flex items-center justify-between gap-3">
                 <span>{p}</span>
@@ -139,7 +139,7 @@ function CouvertureCatalogue() {
           </ul>
         </div>
       </div>
-      <p className="mt-3 text-[11px] text-[#A7B7A8]">
+      <p className="mt-3 text-[11px] text-[#A7AEA8]">
         Période obligatoire couverts : 2010–{anneeCourante}. Le dataset ne fournit ni version/finition
         commerciale, ni marché de vente par motorisation : ces informations restent saisies par
         l&apos;utilisateur (jamais inventées).
@@ -326,17 +326,17 @@ export function CatalogueModule() {
 
   return (
     <section className="space-y-6">
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <CouvertureCatalogue />
 
       {/* Recherche par véhicule */}
       <section className="carte p-5">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Étape 1 — Rechercher par véhicule</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Étape 1 — Rechercher par véhicule</p>
         <h2 className="titre-or mt-1 text-xl font-extrabold">Catalogue véhicules</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <label className="text-xs text-[#A7B7A8]">Marque
+          <label className="text-xs text-[#A7AEA8]">Marque
             <select
               className="champ mt-1 min-h-11"
               value={marque}
@@ -346,7 +346,7 @@ export function CatalogueModule() {
               {marques.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
-          <label className="text-xs text-[#A7B7A8]">Modèle
+          <label className="text-xs text-[#A7AEA8]">Modèle
             <select
               className="champ mt-1 min-h-11"
               value={modele}
@@ -357,7 +357,7 @@ export function CatalogueModule() {
               {modeles.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
-          <label className="text-xs text-[#A7B7A8]">Motorisation
+          <label className="text-xs text-[#A7AEA8]">Motorisation
             <select className="champ mt-1 min-h-11" value={moteur} disabled={!modele} onChange={(e) => setMoteur(e.target.value)}>
               <option value="">Toutes</option>
               {moteurs.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -374,8 +374,8 @@ export function CatalogueModule() {
                 onClick={() => selectionnerVehicule(v)}
                 className={`rounded-lg border px-3 py-2 text-xs transition ${
                   vehiculeSelectionne?.id === v.id
-                    ? "border-[#8FB59B] bg-[#8FB59B] font-bold text-[#252D2D]"
-                    : "border-[#8FB59B]/30 text-[#DFE7E2] hover:bg-[#344440]"
+                    ? "border-[#C6AA78] bg-[#C6AA78] font-bold text-[#111514]"
+                    : "border-[#C6AA78]/30 text-[#D8DAD5] hover:bg-[#323d37]"
                 }`}
               >
                 {v.brand} {v.model} · {v.generation ?? "—"} · {v.engine_code ?? "—"} {v.year_from ? `(${v.year_from}${v.year_to ? `–${v.year_to}` : ""})` : ""}
@@ -384,20 +384,20 @@ export function CatalogueModule() {
           </div>
         )}
         {marque && modele && !vehiculesFiltres.length && !loading && (
-          <p className="mt-4 text-sm text-[#A7B7A8]">Aucune motorisation pour ce modèle. Exécutez la migration 0016 pour le catalogue de référence.</p>
+          <p className="mt-4 text-sm text-[#A7AEA8]">Aucune motorisation pour ce modèle. Exécutez la migration 0016 pour le catalogue de référence.</p>
         )}
-        {loading && <p className="mt-4 text-sm text-[#A7B7A8]">Chargement du catalogue…</p>}
+        {loading && <p className="mt-4 text-sm text-[#A7AEA8]">Chargement du catalogue…</p>}
       </section>
 
       {vehiculeSelectionne && (
         <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
           {/* Compatibilités déclarées */}
           <section className="carte overflow-hidden">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Étape 2 — Pièces compatibles</p>
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Étape 2 — Pièces compatibles</p>
               <h2 className="titre-or mt-1 text-xl font-extrabold">
                 {vehiculeSelectionne.brand} {vehiculeSelectionne.model}
-                <span className="ml-2 text-sm font-normal text-[#A7B7A8]">
+                <span className="ml-2 text-sm font-normal text-[#A7AEA8]">
                   {TYPE_LABEL[vehiculeSelectionne.vehicle_type] ?? vehiculeSelectionne.vehicle_type}
                   {vehiculeSelectionne.fuel ? ` · ${FUEL_LABEL[vehiculeSelectionne.fuel] ?? vehiculeSelectionne.fuel}` : ""}
                   {vehiculeSelectionne.displacement ? ` · ${vehiculeSelectionne.displacement} cm³` : ""}
@@ -424,10 +424,10 @@ export function CatalogueModule() {
 
           {/* Déclaration */}
           <aside className="carte h-fit p-5">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8]">Déclarer une compatibilité</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7AEA8]">Déclarer une compatibilité</p>
 
             <div className="mt-3">
-              <label className="text-xs text-[#A7B7A8]">Pièce
+              <label className="text-xs text-[#A7AEA8]">Pièce
                 <input
                   type="search"
                   value={rechercheProduit}
@@ -440,30 +440,30 @@ export function CatalogueModule() {
                 <ScanChamp onCode={scannerPiece} placeholder="Scanner la pièce (EAN-13)…" />
               </div>
               {produitsFiltres.length > 0 && !produitSelectionne && (
-                <ul className="mt-1 max-h-44 divide-y divide-[#8FB59B]/10 overflow-y-auto rounded-lg bg-[#2C3735]">
+                <ul className="mt-1 max-h-44 divide-y divide-[#C6AA78]/10 overflow-y-auto rounded-lg bg-[#29322E]">
                   {produitsFiltres.map((p) => (
                     <li key={p.id}>
-                      <button type="button" onClick={() => { setProduitSelectionne(p); setRechercheProduit(p.name); }} className="w-full px-3 py-2 text-left text-sm hover:bg-[#344440]">
-                        <span className="block truncate text-[#E8ECE8]">{p.name}</span>
-                        <span className="text-[11px] text-[#A7B7A8]">{p.sku} · {formatMad(p.sale_price)}</span>
+                      <button type="button" onClick={() => { setProduitSelectionne(p); setRechercheProduit(p.name); }} className="w-full px-3 py-2 text-left text-sm hover:bg-[#323d37]">
+                        <span className="block truncate text-[#D8DAD5]">{p.name}</span>
+                        <span className="text-[11px] text-[#A7AEA8]">{p.sku} · {formatMad(p.sale_price)}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
               {produitSelectionne && (
-                <p className="mt-2 rounded-lg bg-[#344440] px-3 py-2 text-xs text-[#DFE7E2]">
-                  ✓ {produitSelectionne.name} <span className="text-[#A7B7A8]">({produitSelectionne.sku})</span>
+                <p className="mt-2 rounded-lg bg-[#323d37] px-3 py-2 text-xs text-[#D8DAD5]">
+                  ✓ {produitSelectionne.name} <span className="text-[#A7AEA8]">({produitSelectionne.sku})</span>
                 </p>
               )}
             </div>
 
-            <label className="mt-3 block text-xs text-[#A7B7A8]">
+            <label className="mt-3 block text-xs text-[#A7AEA8]">
               Position (optionnel)
               <input value={position} onChange={(e) => setPosition(e.target.value)} placeholder="essieu avant, avant…" className="champ mt-1 min-h-10" />
             </label>
 
-            <label className="mt-3 block text-xs text-[#8FB59B]">
+            <label className="mt-3 block text-xs text-[#C6AA78]">
               Source * (obligatoire)
               <input
                 value={source}
@@ -473,16 +473,16 @@ export function CatalogueModule() {
               />
             </label>
 
-            <label className="mt-3 block text-xs text-[#A7B7A8]">
+            <label className="mt-3 block text-xs text-[#A7AEA8]">
               Notes
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="champ mt-1 py-2 text-sm" />
             </label>
 
-            <label className="mt-3 flex items-center gap-2 text-xs text-[#E8ECE8]">
-              <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} className="h-4 w-4 accent-[#8FB59B]" />
+            <label className="mt-3 flex items-center gap-2 text-xs text-[#D8DAD5]">
+              <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} className="h-4 w-4 accent-[#C6AA78]" />
               Validée par un technicien
             </label>
-            <p className="mt-2 text-[11px] leading-4 text-[#A7B7A8]">
+            <p className="mt-2 text-[11px] leading-4 text-[#A7AEA8]">
               Une compatibilité non validée est affichée comme « non confirmée » — jamais présentée comme certaine.
             </p>
 
@@ -499,7 +499,7 @@ export function CatalogueModule() {
       )}
 
       {!vehiculeSelectionne && (
-        <p className="carte p-6 text-sm text-[#A7B7A8]">
+        <p className="carte p-6 text-sm text-[#A7AEA8]">
           Sélectionnez un véhicule ci-dessus pour voir et déclarer les pièces compatibles. Le catalogue de référence
           (marques, motorisations) est alimenté par la migration <code>0016</code> — les compatibilités sont
           déclarées par vos soins, avec source et validation.

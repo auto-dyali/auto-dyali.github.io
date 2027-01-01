@@ -209,21 +209,21 @@ function PreAchatInner() {
 
   if (submitted) {
     return (
-      <main className="min-h-screen bg-[#1f2626] text-[#E8ECE8]">
+      <main className="min-h-screen bg-[#0c100f] text-[#D8DAD5]">
         <div className="mx-auto max-w-2xl px-5 py-16">
           <Logo compact />
           <div className="carte-premium mt-8 p-8">
-            <p className="text-[11px] uppercase tracking-[0.25em] text-[#7FBF9E]">Demande transmise</p>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-[#8FC3A5]">Demande transmise</p>
             <h1 className="titre-or mt-2 text-2xl font-extrabold">Pré-achat soumis avec succès</h1>
-            <p className="mt-3 text-sm text-[#C9D3CA]">Votre demande de pré-achat a été enregistrée. L’équipe AUTO DYALI procédera à sa vérification et vous contactera pour les étapes suivantes (validation, conditions, paiement si applicable, puis création et activation du compte).</p>
-            <div className="mt-5 rounded-lg bg-[#252D2D] p-4 text-sm">
-              <p><span className="text-[#A7B7A8]">Référence :</span> <span className="font-mono text-[#E8ECE8]">{submitted.id}</span></p>
-              <p className="mt-1"><span className="text-[#A7B7A8]">E-mail :</span> <span className="text-[#E8ECE8]">{submitted.email}</span></p>
-              <p className="mt-1"><span className="text-[#A7B7A8]">Statut :</span> <span className="text-[#E8ECE8]">Pré-achat soumis (en attente de vérification)</span></p>
+            <p className="mt-3 text-sm text-[#CCD2CD]">Votre demande de pré-achat a été enregistrée. L’équipe AUTO DYALI procédera à sa vérification et vous contactera pour les étapes suivantes (validation, conditions, paiement si applicable, puis création et activation du compte).</p>
+            <div className="mt-5 rounded-lg bg-[#111514] p-4 text-sm">
+              <p><span className="text-[#A7AEA8]">Référence :</span> <span className="font-mono text-[#D8DAD5]">{submitted.id}</span></p>
+              <p className="mt-1"><span className="text-[#A7AEA8]">E-mail :</span> <span className="text-[#D8DAD5]">{submitted.email}</span></p>
+              <p className="mt-1"><span className="text-[#A7AEA8]">Statut :</span> <span className="text-[#D8DAD5]">Pré-achat soumis (en attente de vérification)</span></p>
             </div>
-            <p className="mt-4 text-xs text-[#A7B7A8]">Aucun paiement n’est considéré comme confirmé sans preuve du fournisseur de paiement. La création du compte et l’invitation du Manager interviendront uniquement après validation et autorisation.</p>
+            <p className="mt-4 text-xs text-[#A7AEA8]">Aucun paiement n’est considéré comme confirmé sans preuve du fournisseur de paiement. La création du compte et l’invitation du Manager interviendront uniquement après validation et autorisation.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/offres/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Retour aux offres</Link>
+              <Link href="/offres/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Retour aux offres</Link>
               <Link href="/connexion/" className="btn-or px-4 py-2 text-sm">Accéder à la connexion</Link>
             </div>
           </div>
@@ -233,21 +233,21 @@ function PreAchatInner() {
   }
 
   return (
-    <main className="min-h-screen bg-[#1f2626] text-[#E8ECE8]">
-      <header className="border-b border-[#8FB59B]/20 bg-[#252D2D]/80 backdrop-blur">
+    <main className="min-h-screen bg-[#0c100f] text-[#D8DAD5]">
+      <header className="border-b border-[#C6AA78]/20 bg-[#111514]/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
           <Logo compact />
           <nav className="flex flex-wrap items-center gap-2 text-sm">
-            <Link href="/offres/" className="rounded-lg border border-[#8FB59B]/30 px-4 py-2 text-[#DFE7E2] hover:bg-[#344440]">Offres</Link>
-            <Link href="/connexion/" className="rounded-lg border border-[#8FB59B]/30 px-4 py-2 text-[#DFE7E2] hover:bg-[#344440]">Connexion</Link>
+            <Link href="/offres/" className="rounded-lg border border-[#C6AA78]/30 px-4 py-2 text-[#D8DAD5] hover:bg-[#323d37]">Offres</Link>
+            <Link href="/connexion/" className="rounded-lg border border-[#C6AA78]/30 px-4 py-2 text-[#D8DAD5] hover:bg-[#323d37]">Connexion</Link>
           </nav>
         </div>
       </header>
 
       <div className="mx-auto max-w-4xl px-5 py-10">
-        <p className="text-[11px] uppercase tracking-[0.25em] text-[#D0C6AE]">AUTO DYALI · Pré-achat</p>
+        <p className="text-[11px] uppercase tracking-[0.25em] text-[#C6AA78]">AUTO DYALI · Pré-achat</p>
         <h1 className="titre-or mt-2 text-3xl font-extrabold">Formulaire de pré-achat professionnel</h1>
-        <p className="mt-3 max-w-3xl text-sm text-[#A7B7A8]">Renseignez les informations de votre entreprise pour soumettre une demande de pré-achat/souscription. Les tarifs proviennent de la configuration réelle des offres lorsqu’elle est disponible. Cette demande ne crée pas automatiquement un compte et ne confirme pas un paiement.</p>
+        <p className="mt-3 max-w-3xl text-sm text-[#A7AEA8]">Renseignez les informations de votre entreprise pour soumettre une demande de pré-achat/souscription. Les tarifs proviennent de la configuration réelle des offres lorsqu’elle est disponible. Cette demande ne crée pas automatiquement un compte et ne confirme pas un paiement.</p>
 
         <form onSubmit={onSubmit} className="auth-form mt-8 space-y-6">
           {erreur && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</p>}
@@ -255,48 +255,48 @@ function PreAchatInner() {
           <section className="carte-premium p-6">
             <h2 className="text-lg font-bold">Entreprise</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm text-[#C9D3CA] sm:col-span-1">Nom commercial *<input className="champ mt-1 min-h-11 w-full" value={form.companyName} onChange={(e) => set("companyName", e.target.value)} autoComplete="organization" /><FieldErr msg={fieldErrors.companyName} /></label>
-              <label className="text-sm text-[#C9D3CA] sm:col-span-1">Raison sociale *<input className="champ mt-1 min-h-11 w-full" value={form.legalName} onChange={(e) => set("legalName", e.target.value)} /><FieldErr msg={fieldErrors.legalName} /></label>
-              <label className="text-sm text-[#C9D3CA]">Identifiant professionnel (RC/ICE/IF, si applicable)<input className="champ mt-1 min-h-11 w-full" value={form.professionalId} onChange={(e) => set("professionalId", e.target.value)} /></label>
-              <label className="text-sm text-[#C9D3CA]">Secteur *<input className="champ mt-1 min-h-11 w-full" value={form.sector} onChange={(e) => set("sector", e.target.value)} placeholder="Ex. Automobile" /><FieldErr msg={fieldErrors.sector} /></label>
-              <label className="text-sm text-[#C9D3CA] sm:col-span-2">Métier automobile *<select className="champ mt-1 min-h-11 w-full" value={form.businessType} onChange={(e) => set("businessType", e.target.value)}><option value="">Sélectionner…</option>{SECTEURS_AUTOMOBILES.map((s) => <option key={s} value={s}>{s}</option>)}</select><FieldErr msg={fieldErrors.businessType} /></label>
-              <label className="text-sm text-[#C9D3CA] sm:col-span-2">Adresse *<input className="champ mt-1 min-h-11 w-full" value={form.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" /><FieldErr msg={fieldErrors.address} /></label>
-              <label className="text-sm text-[#C9D3CA]">Ville (Maroc) *<input className="champ mt-1 min-h-11 w-full" value={form.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" /><FieldErr msg={fieldErrors.city} /></label>
-              <label className="text-sm text-[#C9D3CA]">Téléphone professionnel *<input className="champ mt-1 min-h-11 w-full" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+2126..." autoComplete="tel" /><FieldErr msg={fieldErrors.phone} /></label>
-              <label className="text-sm text-[#C9D3CA] sm:col-span-2">E-mail professionnel *<input type="email" className="champ mt-1 min-h-11 w-full" value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" /><FieldErr msg={fieldErrors.email} /></label>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-1">Nom commercial *<input className="champ mt-1 min-h-11 w-full" value={form.companyName} onChange={(e) => set("companyName", e.target.value)} autoComplete="organization" /><FieldErr msg={fieldErrors.companyName} /></label>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-1">Raison sociale *<input className="champ mt-1 min-h-11 w-full" value={form.legalName} onChange={(e) => set("legalName", e.target.value)} /><FieldErr msg={fieldErrors.legalName} /></label>
+              <label className="text-sm text-[#CCD2CD]">Identifiant professionnel (RC/ICE/IF, si applicable)<input className="champ mt-1 min-h-11 w-full" value={form.professionalId} onChange={(e) => set("professionalId", e.target.value)} /></label>
+              <label className="text-sm text-[#CCD2CD]">Secteur *<input className="champ mt-1 min-h-11 w-full" value={form.sector} onChange={(e) => set("sector", e.target.value)} placeholder="Ex. Automobile" /><FieldErr msg={fieldErrors.sector} /></label>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-2">Métier automobile *<select className="champ mt-1 min-h-11 w-full" value={form.businessType} onChange={(e) => set("businessType", e.target.value)}><option value="">Sélectionner…</option>{SECTEURS_AUTOMOBILES.map((s) => <option key={s} value={s}>{s}</option>)}</select><FieldErr msg={fieldErrors.businessType} /></label>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-2">Adresse *<input className="champ mt-1 min-h-11 w-full" value={form.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" /><FieldErr msg={fieldErrors.address} /></label>
+              <label className="text-sm text-[#CCD2CD]">Ville (Maroc) *<input className="champ mt-1 min-h-11 w-full" value={form.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" /><FieldErr msg={fieldErrors.city} /></label>
+              <label className="text-sm text-[#CCD2CD]">Téléphone professionnel *<input className="champ mt-1 min-h-11 w-full" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+2126..." autoComplete="tel" /><FieldErr msg={fieldErrors.phone} /></label>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-2">E-mail professionnel *<input type="email" className="champ mt-1 min-h-11 w-full" value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" /><FieldErr msg={fieldErrors.email} /></label>
             </div>
           </section>
 
           <section className="carte-premium p-6">
             <h2 className="text-lg font-bold">Manager & abonnement souhaité</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm text-[#C9D3CA] sm:col-span-2">Nom du Manager (propriétaire/responsable) *<input className="champ mt-1 min-h-11 w-full" value={form.managerName} onChange={(e) => set("managerName", e.target.value)} autoComplete="name" /><FieldErr msg={fieldErrors.managerName} /></label>
-              <label className="text-sm text-[#C9D3CA]">Forfait choisi *<select className="champ mt-1 min-h-11 w-full" value={form.plan} onChange={(e) => set("plan", e.target.value)}>{(plans.length ? plans.map((p) => p.code) : [...PLANS_PREACHAT]).map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select><FieldErr msg={fieldErrors.plan} /></label>
-              <label className="text-sm text-[#C9D3CA]">Période *<select className="champ mt-1 min-h-11 w-full" value={form.period} onChange={(e) => set("period", e.target.value)}>{PERIODES_ABONNEMENT.map((p) => <option key={p} value={p}>{p === "mensuel" ? "Mensuel" : "Annuel"}</option>)}</select><FieldErr msg={fieldErrors.period} /></label>
-              <label className="text-sm text-[#C9D3CA]">Nombre d’utilisateurs souhaité *<input type="number" min={1} max={500} className="champ mt-1 min-h-11 w-full" value={form.desiredUsers} onChange={(e) => set("desiredUsers", Number(e.target.value))} /><FieldErr msg={fieldErrors.desiredUsers} /></label>
-              <label className="text-sm text-[#C9D3CA]">Nombre d’établissements souhaité *<input type="number" min={1} max={100} className="champ mt-1 min-h-11 w-full" value={form.desiredSites} onChange={(e) => set("desiredSites", Number(e.target.value))} /><FieldErr msg={fieldErrors.desiredSites} /></label>
-              <div className="sm:col-span-2 rounded-lg bg-[#252D2D] p-4 text-sm">
-                <p className="text-[#A7B7A8]">Montant indicatif ({form.period}) selon configuration : <span className="font-semibold text-[#E8ECE8]">{formatMontantMAD(montant)}</span></p>
-                <p className="mt-1 text-xs text-[#A7B7A8]">{plansLoading ? "Chargement des tarifs…" : montant == null ? "Tarif non configuré dans les offres : aucun montant officiel n’est affiché." : "Montant issu de la configuration des offres au moment de l’affichage."}</p>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-2">Nom du Manager (propriétaire/responsable) *<input className="champ mt-1 min-h-11 w-full" value={form.managerName} onChange={(e) => set("managerName", e.target.value)} autoComplete="name" /><FieldErr msg={fieldErrors.managerName} /></label>
+              <label className="text-sm text-[#CCD2CD]">Forfait choisi *<select className="champ mt-1 min-h-11 w-full" value={form.plan} onChange={(e) => set("plan", e.target.value)}>{(plans.length ? plans.map((p) => p.code) : [...PLANS_PREACHAT]).map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select><FieldErr msg={fieldErrors.plan} /></label>
+              <label className="text-sm text-[#CCD2CD]">Période *<select className="champ mt-1 min-h-11 w-full" value={form.period} onChange={(e) => set("period", e.target.value)}>{PERIODES_ABONNEMENT.map((p) => <option key={p} value={p}>{p === "mensuel" ? "Mensuel" : "Annuel"}</option>)}</select><FieldErr msg={fieldErrors.period} /></label>
+              <label className="text-sm text-[#CCD2CD]">Nombre d’utilisateurs souhaité *<input type="number" min={1} max={500} className="champ mt-1 min-h-11 w-full" value={form.desiredUsers} onChange={(e) => set("desiredUsers", Number(e.target.value))} /><FieldErr msg={fieldErrors.desiredUsers} /></label>
+              <label className="text-sm text-[#CCD2CD]">Nombre d’établissements souhaité *<input type="number" min={1} max={100} className="champ mt-1 min-h-11 w-full" value={form.desiredSites} onChange={(e) => set("desiredSites", Number(e.target.value))} /><FieldErr msg={fieldErrors.desiredSites} /></label>
+              <div className="sm:col-span-2 rounded-lg bg-[#111514] p-4 text-sm">
+                <p className="text-[#A7AEA8]">Montant indicatif ({form.period}) selon configuration : <span className="font-semibold text-[#D8DAD5]">{formatMontantMAD(montant)}</span></p>
+                <p className="mt-1 text-xs text-[#A7AEA8]">{plansLoading ? "Chargement des tarifs…" : montant == null ? "Tarif non configuré dans les offres : aucun montant officiel n’est affiché." : "Montant issu de la configuration des offres au moment de l’affichage."}</p>
               </div>
-              <label className="text-sm text-[#C9D3CA] sm:col-span-2">Options / modules souhaités (optionnel)<input className="champ mt-1 min-h-11 w-full" value={form.desiredModules.join(", ")} onChange={(e) => set("desiredModules", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Ex. Atelier, CRM, WhatsApp" /></label>
+              <label className="text-sm text-[#CCD2CD] sm:col-span-2">Options / modules souhaités (optionnel)<input className="champ mt-1 min-h-11 w-full" value={form.desiredModules.join(", ")} onChange={(e) => set("desiredModules", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} placeholder="Ex. Atelier, CRM, WhatsApp" /></label>
             </div>
           </section>
 
           <section className="carte-premium p-6">
             <h2 className="text-lg font-bold">Consentements</h2>
-            <div className="mt-4 space-y-3 text-sm text-[#C9D3CA]">
+            <div className="mt-4 space-y-3 text-sm text-[#CCD2CD]">
               <label className="flex items-start gap-3"><input type="checkbox" className="mt-1" checked={form.acceptTerms} onChange={(e) => set("acceptTerms", e.target.checked)} /><span>J’accepte les conditions commerciales AUTO DYALI applicables à ma demande de pré-achat. *</span></label>
               <FieldErr msg={fieldErrors.acceptTerms} />
               <label className="flex items-start gap-3"><input type="checkbox" className="mt-1" checked={form.acceptPrivacy} onChange={(e) => set("acceptPrivacy", e.target.checked)} /><span>J’accepte la politique de confidentialité et le traitement de mes données pour l’étude et le suivi de ma demande. *</span></label>
               <FieldErr msg={fieldErrors.acceptPrivacy} />
-              <p className="text-xs text-[#A7B7A8]">La soumission de ce formulaire enregistre une demande de pré-achat (si le service serveur est disponible). Elle ne vaut pas paiement confirmé ni création automatique de compte sans validation/autorisation.</p>
+              <p className="text-xs text-[#A7AEA8]">La soumission de ce formulaire enregistre une demande de pré-achat (si le service serveur est disponible). Elle ne vaut pas paiement confirmé ni création automatique de compte sans validation/autorisation.</p>
             </div>
           </section>
 
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={submitting} className="btn-or px-6 py-3 text-sm font-semibold disabled:opacity-50">{submitting ? "Envoi en cours…" : "Soumettre la demande de pré-achat"}</button>
-            <Link href="/offres/" className="rounded-lg border border-[#8FB59B]/40 px-5 py-3 text-sm text-[#DFE7E2] hover:bg-[#344440]">Revoir les offres</Link>
+            <Link href="/offres/" className="rounded-lg border border-[#C6AA78]/40 px-5 py-3 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Revoir les offres</Link>
           </div>
         </form>
       </div>
@@ -311,7 +311,7 @@ function FieldErr({ msg }: { msg?: string }) {
 
 export default function PreAchatPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#1f2626] p-8 text-[#A7B7A8]">Chargement…</main>}>
+    <Suspense fallback={<main className="min-h-screen bg-[#0c100f] p-8 text-[#A7AEA8]">Chargement…</main>}>
       <PreAchatInner />
     </Suspense>
   );

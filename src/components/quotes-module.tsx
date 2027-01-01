@@ -44,21 +44,21 @@ type Client = { id: string; full_name: string };
 type Produit = ProduitTest & { id: string };
 
 const STATUTS: Record<string, { label: string; classe: string }> = {
-  draft: { label: "Brouillon", classe: "bg-[#344440] text-[#DFE7E2]" },
-  sent: { label: "Envoyé", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  accepted: { label: "Accepté", classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
-  converted: { label: "Converti en vente", classe: "bg-[#5D9E7F]/20 text-[#7FBF9E]" },
+  draft: { label: "Brouillon", classe: "bg-[#323d37] text-[#D8DAD5]" },
+  sent: { label: "Envoyé", classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  accepted: { label: "Accepté", classe: "bg-[#6FA88B]/15 text-[#8FC3A5]" },
+  converted: { label: "Converti en vente", classe: "bg-[#6FA88B]/20 text-[#8FC3A5]" },
   expired: { label: "Expiré", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
   cancelled: { label: "Annulé", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
 };
 
 /* Devis — colonnes DataTable (présentation uniquement, statuts/calculs inchangés). */
 const COLONNES_DEVIS: ColonneDataTable<Devis>[] = [
-  { cle: "reference", libelle: "Référence", cartePrimaire: true, valeur: (d) => d.reference, render: (d) => <span className="font-semibold text-[#DFE7E2]">{d.reference}</span> },
+  { cle: "reference", libelle: "Référence", cartePrimaire: true, valeur: (d) => d.reference, render: (d) => <span className="font-semibold text-[#D8DAD5]">{d.reference}</span> },
   { cle: "client", libelle: "Client", valeur: (d) => d.client_nom ?? "Comptoir" },
   { cle: "created_at", libelle: "Date", valeur: (d) => new Date(d.created_at).toLocaleDateString("fr-FR") },
   { cle: "status", libelle: "Statut", valeur: (d) => (STATUTS[d.status] ?? STATUTS.draft).label, render: (d) => { const info = STATUTS[d.status] ?? STATUTS.draft; return <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span>; } },
-  { cle: "total", libelle: "Total TTC", numerique: true, valeur: (d) => formatMad(Number(d.total)), render: (d) => <span className="font-bold text-[#DFE7E2]">{formatMad(Number(d.total))}</span> },
+  { cle: "total", libelle: "Total TTC", numerique: true, valeur: (d) => formatMad(Number(d.total)), render: (d) => <span className="font-bold text-[#D8DAD5]">{formatMad(Number(d.total))}</span> },
 ];
 
 let compteurLignes = 0;
@@ -414,40 +414,40 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
       {/* KPI réels */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Devis au total</p>
+          <p className="text-xs text-[#A7AEA8]">Devis au total</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : devis.length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">En attente (brouillon + envoyé)</p>
+          <p className="text-xs text-[#A7AEA8]">En attente (brouillon + envoyé)</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : devis.filter((d) => d.status === "draft" || d.status === "sent").length}
           </p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Acceptés / convertis</p>
+          <p className="text-xs text-[#A7AEA8]">Acceptés / convertis</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : devis.filter((d) => d.status === "accepted" || d.status === "converted").length}
           </p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Valeur affichée</p>
+          <p className="text-xs text-[#A7AEA8]">Valeur affichée</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(totalEnCours)}</p>
         </article>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <div className="carte overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-b border-[#C6AA78]/10 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Gestion commerciale</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Gestion commerciale</p>
             <h2 className="titre-or mt-1 text-xl font-extrabold">Devis</h2>
           </div>
           <PremiumButton onClick={() => setOuvert(true)} icone={<span>+</span>}>Nouveau devis</PremiumButton>
         </div>
 
-        <div className="flex flex-wrap gap-2 border-b border-[#8FB59B]/10 p-4">
+        <div className="flex flex-wrap gap-2 border-b border-[#C6AA78]/10 p-4">
           <input
             type="search"
             value={recherche}
@@ -463,7 +463,7 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
         </div>
 
         {loading ? (
-          <p className="p-6 text-sm text-[#A7B7A8]">Chargement des devis…</p>
+          <p className="p-6 text-sm text-[#A7AEA8]">Chargement des devis…</p>
         ) : (
           <DataTable
             colonnes={COLONNES_DEVIS}
@@ -475,13 +475,13 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
             vide={{ titre: "Aucun devis.", détail: "Créez le premier avec « + Nouveau devis »." }}
             actions={(d) => (
               <div className="flex flex-wrap justify-end gap-1.5">
-                <button type="button" onClick={() => void imprimerDevis(d)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">Imprimer</button>
+                <button type="button" onClick={() => void imprimerDevis(d)} className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-3 py-2 text-xs text-[#D8DAD5]">Imprimer</button>
                 {d.status === "draft" && (
-                  <button type="button" onClick={() => void changerStatut(d, "sent")} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">Envoyer</button>
+                  <button type="button" onClick={() => void changerStatut(d, "sent")} className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-3 py-2 text-xs text-[#D8DAD5]">Envoyer</button>
                 )}
                 {(d.status === "draft" || d.status === "sent") && (
                   <>
-                    <button type="button" onClick={() => void changerStatut(d, "accepted")} className="min-h-11 rounded-lg bg-[#5D9E7F]/15 px-3 py-2 text-xs text-[#7FBF9E]">Accepter</button>
+                    <button type="button" onClick={() => void changerStatut(d, "accepted")} className="min-h-11 rounded-lg bg-[#6FA88B]/15 px-3 py-2 text-xs text-[#8FC3A5]">Accepter</button>
                     <button type="button" onClick={() => void convertirEnVente(d)} className="min-h-11 btn-or px-3 py-2 text-xs">Convertir en vente</button>
                   </>
                 )}
@@ -506,7 +506,7 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Offre STANDARD · devis client</p>
                 <h2 id="nouveau-devis-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau devis</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Composez les lignes, vérifiez le récapitulatif puis créez le devis.
                 </p>
               </div>
@@ -529,8 +529,8 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
 
             <fieldset className="form-section">
               <legend>Lignes du devis</legend>
-              <div className="rounded-xl border border-[#8FB59B]/15 bg-[#344440]/40 p-4">
-                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ajouter une ligne</p>
+              <div className="rounded-xl border border-[#C6AA78]/15 bg-[#323d37]/40 p-4">
+                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Ajouter une ligne</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <input
                     type="search"
@@ -540,17 +540,17 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
                     className="champ min-h-10 min-w-48 flex-1"
                     aria-label="Rechercher une pièce pour le devis"
                   />
-                  <button type="button" onClick={ajouterPrestation} className="min-h-10 rounded-lg border border-[#8FB59B]/40 px-3 py-2 text-xs text-[#DFE7E2]">
+                  <button type="button" onClick={ajouterPrestation} className="min-h-10 rounded-lg border border-[#C6AA78]/40 px-3 py-2 text-xs text-[#D8DAD5]">
                     + Prestation
                   </button>
                 </div>
                 {produitsFiltres.length > 0 && (
-                  <ul className="mt-2 max-h-56 divide-y divide-[#8FB59B]/10 overflow-y-auto rounded-lg bg-[#2C3735]">
+                  <ul className="mt-2 max-h-56 divide-y divide-[#C6AA78]/10 overflow-y-auto rounded-lg bg-[#29322E]">
                     {produitsFiltres.map((p) => (
                       <li key={p.sku}>
-                        <button type="button" onClick={() => ajouterProduit(p)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-[#344440]">
-                          <span className="truncate text-[#E8ECE8]">{p.nom}</span>
-                          <span className="shrink-0 font-bold text-[#DFE7E2]">{formatMad(p.prix)}</span>
+                        <button type="button" onClick={() => ajouterProduit(p)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-[#323d37]">
+                          <span className="truncate text-[#D8DAD5]">{p.nom}</span>
+                          <span className="shrink-0 font-bold text-[#D8DAD5]">{formatMad(p.prix)}</span>
                         </button>
                       </li>
                     ))}
@@ -560,24 +560,24 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
 
               <div className="mt-4 space-y-2">
                 {lignes.map((l) => (
-                  <div key={l.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-[#8FB59B]/10 p-2">
-                    <label className="min-w-40 flex-1 text-[10px] uppercase text-[#A7B7A8]">
+                  <div key={l.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-[#C6AA78]/10 p-2">
+                    <label className="min-w-40 flex-1 text-[10px] uppercase text-[#A7AEA8]">
                       Désignation
                       <input value={l.label} onChange={(e) => majLigne(l.id, "label", e.target.value)} className="champ mt-1 min-h-9 py-1 text-sm normal-case tracking-normal" />
                     </label>
-                    <label className="w-20 text-[10px] uppercase text-[#A7B7A8]">
+                    <label className="w-20 text-[10px] uppercase text-[#A7AEA8]">
                       Qté
                       <input type="number" min="1" value={l.quantity} onChange={(e) => majLigne(l.id, "quantity", Math.max(1, Number(e.target.value) || 1))} className="champ mt-1 min-h-9 py-1 text-sm" />
                     </label>
-                    <label className="w-28 text-[10px] uppercase text-[#A7B7A8]">
+                    <label className="w-28 text-[10px] uppercase text-[#A7AEA8]">
                       PU (MAD)
                       <input type="number" min="0" step="0.01" value={l.unit_price} onChange={(e) => majLigne(l.id, "unit_price", Math.max(0, Number(e.target.value) || 0))} className="champ mt-1 min-h-9 py-1 text-sm" />
                     </label>
-                    <span className="w-24 pb-2 text-right text-sm font-bold text-[#DFE7E2]">{formatMad(l.quantity * l.unit_price)}</span>
+                    <span className="w-24 pb-2 text-right text-sm font-bold text-[#D8DAD5]">{formatMad(l.quantity * l.unit_price)}</span>
                     <button type="button" onClick={() => supprimerLigne(l.id)} className="min-h-9 min-w-9 rounded bg-[#C5716B]/15 text-xs text-[#C5716B]" aria-label={`Supprimer la ligne ${l.label}`}>✕</button>
                   </div>
                 ))}
-                {!lignes.length && <p className="py-3 text-center text-sm text-[#A7B7A8]">Aucune ligne — recherchez une pièce ou ajoutez une prestation.</p>}
+                {!lignes.length && <p className="py-3 text-center text-sm text-[#A7AEA8]">Aucune ligne — recherchez une pièce ou ajoutez une prestation.</p>}
               </div>
             </fieldset>
 
@@ -596,10 +596,10 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
                 </label>
                 <div className="form-field justify-end">
                   <span>Récapitulatif</span>
-                  <div className="rounded-lg border border-[#8FB59B]/15 bg-[#344440]/40 px-3 py-2 text-sm">
-                    <div className="flex justify-between gap-4"><span className="text-[#A7B7A8]">HT</span><span className="font-semibold text-[#DFE7E2]">{formatMad(totalHT)}</span></div>
-                    <div className="flex justify-between gap-4"><span className="text-[#A7B7A8]">TVA</span><span className="font-semibold text-[#DFE7E2]">{formatMad(montantTVA)}</span></div>
-                    <div className="mt-1 flex justify-between gap-4 border-t border-[#8FB59B]/15 pt-1 font-extrabold text-[#DFE7E2]"><span>TTC</span><span>{formatMad(totalTTC)}</span></div>
+                  <div className="rounded-lg border border-[#C6AA78]/15 bg-[#323d37]/40 px-3 py-2 text-sm">
+                    <div className="flex justify-between gap-4"><span className="text-[#A7AEA8]">HT</span><span className="font-semibold text-[#D8DAD5]">{formatMad(totalHT)}</span></div>
+                    <div className="flex justify-between gap-4"><span className="text-[#A7AEA8]">TVA</span><span className="font-semibold text-[#D8DAD5]">{formatMad(montantTVA)}</span></div>
+                    <div className="mt-1 flex justify-between gap-4 border-t border-[#C6AA78]/15 pt-1 font-extrabold text-[#D8DAD5]"><span>TTC</span><span>{formatMad(totalTTC)}</span></div>
                   </div>
                 </div>
               </div>
@@ -615,7 +615,7 @@ ${devisSel.notes ? `<p class="muted">Notes : ${devisSel.notes}</p>` : ""}
 
             <footer className="form-pro__foot">
               <p className="form-pro__footnote">
-                {lignes.length} ligne{lignes.length > 1 ? "s" : ""} · Total TTC <strong className="text-[#E8ECE8]">{formatMad(totalTTC)}</strong> — ajoutez au moins une ligne.
+                {lignes.length} ligne{lignes.length > 1 ? "s" : ""} · Total TTC <strong className="text-[#D8DAD5]">{formatMad(totalTTC)}</strong> — ajoutez au moins une ligne.
               </p>
               <div className="flex gap-3">
                 <PremiumButton variant="secondaire" type="button" onClick={() => setOuvert(false)}>Annuler</PremiumButton>

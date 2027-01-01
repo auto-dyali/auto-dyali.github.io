@@ -54,7 +54,7 @@ export default function ChatbotPage() {
         titre="Chatbot IA & moteur IA"
         description="Moteur partagé AUTO DYALI PRO + Super Admin + WhatsApp : configuration IA par établissement (local gratuit / Ollama / Mistral), quotas, langue, transferts et événements. État réel serveur, aucun secret affiché."
         action={
-          <Link href="/super-admin/whatsapp/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+          <Link href="/super-admin/whatsapp/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
             Centre WhatsApp & Chatbot
           </Link>
         }
@@ -66,9 +66,9 @@ export default function ChatbotPage() {
       <AdminChatbotConsole variante="chatbot" />
 
       <div className="carte mt-6 overflow-hidden">
-        <div className="border-b border-[#8FB59B]/10 p-5">
+        <div className="border-b border-[#C6AA78]/10 p-5">
           <h2 className="font-bold">Droits par forfait (réels)</h2>
-          <p className="mt-1 text-xs text-[#A7B7A8]">
+          <p className="mt-1 text-xs text-[#A7AEA8]">
             Ce que chaque forfait autorise aujourd’hui pour l’assistant IA — modifiable depuis Plans &amp; fonctionnalités.
             Le Super Admin dispose toujours de son propre assistant (statistiques agrégées uniquement).
           </p>
@@ -78,8 +78,8 @@ export default function ChatbotPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-5 py-3">Forfait</th><th className="px-5 py-3 text-center">AUTO DYALI AI</th><th className="px-5 py-3 text-center">Automatisations</th></tr></thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-5 py-3">Forfait</th><th className="px-5 py-3 text-center">AUTO DYALI AI</th><th className="px-5 py-3 text-center">Automatisations</th></tr></thead>
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {resume.map(([code, d]) => (
                   <tr key={code}>
                     <td className="px-5 py-4 font-semibold uppercase">{code}</td>
@@ -87,7 +87,7 @@ export default function ChatbotPage() {
                     <td className="px-5 py-4 text-center">{d.automation ? "Activé" : "Désactivé"}</td>
                   </tr>
                 ))}
-                {resume.length === 0 && <tr><td colSpan={3} className="px-5 py-6 text-center text-sm text-[#A7B7A8]">Aucun droit IA configuré.</td></tr>}
+                {resume.length === 0 && <tr><td colSpan={3} className="px-5 py-6 text-center text-sm text-[#A7AEA8]">Aucun droit IA configuré.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -96,15 +96,15 @@ export default function ChatbotPage() {
 
       <div className="carte-premium mt-6 p-5">
         <h2 className="font-bold">Fournisseurs IA et coûts réels</h2>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
-          <li><strong className="text-[#DFE7E2]">Moteur local AUTO DYALI</strong> : règles + lectures Supabase réelles sous RLS. Gratuit, aucune clé, aucun appel externe. C’est le repli garanti.</li>
-          <li><strong className="text-[#DFE7E2]">Ollama</strong> : logiciel libre gratuit, exécuté sur un serveur local (coût matériel/électricité). URL et modèle définis dans les secrets serveur (<span className="font-mono text-[11px]">OLLAMA_BASE_URL</span>, <span className="font-mono text-[11px]">OLLAMA_MODEL</span>).</li>
-          <li><strong className="text-[#DFE7E2]">Mistral API</strong> : généralement payant à l’usage ; clé stockée uniquement côté serveur (<span className="font-mono text-[11px]">MISTRAL_API_KEY</span>). Aucune souscription n’est modifiée depuis cette page.</li>
-          <li><strong className="text-[#DFE7E2]">WhatsApp Business Platform (Meta)</strong> : service distinct, frais éventuels selon pays/usage ; l’envoi réel exige un compte Meta, des modèles approuvés et des secrets serveur.</li>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
+          <li><strong className="text-[#D8DAD5]">Moteur local AUTO DYALI</strong> : règles + lectures Supabase réelles sous RLS. Gratuit, aucune clé, aucun appel externe. C’est le repli garanti.</li>
+          <li><strong className="text-[#D8DAD5]">Ollama</strong> : logiciel libre gratuit, exécuté sur un serveur local (coût matériel/électricité). URL et modèle définis dans les secrets serveur (<span className="font-mono text-[11px]">OLLAMA_BASE_URL</span>, <span className="font-mono text-[11px]">OLLAMA_MODEL</span>).</li>
+          <li><strong className="text-[#D8DAD5]">Mistral API</strong> : généralement payant à l’usage ; clé stockée uniquement côté serveur (<span className="font-mono text-[11px]">MISTRAL_API_KEY</span>). Aucune souscription n’est modifiée depuis cette page.</li>
+          <li><strong className="text-[#D8DAD5]">WhatsApp Business Platform (Meta)</strong> : service distinct, frais éventuels selon pays/usage ; l’envoi réel exige un compte Meta, des modèles approuvés et des secrets serveur.</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/super-admin/plans/" className="btn-or px-4 py-2 text-sm">Plans &amp; fonctionnalités</Link>
-          <Link href="/super-admin/rapports/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Voir les rapports</Link>
+          <Link href="/super-admin/rapports/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Voir les rapports</Link>
         </div>
       </div>
     </ModulePage>

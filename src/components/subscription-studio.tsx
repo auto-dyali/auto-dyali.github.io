@@ -233,14 +233,14 @@ export function SubscriptionStudio() {
           <>
             <Link
               href="/super-admin/plans/"
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]"
             >
               Gérer les forfaits
             </Link>
             <button
               type="button"
               onClick={() => setEtape("choix")}
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]"
             >
               Nouveau forfait
             </button>
@@ -299,35 +299,35 @@ function EtapeChoix({
       {plans.map((plan) => {
         const nbFeatures = Array.from(featuresMap.entries()).filter(([k]) => k.startsWith(`${plan.code}:`) && featuresMap.get(k)).length;
         return (
-          <form key={plan.code} onSubmit={(e) => { e.preventDefault(); onSelect(plan.code); }} className="carte-premium p-6 rounded-xl border-2 border-transparent hover:border-[#8FB59B]/50 transition">
+          <form key={plan.code} onSubmit={(e) => { e.preventDefault(); onSelect(plan.code); }} className="carte-premium p-6 rounded-xl border-2 border-transparent hover:border-[#C6AA78]/50 transition">
             <div className="flex items-center justify-between mb-2">
               <h2 className="titre-or text-lg font-extrabold">{plan.label}</h2>
-              <span className="text-[10px] uppercase tracking-wider text-[#A7B7A8]">Forfait</span>
+              <span className="text-[10px] uppercase tracking-wider text-[#A7AEA8]">Forfait</span>
             </div>
-            <p className="mt-2 text-xs text-[#A7B7A8] line-clamp-2">{plan.description}</p>
+            <p className="mt-2 text-xs text-[#A7AEA8] line-clamp-2">{plan.description}</p>
             <div className="mt-4 space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-[#A7B7A8]">Prix mensuel</span>
+                <span className="text-[#A7AEA8]">Prix mensuel</span>
                 <span className="font-mono">{formatPrix(plan.price_monthly)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A7B7A8]">Prix annuel</span>
+                <span className="text-[#A7AEA8]">Prix annuel</span>
                 <span className="font-mono">{formatPrix(plan.price_yearly)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A7B7A8]">Essai inclus</span>
+                <span className="text-[#A7AEA8]">Essai inclus</span>
                 <span className="font-mono">{plan.trial_days} jours</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A7B7A8]">Utilisateurs max</span>
+                <span className="text-[#A7AEA8]">Utilisateurs max</span>
                 <span className="font-mono">{plan.max_users}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A7B7A8]">Stockage (Go)</span>
+                <span className="text-[#A7AEA8]">Stockage (Go)</span>
                 <span className="font-mono">{formaterQuotaMo(plan.storage_mb)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A7B7A8]">Fonctionnalités</span>
+                <span className="text-[#A7AEA8]">Fonctionnalités</span>
                 <span className="font-mono">{nbFeatures}</span>
               </div>
             </div>
@@ -419,13 +419,13 @@ function EtapeDetails({
         <h2 className="titre-or text-lg font-extrabold mb-4">01 — Forfait sélectionné</h2>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="font-bold text-[#E8ECE8]">{plan.label}</h3>
-            <p className="text-[12px] text-[#A7B7A8]">{plan.description}</p>
+            <h3 className="font-bold text-[#D8DAD5]">{plan.label}</h3>
+            <p className="text-[12px] text-[#A7AEA8]">{plan.description}</p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-[#5D9E7F]/10 text-[10px] text-[#7FBF9E] font-bold">{plan.code.toUpperCase()}</span>
+          <span className="px-3 py-1 rounded-full bg-[#6FA88B]/10 text-[10px] text-[#8FC3A5] font-bold">{plan.code.toUpperCase()}</span>
         </div>
         <div className="mt-4 grid gap-2">
-          <label className="text-xs text-[#A7B7A8] font-semibold" htmlFor="souscription-etablissement">
+          <label className="text-xs text-[#A7AEA8] font-semibold" htmlFor="souscription-etablissement">
             Établissement concerné
           </label>
           <ComboRecherche
@@ -453,7 +453,7 @@ function EtapeDetails({
         <h2 className="titre-or text-lg font-extrabold mb-4">02 — Durée et essai</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-2">
-            <label className="text-xs text-[#A7B7A8] font-semibold">Durée payante</label>
+            <label className="text-xs text-[#A7AEA8] font-semibold">Durée payante</label>
             <div className="flex flex-wrap gap-2">
               {DUREE_OPTIONS.map((o) => (
                 <button
@@ -461,7 +461,7 @@ function EtapeDetails({
                   type="button"
                   onClick={() => togglerDuree(o.value)}
                   disabled={traitement !== null}
-                  className={`px-3 py-2 rounded-lg text-xs border transition ${paidMonths === o.value ? "bg-[#5D9E7F] border-[#5D9E7F] text-white" : "border-[#8FB59B]/30 text-[#A7B7A8] hover:border-[#8FB59B]"}`}
+                  className={`px-3 py-2 rounded-lg text-xs border transition ${paidMonths === o.value ? "bg-[#6FA88B] border-[#6FA88B] text-white" : "border-[#C6AA78]/30 text-[#A7AEA8] hover:border-[#C6AA78]"}`}
                 >
                   {o.label}
                 </button>
@@ -481,7 +481,7 @@ function EtapeDetails({
             </div>
           </div>
           <div className="space-y-2">
-            <label className="text-xs text-[#A7B7A8] font-semibold">Période d&apos;essai</label>
+            <label className="text-xs text-[#A7AEA8] font-semibold">Période d&apos;essai</label>
             <div className="flex flex-wrap gap-2">
               {ESSAI_OPTIONS.map((o) => (
                 <button
@@ -489,7 +489,7 @@ function EtapeDetails({
                   type="button"
                   onClick={() => togglerEssai(o.value)}
                   disabled={traitement !== null}
-                  className={`px-3 py-2 rounded-lg text-xs border transition ${trialDays === o.value ? "bg-[#5D9E7F] border-[#5D9E7F] text-white" : "border-[#8FB59B]/30 text-[#A7B7A8] hover:border-[#8FB59B]"}`}
+                  className={`px-3 py-2 rounded-lg text-xs border transition ${trialDays === o.value ? "bg-[#6FA88B] border-[#6FA88B] text-white" : "border-[#C6AA78]/30 text-[#A7AEA8] hover:border-[#C6AA78]"}`}
                 >
                   {o.label}
                 </button>
@@ -509,7 +509,7 @@ function EtapeDetails({
             </div>
           </div>
         </div>
-        <div className="mt-3 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">
+        <div className="mt-3 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">
           {calculerDateAffiche}
         </div>
       </section>
@@ -517,10 +517,10 @@ function EtapeDetails({
       {personnalisation && (
         <section className="carte p-6 rounded-xl">
           <h2 className="titre-or text-lg font-extrabold mb-4">03 — Personnalisation (facultative)</h2>
-          <p className="text-[12px] text-[#A7B7A8] mb-4">Ajustez les permissions par fonctionnalité pour ce forfait uniquement.</p>
+          <p className="text-[12px] text-[#A7AEA8] mb-4">Ajustez les permissions par fonctionnalité pour ce forfait uniquement.</p>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs divide-y divide-[#8FB59B]/10">
-              <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]">
+            <table className="w-full text-left text-xs divide-y divide-[#C6AA78]/10">
+              <thead className="bg-[#323d37]/50 uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-3">Fonctionnalité</th>
                   <th className="px-4 py-3 text-center">Voir</th>
@@ -540,7 +540,7 @@ function EtapeDetails({
                   };
                   return (
                     <tr key={cle}>
-                      <td className="px-4 py-3 text-[#E8ECE8]">{f.feature_key}</td>
+                      <td className="px-4 py-3 text-[#D8DAD5]">{f.feature_key}</td>
                       <td className="px-4 py-3 text-center">
                         <input type="checkbox" checked={courant.can_view} onChange={(e) => setPermissionsBrouillon({ ...permissionsBrouillon, [cle]: { ...courant, can_view: e.target.checked } })} className="champ" />
                       </td>
@@ -566,38 +566,38 @@ function EtapeDetails({
         <h2 className="titre-or text-lg font-extrabold mb-4">04 — Récapitulatif</h2>
         <div className="grid gap-3 text-xs">
           <div className="flex justify-between">
-            <span className="text-[#A7B7A8]">Forfait</span>
+            <span className="text-[#A7AEA8]">Forfait</span>
             <span className="font-mono">{plan.label}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#A7B7A8]">Durée payante</span>
+            <span className="text-[#A7AEA8]">Durée payante</span>
             <span className="font-mono">{paidMonths} mois</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#A7B7A8]">Essai</span>
+            <span className="text-[#A7AEA8]">Essai</span>
             <span className="font-mono">{trialDays > 0 ? `${trialDays} jours` : "Aucun"}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#A7B7A8]">Stockage (Go)</span>
+            <span className="text-[#A7AEA8]">Stockage (Go)</span>
             <span className="font-mono">{formaterQuotaMo(plan.storage_mb)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#A7B7A8]">Fin d&apos;essai</span>
+            <span className="text-[#A7AEA8]">Fin d&apos;essai</span>
             <span className="font-mono">{dateFinEssai ? dateFrCourte(dateFinEssai.toISOString().slice(0, 10)) : "—"}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#A7B7A8]">Échéance payante</span>
+            <span className="text-[#A7AEA8]">Échéance payante</span>
             <span className="font-mono">{dateEcheancePayante ? dateFrCourte(dateEcheancePayante.toISOString().slice(0, 10)) : "—"}</span>
           </div>
-          <div className="flex justify-between border-t border-[#8FB59B]/20 pt-3">
-            <span className="text-[#A7B7A8]">Montant total</span>
+          <div className="flex justify-between border-t border-[#C6AA78]/20 pt-3">
+            <span className="text-[#A7AEA8]">Montant total</span>
             <span className="font-mono font-bold">{prixTotal === null ? "Non configuré" : formatPrix(prixTotal)}</span>
           </div>
         </div>
       </section>
 
       <div className="flex justify-end gap-3">
-        <button type="button" onClick={() => setEtape("choix")} disabled={traitement !== null} className="px-4 py-2 text-sm rounded-lg border border-[#8FB59B]/40 text-[#DFE7E2] hover:bg-[#344440] disabled:opacity-40">
+        <button type="button" onClick={() => setEtape("choix")} disabled={traitement !== null} className="px-4 py-2 text-sm rounded-lg border border-[#C6AA78]/40 text-[#D8DAD5] hover:bg-[#323d37] disabled:opacity-40">
           Changer de forfait
         </button>
         <button
@@ -620,17 +620,17 @@ function EtapeDetails({
 function EtapeConfirmation({ resultat }: { resultat: SouscriptionResultat | null }) {
   if (!resultat) return null;
   return (
-    <section className="mt-6 carte p-6 rounded-xl border-[#5D9E7F]/30 border">
+    <section className="mt-6 carte p-6 rounded-xl border-[#6FA88B]/30 border">
       <h2 className="titre-or text-lg font-extrabold mb-4">✅ Souscription créée</h2>
       <div className="grid gap-2 text-sm">
-        <div className="flex justify-between"><span className="text-[#A7B7A8]">Forfait</span><span className="font-mono">{resultat.plan}</span></div>
-        <div className="flex justify-between"><span className="text-[#A7B7A8]">Durée payante</span><span className="font-mono">{resultat.paid_months} mois</span></div>
-        <div className="flex justify-between"><span className="text-[#A7B7A8]">Essai</span><span className="font-mono">{resultat.trial_days} jours</span></div>
-        <div className="flex justify-between"><span className="text-[#A7B7A8]">Début</span><span className="font-mono">{resultat.date_debut}</span></div>
-        {resultat.fin_essai && <div className="flex justify-between"><span className="text-[#A7B7A8]">Fin d&apos;essai</span><span className="font-mono">{resultat.fin_essai}</span></div>}
-        {resultat.echeance_payante && <div className="flex justify-between"><span className="text-[#A7B7A8]">Échéance</span><span className="font-mono">{resultat.echeance_payante}</span></div>}
+        <div className="flex justify-between"><span className="text-[#A7AEA8]">Forfait</span><span className="font-mono">{resultat.plan}</span></div>
+        <div className="flex justify-between"><span className="text-[#A7AEA8]">Durée payante</span><span className="font-mono">{resultat.paid_months} mois</span></div>
+        <div className="flex justify-between"><span className="text-[#A7AEA8]">Essai</span><span className="font-mono">{resultat.trial_days} jours</span></div>
+        <div className="flex justify-between"><span className="text-[#A7AEA8]">Début</span><span className="font-mono">{resultat.date_debut}</span></div>
+        {resultat.fin_essai && <div className="flex justify-between"><span className="text-[#A7AEA8]">Fin d&apos;essai</span><span className="font-mono">{resultat.fin_essai}</span></div>}
+        {resultat.echeance_payante && <div className="flex justify-between"><span className="text-[#A7AEA8]">Échéance</span><span className="font-mono">{resultat.echeance_payante}</span></div>}
       </div>
-      <p className="mt-3 text-[12px] text-[#A7B7A8]">L&apos;abonnement a été enregistré côté serveur. Consultez la vue &laquo; Abonnements &amp; renouvellements &raquo; pour le suivi du cycle de vie.</p>
+      <p className="mt-3 text-[12px] text-[#A7AEA8]">L&apos;abonnement a été enregistré côté serveur. Consultez la vue &laquo; Abonnements &amp; renouvellements &raquo; pour le suivi du cycle de vie.</p>
     </section>
   );
 }

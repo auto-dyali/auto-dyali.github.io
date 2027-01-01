@@ -40,7 +40,7 @@ export default function CommunicationsPage() {
         titre="Prévisualisation des communications"
         description="Prévisualisez les modèles d'e-mail et de WhatsApp avant envoi. Aucun secret fournisseur n'est manipulé ici. L'envoi réel est géré par les Edge Functions."
         action={
-          <Link href="/super-admin/integrations/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+          <Link href="/super-admin/integrations/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
             Configurer les fournisseurs
           </Link>
         }
@@ -50,17 +50,17 @@ export default function CommunicationsPage() {
       <div className="mb-6 flex gap-2">
         <button type="button"
           onClick={() => setOngletActif("email-invitation")}
-          className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "email-invitation" ? "bg-[#5D9E7F] text-white" : "text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>
+          className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "email-invitation" ? "bg-[#6FA88B] text-white" : "text-[#A7AEA8] hover:text-[#D8DAD5]"}`}>
           E-mail invitation Manager
         </button>
         <button type="button"
           onClick={() => setOngletActif("whatsapp")}
-          className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "whatsapp" ? "bg-[#5D9E7F] text-white" : "text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>
+          className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "whatsapp" ? "bg-[#6FA88B] text-white" : "text-[#A7AEA8] hover:text-[#D8DAD5]"}`}>
           WhatsApp
         </button>
         <button type="button"
           onClick={() => setOngletActif("email-admin")}
-          className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "email-admin" ? "bg-[#5D9E7F] text-white" : "text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>
+          className={`px-4 py-2 rounded-lg text-sm font-bold transition ${ongletActif === "email-admin" ? "bg-[#6FA88B] text-white" : "text-[#A7AEA8] hover:text-[#D8DAD5]"}`}>
           E-mail confirmation admin
         </button>
       </div>
@@ -70,10 +70,10 @@ export default function CommunicationsPage() {
         {ongletActif === "email-invitation" && (
           <>
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Modèle e-mail — Invitation Manager</h3>
-              <span className="text-[11px] text-[#7FBF9E]">HTML premium &middot; Logo animé SVG &middot; Bouton d&apos;activation</span>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">Modèle e-mail — Invitation Manager</h3>
+              <span className="text-[11px] text-[#8FC3A5]">HTML premium &middot; Logo animé SVG &middot; Bouton d&apos;activation</span>
             </div>
-            <div className="w-full h-[600px] overflow-auto border border-[#8FB59B]/30 rounded-lg bg-[#1a2420] p-4">
+            <div className="w-full h-[600px] overflow-auto border border-[#C6AA78]/30 rounded-lg bg-[#161d1a] p-4">
               <div dangerouslySetInnerHTML={{ __html: ModeleEmailInvitation(DONNEES_TEST) }} />
             </div>
           </>
@@ -81,10 +81,10 @@ export default function CommunicationsPage() {
         {ongletActif === "whatsapp" && (
           <>
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Modèle WhatsApp</h3>
-              <span className="text-[11px] text-[#7FBF9E]">Texte brut &middot; Logo statique de remplacement &middot; Lien d&apos;activation</span>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">Modèle WhatsApp</h3>
+              <span className="text-[11px] text-[#8FC3A5]">Texte brut &middot; Logo statique de remplacement &middot; Lien d&apos;activation</span>
             </div>
-            <div className="w-full h-[400px] overflow-auto border border-[#8FB59B]/30 rounded-lg bg-[#1a2420] p-4 font-mono text-sm text-[#a7b7a8] whitespace-pre-wrap">
+            <div className="w-full h-[400px] overflow-auto border border-[#C6AA78]/30 rounded-lg bg-[#161d1a] p-4 font-mono text-sm text-[#a7aea8] whitespace-pre-wrap">
               {ModeleMessageWhatsapp(DONNEES_TEST)}
             </div>
           </>
@@ -92,10 +92,10 @@ export default function CommunicationsPage() {
         {ongletActif === "email-admin" && (
           <>
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Modèle e-mail — Confirmation admin</h3>
-              <span className="text-[11px] text-[#7FBF9E]">HTML · Confirmation de création garage + abonnement</span>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">Modèle e-mail — Confirmation admin</h3>
+              <span className="text-[11px] text-[#8FC3A5]">HTML · Confirmation de création garage + abonnement</span>
             </div>
-            <div className="w-full h-[500px] overflow-auto border border-[#8FB59B]/30 rounded-lg bg-[#1a2420] p-4">
+            <div className="w-full h-[500px] overflow-auto border border-[#C6AA78]/30 rounded-lg bg-[#161d1a] p-4">
               <div dangerouslySetInnerHTML={{ __html: ModeleEmailAdminConfirmation(DONNEES_TEST) }} />
             </div>
           </>
@@ -105,29 +105,29 @@ export default function CommunicationsPage() {
       {/* Informations de statut */}
       <div className="mt-8 max-w-4xl mx-auto grid gap-4 sm:grid-cols-3">
         <div className="carte p-5 rounded-xl">
-          <h4 className="text-sm font-bold text-[#E8ECE8] mb-2">Statut e-mail</h4>
-          <p className="text-[12px] text-[#A7B7A8]">Canal : <span className="font-mono text-[#DFE7E2]">Resend</span></p>
-          <p className="text-[12px] text-[#A7B7A8]">Statut : <span className="text-[#C5716B]">Non configuré</span></p>
-          <p className="text-[11px] text-[#A7B7A8] mt-2">Variable manquante : RESEND_API_KEY</p>
+          <h4 className="text-sm font-bold text-[#D8DAD5] mb-2">Statut e-mail</h4>
+          <p className="text-[12px] text-[#A7AEA8]">Canal : <span className="font-mono text-[#D8DAD5]">Resend</span></p>
+          <p className="text-[12px] text-[#A7AEA8]">Statut : <span className="text-[#C5716B]">Non configuré</span></p>
+          <p className="text-[11px] text-[#A7AEA8] mt-2">Variable manquante : RESEND_API_KEY</p>
         </div>
         <div className="carte p-5 rounded-xl">
-          <h4 className="text-sm font-bold text-[#E8ECE8] mb-2">Statut WhatsApp</h4>
-          <p className="text-[12px] text-[#A7B7A8]">Canal : <span className="font-mono text-[#DFE7E2]">Meta WhatsApp Business</span></p>
-          <p className="text-[12px] text-[#A7B7A8]">Statut : <span className="text-[#C5716B]">Non configuré</span></p>
-          <p className="text-[11px] text-[#A7B7A8] mt-2">Variables manquantes : WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID</p>
+          <h4 className="text-sm font-bold text-[#D8DAD5] mb-2">Statut WhatsApp</h4>
+          <p className="text-[12px] text-[#A7AEA8]">Canal : <span className="font-mono text-[#D8DAD5]">Meta WhatsApp Business</span></p>
+          <p className="text-[12px] text-[#A7AEA8]">Statut : <span className="text-[#C5716B]">Non configuré</span></p>
+          <p className="text-[11px] text-[#A7AEA8] mt-2">Variables manquantes : WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID</p>
         </div>
         <div className="carte p-5 rounded-xl">
-          <h4 className="text-sm font-bold text-[#E8ECE8] mb-2">Sécurité</h4>
-          <p className="text-[12px] text-[#A7B7A8]">Aucun mot de passe en clair</p>
-          <p className="text-[12px] text-[#A7B7A8]">Lien d&apos;activation : <span className="font-mono text-[#DFE7E2]">jeton unique</span></p>
-          <p className="text-[11px] text-[#A7B7A8] mt-2">Validité : 7 jours</p>
+          <h4 className="text-sm font-bold text-[#D8DAD5] mb-2">Sécurité</h4>
+          <p className="text-[12px] text-[#A7AEA8]">Aucun mot de passe en clair</p>
+          <p className="text-[12px] text-[#A7AEA8]">Lien d&apos;activation : <span className="font-mono text-[#D8DAD5]">jeton unique</span></p>
+          <p className="text-[11px] text-[#A7AEA8] mt-2">Validité : 7 jours</p>
         </div>
       </div>
 
       {/* Note importante */}
       <div className="mt-8 max-w-4xl mx-auto carte p-5 rounded-xl border-[#D6A34D]/30 border">
         <h4 className="text-sm font-bold text-[#D6A34D] mb-2">⚠️ Rappel important</h4>
-        <ul className="text-sm text-[#A7B7A8] space-y-1 list-disc pl-4">
+        <ul className="text-sm text-[#A7AEA8] space-y-1 list-disc pl-4">
           <li>L&apos;enregistrement du garage, du Manager, de l&apos;abonnement et de l&apos;invitation est durable dans Supabase, indépendamment de la disponibilité des fournisseurs de notification.</li>
           <li>Un échec WhatsApp ne doit pas empêcher l&apos;e-mail, et inversement.</li>
           <li>Aucun mot de passe en clair n&apos;est transmis dans les messages.</li>

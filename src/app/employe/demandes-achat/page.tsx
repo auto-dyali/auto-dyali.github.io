@@ -64,7 +64,7 @@ export default function EmployeDemandesAchatPage() {
 
   if (authState === "refuse") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center text-[#E8ECE8]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#111514] p-6 text-center text-[#D8DAD5]">
         <p className="text-sm text-[#C5716B]">Accès refusé : cet espace est réservé aux employés.</p>
         <button type="button" onClick={() => router.replace("/connexion/")} className="btn-or px-5 py-2 text-sm">
           Revenir à la connexion
@@ -75,8 +75,8 @@ export default function EmployeDemandesAchatPage() {
 
   if (authState !== "ready") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#252D2D] p-6 text-center text-[#E8ECE8]">
-        <p className="text-sm text-[#A7B7A8]">Chargement…</p>
+      <main className="flex min-h-screen items-center justify-center bg-[#111514] p-6 text-center text-[#D8DAD5]">
+        <p className="text-sm text-[#A7AEA8]">Chargement…</p>
       </main>
     );
   }
@@ -86,9 +86,9 @@ export default function EmployeDemandesAchatPage() {
       <div className="mx-auto w-full max-w-6xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-wide text-[#A7B7A8]">Espace Employé — Atelier Auto Dyali</p>
+            <p className="text-xs uppercase tracking-wide text-[#A7AEA8]">Espace Employé — Atelier Auto Dyali</p>
             <h1 className="titre-or text-xl font-extrabold">Demandes d&apos;achat</h1>
-            <p className="mt-1 text-sm text-[#A7B7A8]">
+            <p className="mt-1 text-sm text-[#A7AEA8]">
               Créez et soumettez vos demandes ; un Manager les valide ou les refuse.
             </p>
           </div>

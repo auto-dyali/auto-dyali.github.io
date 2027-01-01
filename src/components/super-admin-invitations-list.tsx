@@ -55,11 +55,11 @@ const STATUS_LABEL: Record<string, string> = {
 
 function badgeClass(status: string): string {
   if (status === "accepte_par_fournisseur" || status === "accepted") {
-    return "bg-[#5D9E7F]/15 text-[#5D9E7F]";
+    return "bg-[#6FA88B]/15 text-[#6FA88B]";
   }
   if (status === "echec" || status === "failed") return "bg-[#C5716B]/15 text-[#C5716B]";
   if (status === "non_configure" || status === "non_demande") {
-    return "bg-[#A7B7A8]/15 text-[#A7B7A8]";
+    return "bg-[#A7AEA8]/15 text-[#A7AEA8]";
   }
   return "bg-[#D6A34D]/15 text-[#D6A34D]";
 }
@@ -192,7 +192,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
     return (
       <div className="carte p-6 text-center">
         <p className="text-sm text-[#C5716B]">{error}</p>
-        <p className="mt-3 text-xs text-[#A7B7A8]">Vérifiez que la migration 0036 est appliquée sur Supabase.</p>
+        <p className="mt-3 text-xs text-[#A7AEA8]">Vérifiez que la migration 0036 est appliquée sur Supabase.</p>
       </div>
     );
   }
@@ -200,7 +200,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
   if (loading) {
     return (
       <div className="carte p-6 text-center">
-        <p className="text-sm text-[#A7B7A8]">Chargement des invitations…</p>
+        <p className="text-sm text-[#A7AEA8]">Chargement des invitations…</p>
       </div>
     );
   }
@@ -208,23 +208,23 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
   if (invitations.length === 0) {
     return (
       <div className="carte p-6 text-center">
-        <p className="text-sm text-[#A7B7A8]">Aucune invitation enregistrée.</p>
+        <p className="text-sm text-[#A7AEA8]">Aucune invitation enregistrée.</p>
       </div>
     );
   }
 
   return (
     <div className="carte overflow-hidden">
-      <div className="border-b border-[#8FB59B]/10 p-5">
+      <div className="border-b border-[#C6AA78]/10 p-5">
         <h2 className="font-bold">Invitations Manager</h2>
-        <p className="mt-1 text-xs text-[#A7B7A8]">
+        <p className="mt-1 text-xs text-[#A7AEA8]">
           Statuts par canal issus des réponses fournisseurs. « Accepté par le fournisseur » ≠ « délivré ».
         </p>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[980px] text-left text-sm">
-          <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+          <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
             <tr>
               <th className="px-4 py-3">Manager</th>
               <th className="px-4 py-3">E-mail</th>
@@ -234,7 +234,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#8FB59B]/10">
+          <tbody className="divide-y divide-[#C6AA78]/10">
             {invitations.map((inv) => {
               const expire = inv.expires_at ? new Date(inv.expires_at) < new Date() : false;
               // Une invitation révoquée peut être renouvelée : le serveur crée
@@ -243,24 +243,24 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
               return (
                 <tr key={inv.id} className="align-top">
                   <td className="px-4 py-4">
-                    <p className="font-semibold text-[#E8ECE8]">{inv.manager_full_name}</p>
-                    {inv.manager_phone && <p className="text-[11px] text-[#A7B7A8]">{inv.manager_phone}</p>}
-                    <p className="text-[11px] text-[#A7B7A8]">{inv.plan_code ? inv.plan_code.toUpperCase() : "—"}</p>
+                    <p className="font-semibold text-[#D8DAD5]">{inv.manager_full_name}</p>
+                    {inv.manager_phone && <p className="text-[11px] text-[#A7AEA8]">{inv.manager_phone}</p>}
+                    <p className="text-[11px] text-[#A7AEA8]">{inv.plan_code ? inv.plan_code.toUpperCase() : "—"}</p>
                   </td>
                   <td className="px-4 py-4">
-                    <p className="text-[#E8ECE8]">{inv.email}</p>
+                    <p className="text-[#D8DAD5]">{inv.email}</p>
                     {inv.establishment_id && (
-                      <p className="font-mono text-[10px] text-[#A7B7A8]">{inv.establishment_id}</p>
+                      <p className="font-mono text-[10px] text-[#A7AEA8]">{inv.establishment_id}</p>
                     )}
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-2">
-                        <span className="w-16 text-[10px] uppercase text-[#A7B7A8]">E-mail</span>
+                        <span className="w-16 text-[10px] uppercase text-[#A7AEA8]">E-mail</span>
                         <StatusBadge status={inv.email_status} />
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="w-16 text-[10px] uppercase text-[#A7B7A8]">WhatsApp</span>
+                        <span className="w-16 text-[10px] uppercase text-[#A7AEA8]">WhatsApp</span>
                         <StatusBadge status={inv.whatsapp_status} />
                       </div>
                       {inv.last_error && (
@@ -271,7 +271,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
                   <td className="px-4 py-4">
                     <StatusBadge status={inv.status} />
                   </td>
-                  <td className="px-4 py-4 text-[#A7B7A8]">
+                  <td className="px-4 py-4 text-[#A7AEA8]">
                     {inv.expires_at
                       ? `${new Date(inv.expires_at).toLocaleDateString("fr-FR")}${expire ? " (expiré)" : ""}`
                       : "—"}
@@ -284,7 +284,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
                             type="button"
                             onClick={() => void relancer(inv, "email")}
                             disabled={envoi === `${inv.id}:email`}
-                            className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#8FB59B] hover:bg-[#344440] disabled:opacity-40"
+                            className="rounded-lg border border-[#C6AA78]/40 px-3 py-1.5 text-xs text-[#C6AA78] hover:bg-[#323d37] disabled:opacity-40"
                           >
                             {envoi === `${inv.id}:email`
                               ? "Envoi…"
@@ -296,7 +296,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
                             type="button"
                             onClick={() => void relancer(inv, "whatsapp")}
                             disabled={envoi === `${inv.id}:whatsapp` || !inv.manager_phone}
-                            className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#8FB59B] hover:bg-[#344440] disabled:opacity-40"
+                            className="rounded-lg border border-[#C6AA78]/40 px-3 py-1.5 text-xs text-[#C6AA78] hover:bg-[#323d37] disabled:opacity-40"
                           >
                             {envoi === `${inv.id}:whatsapp`
                               ? "Envoi…"
@@ -309,7 +309,7 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
                       <button
                         type="button"
                         onClick={() => void basculerDetails(inv)}
-                        className="text-[11px] text-[#A7B7A8] underline underline-offset-2 hover:text-[#DFE7E2]"
+                        className="text-[11px] text-[#A7AEA8] underline underline-offset-2 hover:text-[#D8DAD5]"
                       >
                         {ouvert === inv.id ? "Masquer l'historique" : "Historique"}
                       </button>
@@ -323,19 +323,19 @@ export function SuperAdminInvitationsList({ establishmentId }: { establishmentId
       </div>
 
       {ouvert && (
-        <div className="border-t border-[#8FB59B]/10 p-5">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Historique (25 derniers événements)</h3>
+        <div className="border-t border-[#C6AA78]/10 p-5">
+          <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8]">Historique (25 derniers événements)</h3>
           <ul className="mt-2 space-y-1.5 text-xs">
             {(events[ouvert] ?? []).map((ev) => (
-              <li key={ev.id} className="flex flex-wrap items-center gap-2 text-[#A7B7A8]">
+              <li key={ev.id} className="flex flex-wrap items-center gap-2 text-[#A7AEA8]">
                 <span className="font-mono text-[10px]">{ev.created_at ? new Date(ev.created_at).toLocaleString("fr-FR") : "—"}</span>
-                <span className="rounded bg-[#344440]/60 px-1.5 py-0.5 text-[10px] text-[#DFE7E2]">{ev.channel}</span>
-                <span className="text-[#E8ECE8]">{ev.event_type}</span>
+                <span className="rounded bg-[#323d37]/60 px-1.5 py-0.5 text-[10px] text-[#D8DAD5]">{ev.channel}</span>
+                <span className="text-[#D8DAD5]">{ev.event_type}</span>
                 {ev.provider_ref && <span className="font-mono text-[10px]">{ev.provider_ref}</span>}
                 {ev.provider_error && <span className="text-[#C5716B]">{ev.provider_error}</span>}
               </li>
             ))}
-            {(events[ouvert] ?? []).length === 0 && <li className="text-[#A7B7A8]">Aucun événement enregistré.</li>}
+            {(events[ouvert] ?? []).length === 0 && <li className="text-[#A7AEA8]">Aucun événement enregistré.</li>}
           </ul>
         </div>
       )}

@@ -125,8 +125,8 @@ export default function ChangerMotDePassePage() {
 
   if (chargement) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#252D2D] p-6">
-        <p className="text-sm text-[#A7B7A8]">Vérification de votre compte…</p>
+      <main className="flex min-h-screen items-center justify-center bg-[#111514] p-6">
+        <p className="text-sm text-[#A7AEA8]">Vérification de votre compte…</p>
       </main>
     );
   }
@@ -134,7 +134,7 @@ export default function ChangerMotDePassePage() {
   const doitChanger = etat?.must_change_password === true;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#252D2D] p-6 sm:p-10">
+    <main className="flex min-h-screen items-center justify-center bg-[#111514] p-6 sm:p-10">
       <div className="carte max-w-md w-full p-8 sm:p-10">
         <div className="flex justify-center mb-4">
           <Logo compact />
@@ -142,21 +142,21 @@ export default function ChangerMotDePassePage() {
         <h1 className="titre-or text-center text-2xl font-extrabold mb-1">
           Mot de passe temporaire
         </h1>
-        <p className="text-center text-sm text-[#A7B7A8] mb-6">
+        <p className="text-center text-sm text-[#A7AEA8] mb-6">
           {doitChanger
             ? "Votre compte a été créé avec un mot de passe temporaire. Choisissez un mot de passe personnel avant d'accéder à vos données."
             : "Aucun changement obligatoire n'est requis pour ce compte."}
         </p>
 
         {etat?.login_id && (
-          <p className="mb-4 text-center text-xs text-[#A7B7A8]">
-            Identifiant : <span className="font-mono text-[#E8ECE8]">{etat.login_id}</span>
+          <p className="mb-4 text-center text-xs text-[#A7AEA8]">
+            Identifiant : <span className="font-mono text-[#D8DAD5]">{etat.login_id}</span>
           </p>
         )}
 
         {!doitChanger ? (
           <div className="space-y-4 text-center">
-            <p className="text-sm text-[#A7B7A8]">
+            <p className="text-sm text-[#A7AEA8]">
               Vous pouvez continuer vers votre espace ou vous déconnecter.
             </p>
             <div className="flex flex-col gap-2">
@@ -167,7 +167,7 @@ export default function ChangerMotDePassePage() {
                   await supabase?.auth.signOut();
                   router.replace("/connexion/");
                 }}
-                className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+                className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]"
               >
                 Se déconnecter
               </button>
@@ -176,7 +176,7 @@ export default function ChangerMotDePassePage() {
         ) : (
           <form onSubmit={changer} className="auth-form space-y-4">
             <div>
-              <label className="block text-xs text-[#A7B7A8] mb-1">Nouveau mot de passe *</label>
+              <label className="block text-xs text-[#A7AEA8] mb-1">Nouveau mot de passe *</label>
               <input
                 type="password"
                 required
@@ -189,7 +189,7 @@ export default function ChangerMotDePassePage() {
               />
             </div>
             <div>
-              <label className="block text-xs text-[#A7B7A8] mb-1">Confirmer *</label>
+              <label className="block text-xs text-[#A7AEA8] mb-1">Confirmer *</label>
               <input
                 type="password"
                 required
@@ -203,7 +203,7 @@ export default function ChangerMotDePassePage() {
             </div>
 
             {message && <p className="text-xs text-[#C5716B]">{message}</p>}
-            {succes && <p className="text-xs text-[#5D9E7F]">{succes}</p>}
+            {succes && <p className="text-xs text-[#6FA88B]">{succes}</p>}
 
             <button type="submit" disabled={enCours} className="w-full btn-or px-6 py-2 text-sm disabled:opacity-40">
               {enCours ? "Enregistrement…" : "Changer mon mot de passe"}

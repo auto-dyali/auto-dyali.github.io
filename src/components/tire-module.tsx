@@ -44,16 +44,16 @@ const SAISON_LABEL: Record<string, string> = { ete: "Été", hiver: "Hiver", "4s
 const COLONNES_PNEUS: ColonneDataTable<ProduitPneu>[] = [
   { cle: "pneu", libelle: "Pneu", cartePrimaire: true, valeur: (p) => `${p.spec?.fabricant ?? p.name} ${p.sku}`, render: (p) => (
     <div className="min-w-0">
-      <span className="font-semibold text-[#E8ECE8] truncate">{p.spec?.fabricant ?? p.name}</span>
-      {p.spec?.modele && <span className="ml-2 text-xs text-[#A7B7A8] truncate">{p.spec.modele}</span>}
-      <span className="block text-[11px] text-[#A7B7A8] truncate">{p.sku}</span>
+      <span className="font-semibold text-[#D8DAD5] truncate">{p.spec?.fabricant ?? p.name}</span>
+      {p.spec?.modele && <span className="ml-2 text-xs text-[#A7AEA8] truncate">{p.spec.modele}</span>}
+      <span className="block text-[11px] text-[#A7AEA8] truncate">{p.sku}</span>
     </div>
   ) },
   { cle: "dimension", libelle: "Dimension", valeur: (p) => p.spec ? `${p.spec.largeur}/${p.spec.hauteur}R${p.spec.diametre}` : "—" },
   { cle: "indice", libelle: "Indice", valeur: (p) => `${p.spec?.indice_charge ?? "—"}${p.spec?.indice_vitesse ?? ""}` },
   { cle: "saison", libelle: "Saison", valeur: (p) => SAISON_LABEL[p.spec?.saison ?? ""] ?? p.spec?.saison ?? "—" },
   { cle: "stock", libelle: "Stock", numerique: true, valeur: (p) => String(Number(p.stock || 0)) },
-  { cle: "prix", libelle: "Prix", numerique: true, valeur: (p) => formatMad(Number(p.sale_price)), render: (p) => <span className="font-bold text-[#DFE7E2]">{formatMad(Number(p.sale_price))}</span> },
+  { cle: "prix", libelle: "Prix", numerique: true, valeur: (p) => formatMad(Number(p.sale_price)), render: (p) => <span className="font-bold text-[#D8DAD5]">{formatMad(Number(p.sale_price))}</span> },
 ];
 
 export function TireModule() {
@@ -253,13 +253,13 @@ export function TireModule() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((k) => (
           <article key={k.label} className="carte p-5">
-            <p className="text-xs text-[#A7B7A8]">{k.label}</p>
+            <p className="text-xs text-[#A7AEA8]">{k.label}</p>
             <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : k.value}</p>
           </article>
         ))}
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
@@ -267,7 +267,7 @@ export function TireModule() {
         <div className="carte min-w-0 p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Catalogue pneumatiques</p>
+              <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Catalogue pneumatiques</p>
               <h2 className="titre-or mt-1 text-xl font-extrabold">Pneus en stock</h2>
             </div>
             <PremiumButton onClick={() => setOuvert(true)} icone={<span>+</span>}>
@@ -290,7 +290,7 @@ export function TireModule() {
           </div>
 
           {loading ? (
-            <p className="py-8 text-center text-sm text-[#A7B7A8]">Chargement…</p>
+            <p className="py-8 text-center text-sm text-[#A7AEA8]">Chargement…</p>
           ) : (
             <DataTable
               colonnes={COLONNES_PNEUS}
@@ -307,15 +307,15 @@ export function TireModule() {
         {/* Dimensions populaires + prestations */}
         <aside className="space-y-6">
           <div className="carte p-5">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8]">Dimensions populaires</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7AEA8]">Dimensions populaires</p>
             {dimensionsPopulaires.length === 0 ? (
-              <p className="mt-3 text-sm text-[#A7B7A8]">Aucune donnée de stock pour l’instant.</p>
+              <p className="mt-3 text-sm text-[#A7AEA8]">Aucune donnée de stock pour l’instant.</p>
             ) : (
               <ul className="mt-3 space-y-2">
                 {dimensionsPopulaires.map(([dim, stats]) => (
                   <li key={dim} className="flex items-center justify-between text-sm">
-                    <span className="font-mono text-[#DFE7E2]">{dim}</span>
-                    <span className="text-[#A7B7A8]">{stats.qte} u. · {formatMad(stats.valeur)}</span>
+                    <span className="font-mono text-[#D8DAD5]">{dim}</span>
+                    <span className="text-[#A7AEA8]">{stats.qte} u. · {formatMad(stats.valeur)}</span>
                   </li>
                 ))}
               </ul>
@@ -323,17 +323,17 @@ export function TireModule() {
           </div>
 
           <div className="carte p-5">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8]">Prestations pneus</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7AEA8]">Prestations pneus</p>
             <ul className="mt-3 space-y-2 text-sm">
               {prestations.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-2">
-                  <span className={p.is_active ? "text-[#E8ECE8]" : "text-[#A7B7A8] line-through"}>{p.name}</span>
-                  <span className="font-bold text-[#DFE7E2]">{p.price > 0 ? formatMad(p.price) : "Gratuit"}</span>
+                  <span className={p.is_active ? "text-[#D8DAD5]" : "text-[#A7AEA8] line-through"}>{p.name}</span>
+                  <span className="font-bold text-[#D8DAD5]">{p.price > 0 ? formatMad(p.price) : "Gratuit"}</span>
                 </li>
               ))}
-              {!prestations.length && <li className="text-[#A7B7A8]">Aucune prestation — exécutez la migration 0013.</li>}
+              {!prestations.length && <li className="text-[#A7AEA8]">Aucune prestation — exécutez la migration 0013.</li>}
             </ul>
-            <p className="mt-3 text-[11px] leading-4 text-[#A7B7A8]">
+            <p className="mt-3 text-[11px] leading-4 text-[#A7AEA8]">
               Ajoutez des pneus au ticket depuis le POS (catégorie Pneumatique) pour cumuler ventes et montages.
             </p>
           </div>
@@ -348,7 +348,7 @@ export function TireModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Catalogue pneumatique · fiche produit</p>
                 <h2 id="nouveau-pneu-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouvelle fiche pneu</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Dimensions, classification et prix — la fiche rejoint le stock réel du POS.
                 </p>
               </div>

@@ -98,7 +98,7 @@ export default function AuditPage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesAudit: ColonneDataTable<Row>[] = [
-    { cle: "action", libelle: "Action", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.action}</span> },
+    { cle: "action", libelle: "Action", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#D8DAD5]">{r.action}</span> },
     { cle: "date", libelle: "Date", cartePrimaire: true, render: (r) => new Date(r.created_at).toLocaleString("fr-FR") },
     { cle: "acteur", libelle: "Acteur", render: (r) => (r.actor_id ? `${r.actor_id.slice(0, 8)}…` : "—") },
     { cle: "etablissement", libelle: "Établissement", render: (r) => (r.establishment_id ? `${r.establishment_id.slice(0, 8)}…` : "Plateforme") },
@@ -115,15 +115,15 @@ export default function AuditPage() {
         surtitre="AUTO DYALI · Sécurité"
         titre="Journal d'activité"
         description="Historique réel des opérations sensibles : date, acteur, établissement, action et contexte (sans secrets). Recherche, pagination et export CSV."
-        action={<button type="button" onClick={() => void exporter()} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>}
+        action={<button type="button" onClick={() => void exporter()} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter CSV</button>}
       />
 
       <div className="carte-premium mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between">
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           Recherche (action ou entité)
           <input type="search" value={recherche} onChange={(e) => { setRecherche(e.target.value); setPage(1); }} placeholder="change_plan, onboard_tenant, establishment…" className="champ mt-1 min-h-11 w-full sm:w-96" aria-label="Rechercher dans le journal" />
         </label>
-        <p className="text-xs text-[#A7B7A8]"><span className="text-lg font-extrabold text-[#E8ECE8]">{total}</span> entrée(s)</p>
+        <p className="text-xs text-[#A7AEA8]"><span className="text-lg font-extrabold text-[#D8DAD5]">{total}</span> entrée(s)</p>
       </div>
 
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
@@ -137,7 +137,7 @@ export default function AuditPage() {
           <div className="carte mt-6 hidden overflow-hidden sm:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1080px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                   <tr>
                     <th className="px-5 py-3">Date</th>
                     <th className="px-5 py-3">Acteur</th>
@@ -148,16 +148,16 @@ export default function AuditPage() {
                     <th className="px-5 py-3">Contexte</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {rows.map((r) => (
                     <tr key={r.id}>
-                      <td className="px-5 py-3 text-[11px] text-[#A7B7A8] whitespace-nowrap">{new Date(r.created_at).toLocaleString("fr-FR")}</td>
-                      <td className="px-5 py-3 text-[11px] font-mono text-[#A7B7A8]">{r.actor_id ? `${r.actor_id.slice(0, 8)}…` : "—"}</td>
-                      <td className="px-5 py-3 text-[11px] font-mono text-[#A7B7A8]">{r.establishment_id ? `${r.establishment_id.slice(0, 8)}…` : "Plateforme"}</td>
-                      <td className="px-5 py-3 font-semibold text-[#E8ECE8]">{r.action}</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{r.entity}</td>
-                      <td className="px-5 py-3 text-[11px] font-mono text-[#A7B7A8]">{r.entity_id ? `${r.entity_id.slice(0, 8)}…` : "—"}</td>
-                      <td className="px-5 py-3 text-[11px] text-[#A7B7A8] max-w-xs truncate" title={resumePayload(r.payload_json)}>{resumePayload(r.payload_json)}</td>
+                      <td className="px-5 py-3 text-[11px] text-[#A7AEA8] whitespace-nowrap">{new Date(r.created_at).toLocaleString("fr-FR")}</td>
+                      <td className="px-5 py-3 text-[11px] font-mono text-[#A7AEA8]">{r.actor_id ? `${r.actor_id.slice(0, 8)}…` : "—"}</td>
+                      <td className="px-5 py-3 text-[11px] font-mono text-[#A7AEA8]">{r.establishment_id ? `${r.establishment_id.slice(0, 8)}…` : "Plateforme"}</td>
+                      <td className="px-5 py-3 font-semibold text-[#D8DAD5]">{r.action}</td>
+                      <td className="px-5 py-3 text-[#A7AEA8]">{r.entity}</td>
+                      <td className="px-5 py-3 text-[11px] font-mono text-[#A7AEA8]">{r.entity_id ? `${r.entity_id.slice(0, 8)}…` : "—"}</td>
+                      <td className="px-5 py-3 text-[11px] text-[#A7AEA8] max-w-xs truncate" title={resumePayload(r.payload_json)}>{resumePayload(r.payload_json)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -168,9 +168,9 @@ export default function AuditPage() {
             <CartesMobileDataTable colonnes={cartesAudit} lignes={rows} />
           </div>
           <div className="mt-4 flex items-center gap-3">
-            <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Précédent</button>
-            <span className="text-sm text-[#A7B7A8]">page {page} / {totalPages}</span>
-            <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Suivant</button>
+            <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] disabled:opacity-40">Précédent</button>
+            <span className="text-sm text-[#A7AEA8]">page {page} / {totalPages}</span>
+            <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] disabled:opacity-40">Suivant</button>
           </div>
         </>
       )}

@@ -60,31 +60,31 @@ export default function ParametresPage() {
           <div className="carte-premium mt-6 p-5">
             <h2 className="font-bold">Identité de la plateforme</h2>
             <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-              <li className="flex justify-between gap-3 rounded-lg bg-[#2C3735] px-4 py-2"><span className="text-[#A7B7A8]">Nom</span><span className="font-semibold text-[#E8ECE8]">AUTO DYALI</span></li>
-              <li className="flex justify-between gap-3 rounded-lg bg-[#2C3735] px-4 py-2"><span className="text-[#A7B7A8]">Logo officiel</span><span className="font-semibold text-[#E8ECE8]">public/images/branding/logo.webp</span></li>
-              <li className="flex justify-between gap-3 rounded-lg bg-[#2C3735] px-4 py-2"><span className="text-[#A7B7A8]">Rôles techniques</span><span className="font-semibold text-[#E8ECE8]">saas_admin · manager · employee · client</span></li>
-              <li className="flex justify-between gap-3 rounded-lg bg-[#2C3735] px-4 py-2"><span className="text-[#A7B7A8]">Droits configurés</span><span className="font-semibold text-[#E8ECE8]">{droitsActifs}</span></li>
+              <li className="flex justify-between gap-3 rounded-lg bg-[#29322E] px-4 py-2"><span className="text-[#A7AEA8]">Nom</span><span className="font-semibold text-[#D8DAD5]">AUTO DYALI</span></li>
+              <li className="flex justify-between gap-3 rounded-lg bg-[#29322E] px-4 py-2"><span className="text-[#A7AEA8]">Logo officiel</span><span className="font-semibold text-[#D8DAD5]">public/images/branding/logo.webp</span></li>
+              <li className="flex justify-between gap-3 rounded-lg bg-[#29322E] px-4 py-2"><span className="text-[#A7AEA8]">Rôles techniques</span><span className="font-semibold text-[#D8DAD5]">saas_admin · manager · employee · client</span></li>
+              <li className="flex justify-between gap-3 rounded-lg bg-[#29322E] px-4 py-2"><span className="text-[#A7AEA8]">Droits configurés</span><span className="font-semibold text-[#D8DAD5]">{droitsActifs}</span></li>
             </ul>
           </div>
 
           {/* Forfaits en vigueur (réels) */}
           <div className="carte mt-6 overflow-hidden">
-            <div className="border-b border-[#8FB59B]/10 p-5">
+            <div className="border-b border-[#C6AA78]/10 p-5">
               <h2 className="font-bold">Forfaits en vigueur</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">Prix, essai et limites réellement lus depuis plans — pour modifier : Plans &amp; fonctionnalités.</p>
+              <p className="mt-1 text-xs text-[#A7AEA8]">Prix, essai et limites réellement lus depuis plans — pour modifier : Plans &amp; fonctionnalités.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-5 py-3">Forfait</th><th className="px-5 py-3">Prix mensuel</th><th className="px-5 py-3">Essai</th><th className="px-5 py-3">Utilisateurs</th><th className="px-5 py-3">Sites</th><th className="px-5 py-3">Stockage</th></tr></thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-5 py-3">Forfait</th><th className="px-5 py-3">Prix mensuel</th><th className="px-5 py-3">Essai</th><th className="px-5 py-3">Utilisateurs</th><th className="px-5 py-3">Sites</th><th className="px-5 py-3">Stockage</th></tr></thead>
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {plans.map((p) => (
                     <tr key={p.code}>
                       <td className="px-5 py-3 font-semibold">{p.label}</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{p.price_monthly != null ? formatMontant(p.price_monthly) : "non configuré"}</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{p.trial_days} j</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{p.max_users}</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{p.max_sites}</td>
-                      <td className="px-5 py-3 text-[#A7B7A8]">{formaterQuotaMo(p.storage_mb)}</td>
+                      <td className="px-5 py-3 text-[#A7AEA8]">{p.price_monthly != null ? formatMontant(p.price_monthly) : "non configuré"}</td>
+                      <td className="px-5 py-3 text-[#A7AEA8]">{p.trial_days} j</td>
+                      <td className="px-5 py-3 text-[#A7AEA8]">{p.max_users}</td>
+                      <td className="px-5 py-3 text-[#A7AEA8]">{p.max_sites}</td>
+                      <td className="px-5 py-3 text-[#A7AEA8]">{formaterQuotaMo(p.storage_mb)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -94,12 +94,12 @@ export default function ParametresPage() {
 
           <div className="mt-6 flex flex-wrap gap-2">
             <Link href="/super-admin/plans/" className="btn-or px-4 py-2 text-sm">Modifier plans &amp; droits</Link>
-            <Link href="/super-admin/rapports/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Rapports & analyses</Link>
-            <Link href="/super-admin/sauvegarde/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exports &amp; sauvegarde</Link>
-            <Link href="/super-admin/invitations/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Invitations</Link>
-            <Link href="/super-admin/pre-achats/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Demandes pré-achat</Link>
-            <Link href="/super-admin/audit/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Journal d’activité</Link>
-            <Link href="/super-admin/parametres/themes/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Personnalisation des thèmes</Link>
+            <Link href="/super-admin/rapports/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Rapports & analyses</Link>
+            <Link href="/super-admin/sauvegarde/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exports &amp; sauvegarde</Link>
+            <Link href="/super-admin/invitations/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Invitations</Link>
+            <Link href="/super-admin/pre-achats/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Demandes pré-achat</Link>
+            <Link href="/super-admin/audit/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Journal d’activité</Link>
+            <Link href="/super-admin/parametres/themes/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Personnalisation des thèmes</Link>
           </div>
         </>
       )}

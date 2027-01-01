@@ -27,9 +27,9 @@ import Link from "next/link";
  *  tableau desktop, présentation responsive spécifique aux matrices. */
 function PermissionMobile({ label, on }: { label: string; on: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/40 px-2.5 py-1.5">
-      <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{label}</dt>
-      <dd className={`text-sm font-bold ${on ? "text-[#7FBF9E]" : "text-[#6B7280]"}`}>{on ? "✓" : "—"}</dd>
+    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#323d37]/40 px-2.5 py-1.5">
+      <dt className="text-[10px] uppercase tracking-wide text-[#8e968f]">{label}</dt>
+      <dd className={`text-sm font-bold ${on ? "text-[#8FC3A5]" : "text-[#6B7280]"}`}>{on ? "✓" : "—"}</dd>
     </div>
   );
 }
@@ -190,7 +190,7 @@ export default function SouscriptionClientPage() {
   let contenu: React.ReactNode;
   if (loading) {
     contenu = (
-      <div className="carte p-6 text-sm text-[#A7B7A8]">Chargement de votre abonnement…</div>
+      <div className="carte p-6 text-sm text-[#A7AEA8]">Chargement de votre abonnement…</div>
     );
   } else if (erreur) {
     contenu = (
@@ -199,7 +199,7 @@ export default function SouscriptionClientPage() {
         <button
           type="button"
           onClick={() => void window.location.reload()}
-          className="mt-4 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+          className="mt-4 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]"
         >
           Réessayer
         </button>
@@ -208,8 +208,8 @@ export default function SouscriptionClientPage() {
   } else if (!subscription || !plan) {
     contenu = (
       <div className="carte mx-auto max-w-md p-6 text-center">
-        <p className="text-sm text-[#A7B7A8]">Aucun abonnement actif trouvé pour cet établissement.</p>
-        <Link href="/tableau-de-bord/" className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+        <p className="text-sm text-[#A7AEA8]">Aucun abonnement actif trouvé pour cet établissement.</p>
+        <Link href="/tableau-de-bord/" className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
           Retour au tableau de bord
         </Link>
       </div>
@@ -220,42 +220,42 @@ export default function SouscriptionClientPage() {
         {/* Cartes d'information */}
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="carte rounded-xl p-5">
-            <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Forfait</p>
-            <h2 className="text-lg font-bold text-[#E8ECE8]">{plan.label}</h2>
-            <p className="mt-1 text-[12px] text-[#8FB59B]">{plan.code.toUpperCase()}</p>
+            <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Forfait</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5]">{plan.label}</h2>
+            <p className="mt-1 text-[12px] text-[#C6AA78]">{plan.code.toUpperCase()}</p>
           </div>
           <div className="carte rounded-xl p-5">
-            <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Statut</p>
-            <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold ${subscription.status === "active" ? "bg-[#5D9E7F]/10 text-[#7FBF9E]" : subscription.status === "trial" ? "bg-[#D6A34D]/10 text-[#D6A34D]" : "bg-[#C5716B]/10 text-[#C5716B]"}`}>
+            <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Statut</p>
+            <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold ${subscription.status === "active" ? "bg-[#6FA88B]/10 text-[#8FC3A5]" : subscription.status === "trial" ? "bg-[#D6A34D]/10 text-[#D6A34D]" : "bg-[#C5716B]/10 text-[#C5716B]"}`}>
               {STATUT_LABEL[subscription.status] ?? subscription.status}
             </span>
           </div>
           <div className="carte rounded-xl p-5">
-            <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Prix mensuel</p>
-            <h2 className="text-lg font-bold text-[#E8ECE8]">{plan.price_monthly === null ? "Non configuré" : plan.price_monthly.toLocaleString("fr-FR") + " " + DEVISE}</h2>
-            <p className="mt-1 text-[12px] text-[#A7B7A8]">Annuel : {plan.price_yearly === null ? "Non configuré" : plan.price_yearly.toLocaleString("fr-FR") + " " + DEVISE}</p>
+            <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Prix mensuel</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5]">{plan.price_monthly === null ? "Non configuré" : plan.price_monthly.toLocaleString("fr-FR") + " " + DEVISE}</h2>
+            <p className="mt-1 text-[12px] text-[#A7AEA8]">Annuel : {plan.price_yearly === null ? "Non configuré" : plan.price_yearly.toLocaleString("fr-FR") + " " + DEVISE}</p>
           </div>
           <div className="carte rounded-xl p-5">
-            <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Essai</p>
-            <h2 className="text-lg font-bold text-[#E8ECE8]">{plan.trial_days > 0 ? plan.trial_days + " jours" : "Aucun"}</h2>
+            <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Essai</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5]">{plan.trial_days > 0 ? plan.trial_days + " jours" : "Aucun"}</h2>
           </div>
         </div>
 
         {/* Détails */}
         <section className="carte mb-8 rounded-xl p-6">
-          <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Dates clés</h3>
+          <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">Dates clés</h3>
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg bg-[#344440]/50 p-4">
-              <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Début</p>
-              <p className="font-mono text-[#E8ECE8]">{formaterDate(dateDebut)}</p>
+            <div className="rounded-lg bg-[#323d37]/50 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Début</p>
+              <p className="font-mono text-[#D8DAD5]">{formaterDate(dateDebut)}</p>
             </div>
-            <div className="rounded-lg bg-[#344440]/50 p-4">
-              <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Fin d&apos;essai</p>
-              <p className="font-mono text-[#E8ECE8]">{formaterDate(dateFinEssai)}</p>
+            <div className="rounded-lg bg-[#323d37]/50 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Fin d&apos;essai</p>
+              <p className="font-mono text-[#D8DAD5]">{formaterDate(dateFinEssai)}</p>
             </div>
-            <div className="rounded-lg bg-[#344440]/50 p-4">
-              <p className="text-[11px] uppercase tracking-wider text-[#A7B7A8]">Échéance payante</p>
-              <p className="font-mono text-[#E8ECE8]">{formaterDate(dateEcheance)}</p>
+            <div className="rounded-lg bg-[#323d37]/50 p-4">
+              <p className="text-[11px] uppercase tracking-wider text-[#A7AEA8]">Échéance payante</p>
+              <p className="font-mono text-[#D8DAD5]">{formaterDate(dateEcheance)}</p>
             </div>
           </div>
         </section>
@@ -263,28 +263,28 @@ export default function SouscriptionClientPage() {
         {/* Modules du forfait */}
         <section className="carte mb-8 rounded-xl p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Modules inclus ({features.length})</h3>
-            <p className="text-[11px] text-[#A7B7A8]">Tous les modules actifs de votre forfait.</p>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">Modules inclus ({features.length})</h3>
+            <p className="text-[11px] text-[#A7AEA8]">Tous les modules actifs de votre forfait.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {features.map((f) => (
-              <span key={f.feature_key} className="rounded-full border border-[#8FB59B]/30 bg-[#344440]/50 px-3 py-1.5 text-[11px] text-[#DFE7E2]">
+              <span key={f.feature_key} className="rounded-full border border-[#C6AA78]/30 bg-[#323d37]/50 px-3 py-1.5 text-[11px] text-[#D8DAD5]">
                 {f.feature_key}
               </span>
             ))}
-            {features.length === 0 && <span className="text-xs text-[#A7B7A8]">Aucun module référencé.</span>}
+            {features.length === 0 && <span className="text-xs text-[#A7AEA8]">Aucun module référencé.</span>}
           </div>
         </section>
 
         {/* Permissions du manager */}
         <section className="carte rounded-xl p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">Vos permissions ({permissions.length})</h3>
-            <p className="text-[11px] text-[#A7B7A8]">Droits granulaires appliqués sur votre établissement.</p>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">Vos permissions ({permissions.length})</h3>
+            <p className="text-[11px] text-[#A7AEA8]">Droits granulaires appliqués sur votre établissement.</p>
           </div>
           <div className="hidden overflow-x-auto sm:block">
-            <table className="w-full text-left text-xs divide-y divide-[#8FB59B]/10">
-              <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]">
+            <table className="w-full text-left text-xs divide-y divide-[#C6AA78]/10">
+              <thead className="bg-[#323d37]/50 uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-3">Module</th>
                   <th className="px-4 py-3 text-center">Voir</th>
@@ -296,16 +296,16 @@ export default function SouscriptionClientPage() {
               <tbody>
                 {permissions.map((p) => (
                   <tr key={p.module}>
-                    <td className="px-4 py-3 text-[#E8ECE8]">{p.module}</td>
-                    <td className="px-4 py-3 text-center">{p.can_view ? <span className="text-[#7FBF9E]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
-                    <td className="px-4 py-3 text-center">{p.can_create ? <span className="text-[#7FBF9E]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
-                    <td className="px-4 py-3 text-center">{p.can_edit ? <span className="text-[#7FBF9E]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
-                    <td className="px-4 py-3 text-center">{p.can_delete ? <span className="text-[#7FBF9E]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
+                    <td className="px-4 py-3 text-[#D8DAD5]">{p.module}</td>
+                    <td className="px-4 py-3 text-center">{p.can_view ? <span className="text-[#8FC3A5]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
+                    <td className="px-4 py-3 text-center">{p.can_create ? <span className="text-[#8FC3A5]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
+                    <td className="px-4 py-3 text-center">{p.can_edit ? <span className="text-[#8FC3A5]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
+                    <td className="px-4 py-3 text-center">{p.can_delete ? <span className="text-[#8FC3A5]">✓</span> : <span className="text-[#6B7280]">—</span>}</td>
                   </tr>
                 ))}
                 {permissions.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-3 text-center text-xs text-[#A7B7A8]">
+                    <td colSpan={5} className="px-4 py-3 text-center text-xs text-[#A7AEA8]">
                       Aucune permission définie.
                     </td>
                   </tr>
@@ -317,8 +317,8 @@ export default function SouscriptionClientPage() {
              correspondance module ↔ permissions préservée. */}
           <div className="space-y-2 sm:hidden">
             {permissions.map((p) => (
-              <article key={p.module} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3">
-                <p className="text-sm font-semibold text-[#E8ECE8]">{p.module}</p>
+              <article key={p.module} className="rounded-xl border border-[#C6AA78]/12 bg-[#29322e] p-3">
+                <p className="text-sm font-semibold text-[#D8DAD5]">{p.module}</p>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
                   <PermissionMobile label="Voir" on={p.can_view} />
                   <PermissionMobile label="Créer" on={p.can_create} />
@@ -327,7 +327,7 @@ export default function SouscriptionClientPage() {
                 </dl>
               </article>
             ))}
-            {permissions.length === 0 && <p className="text-xs text-[#A7B7A8]">Aucune permission définie.</p>}
+            {permissions.length === 0 && <p className="text-xs text-[#A7AEA8]">Aucune permission définie.</p>}
           </div>
         </section>
       </>

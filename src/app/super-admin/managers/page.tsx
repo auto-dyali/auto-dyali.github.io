@@ -253,7 +253,7 @@ export default function ManagersPage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesManagers: ColonneDataTable<Manager>[] = [
-    { cle: "nom", libelle: "Manager", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.full_name}</span> },
+    { cle: "nom", libelle: "Manager", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#D8DAD5]">{r.full_name}</span> },
     { cle: "contact", libelle: "Contact", cartePrimaire: true, render: (r) => `${r.email ?? "email non renseigné"} · ${r.phone ?? "—"}` },
     { cle: "code", libelle: "Code", render: (r) => r.code ?? "—" },
     { cle: "etablissement", libelle: "Établissement", render: (r) => r.establishment_name ?? "—" },
@@ -261,7 +261,7 @@ export default function ManagersPage() {
       cle: "etat",
       libelle: "État",
       render: (r) => (
-        <span className={`font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
+        <span className={`font-semibold ${r.is_active ? "text-[#6FA88B]" : "text-[#C5716B]"}`}>
           {r.is_active ? "Actif" : "Inactif"}
         </span>
       ),
@@ -290,11 +290,11 @@ export default function ManagersPage() {
           <>
             <Link
               href="/super-admin/employes/"
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440] mr-2"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37] mr-2"
             >
               Gérer les employés
             </Link>
-            <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+            <button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
               Exporter CSV
             </button>
           </>
@@ -302,11 +302,11 @@ export default function ManagersPage() {
       />
 
       <div className="carte-premium mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           Recherche
           <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Nom, email…" className="champ mt-1 min-h-11 w-full" aria-label="Rechercher un manager" />
         </label>
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           État
           <select value={filtreEtat} onChange={(e) => setFiltreEtat(e.target.value as typeof filtreEtat)} className="champ mt-1 min-h-11">
             <option value="tous">Tous</option>
@@ -315,11 +315,11 @@ export default function ManagersPage() {
           </select>
         </label>
         <div className="flex items-end lg:col-span-2">
-          <p className="text-xs text-[#A7B7A8]"><span className="text-lg font-extrabold text-[#E8ECE8]">{visibles.length}</span> / {rows.length} managers</p>
+          <p className="text-xs text-[#A7AEA8]"><span className="text-lg font-extrabold text-[#D8DAD5]">{visibles.length}</span> / {rows.length} managers</p>
         </div>
       </div>
 
-      {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
 
       {loading ? (
@@ -330,7 +330,7 @@ export default function ManagersPage() {
         <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-5 py-3">Manager</th>
                   <th className="px-5 py-3">Code</th>
@@ -339,16 +339,16 @@ export default function ManagersPage() {
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {visibles.map((r) => (
                   <tr key={r.id}>
                     <td className="px-5 py-4">
                       <p className="font-semibold">{r.full_name}</p>
-                      <p className="text-[11px] text-[#A7B7A8]">{r.email ?? "email non renseigné"} · {r.phone ?? "—"}</p>
+                      <p className="text-[11px] text-[#A7AEA8]">{r.email ?? "email non renseigné"} · {r.phone ?? "—"}</p>
                     </td>
-                    <td className="px-5 py-4 text-[#A7B7A8]">{r.code ?? "—"}</td>
-                    <td className="px-5 py-4 text-[#A7B7A8]">{r.establishment_name ?? "—"}</td>
-                    <td className={`px-5 py-4 font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>{r.is_active ? "Actif" : "Inactif"}</td>
+                    <td className="px-5 py-4 text-[#A7AEA8]">{r.code ?? "—"}</td>
+                    <td className="px-5 py-4 text-[#A7AEA8]">{r.establishment_name ?? "—"}</td>
+                    <td className={`px-5 py-4 font-semibold ${r.is_active ? "text-[#6FA88B]" : "text-[#C5716B]"}`}>{r.is_active ? "Actif" : "Inactif"}</td>
                     <td className="px-5 py-4 text-right">
                       <AbonneActionsMenu
                         actions={actionsPourCompte({ ...r, role: "manager" })}
@@ -370,32 +370,32 @@ export default function ManagersPage() {
       {/* Édition d'un manager */}
       {formOuvert && (
         <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manager-form-titre">
-          <div className="carte ad-modal-panel w-full max-w-md bg-[#252D2D]">
+          <div className="carte ad-modal-panel w-full max-w-md bg-[#111514]">
             <div className="flex items-center justify-between mb-4">
-              <h2 id="manager-form-titre" className="text-lg font-bold text-[#E8ECE8]">Modifier le manager</h2>
-              <button type="button" onClick={() => setFormOuvert(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs text-[#A7B7A8] hover:text-[#DFE7E2]">Fermer</button>
+              <h2 id="manager-form-titre" className="text-lg font-bold text-[#D8DAD5]">Modifier le manager</h2>
+              <button type="button" onClick={() => setFormOuvert(false)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs text-[#A7AEA8] hover:text-[#D8DAD5]">Fermer</button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void enregistrer(); }} className="space-y-4">
               <div>
-                <label className="block text-xs text-[#A7B7A8] mb-1">Nom complet</label>
+                <label className="block text-xs text-[#A7AEA8] mb-1">Nom complet</label>
                 <input type="text" value={formFullName} onChange={(e) => setFormFullName(e.target.value)} className="champ w-full" required />
               </div>
               <div>
-                <label className="block text-xs text-[#A7B7A8] mb-1">Identifiant de connexion</label>
+                <label className="block text-xs text-[#A7AEA8] mb-1">Identifiant de connexion</label>
                 <input type="text" value={formLoginId} onChange={(e) => setFormLoginId(e.target.value)} className="champ w-full" />
               </div>
               <div>
-                <label className="block text-xs text-[#A7B7A8] mb-1">Téléphone</label>
+                <label className="block text-xs text-[#A7AEA8] mb-1">Téléphone</label>
                 <input type="tel" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} className="champ w-full" />
               </div>
               <div>
-                <label className="block text-xs text-[#A7B7A8] mb-1">Nouvel e-mail (facultatif)</label>
+                <label className="block text-xs text-[#A7AEA8] mb-1">Nouvel e-mail (facultatif)</label>
                 <input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} placeholder={rows.find((r) => r.id === formId)?.email ?? "Laisser vide pour conserver"} className="champ w-full" />
-                <p className="mt-1 text-[11px] text-[#A7B7A8]">Vide = e-mail de connexion inchangé. Le changement est journalisé côté serveur.</p>
+                <p className="mt-1 text-[11px] text-[#A7AEA8]">Vide = e-mail de connexion inchangé. Le changement est journalisé côté serveur.</p>
               </div>
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setFormOuvert(false)} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
-                <button type="submit" disabled={traitement === formId} className="min-h-11 rounded-lg bg-[#8FB59B] px-4 py-2 text-sm text-[#252D2D] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
+                <button type="button" onClick={() => setFormOuvert(false)} className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#A7AEA8] hover:bg-[#323d37]">Annuler</button>
+                <button type="submit" disabled={traitement === formId} className="min-h-11 rounded-lg bg-[#C6AA78] px-4 py-2 text-sm text-[#111514] font-bold hover:bg-[#b8c8bf] disabled:opacity-60">
                   {traitement === formId ? "…" : "Enregistrer"}
                 </button>
               </div>
@@ -407,18 +407,18 @@ export default function ManagersPage() {
       {/* Suppression définitive */}
       {suppression && (
         <div className="ad-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="manager-delete-titre">
-          <div className="carte my-auto w-full max-w-md bg-[#252D2D]">
+          <div className="carte my-auto w-full max-w-md bg-[#111514]">
             <h2 id="manager-delete-titre" className="text-lg font-bold text-[#C5716B]">Supprimer définitivement</h2>
-            <p className="mt-2 text-sm text-[#A7B7A8]">
-              Le compte d’accès de <strong className="text-[#E8ECE8]">{suppression.full_name}</strong> sera supprimé (profil + identifiants).
+            <p className="mt-2 text-sm text-[#A7AEA8]">
+              Le compte d’accès de <strong className="text-[#D8DAD5]">{suppression.full_name}</strong> sera supprimé (profil + identifiants).
               L’historique d’audit est conservé. Cette action est irréversible et distincte d’une suspension.
             </p>
-            <label className="mt-4 block text-xs text-[#A7B7A8]">
+            <label className="mt-4 block text-xs text-[#A7AEA8]">
               Recopiez le nom exact pour confirmer
               <input type="text" value={confirmationNom} onChange={(e) => setConfirmationNom(e.target.value)} className="champ mt-1 w-full" autoComplete="off" />
             </label>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+              <button type="button" onClick={() => { setSuppression(null); setConfirmationNom(""); }} className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#A7AEA8] hover:bg-[#323d37]">Annuler</button>
               <button type="button" disabled={!confirmationSuppressionValide(confirmationNom, suppression.full_name) || traitement === suppression.id} onClick={() => void supprimerDefinitivement()} className="min-h-11 rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#d4837d] disabled:opacity-50">
                 {traitement === suppression.id ? "Suppression…" : "Supprimer définitivement"}
               </button>

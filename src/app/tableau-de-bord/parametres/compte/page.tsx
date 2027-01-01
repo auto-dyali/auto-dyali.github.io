@@ -36,11 +36,11 @@ export default function CompteThemesPage() {
   return (
     <ShellApp actif="Paramètres" feature="dashboard" salutation="Thèmes" sousTitre="Personnalisation graphique de votre établissement.">
       <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8FB59B]/70">AUTO DYALI PRO · Thèmes</p>
-        <h1 className="mt-2 text-2xl font-bold text-[#E8ECE8]">Centre de personnalisation</h1>
-        <p className="mt-2 text-sm text-[#A7B7A8]">Personnalisez les couleurs, textures, images et logo de votre établissement. Les paramètres Super Admin restent indépendants.</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C6AA78]/70">AUTO DYALI PRO · Thèmes</p>
+        <h1 className="mt-2 text-2xl font-bold text-[#D8DAD5]">Centre de personnalisation</h1>
+        <p className="mt-2 text-sm text-[#A7AEA8]">Personnalisez les couleurs, textures, images et logo de votre établissement. Les paramètres Super Admin restent indépendants.</p>
       </div>
-      {loading && <p className="text-sm text-[#A7B7A8]">Chargement…</p>}
+      {loading && <p className="text-sm text-[#A7AEA8]">Chargement…</p>}
       {erreur && <div className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</div>}
       {!loading && !erreur && (
         <ThemeCustomizer

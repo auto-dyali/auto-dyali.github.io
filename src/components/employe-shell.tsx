@@ -211,7 +211,7 @@ export function EmployeShell({
                 aria-label="Mode du menu : Toujours développé"
                 className={cn(
                   "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
-                  !autoReduction ? "bg-[#d7b76f] text-[#0d1a15]" : "text-[#9fb3a5] hover:bg-[#1c3026]"
+                  !autoReduction ? "bg-[#d7b76f] text-[#0d1a15]" : "text-[#a2b2a7] hover:bg-[#1c3026]"
                 )}
               >
                 Toujours développé
@@ -224,7 +224,7 @@ export function EmployeShell({
                 aria-label="Mode du menu : Réduire après sélection"
                 className={cn(
                   "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
-                  autoReduction ? "bg-[#d7b76f] text-[#0d1a15]" : "text-[#9fb3a5] hover:bg-[#1c3026]"
+                  autoReduction ? "bg-[#d7b76f] text-[#0d1a15]" : "text-[#a2b2a7] hover:bg-[#1c3026]"
                 )}
               >
                 Réduire après sélection

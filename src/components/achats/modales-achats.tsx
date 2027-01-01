@@ -79,13 +79,13 @@ export function ModaleAction({
             aria-label="Fermer"
             disabled={busy}
             onClick={onFermer}
-            className="text-lg leading-none text-[#A7B7A8] hover:text-[#DFE7E2] disabled:opacity-40"
+            className="text-lg leading-none text-[#A7AEA8] hover:text-[#D8DAD5] disabled:opacity-40"
           >
             ×
           </button>
         </div>
         {message && (
-          <div className="space-y-2 text-sm text-[#A7B7A8]">
+          <div className="space-y-2 text-sm text-[#A7AEA8]">
             {message
               .split("\n")
               .filter((l) => l.trim() !== "")
@@ -150,7 +150,7 @@ export function ModaleMotif({
       confirmerDesactive={motifObligatoire && motif.trim() === ""}
     >
       <div className="space-y-1">
-        <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-achats-motif">
+        <label className="mb-1 block text-xs text-[#A7AEA8]" htmlFor="modale-achats-motif">
           {motifLabel}
           {motifObligatoire ? " *" : " (facultatif)"}
         </label>

@@ -15,7 +15,7 @@ import { SuperAdminGuard } from "@/components/super-admin-guard";
 import { SuperAdminShell } from "@/components/super-admin-shell";
 import { getPageIdentity, PageIdentityBanner } from "@/components/super-admin-page-identity";
 import { PageNavPremium } from "@/components/page-nav-premium";
-import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
+import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEMES, type ThemeValues } from "@/components/theme-customizer";
 import { ChatbotFlottant } from "@/components/chatbot/chatbot-flottant";
 
 export function ModulePage({ children, titre }: { children: ReactNode; titre: string }) {
@@ -45,7 +45,7 @@ export function ModulePage({ children, titre }: { children: ReactNode; titre: st
         p_theme_type: "super_admin",
       });
       if (error || !vivant || !data) return;
-      const merged = { ...DEFAULT_THEME, ...(data as Partial<ThemeValues>) } as ThemeValues;
+      const merged = { ...DEFAULT_THEMES.super_admin, ...(data as Partial<ThemeValues>) } as ThemeValues;
       const resolved = await resolveThemeAssets(merged);
       if (vivant) applyThemeToDOM(resolved);
     })();

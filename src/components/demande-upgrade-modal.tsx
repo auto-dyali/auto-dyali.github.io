@@ -86,9 +86,9 @@ export function DemandeUpgradeModal({ ouvert, planCourant, onFermer, onSucces }:
       confirmerDesactive={busy}
     >
       <div className="space-y-4">
-        <p className="text-sm text-[#A7B7A8]">
+        <p className="text-sm text-[#A7AEA8]">
           Forfait actuel :{" "}
-          <strong className="text-[#DFE7E2]">
+          <strong className="text-[#D8DAD5]">
             {planCourant ? PLAN_LABEL[planCourant] : "—"}
           </strong>
           . Votre demande est transmise au Super Admin, qui seul peut valider le
@@ -96,20 +96,20 @@ export function DemandeUpgradeModal({ ouvert, planCourant, onFermer, onSucces }:
         </p>
 
         {planCourant === "gold" ? (
-          <p className="rounded-lg bg-[#344440]/60 px-3 py-2 text-xs text-[#A7B7A8]">
+          <p className="rounded-lg bg-[#323d37]/60 px-3 py-2 text-xs text-[#A7AEA8]">
             Votre établissement dispose déjà du forfait le plus élevé (GOLD).
             Aucune mise à niveau n&apos;est nécessaire.
           </p>
         ) : (
           <fieldset className="space-y-2">
-            <legend className="mb-1 block text-xs text-[#A7B7A8]">Forfait demandé *</legend>
+            <legend className="mb-1 block text-xs text-[#A7AEA8]">Forfait demandé *</legend>
             {options.map((o) => (
               <label
                 key={o.code}
                 className={
                   planDemande === o.code
-                    ? "flex cursor-pointer items-start gap-2 rounded-lg border border-[#8FB59B]/60 bg-[#8FB59B]/10 p-3 text-sm"
-                    : "flex cursor-pointer items-start gap-2 rounded-lg border border-[#46524d] p-3 text-sm"
+                    ? "flex cursor-pointer items-start gap-2 rounded-lg border border-[#C6AA78]/60 bg-[#C6AA78]/10 p-3 text-sm"
+                    : "flex cursor-pointer items-start gap-2 rounded-lg border border-[#39433e] p-3 text-sm"
                 }
               >
                 <input
@@ -121,8 +121,8 @@ export function DemandeUpgradeModal({ ouvert, planCourant, onFermer, onSucces }:
                   className="mt-1"
                 />
                 <span>
-                  <span className="block font-bold text-[#E8ECE8]">{o.label}</span>
-                  <span className="block text-xs text-[#A7B7A8]">{o.details}</span>
+                  <span className="block font-bold text-[#D8DAD5]">{o.label}</span>
+                  <span className="block text-xs text-[#A7AEA8]">{o.details}</span>
                 </span>
               </label>
             ))}
@@ -131,7 +131,7 @@ export function DemandeUpgradeModal({ ouvert, planCourant, onFermer, onSucces }:
 
         {planCourant !== "gold" && (
           <div className="space-y-1">
-            <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="upgrade-commentaire">
+            <label className="mb-1 block text-xs text-[#A7AEA8]" htmlFor="upgrade-commentaire">
               Commentaire (facultatif)
             </label>
             <textarea

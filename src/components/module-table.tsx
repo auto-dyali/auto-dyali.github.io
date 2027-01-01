@@ -52,7 +52,7 @@ export function ModuleTable({
 
   return (
     <section className="carte overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 border-b border-[#C6AA78]/10 p-4 sm:flex-row sm:items-center">
         <input
           className="champ flex-1"
           value={query}
@@ -74,20 +74,20 @@ export function ModuleTable({
       {/* ===== VUE TABLETTE / PC : tableau à défilement horizontal local ===== */}
       <div className="table-wrap hidden sm:block">
         <table className="w-full min-w-[680px] text-left text-sm">
-          <thead className="bg-[#344440]/50 text-xs uppercase tracking-wide text-[#A7B7A8]">
+          <thead className="bg-[#323d37]/50 text-xs uppercase tracking-wide text-[#A7AEA8]">
             <tr><th className="px-4 py-3">Identité</th>{headers.map((h) => <th key={h} className="px-4 py-3">{h}</th>)}<th className="px-4 py-3">Action</th></tr>
           </thead>
-          <tbody className="divide-y divide-[#8FB59B]/10">
+          <tbody className="divide-y divide-[#C6AA78]/10">
             {filtered.map((row) => (
-              <tr key={row.id} className="hover:bg-[#344440]/30">
-                <td className="px-4 py-4"><p className="font-semibold text-[#E8ECE8]">{row.primary}</p><p className="text-xs text-[#A7B7A8]">{row.secondary}</p></td>
-                {row.cells.map((cell, index) => <td key={`${row.id}-${index}`} className="px-4 py-4 text-[#E8ECE8]/80">{cell}</td>)}
-                <td className="px-4 py-4">{onDetail && <button type="button" onClick={() => onDetail(row)} className="min-h-11 text-xs font-semibold text-[#8FB59B] hover:underline">Voir le détail</button>}</td>
+              <tr key={row.id} className="hover:bg-[#323d37]/30">
+                <td className="px-4 py-4"><p className="font-semibold text-[#D8DAD5]">{row.primary}</p><p className="text-xs text-[#A7AEA8]">{row.secondary}</p></td>
+                {row.cells.map((cell, index) => <td key={`${row.id}-${index}`} className="px-4 py-4 text-[#D8DAD5]/80">{cell}</td>)}
+                <td className="px-4 py-4">{onDetail && <button type="button" onClick={() => onDetail(row)} className="min-h-11 text-xs font-semibold text-[#C6AA78] hover:underline">Voir le détail</button>}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun résultat.</p>}
+        {!filtered.length && <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun résultat.</p>}
       </div>
 
       {/* ===== VUE SMARTPHONE : cartes empilées, actions tactiles ===== */}
@@ -96,17 +96,17 @@ export function ModuleTable({
           <article key={row.id} className="carte-2 rounded-xl p-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="break-words whitespace-normal text-sm font-bold text-[#E8ECE8]">{row.primary}</p>
-                {row.secondary && <p className="mt-0.5 break-words whitespace-normal text-xs text-[#A7B7A8]">{row.secondary}</p>}
+                <p className="break-words whitespace-normal text-sm font-bold text-[#D8DAD5]">{row.primary}</p>
+                {row.secondary && <p className="mt-0.5 break-words whitespace-normal text-xs text-[#A7AEA8]">{row.secondary}</p>}
               </div>
-              {row.status && <span className="shrink-0 rounded-full bg-[#8FB59B]/15 px-2.5 py-1 text-[10px] font-bold text-[#8FB59B]">{row.status}</span>}
+              {row.status && <span className="shrink-0 rounded-full bg-[#C6AA78]/15 px-2.5 py-1 text-[10px] font-bold text-[#C6AA78]">{row.status}</span>}
             </div>
             {row.cells.length > 0 && (
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
                 {row.cells.map((cell, index) => (
                   <div key={`${row.id}-cell-${index}`} className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wide text-[#A7B7A8]">{headers[index] ?? `Colonne ${index + 1}`}</dt>
-                    <dd className="mt-0.5 break-words whitespace-normal text-xs text-[#E8ECE8]/85">{cell || "—"}</dd>
+                    <dt className="text-[10px] uppercase tracking-wide text-[#A7AEA8]">{headers[index] ?? `Colonne ${index + 1}`}</dt>
+                    <dd className="mt-0.5 break-words whitespace-normal text-xs text-[#D8DAD5]/85">{cell || "—"}</dd>
                   </div>
                 ))}
               </dl>
@@ -122,10 +122,10 @@ export function ModuleTable({
             )}
           </article>
         ))}
-        {!filtered.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucun résultat.</p>}
+        {!filtered.length && <p className="p-6 text-center text-sm text-[#A7AEA8]">Aucun résultat.</p>}
       </div>
 
-      <p className="border-t border-[#8FB59B]/10 px-4 py-3 text-xs text-[#A7B7A8]">{filtered.length} résultat{filtered.length > 1 ? "s" : ""}</p>
+      <p className="border-t border-[#C6AA78]/10 px-4 py-3 text-xs text-[#A7AEA8]">{filtered.length} résultat{filtered.length > 1 ? "s" : ""}</p>
     </section>
   );
 }

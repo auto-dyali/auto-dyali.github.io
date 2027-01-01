@@ -55,13 +55,13 @@ type Journal = { product: Product; lignes: Mouvement[] };
 
 /** Couleur sémantique du état de stock (rupture / faible / normal). */
 function tonStock(quantite: number, minStock: number): string {
-  return quantite === 0 ? "text-[#C5716B]" : quantite <= minStock ? "text-[#D6A75C]" : "text-[#5D9E7F]";
+  return quantite === 0 ? "text-[#C5716B]" : quantite <= minStock ? "text-[#D6A75C]" : "text-[#6FA88B]";
 }
 
 /** Colonnes de la VUE SMARTPHONE (cartes) du stock — mêmes données que le
  *  tableau desktop, présentation adaptée (composant réutilisable DataTable). */
 const STOCK_CARTES: ColonneDataTable<Product>[] = [
-  { cle: "nom", libelle: "Produit", cartePrimaire: true, render: (p) => <span className="font-semibold text-[#E8ECE8]">{p.name}</span> },
+  { cle: "nom", libelle: "Produit", cartePrimaire: true, render: (p) => <span className="font-semibold text-[#D8DAD5]">{p.name}</span> },
   { cle: "categorie", libelle: "Catégorie", cartePrimaire: true, render: (p) => libelleCategorie(p.category) },
   { cle: "marque", libelle: "Marque", render: (p) => p.brand || "Sans marque" },
   { cle: "reference", libelle: "Référence", render: (p) => p.sku },
@@ -142,15 +142,15 @@ function enProduit(p: Product): Produit {
 
 function champ(label: string, hint?: string) {
   return (
-    <span className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+    <span className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7AEA8]">
       {label}
-      {hint && <small className="normal-case tracking-normal text-[10px] font-normal text-[#8da298]">{hint}</small>}
+      {hint && <small className="normal-case tracking-normal text-[10px] font-normal text-[#8e968f]">{hint}</small>}
     </span>
   );
 }
 
 const INPUT = "champ min-h-11 w-full";
-const SECTION = "rounded-xl border border-[#8FB59B]/20 bg-black/20 p-4";
+const SECTION = "rounded-xl border border-[#C6AA78]/20 bg-black/20 p-4";
 const TITRE_SECTION = "mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-[#8dffce]";
 
 export function StockModule() {
@@ -482,13 +482,13 @@ export function StockModule() {
   function actionsStock(product: Product) {
     return (
       <>
-        <button type="button" onClick={() => ouvrirEdition(product)} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+        <button type="button" onClick={() => ouvrirEdition(product)} className="min-h-11 rounded-lg border border-[#C6AA78]/30 px-3 text-xs font-semibold text-[#D8DAD5]">
           Modifier
         </button>
-        <button type="button" onClick={() => setAjustement({ product, cible: String(stockNormalise(product.stock)), motif: "" })} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+        <button type="button" onClick={() => setAjustement({ product, cible: String(stockNormalise(product.stock)), motif: "" })} className="min-h-11 rounded-lg border border-[#C6AA78]/30 px-3 text-xs font-semibold text-[#D8DAD5]">
           Ajuster
         </button>
-        <button type="button" onClick={() => void ouvrirJournal(product)} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+        <button type="button" onClick={() => void ouvrirJournal(product)} className="min-h-11 rounded-lg border border-[#C6AA78]/30 px-3 text-xs font-semibold text-[#D8DAD5]">
           Mouvements
         </button>
         <button type="button" onClick={() => setSuppression(product)} className="min-h-11 rounded-lg border border-[#C5716B]/40 px-3 text-xs font-semibold text-[#F0B7B2]">
@@ -502,9 +502,9 @@ export function StockModule() {
     <>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Stock réel Supabase — source unique du catalogue</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Stock réel Supabase — source unique du catalogue</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Produits et pièces</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Quantité disponible utilisée par la caisse — ajustable après inventaire.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Quantité disponible utilisée par la caisse — ajustable après inventaire.</p>
         </div>
         <button type="button" onClick={ouvrirCreation} className="btn-or min-h-11 px-5 text-sm">
           + Nouveau produit
@@ -512,13 +512,13 @@ export function StockModule() {
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
-      {avertissement && <p role="status" className="mb-4 rounded-lg border border-[#D6A34D]/40 bg-[#D6A34D]/10 px-4 py-3 text-sm text-[#F2D58A]">{avertissement}</p>}
+      {avertissement && <p role="status" className="mb-4 rounded-lg border border-[#D6A34D]/40 bg-[#D6A34D]/10 px-4 py-3 text-sm text-[#E8CD9A]">{avertissement}</p>}
 
       <section className="carte overflow-hidden">
         {/* ---- Filtres dépendants TYPE → MARQUE → MODÈLE ------------------ */}
-        <div className="space-y-3 border-b border-[#8FB59B]/10 p-4">
+        <div className="space-y-3 border-b border-[#C6AA78]/10 p-4">
           <div className="grid gap-3 md:grid-cols-3">
-            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7AEA8]">
               Type / catégorie
               <select className={INPUT} value={typeFiltre} onChange={(e) => { setTypeFiltre(e.target.value); setMarqueFiltre(""); setModeleFiltre(""); }}>
                 <option value="">Tous les types ({products.length})</option>
@@ -529,14 +529,14 @@ export function StockModule() {
                 ))}
               </select>
             </label>
-            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7AEA8]">
               Marque
               <select className={INPUT} value={marqueFiltre} disabled={!typeFiltre} onChange={(e) => { setMarqueFiltre(e.target.value); setModeleFiltre(""); }}>
                 <option value="">Toutes les marques</option>
                 {marques.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
             </label>
-            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7AEA8]">
               Modèle / désignation
               <select className={INPUT} value={modeleFiltre} disabled={!marqueFiltre} onChange={(e) => setModeleFiltre(e.target.value)}>
                 <option value="">Toutes les désignations</option>
@@ -546,25 +546,25 @@ export function StockModule() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1">
-              <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7B7A8]">
+              <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-[#A7AEA8]">
                 Recherche (désignation, SKU, référence constructeur, code-barres)
                 <input className={INPUT} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex. FIL-001, 5W30, 803295…" />
               </label>
             </div>
             <div className="sm:w-64"><ScanChamp compact onCode={(code) => setQuery(code)} placeholder="Scanner pour localiser…" /></div>
-            <button type="button" onClick={reinitialiserFiltres} className="min-h-11 rounded-lg border border-[#8FB59B]/30 px-4 text-sm font-semibold text-[#DFE7E2]">
+            <button type="button" onClick={reinitialiserFiltres} className="min-h-11 rounded-lg border border-[#C6AA78]/30 px-4 text-sm font-semibold text-[#D8DAD5]">
               ↺ Réinitialiser les filtres
             </button>
           </div>
         </div>
 
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement du stock…</p>
+          <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement du stock…</p>
         ) : (
           <>
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[1180px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-3 py-3">Photo</th>
                   <th className="px-3 py-3">Type / catégorie</th>
@@ -579,14 +579,14 @@ export function StockModule() {
                   <th className="px-3 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {filtered.map((product) => {
                   const quantite = stockNormalise(product.stock);
                   const low = quantite <= product.min_stock;
                   return (
                     <tr key={product.id}>
                       <td className="px-3 py-3">
-                        <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-[#8FB59B]/20 bg-black/30 text-lg">
+                        <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-[#C6AA78]/20 bg-black/30 text-lg">
                           {product.image_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={product.image_url} alt="" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
@@ -595,15 +595,15 @@ export function StockModule() {
                           )}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-[#E8ECE8]/80">{libelleCategorie(product.category)}</td>
-                      <td className="px-3 py-3 text-[#E8ECE8]/80">{product.brand || "Sans marque"}</td>
-                      <td className="px-3 py-3"><p className="font-semibold text-[#E8ECE8]">{product.name}</p><p className="text-xs text-[#A7B7A8]">{product.manufacturer_ref || "—"}</p></td>
-                      <td className="px-3 py-3 font-mono text-xs text-[#DFE7E2]">{product.sku}{product.barcode ? ` · ${product.barcode}` : ""}</td>
-                      <td className="px-3 py-3 text-[#A7B7A8]">{formatMad(Number(product.purchase_price))}</td>
-                      <td className="px-3 py-3 text-[#DFE7E2]">{formatMad(Number(product.sale_price))}</td>
-                      <td className="px-3 py-3 font-semibold tabular-nums text-[#E8ECE8]">{quantite}</td>
-                      <td className="px-3 py-3 tabular-nums text-[#A7B7A8]">{product.min_stock}</td>
-                      <td className={`px-3 py-3 font-semibold ${quantite === 0 ? "text-[#C5716B]" : low ? "text-[#D6A75C]" : "text-[#5D9E7F]"}`}>
+                      <td className="px-3 py-3 text-[#D8DAD5]/80">{libelleCategorie(product.category)}</td>
+                      <td className="px-3 py-3 text-[#D8DAD5]/80">{product.brand || "Sans marque"}</td>
+                      <td className="px-3 py-3"><p className="font-semibold text-[#D8DAD5]">{product.name}</p><p className="text-xs text-[#A7AEA8]">{product.manufacturer_ref || "—"}</p></td>
+                      <td className="px-3 py-3 font-mono text-xs text-[#D8DAD5]">{product.sku}{product.barcode ? ` · ${product.barcode}` : ""}</td>
+                      <td className="px-3 py-3 text-[#A7AEA8]">{formatMad(Number(product.purchase_price))}</td>
+                      <td className="px-3 py-3 text-[#D8DAD5]">{formatMad(Number(product.sale_price))}</td>
+                      <td className="px-3 py-3 font-semibold tabular-nums text-[#D8DAD5]">{quantite}</td>
+                      <td className="px-3 py-3 tabular-nums text-[#A7AEA8]">{product.min_stock}</td>
+                      <td className={`px-3 py-3 font-semibold ${quantite === 0 ? "text-[#C5716B]" : low ? "text-[#D6A75C]" : "text-[#6FA88B]"}`}>
                         {quantite === 0 ? "Rupture" : low ? "Stock faible" : "Normal"}
                       </td>
                       <td className="px-3 py-3 text-right">
@@ -616,8 +616,8 @@ export function StockModule() {
                 })}
               </tbody>
             </table>
-            {!filtered.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun produit trouvé.</p>}
-            <p className="border-t border-[#8FB59B]/10 px-4 py-2 text-xs text-[#A7B7A8]">
+            {!filtered.length && <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun produit trouvé.</p>}
+            <p className="border-t border-[#C6AA78]/10 px-4 py-2 text-xs text-[#A7AEA8]">
               {filtered.length} produit(s) affiché(s) sur {products.length} actif(s) — aucune limite d’affichage.
             </p>
           </div>
@@ -638,13 +638,13 @@ export function StockModule() {
             <div className="mb-4 flex shrink-0 items-start justify-between gap-4">
               <div>
                 <h2 id="nouveau-produit-titre" className="titre-or text-xl font-extrabold">{edition ? "Modifier le produit" : "Nouveau produit"}</h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">
+                <p className="mt-1 text-xs text-[#A7AEA8]">
                   {edition
                     ? "Modifiez les informations réelles du produit. La quantité disponible se corrige via « Ajuster » (mouvement de stock)."
                     : "Les 22 catégories autorisées par la base sont conservées. Ce produit sera visible immédiatement dans le POS."}
                 </p>
               </div>
-              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, edition ? produitEnForm(edition) : FORM_VIDE))) setOpen(false); }} className="min-h-11 min-w-11 text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, edition ? produitEnForm(edition) : FORM_VIDE))) setOpen(false); }} className="min-h-11 min-w-11 text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
             </div>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
@@ -657,7 +657,7 @@ export function StockModule() {
                       <option value="">Catégorie…</option>
                       {CATEGORIES_BDD.map((c) => <option key={c} value={c}>{libelleCategorie(c)} — {c}</option>)}
                     </select>
-                    <small className="mt-1 block text-[10px] text-[#8da298]">Valeur technique enregistrée dans `products.category` — aucune catégorie parallèle.</small>
+                    <small className="mt-1 block text-[10px] text-[#8e968f]">Valeur technique enregistrée dans `products.category` — aucune catégorie parallèle.</small>
                   </label>
                   <label>
                     {champ("Désignation *")}
@@ -722,7 +722,7 @@ export function StockModule() {
                   <label>
                     {champ(edition ? "Quantité disponible (lecture)" : "Quantité initiale")}
                     <input min="0" step="1" type="number" inputMode="numeric" className={`${INPUT} mt-1`} placeholder="0" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} disabled={!!edition} readOnly={!!edition} />
-                    <small className="mt-1 block text-[10px] text-[#8da298]">
+                    <small className="mt-1 block text-[10px] text-[#8e968f]">
                       {edition ? "La quantité se modifie via le bouton « Ajuster » (mouvement de stock journalisé)." : "Crée une entrée réelle dans le journal de stock."}
                     </small>
                   </label>
@@ -732,7 +732,7 @@ export function StockModule() {
                   </label>
                   {edition && (
                     <div className="sm:col-span-2">
-                      <button type="button" onClick={() => { if (edition) { const cible = edition; setOpen(false); setEdition(null); setAjustement({ product: cible, cible: String(stockNormalise(cible.stock)), motif: "" }); } }} className="min-h-10 rounded-lg border border-[#8FB59B]/30 px-3 text-xs font-semibold text-[#DFE7E2]">
+                      <button type="button" onClick={() => { if (edition) { const cible = edition; setOpen(false); setEdition(null); setAjustement({ product: cible, cible: String(stockNormalise(cible.stock)), motif: "" }); } }} className="min-h-10 rounded-lg border border-[#C6AA78]/30 px-3 text-xs font-semibold text-[#D8DAD5]">
                         Ajuster la quantité (mouvement)
                       </button>
                     </div>
@@ -750,7 +750,7 @@ export function StockModule() {
                   <label>
                     {champ("Photo (URL réelle)", "Champ image_url de products")}
                     <input type="url" className={`${INPUT} mt-1`} placeholder="https://…" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />
-                    <span className="mt-2 flex h-20 items-center justify-center overflow-hidden rounded-lg border border-[#8FB59B]/20 bg-black/30 text-2xl">
+                    <span className="mt-2 flex h-20 items-center justify-center overflow-hidden rounded-lg border border-[#C6AA78]/20 bg-black/30 text-2xl">
                       {form.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={form.imageUrl} alt="Aperçu" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
@@ -762,14 +762,14 @@ export function StockModule() {
                   <label>
                     {champ("Description", "Enregistré si la colonne products.description existe")}
                     <textarea rows={4} className={`${INPUT} mt-1 resize-y`} placeholder="Caractéristiques utiles…" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                    <small className="mt-1 block text-[10px] text-[#8da298]">Si la colonne est absente, le champ est ignoré avec un avertissement — aucune migration n’est appliquée automatiquement.</small>
+                    <small className="mt-1 block text-[10px] text-[#8e968f]">Si la colonne est absente, le champ est ignoré avec un avertissement — aucune migration n’est appliquée automatiquement.</small>
                   </label>
                 </div>
               </section>
             </div>
 
             <div className="mt-4 flex shrink-0 justify-end gap-3">
-              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, edition ? produitEnForm(edition) : FORM_VIDE))) setOpen(false); }} className="min-h-11 rounded-lg px-4 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => { if (peutAbandonner(objetModifie(form, edition ? produitEnForm(edition) : FORM_VIDE))) setOpen(false); }} className="min-h-11 rounded-lg px-4 text-sm text-[#A7AEA8]">Annuler</button>
               <button disabled={saving} type="submit" className="btn-or min-h-11 px-5 text-sm">{saving ? "Enregistrement…" : (edition ? "Enregistrer les modifications" : "Créer le produit")}</button>
             </div>
           </form>
@@ -780,14 +780,14 @@ export function StockModule() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-5" role="dialog" aria-modal="true" aria-labelledby="ajustement-titre">
           <form onSubmit={enregistrerAjustement} className="carte my-auto w-full max-w-md p-6">
             <h2 id="ajustement-titre" className="titre-or text-xl font-extrabold">Ajuster le stock</h2>
-            <p className="mt-2 text-sm text-[#A7B7A8]">{ajustement.product.name} — stock actuel : <span className="font-semibold text-[#E8ECE8]">{stockNormalise(ajustement.product.stock)}</span></p>
+            <p className="mt-2 text-sm text-[#A7AEA8]">{ajustement.product.name} — stock actuel : <span className="font-semibold text-[#D8DAD5]">{stockNormalise(ajustement.product.stock)}</span></p>
             <div className="mt-5 grid gap-3">
-              <label className="grid gap-1 text-xs text-[#A7B7A8]">Stock physique constaté<input required min="0" step="1" type="number" className="champ min-h-11" value={ajustement.cible} onChange={(e) => setAjustement({ ...ajustement, cible: e.target.value })} /></label>
-              <label className="grid gap-1 text-xs text-[#A7B7A8]">Motif<input className="champ min-h-11" placeholder="Inventaire, casse…" value={ajustement.motif} onChange={(e) => setAjustement({ ...ajustement, motif: e.target.value })} /></label>
-              <p className="text-xs text-[#A7B7A8]">Le mouvement correspondant est ajouté au journal de stock.</p>
+              <label className="grid gap-1 text-xs text-[#A7AEA8]">Stock physique constaté<input required min="0" step="1" type="number" className="champ min-h-11" value={ajustement.cible} onChange={(e) => setAjustement({ ...ajustement, cible: e.target.value })} /></label>
+              <label className="grid gap-1 text-xs text-[#A7AEA8]">Motif<input className="champ min-h-11" placeholder="Inventaire, casse…" value={ajustement.motif} onChange={(e) => setAjustement({ ...ajustement, motif: e.target.value })} /></label>
+              <p className="text-xs text-[#A7AEA8]">Le mouvement correspondant est ajouté au journal de stock.</p>
             </div>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setAjustement(null)} className="min-h-11 rounded-lg px-4 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => setAjustement(null)} className="min-h-11 rounded-lg px-4 text-sm text-[#A7AEA8]">Annuler</button>
               <button disabled={saving} type="submit" className="btn-or min-h-11 px-4 text-sm">{saving ? "Enregistrement…" : "Enregistrer"}</button>
             </div>
           </form>
@@ -798,16 +798,16 @@ export function StockModule() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-5" role="dialog" aria-modal="true" aria-labelledby="suppression-produit-titre">
           <div className="carte my-auto w-full max-w-md p-6">
             <h2 id="suppression-produit-titre" className="titre-or text-xl font-extrabold">Confirmer la suppression</h2>
-            <p className="mt-3 text-sm text-[#E8ECE8]">Vous êtes sur le point de supprimer ce produit du catalogue.</p>
-            <div className="mt-3 rounded-lg border border-[#8FB59B]/15 bg-black/20 px-3 py-2 text-sm">
-              <p className="font-semibold text-[#E8ECE8]">{suppression.name}</p>
-              <p className="text-xs text-[#A7B7A8]">Référence : {suppression.sku || "—"}{suppression.barcode ? ` · ${suppression.barcode}` : ""}</p>
+            <p className="mt-3 text-sm text-[#D8DAD5]">Vous êtes sur le point de supprimer ce produit du catalogue.</p>
+            <div className="mt-3 rounded-lg border border-[#C6AA78]/15 bg-black/20 px-3 py-2 text-sm">
+              <p className="font-semibold text-[#D8DAD5]">{suppression.name}</p>
+              <p className="text-xs text-[#A7AEA8]">Référence : {suppression.sku || "—"}{suppression.barcode ? ` · ${suppression.barcode}` : ""}</p>
             </div>
-            <p className="mt-3 text-xs text-[#A7B7A8]">
+            <p className="mt-3 text-xs text-[#A7AEA8]">
               Si le produit a un historique (ventes, mouvements, lots), il sera retiré du catalogue actif sans effacer l’historique. Sinon, une suppression définitive sera tentée si la base le permet.
             </p>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setSuppression(null)} className="min-h-11 rounded-lg px-4 text-sm text-[#A7B7A8]">Annuler</button>
+              <button type="button" onClick={() => setSuppression(null)} className="min-h-11 rounded-lg px-4 text-sm text-[#A7AEA8]">Annuler</button>
               <button type="button" disabled={saving} onClick={() => void confirmerSuppression()} className="min-h-11 rounded-lg bg-[#C5716B] px-4 text-sm font-semibold text-white hover:bg-[#B05A55] disabled:opacity-60">
                 {saving ? "Traitement…" : "Supprimer / retirer du catalogue"}
               </button>
@@ -820,17 +820,17 @@ export function StockModule() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-5" role="dialog" aria-modal="true" aria-labelledby="journal-titre">
           <div className="carte my-auto w-full max-w-lg p-6">
             <h2 id="journal-titre" className="titre-or text-xl font-extrabold">Mouvements de stock</h2>
-            <p className="mt-2 text-sm text-[#A7B7A8]">{journal.product.name} — {journal.product.sku}</p>
+            <p className="mt-2 text-sm text-[#A7AEA8]">{journal.product.name} — {journal.product.sku}</p>
             <ul className="mt-4 max-h-[50vh] space-y-1.5 overflow-y-auto text-xs">
               {journal.lignes.map((m) => (
-                <li key={m.id} className="flex items-center gap-2 rounded-lg border border-[#8FB59B]/15 bg-black/20 px-3 py-2">
-                  <span className={m.direction === "in" ? "text-[#5D9E7F]" : "text-[#C5716B]"}>{m.direction === "in" ? "↑ entrée" : "↓ sortie"}</span>
-                  <span className="font-mono text-[#E8ECE8]">{Number(m.quantity)}</span>
-                  <span className="min-w-0 flex-1 truncate text-[#A7B7A8]">{m.reference || "—"}</span>
-                  <span className="text-[#8da298]">{new Date(m.created_at).toLocaleString("fr-FR")}</span>
+                <li key={m.id} className="flex items-center gap-2 rounded-lg border border-[#C6AA78]/15 bg-black/20 px-3 py-2">
+                  <span className={m.direction === "in" ? "text-[#6FA88B]" : "text-[#C5716B]"}>{m.direction === "in" ? "↑ entrée" : "↓ sortie"}</span>
+                  <span className="font-mono text-[#D8DAD5]">{Number(m.quantity)}</span>
+                  <span className="min-w-0 flex-1 truncate text-[#A7AEA8]">{m.reference || "—"}</span>
+                  <span className="text-[#8e968f]">{new Date(m.created_at).toLocaleString("fr-FR")}</span>
                 </li>
               ))}
-              {!journal.lignes.length && <li className="py-4 text-center text-[#A7B7A8]">Aucun mouvement enregistré.</li>}
+              {!journal.lignes.length && <li className="py-4 text-center text-[#A7AEA8]">Aucun mouvement enregistré.</li>}
             </ul>
             <div className="mt-5 flex justify-end">
               <button type="button" onClick={() => setJournal(null)} className="btn-or min-h-11 px-5 text-sm">Fermer</button>

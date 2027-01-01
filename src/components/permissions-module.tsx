@@ -151,15 +151,15 @@ export function PermissionsModule() {
   return (
     <>
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Sécurité</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Sécurité</p>
         <h1 className="titre-or mt-1 text-2xl font-extrabold">Permissions avancées</h1>
-        <p className="mt-1 text-sm text-[#A7B7A8]">
+        <p className="mt-1 text-sm text-[#A7AEA8]">
           Droits par rôle et par module — enregistrés dans Supabase (<code>permissions</code>) et journalisés dans <code>audit_log</code>.
         </p>
       </div>
 
       {erreur && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</p>}
-      {notice && <p role="status" className="mb-4 rounded-lg bg-[#8DA298]/10 px-4 py-3 text-sm text-[#8DA298]">{notice}</p>}
+      {notice && <p role="status" className="mb-4 rounded-lg bg-[#8E968F]/10 px-4 py-3 text-sm text-[#8E968F]">{notice}</p>}
 
       {/* Sélecteur de rôle */}
       <div className="mb-5 flex flex-wrap gap-2">
@@ -169,7 +169,7 @@ export function PermissionsModule() {
             type="button"
             onClick={() => setFiltreRole(r.code)}
             className={`rounded-lg border px-4 py-2 text-sm transition ${
-              filtreRole === r.code ? "border-[#8FB59B]/60 bg-[#8FB59B]/15 font-bold text-[#DFE7E2]" : "border-[#8FB59B]/20 text-[#A7B7A8]"
+              filtreRole === r.code ? "border-[#C6AA78]/60 bg-[#C6AA78]/15 font-bold text-[#D8DAD5]" : "border-[#C6AA78]/20 text-[#A7AEA8]"
             }`}
           >
             {r.label}
@@ -181,20 +181,20 @@ export function PermissionsModule() {
       <section className="carte overflow-hidden">
         <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+            <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
               <tr>
                 <th className="px-4 py-3">Module</th>
                 {ACTIONS.map((a) => <th key={a.cle} className="px-4 py-3 text-center">{a.label}</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#8FB59B]/10">
+            <tbody className="divide-y divide-[#C6AA78]/10">
               {lignes.map((m) => {
                 const cle = `${filtreRole}|${m.code}`;
                 const d = cellules[cle] ?? { id: null, can_view: false, can_create: false, can_edit: false, can_delete: false };
                 const verrou = filtreRole === "saas_admin";
                 return (
                   <tr key={m.code}>
-                    <td className="px-4 py-3 font-semibold text-[#E8ECE8]">{m.label}</td>
+                    <td className="px-4 py-3 font-semibold text-[#D8DAD5]">{m.label}</td>
                     {ACTIONS.map((a) => (
                       <td key={a.cle} className="px-4 py-3 text-center">
                         <button
@@ -205,8 +205,8 @@ export function PermissionsModule() {
                           aria-label={`${a.label} — ${m.label}`}
                           className={`h-11 w-11 rounded-lg border text-xs font-bold transition disabled:opacity-30 ${
                             d[a.cle]
-                              ? "border-[#8FB59B]/60 bg-[#8FB59B]/25 text-[#DFE7E2]"
-                              : "border-[#8FB59B]/15 text-[#A7B7A8]/50"
+                              ? "border-[#C6AA78]/60 bg-[#C6AA78]/25 text-[#D8DAD5]"
+                              : "border-[#C6AA78]/15 text-[#A7AEA8]/50"
                           }`}
                         >
                           {d[a.cle] ? "✓" : a.court}
@@ -229,8 +229,8 @@ export function PermissionsModule() {
             const d = cellules[cle] ?? { id: null, can_view: false, can_create: false, can_edit: false, can_delete: false };
             const verrou = filtreRole === "saas_admin";
             return (
-              <article key={m.code} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3">
-                <p className="text-sm font-semibold text-[#E8ECE8]">{m.label}</p>
+              <article key={m.code} className="rounded-xl border border-[#C6AA78]/12 bg-[#29322e] p-3">
+                <p className="text-sm font-semibold text-[#D8DAD5]">{m.label}</p>
                 <div className="mt-2 grid grid-cols-4 gap-2">
                   {ACTIONS.map((a) => (
                     <button
@@ -242,8 +242,8 @@ export function PermissionsModule() {
                       aria-label={`${a.label} — ${m.label}`}
                       className={`min-h-11 rounded-lg border text-xs font-bold transition disabled:opacity-30 ${
                         d[a.cle]
-                          ? "border-[#8FB59B]/60 bg-[#8FB59B]/25 text-[#DFE7E2]"
-                          : "border-[#8FB59B]/15 text-[#A7B7A8]/50"
+                          ? "border-[#C6AA78]/60 bg-[#C6AA78]/25 text-[#D8DAD5]"
+                          : "border-[#C6AA78]/15 text-[#A7AEA8]/50"
                       }`}
                     >
                       {d[a.cle] ? "✓" : a.court}
@@ -254,7 +254,7 @@ export function PermissionsModule() {
             );
           })}
         </div>
-        <p className="border-t border-[#8FB59B]/10 px-4 py-3 text-xs text-[#A7B7A8]">
+        <p className="border-t border-[#C6AA78]/10 px-4 py-3 text-xs text-[#A7AEA8]">
           {filtreRole === "saas_admin"
             ? "Le rôle Super Admin dispose de tous les droits par conception : non modifiable."
             : "V = voir · C = créer · M = modifier · S = supprimer. Un droit d’écriture active automatiquement la vue. Les rôles employé par défaut restent en place tant qu’aucune ligne n’est enregistrée."}
