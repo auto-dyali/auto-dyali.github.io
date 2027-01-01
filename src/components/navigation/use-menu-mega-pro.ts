@@ -59,8 +59,11 @@ export function useBarreLaterale({
   }, [cleStockage, valeurReduite]);
 
   useEffect(() => {
+    // La clé canonique `auto-dyali-menu-mode` est la source de vérité ;
+    // repli sur la clé legacy `auto-dyali-sidebar-auto-reduce`.
+    const mode = lireStockage(CLE_MODE_MENU);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAutoReduction(lireStockage(cleReductionAuto) === "1");
+    setAutoReduction(mode !== null ? mode === "apres-selection" : lireStockage(cleReductionAuto) === "1");
   }, [cleReductionAuto]);
 
   const appliquer = useCallback(
@@ -83,6 +86,7 @@ export function useBarreLaterale({
     (active: boolean) => {
       setAutoReduction(active);
       ecrireStockage(cleReductionAuto, active ? "1" : "0");
+      ecrireStockage(CLE_MODE_MENU, active ? "apres-selection" : "developpe");
     },
     [cleReductionAuto],
   );
@@ -99,6 +103,11 @@ export function useBarreLaterale({
 
   return { reduite, appliquer, basculer, reduireApresSelection, autoReduction, choisirAutoReduction };
 }
+
+// Clé canonique du mode menu « Toujours développé / Réduire après
+// sélection » (valeurs "developpe" / "apres-selection"). Synchronisée
+// avec la clé legacy auto-dyali-sidebar-auto-reduce ("1" / "0").
+const CLE_MODE_MENU = "auto-dyali-menu-mode";
 
 function lireGroupesFermes(cleStockage: string): Record<string, boolean> {
   const brut = lireStockage(cleStockage);
