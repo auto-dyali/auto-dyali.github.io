@@ -321,6 +321,7 @@ test.describe('Reset compte pro — LOCAL CHROMIUM MOCK (pas Staging/Prod)', () 
       const resetCalls = mock.calls.filter((c) => c.name === 'reset');
       expect(resetCalls).toHaveLength(1);
       const body = resetCalls[0].body;
+      if (!body) throw new Error('NO-GO: body de la requête reset absent');
       expect(body.p_establishment_id).toBe(ETAB.id);
       expect(body.p_mode).toBe(m.mode);
       expect(body.p_confirm_name).toBe(ETAB.name);
