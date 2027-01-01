@@ -100,6 +100,28 @@ test.describe('Menu Pro (Manager)', () => {
       .toHaveAttribute('aria-current', 'page');
   });
 
+  test('ordre des rubriques PRO (desktop)', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await connecter(page, 'manager', { complet: true });
+    await page.goto('/tableau-de-bord/');
+    await page.waitForTimeout(600);
+
+    const nav = page.locator('aside').first().locator('nav[aria-label="Navigation principale"]');
+    await expect(nav).toBeVisible({ timeout: 10_000 });
+    const textes = await nav.locator('a').allInnerTexts();
+    const attendues = [
+      'Tableau de bord', 'Point de vente', 'Atelier & Interventions', 'Stock',
+      'Catalogue', 'Pneumatiques', 'Clients & Véhicules', 'Véhicules',
+      'Fournisseurs & Achats', 'Demandes d’achat', 'Planning & Rendez-vous',
+      'Employés & RH', 'Caisse & Trésorerie', 'Chèques', 'Créances',
+      'Devis', 'Facturation', 'Rapports & Analyses', 'Historique des ventes',
+      'Notifications', 'Communication IA', 'Paramètres', 'Comptes & utilisateurs',
+      'Permissions', 'Mon abonnement', 'Stockage fichiers', 'Import / Export',
+      'Support',
+    ];
+    expect(textes.map((t) => t.trim())).toEqual(attendues);
+  });
+
   test('desktop : commande réduire/développer, réduction auto après sélection, persistance', async ({ page }) => {
     // Sous charge (reload + vérification de session) : timeout large.
     test.setTimeout(180_000);
@@ -288,6 +310,25 @@ test.describe('Menu Employé', () => {
     await expect(page).toHaveURL(/\/employe\/interventions/);
     await expect(page.getByRole('dialog', { name: 'Menu Employé' })).toHaveCount(0);
   });
+
+  test('tablette 768 : barre latérale masquée, tiroir Employé utilisable', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await connecter(page, 'employee');
+    await page.goto('/employe/');
+    await page.waitForTimeout(600);
+
+    await expect(page.locator('aside[aria-label="Menu Employé"]')).toBeHidden();
+    await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Menu Employé' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('nav[aria-label="Navigation Employé"]')).toBeVisible();
+    await page.screenshot({ path: `${EVIDENCE}/employe-tablette-tiroir.png`, fullPage: false });
+
+    // Sélection referme le tiroir.
+    await dialog.getByRole('link', { name: 'Accueil', exact: true }).click();
+    await expect(page).toHaveURL(/\/employe\//);
+    await expect(page.getByRole('dialog', { name: 'Menu Employé' })).toHaveCount(0);
+  });
 });
 
 test.describe('Menu Super Admin', () => {
@@ -383,5 +424,18 @@ test.describe('Menu Super Admin', () => {
     await page.locator('aside#menu-super-admin nav').getByRole('link', { name: /Abonnés professionnels/ }).click();
     await expect(page).toHaveURL(/\/super-admin\/entreprises/);
     await expect(page.locator('aside#menu-super-admin')).toHaveClass(/-translate-x-full/);
+  });
+
+  test('tablette 768 : barre latérale visible (md+), tiroir masqué', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await connecter(page, 'saas_admin');
+    await page.goto('/super-admin/');
+    await page.waitForTimeout(800);
+
+    // md (>=768px) : la barre latérale est visible et le bouton flottant masqué.
+    await expect(page.locator('aside#menu-super-admin')).toBeVisible();
+    await expect(page.locator('aside#menu-super-admin nav')).toBeVisible();
+    await expect(page.locator('aside#menu-super-admin nav').getByRole('link', { name: 'Chatbot IA', exact: true })).toBeVisible();
+    await page.screenshot({ path: `${EVIDENCE}/super-admin-tablette.png`, fullPage: false });
   });
 });
