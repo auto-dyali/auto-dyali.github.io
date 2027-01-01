@@ -132,3 +132,57 @@ Reproductibilité : `node scripts/visual-qa/signature-visual-qa.mjs` (lance Next
 | Commit local branche `feat/signature-obsidian-champagne` | TERMINÉ |
 | Push / Merge / Déploiement | BLOQUÉ (autorisation externe requise) |
 | Production | NON TOUCHÉE |
+
+---
+
+## COMPLÉMENT — Deux exigences fonctionnelles Super Admin (implémentées + validées)
+
+### Exigence 1 — Couleurs personnalisées Super Admin répercutées + persistance
+- **Cause bloquante retirée** : le verrou scopé `.ad-sa-shell{--theme-bg}` (ajouté lors de la refonte visuelle) empêchait la couleur de fond personnalisée de se répercuter dans l'interface Super Admin. Il est supprimé ; l'identité « acier institutionnel » est désormais fournie par le thème `super_admin` (`DEFAULT_THEME_SUPER_ADMIN`) appliqué au shell — un thème personnalisé/sauvegardé reste prioritaire.
+- **Reflétage automatique** : le customizer (`ThemeCustomizer`, page « Personnalisation des thèmes ») applique déjà les couleurs éditées en direct (`livePreview` → `applyThemeToDOM`) ; l'interface SA lit `var(--theme-*)` → les couleurs personnalisées se répercutent automatiquement (fond, sidebar, cartes, textes, bordures, accents).
+- **Persistance** : inchangée — `save_theme_settings` (base Supabase) ; au rechargement, `get_theme_settings` restitue le thème personnalisé (shell SA + module pages).
+- **Preuve QA** : `06c-super-admin-theme-personnalise.png` — thème `super_admin` personnalisé → `--theme-sidebar-bg=#3a1f1f`, fond shell `rgb(32,20,20)` (= `#201414`). **PASS**.
+
+### Exigence 2 — Sélecteur Clair/Sombre dans le Header Super Admin + mémorisation
+- **Sélecteur visible** : bouton bascule (icône lune/soleil) dans la zone d'actions du header Super Admin (`ad-sa-topbar`), même emplacement fonctionnel que les actions du header Pro (WhatsApp/recherche/réduire/déconnexion). `aria-label` + `aria-pressed` + `title` accessibles.
+- **Mode clair** : `data-sa-mode="clair"` sur le shell + surcharges CSS scopées (palette claire « champagne minéral » : fond `#f4f1ea`, sidebar/header/cartes `#ffffff`, texte `#3a4b43`, accents champagne). **Strictement scopé au shell SA** — le thème dynamique par établissement (Pro), le Point de Vente et les permissions ne sont pas affectés.
+- **Mémorisation** : choix persisté en `localStorage` (`auto-dyali-sa-affichage`), conservé après rechargement. Défaut : sombre (identité SIGNATURE acier).
+- **Preuve QA** : `06b-super-admin-mode-clair.png` — bascule → `data-sa-mode=clair`, fond `rgb(244,241,234)` ; `localStorage=clair` ; **conservé après rechargement**. **PASS**.
+
+### QA visuel complet : 22 PASS / 0 FAIL
+Scénarios : splash, connexion (desktop/tablette/mobile), dashboard Pro (sidebar ouverte/réduite/mobile + thème défaut `#1c2421`), Super Admin (acier `#151d23` + sélecteur Clair/Sombre + mémorisation + rechargement + thème personnalisé), Employé, Point de Vente (styles métier néon/or intacts), thème dynamique par établissement (mécanisme préservé `#3a1f1f`). Réseau externe bloqué (0 appel) sur tous les scénarios.
+
+### Contrôles finaux (post-exigences)
+`npx tsc --noEmit` exit 0 · `npm run lint` exit 0 (0 erreur) · `npm run build` exit 0 · `npm test` **354/354** · `npm run test:unit` **124/124** · QA visuel **22/22** · `git diff --check` exit 0.
+
+---
+
+## COMPLÉMENT — Vérification « Reset PSR : quantités de stock » (demande utilisateur)
+
+**Constat : le traitement du stock du reset est CORRECT — les quantités de stock de PSR sont bien remises à zéro en base. Aucune écriture Production n'est nécessaire ; aucun reset relancé.**
+
+### Preuve Production (lecture seule uniquement — utilisateur/transaction READ ONLY, aucun write)
+Établissement PSR (`40ea985e-e2b1-402e-a6b3-64cb3b11c624`, slug `prs-uto`) :
+- `products.stock` : somme = **0**, 0 produit non-nul (3 produits — **catalogue conservé**).
+- `stock_movements` = 0, `inventory_counts` = 0, `product_lots` = 0.
+- `sales` = 0, `sale_items` = 0, `purchase_orders` = 0, `supplier_receptions` = 0, `interventions` = 0, `invoices` = 0, `cheques` = 0.
+- Audit `reset_establishment_operations` : mode **complet**, le 2027-01-01 21:20:47, `avant.stock_movements=19` → `apres=0`.
+
+### Cause exacte des « anciennes quantités » constatées
+- Le **traitement SQL du stock est conforme** : le mode `complet` (comme `stocks`) exécute `update products set stock = 0 where establishment_id = …` et supprime `stock_movements`/`inventory_counts`/`product_lots` (filtré par établissement), avec contrôle de résidus → rollback en cas d'échec. Le catalogue produits est conservé.
+- Il n'existe **aucune table « stock par dépôt »** ni vue matérialisée de stock dans le schéma ; toutes les quantités de stock dérivent de `products.stock` (KPI « Valeur du stock », alertes « stock faible », module Stock, POS).
+- Le **service worker ne met jamais en cache les données API** (`public/sw.js` : « réseau uniquement, aucune donnée API en cache ») et le module Stock recharge les produits au montage. → **Un rechargement de la page Stock affiche 0.** Les anciennes quantités observées provenaient d'un **affichage obsolète** (page ouverte avant le reset, non rechargée), pas d'une donnée non remise à zéro.
+
+### Démonstration sur base de test (reproductible)
+`node scripts/test-reset-compte-pro-pglite.mjs` → **SUCCES_GLOBAL**, dont :
+- `A_complet_stock_zero` (mode complet → `product_stock=0`), `stock_B_a_zero` (mode stocks → mouvements+stock=0), `D_stock_zero` ;
+- `A_conserve_produits` / `B_conserve_produits` (catalogue conservé) ;
+- rollback complet sur échec SQL.
+
+### Périmètre vérifié (demande utilisateur)
+Stocks par dépôt (nécéssaire : aucune table dédiée), mouvements (`stock_movements`=0), inventaires (`inventory_counts`=0), données calculées (toutes dérivées de `products.stock`=0). Achats/fournisseurs/interventions (quantités) : tables vides pour PSR (reset complet).
+
+### Authorisation
+Aucune nouvelle écriture destructive en Production n'a été effectuée ni n'est nécessaire. Toute future réinitialisation PSR resterait soumise à autorisation explicite distincte.
+
+**Production : intacte pour cette vérification (lectures seules). Point de Vente, thème dynamique par établissement, permissions et données existants : préservés.**

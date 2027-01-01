@@ -247,7 +247,7 @@ async function main() {
       await ctx.close();
     }
 
-    // --- 4. Super Admin (identité institutionnelle acier)
+    // --- 4. Super Admin (identité institutionnelle acier + sélecteur Clair/Sombre)
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await ctx.newPage();
@@ -258,6 +258,61 @@ async function main() {
       const saTheme = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme-sidebar-bg').trim());
       record('Super Admin (thème institutionnel acier #151d23 appliqué)', saTheme.toLowerCase() === '#151d23', `--theme-sidebar-bg(root)=${saTheme}`);
       record('Super Admin rendu', blocked.length === 0, `bloqués=${blocked.length}`);
+
+      // Exigence 2 — sélecteur Clair/Sombre visible dans le header + mémorisation.
+      const toggle = page.getByRole('button', { name: /Passer en mode clair|Passer en mode sombre/i }).first();
+      const toggleVisible = await toggle.isVisible().catch(() => false);
+      record('Super Admin (sélecteur Clair/Sombre visible dans le Header)', toggleVisible);
+      if (toggleVisible) {
+        const bgAvant = await page.evaluate(() => getComputedStyle(document.querySelector('.ad-sa-shell')).backgroundColor);
+        await toggle.click(); // sombre -> clair
+        await page.waitForTimeout(500);
+        const modeApres = await page.evaluate(() => document.querySelector('.ad-sa-shell')?.getAttribute('data-sa-mode'));
+        const bgApres = await page.evaluate(() => getComputedStyle(document.querySelector('.ad-sa-shell')).backgroundColor);
+        const saved = await page.evaluate(() => localStorage.getItem('auto-dyali-sa-affichage'));
+        await shoot(page, '06b-super-admin-mode-clair.png');
+        record('Super Admin (bascule vers mode clair appliquée)', modeApres === 'clair' && bgApres === 'rgb(244, 241, 234)', `data-sa-mode=${modeApres} bg=${bgApres} (avant=${bgAvant})`);
+        record('Super Admin (choix mémorisé en localStorage)', saved === 'clair', `auto-dyali-sa-affichage=${saved}`);
+        // Mémorisation après rechargement de la page.
+        await page.reload({ waitUntil: 'networkidle', timeout: 45000 });
+        await page.waitForTimeout(1200);
+        const modeReload = await page.evaluate(() => document.querySelector('.ad-sa-shell')?.getAttribute('data-sa-mode'));
+        record('Super Admin (mode clair conservé après rechargement)', modeReload === 'clair', `data-sa-mode=${modeReload}`);
+        // Retour en sombre pour propreté.
+        await page.getByRole('button', { name: /Passer en mode sombre/i }).first().click().catch(() => {});
+        await page.waitForTimeout(300);
+      }
+      await ctx.close();
+    }
+
+    // --- 4bis. Exigence 1 — couleurs personnalisées Super Admin répercutées (thème super_admin personnalisé)
+    {
+      const customSaTheme = {
+        theme_name: 'qa-sa-custom', mode: 'sombre',
+        background_color: '#201414', background_image_url: null, background_texture: 'none',
+        background_texture_color: '#c6aa78', background_texture_opacity: 0.08,
+        background_image_position: 'center', background_image_size: 'cover', background_image_opacity: 1,
+        logo_url: null, logo_size: 100, logo_position: 'left',
+        sidebar_image_url: null, sidebar_image_opacity: 0.25, sidebar_image_position: 'center',
+        card_background_image_url: null, card_background_opacity: 0.15,
+        sidebar_bg_color: '#3a1f1f', sidebar_text_color: '#e8d5d5', sidebar_icon_color: '#d5a0a0', sidebar_selected_color: '#e0b0b0',
+        header_bg_color: '#2a1616', header_text_color: '#f0e0e0',
+        card_bg_color: '#332020', card_border_color: '#4d3333',
+        button_primary_color: '#b06060', button_secondary_color: '#3d2a2a',
+        text_color: '#f0e0e0', title_color: '#e8b0b0', border_color: '#4d3333', separator_color: '#3d2a2a',
+        shadow_color: 'rgba(0,0,0,0.3)', notification_color: '#d5a0a0', status_color: '#d6a34d', accent_color: '#e0b0b0',
+      };
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await ctx.newPage();
+      const { blocked } = await installMocks(page, { role: 'saas_admin', theme: customSaTheme });
+      await page.goto(`${BASE}/super-admin/`, { waitUntil: 'networkidle', timeout: 45000 });
+      await page.waitForTimeout(1800);
+      const saSidebar = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme-sidebar-bg').trim());
+      const saBg = await page.evaluate(() => getComputedStyle(document.querySelector('.ad-sa-shell')).backgroundColor);
+      await shoot(page, '06c-super-admin-theme-personnalise.png');
+      record('Super Admin (couleurs personnalisées répercutées — sidebar #3a1f1f)', saSidebar.toLowerCase() === '#3a1f1f', `--theme-sidebar-bg=${saSidebar}`);
+      record('Super Admin (couleurs personnalisées répercutées — fond shell #201414)', saBg === 'rgb(32, 20, 20)', `bg shell=${saBg}`);
+      record('Super Admin thème personnalisé (zéro appel externe)', blocked.length === 0, `bloqués=${blocked.length}`);
       await ctx.close();
     }
 

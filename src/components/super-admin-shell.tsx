@@ -180,12 +180,40 @@ export function SuperAdminShell({
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? "";
 
+  /* SIGNATURE — sélecteur d'affichage Clair/Sombre du Super Admin (header).
+     Mémorisation locale du choix (`auto-dyali-sa-affichage`). Strictement
+     scopé au shell Super Admin : n'affecte ni le thème dynamique par
+     établissement (Pro), ni le Point de Vente, ni les permissions. */
+  // Toujours démarrer sur l'état par défaut (sombre) pour hydrater sans écart
+  // avec le HTML statique, puis appliquer le choix persisté côté navigateur
+  // (motif établi dans use-menu-mega-pro.ts).
+  const [modeAffichage, setModeAffichage] = useState<"clair" | "sombre">("sombre");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("auto-dyali-sa-affichage");
+      if (saved === "clair" || saved === "sombre") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setModeAffichage(saved);
+      }
+    } catch { /* stockage indisponible : défaut sombre */ }
+  }, []);
+  const basculerModeAffichage = () => {
+    setModeAffichage((prev) => {
+      const next = prev === "sombre" ? "clair" : "sombre";
+      try { localStorage.setItem("auto-dyali-sa-affichage", next); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
   /* SIGNATURE — thème Super Admin (institutionnel acier) appliqué sur TOUTES
      les pages du portail (y compris la vue générale, qui n'utilise pas
      super-admin-module-page). Mécanisme inchangé : un thème `super_admin`
-     sauvegardé depuis Supabase reste prioritaire sur les défauts. */
+     sauvegardé/personnalisé depuis Supabase reste prioritaire sur les défauts
+     (les couleurs personnalisées se répercutent automatiquement). Le défaut
+     acier est appliqué immédiatement pour éviter tout flash au chargement. */
   useEffect(() => {
     let vivant = true;
+    applyThemeToDOM(DEFAULT_THEMES.super_admin); // défaut immédiat (anti-flash)
     void (async () => {
       if (!supabase) return;
       const { data, error } = await supabase.rpc("get_theme_settings", {
@@ -219,7 +247,7 @@ export function SuperAdminShell({
   }
 
   return (
-    <div className="ad-sa-shell flex h-screen flex-col bg-[var(--theme-bg,#111514)] text-[var(--theme-text,#d8dad5)]">
+    <div data-sa-mode={modeAffichage} className="ad-sa-shell flex h-screen flex-col bg-[var(--theme-bg,#111514)] text-[var(--theme-text,#d8dad5)]">
       {/* Topbar — identité SaaS Control Center */}
       <header className="ad-sa-topbar flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3 md:px-5 md:py-4">
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
@@ -302,11 +330,36 @@ export function SuperAdminShell({
             <span className="hidden xl:inline">{compact ? "Développer" : "Réduire"}</span>
           </button>
 
+          {/* SIGNATURE — sélecteur d'affichage Clair/Sombre (header Super Admin,
+              même zone fonctionnelle d'actions que le Pro). Mémorisé en
+              localStorage. Icône soleil (mode clair) / lune (mode sombre). */}
+          <button
+            type="button"
+            onClick={basculerModeAffichage}
+            className="ad-sa-toggle inline-flex h-11 w-11 items-center justify-center rounded-xl transition"
+            aria-label={modeAffichage === "sombre" ? "Passer en mode clair" : "Passer en mode sombre"}
+            aria-pressed={modeAffichage === "clair"}
+            title={modeAffichage === "sombre" ? "Affichage : sombre — passer en clair" : "Affichage : clair — passer en sombre"}
+          >
+            {modeAffichage === "sombre" ? (
+              /* Lune */
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16.5 10.5A6.5 6.5 0 0 1 9.5 3.5a6.5 6.5 0 1 0 7 7Z" />
+              </svg>
+            ) : (
+              /* Soleil */
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="10" cy="10" r="3.6" />
+                <path d="M10 1.6v2.2M10 16.2v2.2M1.6 10h2.2M16.2 10h2.2M4.1 4.1l1.6 1.6M14.3 14.3l1.6 1.6M15.9 4.1l-1.6 1.6M5.7 14.3l-1.6 1.6" />
+              </svg>
+            )}
+          </button>
+
           <span className="hidden h-5 border-l border-[var(--theme-border,#39433e)]/30 sm:block" />
           <button
             type="button"
             onClick={() => void onLogout()}
-            className="flex h-11 items-center gap-2 rounded-xl px-2.5 text-sm text-[#D8948E] transition hover:bg-[#323d37] sm:px-3"
+            className="ad-sa-logout flex h-11 items-center gap-2 rounded-xl px-2.5 text-sm text-[#D8948E] transition hover:bg-[#323d37] sm:px-3"
             aria-label="Déconnexion"
             title="Déconnexion"
           >

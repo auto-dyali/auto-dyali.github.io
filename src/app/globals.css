@@ -3994,11 +3994,61 @@ textarea {
 
 /* --- Shell Super Admin (SaaS Control Center) --- */
 .ad-sa-shell {
-  /* SIGNATURE Super Admin — repli scopé « graphite acier » institutionnel
-     (distinct du Pro obsidienne/champagne). Un thème `super_admin` sauvegardé
-     depuis Supabase reste prioritaire via les variables --theme-*. */
-  --theme-bg: #10161a;
+  /* SIGNATURE Super Admin — l'identité « graphite acier » institutionnelle
+     (distincte du Pro obsidienne/champagne) est fournie par le thème
+     `super_admin` (DEFAULT_THEME_SUPER_ADMIN) appliqué au shell. Aucun verrou
+     scopé ici : un thème `super_admin` personnalisé/sauvegardé depuis Supabase
+     (personnalisation des thèmes) reste prioritaire — les couleurs
+     personnalisées se répercutent donc automatiquement dans l'interface. */
   font-family: inherit;
+}
+
+/* ---------------------------------------------------------------------
+ * SIGNATURE Super Admin — mode d'affichage « Clair » (sélecteur du header,
+ * mémorisé en localStorage `auto-dyali-sa-affichage`).
+ * Strictement scopé au shell Super Admin : le thème dynamique par
+ * établissement (Pro), le Point de Vente et les permissions ne sont pas
+ * affectés. En mode sombre (défaut), les variables --theme-* du thème
+ * `super_admin` (académie acier) s'appliquent depuis :root.
+ * ------------------------------------------------------------------- */
+.ad-sa-shell[data-sa-mode="clair"] {
+  --theme-bg: #f4f1ea;
+  --theme-sidebar-bg: #ffffff;
+  --theme-sidebar-text: #5a6b63;
+  --theme-sidebar-icon: #84998b;
+  --theme-sidebar-selected: #b99a68;
+  --theme-header-bg: #ffffff;
+  --theme-header-text: #3a4b43;
+  --theme-card-bg: #ffffff;
+  --theme-card-border: #d8dccc;
+  --theme-text: #3a4b43;
+  --theme-title: #2c3d37;
+  --theme-border: #d8dccc;
+  --theme-separator: #e3e0d4;
+  --theme-shadow: rgba(40, 45, 40, 0.12);
+  --theme-notification: #6fa88b;
+  --theme-status: #d6a34d;
+  --theme-accent: #b99a68;
+}
+/* Finitions mode clair : accents jusqu'ici codés en sombre. */
+.ad-sa-shell[data-sa-mode="clair"] .ad-sa-toggle {
+  color: #5a6b63;
+}
+.ad-sa-shell[data-sa-mode="clair"] .ad-sa-toggle:hover {
+  background: #eceae0;
+  border-color: rgba(185, 154, 104, 0.45);
+}
+.ad-sa-shell[data-sa-mode="clair"] .ad-sa-logout {
+  color: #b05a56;
+}
+.ad-sa-shell[data-sa-mode="clair"] .ad-sa-logout:hover {
+  background: #f3e3e1;
+}
+.ad-sa-shell[data-sa-mode="clair"] .ad-sa-sidebar {
+  box-shadow: 16px 0 38px rgba(40, 45, 40, 0.10);
+}
+.ad-sa-shell[data-sa-mode="clair"] .ad-sa-topbar {
+  box-shadow: 0 8px 24px rgba(40, 45, 40, 0.08);
 }
 .ad-sa-topbar {
   background: var(--theme-header-bg, #1c2421);
