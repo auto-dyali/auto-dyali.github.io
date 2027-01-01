@@ -44,7 +44,9 @@ Diagnostic en lecture seule préparé (non exécutable : pas d'accès DB) :
   supabase functions list --project-ref yocufscgninxiihwiepa
   ```
   Aucun secret requis (SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY sont injectés automatiquement dans l'Edge Runtime).
-- Diagnostic SQL : `supabase/verification/diagnostic-edge-secure-update-password.sql`.
+- **Production** : `scripts/deploy-secure-update-password-production.sh` (nouveau) — refuse toute exécution si le project-ref n'est pas exactement `nxmsqqoflskfajqrqddw` (Production), vérifie l'authentification (`supabase whoami`), affiche la cible puis déploie et vérifie la présence de la fonction.
+- Diagnostic SQL Staging : `supabase/verification/diagnostic-edge-secure-update-password.sql`.
+- **Production** : `scripts/verify-secure-update-password-production.sql` (mêmes diagnostics, avec les colonnes `schemaname, tablename, policyname, roles, cmd` et filtre `p.proname ILIKE '%password%'`).
 
 ## 5. TESTS
 
@@ -60,12 +62,15 @@ Nouveaux pour cette étape : `scripts/test-secure-update-password.mjs` (10 struc
 
 ## 7. PROBLÈME SUIVANT
 
-**Déploiement Staging impossible** : aucun accès Supabase authentifié (CLI absente/non connectée, aucune variable `SUPABASE_ACCESS_TOKEN`, endpoint MCP 401, aucun outil MCP Supabase exposé dans ce runtime). Action humaine indispensable : s'authentifier (`supabase login` ou via le MCP Supabase configuré dans `~/.config/opencode/opencode.json`) puis exécuter `scripts/deploy-secure-update-password.sh` (project-ref `yocufscgninxiihwiepa`). Toute la préparation est en place (code finalisé, tests structurels, scripts, procédure documentée).
+**Déploiement Staging impossible** : aucun accès Supabase authentifié (CLI absente/non connectée, aucune variable `SUPABASE_ACCESS_TOKEN`, endpoint MCP 401, aucun outil MCP Supabase exposé dans ce runtime). Action humaine indispensable : s'authentifier (`supabase login` ou via le MCP Supabase configuré dans `~/.config/opencode/opencode.json`) puis exécuter `scripts/deploy-secure-update-password.sh` (project-ref `yocufscgninxiihwiepa`).
+
+**Production** : le script `scripts/deploy-secure-update-password-production.sh` est prêt (project-ref attendu : `nxmsqqoflskfajqrqddw`) ; il n'a pas été exécuté (aucune authentification Production). Le diagnostic SQL Production est prêt : `scripts/verify-secure-update-password-production.sql`. Aucun secret n'a été lu, stocké ou affiché.
 
 ## 8. DÉCISION GO / NO-GO
 
 - **Code Edge Function** : TERMINÉ / TESTÉ (structurel : 10 tests, `deno check` OK).
-- **Déploiement Staging** : **BLOQUÉ** (dépend de l'authentification Supabase manquante).
+- **Déploiement Staging** : **BLOQUÉ** (dépend de l'authentification Supabase manquante) ; script de déploiement prêt (`scripts/deploy-secure-update-password.sh`).
+- **Déploiement Production** : **BLOQUÉ** (aucune authentification) ; script préparé (`scripts/deploy-secure-update-password-production.sh`, project-ref `nxmsqqoflskfajqrqddw`) et diagnostic SQL Production prêts.
 - **Parcours changement de mot de passe** : **BLOQUÉ** côté runtime (les pages invoquent désormais l'EF ; sans déploiement l'appel échoue proprement avec le message d'erreur).
 - **Déploiement Production** : NON AUTORISÉ (GO explicite requis ; project_ref Production `nxmsqqoflskfajqrqddw` n'a jamais été utilisée).
 - **Production** : NON TOUCHÉE.
