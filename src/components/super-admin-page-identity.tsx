@@ -29,13 +29,13 @@ const IDENTITES: Record<string, PageIdentity> = {
     motif: "grid",
   },
   "/super-admin/entreprises/": {
-    key: "abonnes", numero: "02", icone: "▤", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    key: "abonnes", numero: "02", icone: "▤", accent: "#C6AA78", accentFond: "rgba(198, 170, 120,0.12)",
     fil: ["Portefeuille", "Abonnés professionnels"],
     blurb: "Entreprises et garages abonnés à AUTO DYALI. Identifiants professionnels, formules et échéances.",
     motif: "rows",
   },
   "/super-admin/managers/": {
-    key: "utilisateurs", numero: "03", icone: "◎", accent: "#5B7FC7", accentFond: "rgba(91,127,199,0.12)",
+    key: "utilisateurs", numero: "03", icone: "◎", accent: "#6E86B8", accentFond: "rgba(91,127,199,0.12)",
     fil: ["Identités", "Utilisateurs & Managers"],
     blurb: "Comptes Managers et professionnels, rôles, rattachement et gestion des accès.",
     motif: "dots",
@@ -53,7 +53,7 @@ const IDENTITES: Record<string, PageIdentity> = {
     motif: "columns",
   },
   "/super-admin/paiements/": {
-    key: "finance", numero: "06", icone: "◈", accent: "#7FBF9E", accentFond: "rgba(127,191,158,0.12)",
+    key: "finance", numero: "06", icone: "◈", accent: "#8FC3A5", accentFond: "rgba(143, 195, 165,0.12)",
     fil: ["Finance", "Finance & facturation"],
     blurb: "État réel des abonnements facturables. Aucun paiement ni facture inventé.",
     motif: "bars",
@@ -71,7 +71,7 @@ const IDENTITES: Record<string, PageIdentity> = {
     motif: "nodes",
   },
   "/super-admin/roles/": {
-    key: "securite", numero: "09", icone: "⛨", accent: "#C79A6B", accentFond: "rgba(199,154,107,0.12)",
+    key: "securite", numero: "09", icone: "⛨", accent: "#D0A35F", accentFond: "rgba(199,154,107,0.12)",
     fil: ["Gouvernance", "Sécurité & permissions"],
     blurb: "Rôles, permissions appliquées côté serveur, isolation multi-tenant et RLS.",
     motif: "shield",
@@ -83,7 +83,7 @@ const IDENTITES: Record<string, PageIdentity> = {
     motif: "lines",
   },
   "/super-admin/parametres/": {
-    key: "systeme", numero: "11", icone: "⚙", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    key: "systeme", numero: "11", icone: "⚙", accent: "#C6AA78", accentFond: "rgba(198, 170, 120,0.12)",
     fil: ["Plateforme", "Système & paramètres"],
     blurb: "Identité AUTO DYALI, coordonnées administratives et état des services.",
     motif: "gears",
@@ -91,7 +91,7 @@ const IDENTITES: Record<string, PageIdentity> = {
   /* Session 3 (UX globale) — identités des sous-pages profondes pour un
      fil d'Ariane exact. Ajoutitif : aucune identité existante modifiée. */
   "/super-admin/parametres/themes/": {
-    key: "themes", numero: "11.1", icone: "◐", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    key: "themes", numero: "11.1", icone: "◐", accent: "#C6AA78", accentFond: "rgba(198, 170, 120,0.12)",
     fil: ["Plateforme", "Système & paramètres", "Thèmes"],
     blurb: "Thèmes visuels Super Admin : couleurs, typos et identité de l'espace d'administration.",
     motif: "gears",
@@ -121,19 +121,19 @@ const IDENTITES: Record<string, PageIdentity> = {
     motif: "rows",
   },
   "/super-admin/garages/": {
-    key: "garages", numero: "02.1", icone: "▤", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    key: "garages", numero: "02.1", icone: "▤", accent: "#C6AA78", accentFond: "rgba(198, 170, 120,0.12)",
     fil: ["Portefeuille", "Entreprises", "Garages"],
     blurb: "Parc garage : établissements, formules et état des abonnements garages.",
     motif: "rows",
   },
   "/super-admin/onboarding/": {
-    key: "onboarding", numero: "02.2", icone: "➤", accent: "#8FB59B", accentFond: "rgba(143,181,155,0.12)",
+    key: "onboarding", numero: "02.2", icone: "➤", accent: "#C6AA78", accentFond: "rgba(198, 170, 120,0.12)",
     fil: ["Portefeuille", "Entreprises", "Onboarding"],
     blurb: "Parcours d'intégration des nouveaux abonnés professionnels.",
     motif: "columns",
   },
   "/super-admin/invitations/": {
-    key: "invitations", numero: "03.1", icone: "✉", accent: "#5B7FC7", accentFond: "rgba(91,127,199,0.12)",
+    key: "invitations", numero: "03.1", icone: "✉", accent: "#6E86B8", accentFond: "rgba(91,127,199,0.12)",
     fil: ["Identités", "Utilisateurs & Managers", "Invitations"],
     blurb: "Invitations envoyées, statuts et activations des comptes.",
     motif: "dots",

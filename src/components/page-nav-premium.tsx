@@ -242,7 +242,7 @@ export function PageNavPremium({
               {part.actif ? (
                 <span className="ad-nav-fil-actif" aria-current="page">{part.label}</span>
               ) : (
-                <Link href={part.href} className="inline-flex min-h-11 items-center transition hover:text-[#E8ECE8]">{part.label}</Link>
+                <Link href={part.href} className="inline-flex min-h-11 items-center transition hover:text-[#D8DAD5]">{part.label}</Link>
               )}
             </span>
           ))}

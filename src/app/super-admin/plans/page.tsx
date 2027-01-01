@@ -180,13 +180,13 @@ export default function PlansPage() {
         description="Forfaits, prix, durées d’essai, limites et matrice de droits réellement éditables. Toute modification est journalisée côté serveur via RPC. Le cycle de vie des abonnements est géré dans la vue dédiée."
         action={
           <>
-            <Link href="/super-admin/abonnements/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Cycle de vie abonnements</Link>
-            <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter la matrice CSV</button>
+            <Link href="/super-admin/abonnements/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Cycle de vie abonnements</Link>
+            <button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter la matrice CSV</button>
           </>
         }
       />
 
-      {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
 
       {loading ? (
@@ -244,7 +244,7 @@ export default function PlansPage() {
                         {erreurStockage[plan.code] ? (
                           <p className="mt-1 text-[11px] text-[#D98B83]" role="alert">{erreurStockage[plan.code]}</p>
                         ) : (
-                          <p className="mt-1 text-[11px] text-[#A7B7A8]">Quota attribué : {formaterQuotaMo(b.storage_mb)}.</p>
+                          <p className="mt-1 text-[11px] text-[#A7AEA8]">Quota attribué : {formaterQuotaMo(b.storage_mb)}.</p>
                         )}
                       </div>
                     </div>
@@ -256,22 +256,22 @@ export default function PlansPage() {
 
           {/* Matrice de droits */}
           <section className="carte mt-6 overflow-hidden">
-            <div className="border-b border-[#8FB59B]/10 p-5">
+            <div className="border-b border-[#C6AA78]/10 p-5">
               <h2 className="font-bold">Matrice de droits</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">Active ou désactive un module par forfait — exécution immédiate via RPC et journalisation.</p>
+              <p className="mt-1 text-xs text-[#A7AEA8]">Active ou désactive un module par forfait — exécution immédiate via RPC et journalisation.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                   <tr>
                     <th className="px-5 py-3">Fonctionnalité</th>
                     {plans.map((p) => <th key={p.code} className="px-5 py-3 text-center">{p.label}</th>)}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {FEATURES_PILOTEES.map((f) => (
                     <tr key={f}>
-                      <td className="px-5 py-3 text-[#E8ECE8]">{FEATURE_LABEL[f] ?? f}</td>
+                      <td className="px-5 py-3 text-[#D8DAD5]">{FEATURE_LABEL[f] ?? f}</td>
                       {plans.map((p) => {
                         const cle = `${p.code}:${f}`;
                         const actif = featureSet.get(cle) ?? false;
@@ -284,7 +284,7 @@ export default function PlansPage() {
                               aria-label={`${FEATURE_LABEL[f] ?? f} pour ${p.label}`}
                               disabled={traitement === cle}
                               onClick={() => void basculerFeature(p.code, f, !actif)}
-                              className={`inline-flex h-6 w-11 items-center rounded-full transition disabled:opacity-40 ${actif ? "bg-[#5D9E7F]" : "bg-[#344440]"}`}
+                              className={`inline-flex h-6 w-11 items-center rounded-full transition disabled:opacity-40 ${actif ? "bg-[#6FA88B]" : "bg-[#323d37]"}`}
                             >
                               <span className={`h-5 w-5 rounded-full bg-white transition ${actif ? "translate-x-5" : "translate-x-0.5"}`} />
                             </button>

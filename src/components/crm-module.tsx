@@ -33,9 +33,9 @@ type Evenement = { id: string; lead_id: string; event_type: string; body: string
 
 const ETAPES: { cle: string; label: string; couleur: string }[] = [
   { cle: "prospect", label: "Prospects", couleur: "#5B8A8F" },
-  { cle: "demo", label: "Démonstrations", couleur: "#D6B66F" },
+  { cle: "demo", label: "Démonstrations", couleur: "#CBAA6E" },
   { cle: "trial", label: "Essais", couleur: "#A8BB87" },
-  { cle: "negotiation", label: "Négociation", couleur: "#E9D998" },
+  { cle: "negotiation", label: "Négociation", couleur: "#E6D3A0" },
   { cle: "won", label: "Gagnés", couleur: "#38A987" },
   { cle: "lost", label: "Perdus", couleur: "#D66868" },
 ];
@@ -448,7 +448,7 @@ export function CrmModule() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Recherche */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8] sm:col-span-2">
+            <label className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8] sm:col-span-2">
               Recherche
               <input
                 type="text"
@@ -464,7 +464,7 @@ export function CrmModule() {
           </div>
           {/* Filtre étape */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
+            <label className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">
               Étape
               <select
                 value={filtre.stage === "tous" ? "" : filtre.stage}
@@ -521,7 +521,7 @@ export function CrmModule() {
           </div>
           {/* Filtre propriétaire */}
           <div>
-            <label className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
+            <label className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">
               Propriétaire
               <select
                 value={filtre.owner === "tous" ? "" : filtre.owner}
@@ -545,7 +545,7 @@ export function CrmModule() {
             <button
               type="button"
               onClick={reinitialiserFiltres}
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440] hover:text-[#E8ECE8]"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37] hover:text-[#D8DAD5]"
             >
               Réinitialiser
             </button>
@@ -556,7 +556,7 @@ export function CrmModule() {
               type="button"
               onClick={handleExportCSV}
               disabled={exportEnCours}
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#31ffb0] hover:text-[#000] mt-2"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#31ffb0] hover:text-[#000] mt-2"
             >
               {exportEnCours ? "Export…" : "Export CSV"}
             </button>
@@ -567,18 +567,18 @@ export function CrmModule() {
               type="button"
               onClick={precedentPage}
               disabled={page <= 1}
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440] hover:text-[#E8ECE8]"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37] hover:text-[#D8DAD5]"
             >
               Précédent
             </button>
-            <span className="mx-2 text-sm text-[#A7B7A8]">
+            <span className="mx-2 text-sm text-[#A7AEA8]">
               page {page} / {totalPages}
             </span>
             <button
               type="button"
               onClick={prochainePage}
               disabled={page >= totalPages}
-              className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440] hover:text-[#E8ECE8]"
+              className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37] hover:text-[#D8DAD5]"
             >
               Suivant
             </button>
@@ -589,25 +589,25 @@ export function CrmModule() {
       {/* --- KPI --- */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Prospects au total</p>
+          <p className="text-xs text-[#A7AEA8]">Prospects au total</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : total}
           </p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">En essai / négociation</p>
+          <p className="text-xs text-[#A7AEA8]">En essai / négociation</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : kpi.trialNegotiation}
           </p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Convertis (gagnés)</p>
+          <p className="text-xs text-[#A7AEA8]">Convertis (gagnés)</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : kpi.won}
           </p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#8FB59B]">Relances dues aujourd'hui</p>
+          <p className="text-xs text-[#C6AA78]">Relances dues aujourd'hui</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : kpi.dueReminders}
           </p>
@@ -617,7 +617,7 @@ export function CrmModule() {
       {notice && (
         <p
           role="status"
-          className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]"
+          className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]"
         >
           {notice}
         </p>
@@ -633,7 +633,7 @@ export function CrmModule() {
       {exportEnCours && (
         <p
           role="status"
-          className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]"
+          className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]"
         >
           Génération CSV en cours…
         </p>
@@ -653,7 +653,7 @@ export function CrmModule() {
                   {etape.label}
                 </p>
                 <span
-                  className="rounded-full bg-[#344440] px-2 py-0.5 text-[11px] text-[#DFE7E2]"
+                  className="rounded-full bg-[#323d37] px-2 py-0.5 text-[11px] text-[#D8DAD5]"
                 >
                   {etape.count}
                 </span>
@@ -665,24 +665,24 @@ export function CrmModule() {
                       type="button"
                       onClick={() => setSelection(lead)}
                       className={
-                        `w-full rounded-lg border p-2.5 text-left transition hover:border-[#8FB59B]/50 ${
+                        `w-full rounded-lg border p-2.5 text-left transition hover:border-[#C6AA78]/50 ${
                           selection?.id === lead.id
-                            ? "border-[#8FB59B] bg-[#344440]"
-                            : "border-[#8FB59B]/15 bg-[#2C3735]"
+                            ? "border-[#C6AA78] bg-[#323d37]"
+                            : "border-[#C6AA78]/15 bg-[#29322E]"
                         }`
                       }
                     >
-                      <p className="truncate text-xs font-semibold text-[#E8ECE8]">
+                      <p className="truncate text-xs font-semibold text-[#D8DAD5]">
                         {lead.company}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#A7B7A8]">
+                      <p className="mt-0.5 truncate text-[11px] text-[#A7AEA8]">
                         {lead.city ?? "—"} ·
                         {lead.plan_interest
                           ? lead.plan_interest.toUpperCase()
                           : "forfait ?"}
                       </p>
                       {lead.next_action_at && (
-                        <p className="mt-1 text-[10px] text-[#8FB59B]">
+                        <p className="mt-1 text-[10px] text-[#C6AA78]">
                           Relance {dateFr(lead.next_action_at)}
                         </p>
                       )}
@@ -690,7 +690,7 @@ export function CrmModule() {
                   </li>
                 ))}
                 {!liste.length && (
-                  <li className="py-3 text-center text-[11px] text-[#A7B7A8]">
+                  <li className="py-3 text-center text-[11px] text-[#A7AEA8]">
                     Vide
                   </li>
                 )}
@@ -706,20 +706,20 @@ export function CrmModule() {
           <div className="carte p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">
                   Fiche prospect
                 </p>
                 <h2 className="titre-or mt-1 text-xl font-extrabold">
                   {selection.company}
                 </h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   {selection.contact_name ?? "Contact —"} {selection.city ? `· ${selection.city}` : ""} {selection.activity ? `· ${selection.activity}` : ""}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelection(null)}
-                className="text-2xl text-[#A7B7A8]"
+                className="text-2xl text-[#A7AEA8]"
                 aria-label="Fermer"
               >
                 ×
@@ -728,15 +728,15 @@ export function CrmModule() {
 
             <div className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
               {selection.email && (
-                <p className="text-[#E8ECE8]">✉ {selection.email}</p>
+                <p className="text-[#D8DAD5]">✉ {selection.email}</p>
               )}
               {selection.phone && (
-                <p className="text-[#E8ECE8]">☎ {selection.phone}</p>
+                <p className="text-[#D8DAD5]">☎ {selection.phone}</p>
               )}
-              <p className="text-[#A7B7A8]">Inscrit le {dateFr(selection.created_at)}</p>
+              <p className="text-[#A7AEA8]">Inscrit le {dateFr(selection.created_at)}</p>
             </div>
 
-            <label className="mt-4 block text-xs text-[#A7B7A8]">
+            <label className="mt-4 block text-xs text-[#A7AEA8]">
               Étape du pipeline
               <select
                 className="champ mt-1 min-h-11"
@@ -753,29 +753,29 @@ export function CrmModule() {
             </label>
 
             {/* Journal */}
-            <div className="mt-5 border-t border-[#8FB59B]/10 pt-4">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8]">
+            <div className="mt-5 border-t border-[#C6AA78]/10 pt-4">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7AEA8]">
                 Historique des contacts
               </p>
               <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
                 {eventsChargement && (
-                  <li className="text-xs text-[#A7B7A8]">Chargement de l’historique…</li>
+                  <li className="text-xs text-[#A7AEA8]">Chargement de l’historique…</li>
                 )}
                 {eventsLead.map((ev) => (
                   <li
                     key={ev.id}
-                    className="rounded-lg bg-[#344440]/50 px-3 py-2 text-sm"
+                    className="rounded-lg bg-[#323d37]/50 px-3 py-2 text-sm"
                   >
                     <p
-                      className="text-[10px] uppercase text-[#A7B7A8]"
+                      className="text-[10px] uppercase text-[#A7AEA8]"
                     >
                       {ev.event_type === "stage_change" ? "Changement d'étape" : ev.event_type === "call" ? "Appel" : ev.event_type === "demo" ? "Démonstration" : "Note"} · {new Date(ev.created_at).toLocaleString("fr-FR")}
                     </p>
-                    <p className="mt-1 leading-5 text-[#E8ECE8]">{ev.body}</p>
+                    <p className="mt-1 leading-5 text-[#D8DAD5]">{ev.body}</p>
                   </li>
                 ))}
                 {!eventsChargement && !eventsLead.length && (
-                  <li className="text-xs text-[#A7B7A8]">Aucun échange enregistré.</li>
+                  <li className="text-xs text-[#A7AEA8]">Aucun échange enregistré.</li>
                 )}
               </ul>
 
@@ -817,7 +817,7 @@ export function CrmModule() {
           <form onSubmit={(e) => void creerLead(e)} className="carte my-4 w-full max-w-lg p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">
+                <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">
                   CRM plateforme
                 </p>
                 <h2 className="titre-or mt-1 text-xl font-extrabold">
@@ -827,7 +827,7 @@ export function CrmModule() {
               <button
                 type="button"
                 onClick={() => setOuvert(false)}
-                className="text-2xl text-[#A7B7A8]"
+                className="text-2xl text-[#A7AEA8]"
                 aria-label="Fermer"
               >
                 ×
@@ -835,7 +835,7 @@ export function CrmModule() {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <label className="text-xs text-[#A7B7A8] sm:col-span-2">
+              <label className="text-xs text-[#A7AEA8] sm:col-span-2">
                 Entreprise *
                 <input
                   required
@@ -847,7 +847,7 @@ export function CrmModule() {
                   }
                 />
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Contact
                 <input
                   className="champ mt-1 min-h-11"
@@ -858,7 +858,7 @@ export function CrmModule() {
                   }
                 />
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Téléphone
                 <input
                   className="champ mt-1 min-h-11"
@@ -869,7 +869,7 @@ export function CrmModule() {
                   }
                 />
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Email
                 <input
                   type="email"
@@ -880,7 +880,7 @@ export function CrmModule() {
                   }
                 />
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Ville
                 <input
                   className="champ mt-1 min-h-11"
@@ -890,7 +890,7 @@ export function CrmModule() {
                   }
                 />
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Activité
                 <input
                   className="champ mt-1 min-h-11"
@@ -901,7 +901,7 @@ export function CrmModule() {
                   }
                 />
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Étape
                 <select
                   className="champ mt-1 min-h-11"
@@ -915,7 +915,7 @@ export function CrmModule() {
                   ))}
                 </select>
               </label>
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Forfait intéressé
                 <select
                   className="champ mt-1 min-h-11"
@@ -928,7 +928,7 @@ export function CrmModule() {
                   <option value="gold">GOLD</option>
                 </select>
               </label>
-              <div className="text-xs text-[#A7B7A8]">
+              <div className="text-xs text-[#A7AEA8]">
                 <ChampDateFr
                   label="Prochaine relance"
                   value={form.nextAction}
@@ -936,7 +936,7 @@ export function CrmModule() {
                   inputClassName="champ mt-1 min-h-11"
                 />
               </div>
-              <label className="text-xs text-[#A7B7A8] sm:col-span-2">
+              <label className="text-xs text-[#A7AEA8] sm:col-span-2">
                 Notes
                 <textarea
                   rows={3}
@@ -953,7 +953,7 @@ export function CrmModule() {
               <button
                 type="button"
                 onClick={() => { if (peutAbandonner(objetModifie(form, FORM_LEAD_VIDE))) setOuvert(false); }}
-                className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8]"
+                className="rounded-lg px-4 py-2 text-sm text-[#A7AEA8]"
               >
                 Annuler
               </button>
@@ -976,21 +976,21 @@ export function CrmModule() {
 export function CrmShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   return (
-    <main className="min-h-screen bg-[#252D2D] text-[#E8ECE8]">
+    <main className="min-h-screen bg-[#111514] text-[#D8DAD5]">
       <header
-        className="flex items-center justify-between border-b border-[#8FB59B]/15 bg-[#2C3735] px-5 py-4 lg:px-10"
+        className="flex items-center justify-between border-b border-[#C6AA78]/15 bg-[#29322E] px-5 py-4 lg:px-10"
       >
         <Logo compact />
         <div className="flex items-center gap-4">
           <span
-            className="hidden text-sm text-[#A7B7A8] sm:block"
+            className="hidden text-sm text-[#A7AEA8] sm:block"
           >
             Super Admin · {FEATURE_LABEL.crm ?? "CRM"}
           </span>
           <button
             type="button"
             onClick={() => router.replace("/super-admin/")}
-            className="text-sm text-[#8FB59B] hover:underline"
+            className="text-sm text-[#C6AA78] hover:underline"
           >
             Pilotage
           </button>

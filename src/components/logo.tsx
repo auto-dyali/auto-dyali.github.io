@@ -39,7 +39,7 @@ export function Logo({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={finalSrc} alt="AUTO DYALI" className={cn("object-contain", compact ? "h-10 w-10" : "h-32 w-32")} style={{ height: compact ? "2.5rem" : "var(--theme-logo-size, 8rem)", width: "auto" }} />
       {!compact && (
-        <span className="text-[9px] tracking-[0.3em] uppercase text-[#A7B7A8]/80 mt-2">
+        <span className="text-[9px] tracking-[0.3em] uppercase text-[#A7AEA8]/80 mt-2">
           Votre partenaire automobile de confiance
         </span>
       )}

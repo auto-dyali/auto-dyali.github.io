@@ -522,30 +522,30 @@ export default function OnboardingPage() {
           description="Le compte Auth, l'établissement, l'abonnement, les permissions et l'invitation ont été enregistrés côté serveur."
         />
         <div className="sa3d-root sa3d-panel mt-6 p-6">
-          <h2 className="font-bold text-[#E8ECE8]">
+          <h2 className="font-bold text-[#D8DAD5]">
             {resultat.idempotent ? "Requête déjà traitée (idempotence)" : "Création confirmée"}
           </h2>
-          <dl className="mt-4 grid gap-2 text-xs text-[#A7B7A8] sm:grid-cols-2">
-            <div><dt className="uppercase">Identifiant professionnel</dt><dd className="font-mono text-[#E8ECE8]">{String(resultat.professional_id ?? form.professionalId)}</dd></div>
-            <div><dt className="uppercase">Identifiant de connexion</dt><dd className="font-mono text-[#E8ECE8]">{String(resultat.login_id ?? form.loginId)}</dd></div>
-            <div><dt className="uppercase">Établissement</dt><dd className="font-mono text-[#E8ECE8]">{String(resultat.establishment_id ?? "—")}</dd></div>
-            <div><dt className="uppercase">Abonnement</dt><dd className="font-mono text-[#E8ECE8]">{String(resultat.subscription_id ?? "—")}</dd></div>
-            <div><dt className="uppercase">Manager Auth</dt><dd className="font-mono text-[#E8ECE8]">{String(resultat.manager_user_id ?? "—")}</dd></div>
-            <div><dt className="uppercase">Invitation</dt><dd className="font-mono text-[#E8ECE8]">{String(resultat.invitation_id ?? "—")}</dd></div>
+          <dl className="mt-4 grid gap-2 text-xs text-[#A7AEA8] sm:grid-cols-2">
+            <div><dt className="uppercase">Identifiant professionnel</dt><dd className="font-mono text-[#D8DAD5]">{String(resultat.professional_id ?? form.professionalId)}</dd></div>
+            <div><dt className="uppercase">Identifiant de connexion</dt><dd className="font-mono text-[#D8DAD5]">{String(resultat.login_id ?? form.loginId)}</dd></div>
+            <div><dt className="uppercase">Établissement</dt><dd className="font-mono text-[#D8DAD5]">{String(resultat.establishment_id ?? "—")}</dd></div>
+            <div><dt className="uppercase">Abonnement</dt><dd className="font-mono text-[#D8DAD5]">{String(resultat.subscription_id ?? "—")}</dd></div>
+            <div><dt className="uppercase">Manager Auth</dt><dd className="font-mono text-[#D8DAD5]">{String(resultat.manager_user_id ?? "—")}</dd></div>
+            <div><dt className="uppercase">Invitation</dt><dd className="font-mono text-[#D8DAD5]">{String(resultat.invitation_id ?? "—")}</dd></div>
           </dl>
 
           <div className="mt-5">
-            <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Transmission</h3>
+            <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8]">Transmission</h3>
             <ul className="mt-2 space-y-2 text-sm">
               {delivery.length === 0 && (
-                <li className="text-[#A7B7A8]">Aucun statut de transmission renvoyé par le serveur.</li>
+                <li className="text-[#A7AEA8]">Aucun statut de transmission renvoyé par le serveur.</li>
               )}
               {delivery.map((d) => (
                 <li key={d.channel} className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-[#E8ECE8]">{d.channel === "email" ? "E-mail" : "WhatsApp"}</span>
+                  <span className="font-semibold text-[#D8DAD5]">{d.channel === "email" ? "E-mail" : "WhatsApp"}</span>
                   <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                     d.status === "accepte_par_fournisseur"
-                      ? "bg-[#5D9E7F]/15 text-[#5D9E7F]"
+                      ? "bg-[#6FA88B]/15 text-[#6FA88B]"
                       : d.status === "echec"
                         ? "bg-[#C5716B]/15 text-[#C5716B]"
                         : "bg-[#D6A34D]/15 text-[#D6A34D]"
@@ -553,11 +553,11 @@ export default function OnboardingPage() {
                     {DELIVERY_STATUS_LABEL[d.status] ?? d.status}
                   </span>
                   {d.providerError && <span className="text-[11px] text-[#C5716B]">{d.providerError}</span>}
-                  {d.providerRef && <span className="font-mono text-[10px] text-[#A7B7A8]">{d.providerRef}</span>}
+                  {d.providerRef && <span className="font-mono text-[10px] text-[#A7AEA8]">{d.providerRef}</span>}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[11px] text-[#A7B7A8]">
+            <p className="mt-3 text-[11px] text-[#A7AEA8]">
               « Accepté par le fournisseur » signifie que l'API a accepté la requête. Aucune livraison/lecture n'est affirmée sans preuve (webhook signé). Le lien d'activation est à usage unique, expire sous <strong>7 jours</strong> et le jeton n'est stocké qu'en empreinte (hash). Le Manager doit définir son propre mot de passe via ce lien avant l'accès normal.
             </p>
           </div>
@@ -636,13 +636,13 @@ export default function OnboardingPage() {
           </p>
         )}
         <div className="flex items-center justify-between mb-6">
-          <span className="text-sm font-semibold text-[#E8ECE8]">
+          <span className="text-sm font-semibold text-[#D8DAD5]">
             Étape {etape} / 6 — {ETAPES[etape - 1]}
           </span>
-          {verification && <span className="text-[11px] text-[#A7B7A8]">Vérification serveur…</span>}
+          {verification && <span className="text-[11px] text-[#A7AEA8]">Vérification serveur…</span>}
         </div>
-        <div className="w-full h-1 bg-[#344440] rounded-full mb-6">
-          <div className="h-1.5 rounded-full bg-[#8FB59B] transition-all duration-300" style={{ width: `${(etape / 6) * 100}%` }} />
+        <div className="w-full h-1 bg-[#323d37] rounded-full mb-6">
+          <div className="h-1.5 rounded-full bg-[#C6AA78] transition-all duration-300" style={{ width: `${(etape / 6) * 100}%` }} />
         </div>
 
         {erreurPlans && (
@@ -660,8 +660,8 @@ export default function OnboardingPage() {
         {/* ÉTAPE 1 — Entreprise */}
         {etape === 1 && (
           <>
-            <h2 className="text-lg font-bold text-[#E8ECE8] mb-1">1. Identification de l'entreprise et de l'établissement</h2>
-            <p className="text-xs text-[#A7B7A8] mb-4">Renseignez les informations professionnelles de l'abonné. L'identifiant professionnel AUTO DYALI est unique et doit être contrôlé côté serveur (format cible <span className="font-mono">ADY-PRO-XXXXXX</span>, sans collision).</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5] mb-1">1. Identification de l'entreprise et de l'établissement</h2>
+            <p className="text-xs text-[#A7AEA8] mb-4">Renseignez les informations professionnelles de l'abonné. L'identifiant professionnel AUTO DYALI est unique et doit être contrôlé côté serveur (format cible <span className="font-mono">ADY-PRO-XXXXXX</span>, sans collision).</p>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Champ3D label="Raison sociale" obligatoire value={form.legalName} onChange={(v) => modifier("legalName", v)} placeholder="Garage Atlas SARL" erreur={erreur("establishment.legalName")} />
               <Champ3D label="Nom commercial" obligatoire value={form.name} onChange={(v) => modifier("name", v)} placeholder="Garage Atlas" erreur={erreur("establishment.name") ?? erreursPartagees.name} />
@@ -711,8 +711,8 @@ export default function OnboardingPage() {
         {/* ÉTAPE 2 — Manager (restaurée §72 : le bloc avait disparu) */}
         {etape === 2 && (
           <>
-            <h2 className="text-lg font-bold text-[#E8ECE8] mb-1">2. Création du Manager</h2>
-            <p className="text-xs text-[#A7B7A8] mb-4">Responsable de l'établissement. Ses identifiants sont uniques et contrôlés côté serveur. Il définira son propre mot de passe via le lien d'activation.</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5] mb-1">2. Création du Manager</h2>
+            <p className="text-xs text-[#A7AEA8] mb-4">Responsable de l'établissement. Ses identifiants sont uniques et contrôlés côté serveur. Il définira son propre mot de passe via le lien d'activation.</p>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Champ3D label="Prénom" obligatoire value={form.managerFirstName} onChange={(v) => modifier("managerFirstName", v)} placeholder="Ahmed" />
               <Champ3D label="Nom" obligatoire value={form.managerLastName} onChange={(v) => modifier("managerLastName", v)} placeholder="Naji" erreur={erreur("manager.fullName")} />
@@ -727,7 +727,7 @@ export default function OnboardingPage() {
               <Champ3D label="Mot de passe temporaire" obligatoire type="password" value={form.temporaryPassword} onChange={(v) => modifier("temporaryPassword", v)} placeholder="10 caractères minimum" erreur={erreur("manager.temporaryPassword")} />
               <Champ3D label="Confirmer le mot de passe" obligatoire type="password" value={form.temporaryPasswordConfirm} onChange={(v) => modifier("temporaryPasswordConfirm", v)} placeholder="Confirmer" erreur={erreur("manager.temporaryPasswordConfirm")} />
             </div>
-            <p className="mt-3 text-[11px] text-[#A7B7A8]">Le mot de passe temporaire est transmis une seule fois au serveur (Auth) et n'est ni stocké en clair, ni renvoyé, ni envoyé par e-mail/WhatsApp. Le Manager choisit son propre mot de passe via le lien d'activation.</p>
+            <p className="mt-3 text-[11px] text-[#A7AEA8]">Le mot de passe temporaire est transmis une seule fois au serveur (Auth) et n'est ni stocké en clair, ni renvoyé, ni envoyé par e-mail/WhatsApp. Le Manager choisit son propre mot de passe via le lien d'activation.</p>
             <div className="mt-6 flex justify-between">
               <button type="button" onClick={etapePrecedente} className="sa3d-btn sa3d-btn-fantome">Précédent</button>
               <button type="button" onClick={() => void prochainEtape()} className="sa3d-btn sa3d-btn-vert" disabled={!etapeValide(2) || verification}>Suivant</button>
@@ -738,21 +738,21 @@ export default function OnboardingPage() {
         {/* ÉTAPE 3 — Formule & abonnement */}
         {etape === 3 && (
           <>
-            <h2 className="text-lg font-bold text-[#E8ECE8] mb-1">3. Formule, abonnement et période</h2>
-            <p className="text-xs text-[#A7B7A8] mb-4">Choisissez la formule, la durée payante et l'essai (indépendant). Les durées et dates sont contrôlées pour cohérence.</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5] mb-1">3. Formule, abonnement et période</h2>
+            <p className="text-xs text-[#A7AEA8] mb-4">Choisissez la formule, la durée payante et l'essai (indépendant). Les durées et dates sont contrôlées pour cohérence.</p>
             {chargementPlans ? (
-              <p className="text-xs text-[#A7B7A8]">Chargement des formules…</p>
+              <p className="text-xs text-[#A7AEA8]">Chargement des formules…</p>
             ) : erreurPlans ? (
               <p className="text-xs text-[#C5716B]">{erreurPlans}</p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {plansReels.map((pl) => (
-                  <div key={pl.code} className={`carte p-4 rounded-lg border ${form.plan === pl.code ? "border-[#8FB59B] bg-[#8FB59B]/10" : "border-[#344440]/50 hover:border-[#8FB59B]/50"}`}>
-                    <h3 className="text-sm font-bold text-[#E8ECE8]">{pl.label}</h3>
-                    <p className="text-[11px] text-[#A7B7A8]">{pl.description ?? ""}</p>
-                    <p className="mt-2 text-lg font-mono text-[#DFE7E2]">{pl.price_monthly ? pl.price_monthly.toLocaleString("fr-FR") + " MAD" : "Non configuré"}</p>
-                    <p className="text-xs text-[#A7B7A8]">Essai forfait : {pl.trial_days} jours · Utilisateurs : {pl.max_users} · Sites : {pl.max_sites}</p>
-                    <button type="button" onClick={() => modifier("plan", pl.code)} className={`mt-2 rounded-lg px-3 py-1 text-xs font-bold ${form.plan === pl.code ? "bg-[#8FB59B] text-[#252D2D]" : "border border-[#8FB59B]/40 text-[#DFE7E2] hover:bg-[#8FB59B]/10"}`}>
+                  <div key={pl.code} className={`carte p-4 rounded-lg border ${form.plan === pl.code ? "border-[#C6AA78] bg-[#C6AA78]/10" : "border-[#323d37]/50 hover:border-[#C6AA78]/50"}`}>
+                    <h3 className="text-sm font-bold text-[#D8DAD5]">{pl.label}</h3>
+                    <p className="text-[11px] text-[#A7AEA8]">{pl.description ?? ""}</p>
+                    <p className="mt-2 text-lg font-mono text-[#D8DAD5]">{pl.price_monthly ? pl.price_monthly.toLocaleString("fr-FR") + " MAD" : "Non configuré"}</p>
+                    <p className="text-xs text-[#A7AEA8]">Essai forfait : {pl.trial_days} jours · Utilisateurs : {pl.max_users} · Sites : {pl.max_sites}</p>
+                    <button type="button" onClick={() => modifier("plan", pl.code)} className={`mt-2 rounded-lg px-3 py-1 text-xs font-bold ${form.plan === pl.code ? "bg-[#C6AA78] text-[#111514]" : "border border-[#C6AA78]/40 text-[#D8DAD5] hover:bg-[#C6AA78]/10"}`}>
                       {form.plan === pl.code ? "Sélectionné" : "Sélectionner"}
                     </button>
                   </div>
@@ -775,7 +775,7 @@ export default function OnboardingPage() {
                 {form.paidDuration === "personnalisee" && (
                   <div className="mt-2 flex items-center gap-2">
                     <input type="number" min={1} max={120} value={form.paidMonths} onChange={(e) => modifier("paidMonths", Math.max(1, Math.min(120, parseInt(e.target.value) || 0)))} className="sa3d-champ w-24" />
-                    <span className="text-[10px] text-[#A7B7A8]">mois</span>
+                    <span className="text-[10px] text-[#A7AEA8]">mois</span>
                   </div>
                 )}
                 {erreur("subscription.paidDuration") && <p className="mt-1 text-xs text-[#C5716B]">{erreur("subscription.paidDuration")}</p>}
@@ -795,7 +795,7 @@ export default function OnboardingPage() {
                 {form.trialDuration === "personnalisee" && (
                   <div className="mt-2 flex items-center gap-2">
                     <input type="number" min={1} max={365} value={form.trialDays} onChange={(e) => modifier("trialDays", Math.max(1, Math.min(365, parseInt(e.target.value) || 0)))} className="sa3d-champ w-24" />
-                    <span className="text-[10px] text-[#A7B7A8]">jours</span>
+                    <span className="text-[10px] text-[#A7AEA8]">jours</span>
                   </div>
                 )}
                 {erreur("subscription.trialDuration") && <p className="mt-1 text-xs text-[#C5716B]">{erreur("subscription.trialDuration")}</p>}
@@ -807,12 +807,12 @@ export default function OnboardingPage() {
                 {erreur("subscription.startDate") && <p className="mt-1 text-xs text-[#C5716B]">{erreur("subscription.startDate")}</p>}
               </div>
             </div>
-            <p className="mt-3 text-[11px] text-[#A7B7A8]">
+            <p className="mt-3 text-[11px] text-[#A7AEA8]">
               Fin de période payante calculée : {dates.paidEndDate}
               {dates.trialEndDate ? ` · Fin d'essai : ${dates.trialEndDate}` : ""}
             </p>
-            <div className="mt-2 rounded-lg border border-[#8FB59B]/20 bg-[#344440]/40 p-3 text-[11px] text-[#A7B7A8]">
-              <p><strong className="text-[#E8ECE8]">Règles :</strong> durées payantes proposées 1, 3, 6 mois, 1 an, 2 ans et personnalisée (sans limite artificielle de 90 jours). L'essai est indépendant de l'abonnement et <strong>ne réduit pas</strong> la durée payante souscrite. Date de début, fin, renouvellement/suspension/réactivation/expiration/changement de formule et historique sont gérés selon les capacités du système (cycle de vie abonnements).</p>
+            <div className="mt-2 rounded-lg border border-[#C6AA78]/20 bg-[#323d37]/40 p-3 text-[11px] text-[#A7AEA8]">
+              <p><strong className="text-[#D8DAD5]">Règles :</strong> durées payantes proposées 1, 3, 6 mois, 1 an, 2 ans et personnalisée (sans limite artificielle de 90 jours). L'essai est indépendant de l'abonnement et <strong>ne réduit pas</strong> la durée payante souscrite. Date de début, fin, renouvellement/suspension/réactivation/expiration/changement de formule et historique sont gérés selon les capacités du système (cycle de vie abonnements).</p>
             </div>
             <div className="mt-6 flex justify-between">
               <button type="button" onClick={etapePrecedente} className="sa3d-btn sa3d-btn-fantome">Précédent</button>
@@ -826,8 +826,8 @@ export default function OnboardingPage() {
         {/* ÉTAPE 4 — Modules & permissions */}
         {etape === 4 && (
           <>
-            <h2 className="text-lg font-bold text-[#E8ECE8] mb-2">4. Modules & permissions</h2>
-            <p className="text-xs text-[#A7B7A8] mb-4">
+            <h2 className="text-lg font-bold text-[#D8DAD5] mb-2">4. Modules & permissions</h2>
+            <p className="text-xs text-[#A7AEA8] mb-4">
               Les modules proposés proviennent du forfait (`plan_features`). Les cases d'action deviennent de vraies lignes
               `permissions` appliquées côté serveur, et non des cases décoratives.
             </p>
@@ -835,13 +835,13 @@ export default function OnboardingPage() {
               {featuresDuPlan(form.plan).map((feature) => {
                 const droit = form.rights[feature];
                 return (
-                  <div key={feature} className={`rounded-lg border px-3 py-2 ${droit ? "border-[#8FB59B]/50" : "border-[#344440]/50"}`}>
+                  <div key={feature} className={`rounded-lg border px-3 py-2 ${droit ? "border-[#C6AA78]/50" : "border-[#323d37]/50"}`}>
                     <div className="flex flex-wrap items-center gap-3">
-                      <label className="flex items-center gap-2 text-sm text-[#E8ECE8]">
-                        <input type="checkbox" checked={Boolean(droit)} onChange={() => basculerModule(feature)} className="rounded border-[#344440]" />
+                      <label className="flex items-center gap-2 text-sm text-[#D8DAD5]">
+                        <input type="checkbox" checked={Boolean(droit)} onChange={() => basculerModule(feature)} className="rounded border-[#323d37]" />
                         <span className="font-medium">{feature}</span>
                       </label>
-                      <div className="flex flex-wrap gap-3 text-xs text-[#A7B7A8]">
+                      <div className="flex flex-wrap gap-3 text-xs text-[#A7AEA8]">
                         {actions.map((a) => (
                           <label key={a.key} className={`flex items-center gap-1 ${droit ? "" : "opacity-40"}`}>
                             <input
@@ -849,7 +849,7 @@ export default function OnboardingPage() {
                               disabled={!droit}
                               checked={Boolean(droit?.[a.key])}
                               onChange={(e) => modifierDroit(feature, a.key, e.target.checked)}
-                              className="rounded border-[#344440]"
+                              className="rounded border-[#323d37]"
                             />
                             {a.label}
                           </label>
@@ -860,7 +860,7 @@ export default function OnboardingPage() {
                 );
               })}
               {featuresDuPlan(form.plan).length === 0 && (
-                <p className="text-xs text-[#A7B7A8]">
+                <p className="text-xs text-[#A7AEA8]">
                   Aucun module n'est configuré pour cette formule dans `plan_features`. La création est bloquée pour éviter un abonné sans droits.
                 </p>
               )}
@@ -880,22 +880,22 @@ export default function OnboardingPage() {
         {/* ÉTAPE 5 — Transmission */}
         {etape === 5 && (
           <>
-            <h2 className="text-lg font-bold text-[#E8ECE8] mb-1">5. Identification et invitation par e-mail et WhatsApp</h2>
-            <p className="text-xs text-[#A7B7A8] mb-4">Canaux indépendants : e-mail uniquement, WhatsApp uniquement, ou les deux. L'échec d'un canal n'annule pas l'autre. Aucun statut « envoyé/délivré » sans preuve du fournisseur.</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5] mb-1">5. Identification et invitation par e-mail et WhatsApp</h2>
+            <p className="text-xs text-[#A7AEA8] mb-4">Canaux indépendants : e-mail uniquement, WhatsApp uniquement, ou les deux. L'échec d'un canal n'annule pas l'autre. Aucun statut « envoyé/délivré » sans preuve du fournisseur.</p>
 
-            <div className="mb-4 rounded-lg border border-[#344440]/60 bg-[#252D2D] p-4">
-              <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8] mb-2">Récapitulatif sécurisé (à transmettre)</h3>
-              <div className="grid gap-2 text-xs text-[#DFE7E2] sm:grid-cols-2">
-                <p><span className="text-[#A7B7A8]">Identifiant professionnel :</span> <span className="font-mono">{form.professionalId || "—"}</span></p>
-                <p><span className="text-[#A7B7A8]">Identifiant de connexion Manager :</span> <span className="font-mono">{form.loginId || "—"}</span></p>
-                <p><span className="text-[#A7B7A8]">Établissement :</span> {form.name || "—"} ({form.slug || "—"})</p>
-                <p><span className="text-[#A7B7A8]">Formule :</span> {(plansReels.find(p => p.code === form.plan)?.label) ?? form.plan ?? "—"}</p>
-                <p><span className="text-[#A7B7A8]">Durée abonnement :</span> {paidDurationToMonths(form.paidDuration, form.paidMonths)} mois (début {dates.startDate}, fin {dates.paidEndDate})</p>
-                <p><span className="text-[#A7B7A8]">Période d'essai :</span> {trialDurationToDays(form.trialDuration, form.trialDays) > 0 ? `${trialDurationToDays(form.trialDuration, form.trialDays)} jours${dates.trialEndDate ? ` (jusqu'au ${dates.trialEndDate})` : ""}` : "Aucun"}</p>
-                <p className="sm:col-span-2"><span className="text-[#A7B7A8]">Expiration du lien d'activation :</span> <strong className="text-[#E8ECE8]">7 jours</strong> après émission (usage unique, jeton hashé SHA-256, invalidation après utilisation).</p>
+            <div className="mb-4 rounded-lg border border-[#323d37]/60 bg-[#111514] p-4">
+              <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8] mb-2">Récapitulatif sécurisé (à transmettre)</h3>
+              <div className="grid gap-2 text-xs text-[#D8DAD5] sm:grid-cols-2">
+                <p><span className="text-[#A7AEA8]">Identifiant professionnel :</span> <span className="font-mono">{form.professionalId || "—"}</span></p>
+                <p><span className="text-[#A7AEA8]">Identifiant de connexion Manager :</span> <span className="font-mono">{form.loginId || "—"}</span></p>
+                <p><span className="text-[#A7AEA8]">Établissement :</span> {form.name || "—"} ({form.slug || "—"})</p>
+                <p><span className="text-[#A7AEA8]">Formule :</span> {(plansReels.find(p => p.code === form.plan)?.label) ?? form.plan ?? "—"}</p>
+                <p><span className="text-[#A7AEA8]">Durée abonnement :</span> {paidDurationToMonths(form.paidDuration, form.paidMonths)} mois (début {dates.startDate}, fin {dates.paidEndDate})</p>
+                <p><span className="text-[#A7AEA8]">Période d'essai :</span> {trialDurationToDays(form.trialDuration, form.trialDays) > 0 ? `${trialDurationToDays(form.trialDuration, form.trialDays)} jours${dates.trialEndDate ? ` (jusqu'au ${dates.trialEndDate})` : ""}` : "Aucun"}</p>
+                <p className="sm:col-span-2"><span className="text-[#A7AEA8]">Expiration du lien d'activation :</span> <strong className="text-[#D8DAD5]">7 jours</strong> après émission (usage unique, jeton hashé SHA-256, invalidation après utilisation).</p>
               </div>
-              <div className="mt-3 text-[11px] text-[#A7B7A8]">
-                <p className="font-semibold text-[#E8ECE8]">Instructions de première connexion :</p>
+              <div className="mt-3 text-[11px] text-[#A7AEA8]">
+                <p className="font-semibold text-[#D8DAD5]">Instructions de première connexion :</p>
                 <ul className="mt-1 list-disc pl-4 space-y-0.5">
                   <li>Ouvrir le lien d'activation sécurisé reçu (e-mail et/ou WhatsApp).</li>
                   <li>Définir votre propre mot de passe avant tout accès normal (le lien n'est pas consommé à la simple ouverture).</li>
@@ -906,25 +906,25 @@ export default function OnboardingPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="flex items-start gap-2 rounded-lg border border-[#344440]/60 p-3">
-                <input type="checkbox" checked={form.deliveryEmail} onChange={(e) => modifier("deliveryEmail", e.target.checked)} className="mt-1 rounded border-[#344440]" />
+              <label className="flex items-start gap-2 rounded-lg border border-[#323d37]/60 p-3">
+                <input type="checkbox" checked={form.deliveryEmail} onChange={(e) => modifier("deliveryEmail", e.target.checked)} className="mt-1 rounded border-[#323d37]" />
                 <span>
-                  <span className="block text-sm text-[#DFE7E2]">Invitation par e-mail</span>
-                  <span className="block text-[11px] text-[#A7B7A8]">Destinataire : {form.managerEmail || "—"} (vérifié côté formulaire/serveur). Modèle professionnel, identifiant de connexion et lien d'activation sécurisé. Statut/historique réels selon fournisseur (Resend si configuré).</span>
+                  <span className="block text-sm text-[#D8DAD5]">Invitation par e-mail</span>
+                  <span className="block text-[11px] text-[#A7AEA8]">Destinataire : {form.managerEmail || "—"} (vérifié côté formulaire/serveur). Modèle professionnel, identifiant de connexion et lien d'activation sécurisé. Statut/historique réels selon fournisseur (Resend si configuré).</span>
                 </span>
               </label>
-              <label className="flex items-start gap-2 rounded-lg border border-[#344440]/60 p-3">
-                <input type="checkbox" checked={form.deliveryWhatsapp} onChange={(e) => modifier("deliveryWhatsapp", e.target.checked)} className="mt-1 rounded border-[#344440]" />
+              <label className="flex items-start gap-2 rounded-lg border border-[#323d37]/60 p-3">
+                <input type="checkbox" checked={form.deliveryWhatsapp} onChange={(e) => modifier("deliveryWhatsapp", e.target.checked)} className="mt-1 rounded border-[#323d37]" />
                 <span>
-                  <span className="block text-sm text-[#DFE7E2]">Invitation par WhatsApp Business</span>
-                  <span className="block text-[11px] text-[#A7B7A8]">Numéro : {form.managerPhone || "—"} (vérifié). Message professionnel, identifiant et lien sécurisé. Suivi distinct, historique/erreurs fournisseur (Meta si configuré).</span>
+                  <span className="block text-sm text-[#D8DAD5]">Invitation par WhatsApp Business</span>
+                  <span className="block text-[11px] text-[#A7AEA8]">Numéro : {form.managerPhone || "—"} (vérifié). Message professionnel, identifiant et lien sécurisé. Suivi distinct, historique/erreurs fournisseur (Meta si configuré).</span>
                 </span>
               </label>
             </div>
             {erreur("delivery") && <p className="mt-2 text-xs text-[#C5716B]">{erreur("delivery")}</p>}
-            <div className="mt-4 bg-[#344440] rounded-lg p-4">
-              <p className="text-xs text-[#A7B7A8] mb-2">Sécurité et transparence :</p>
-              <ul className="text-xs text-[#A7B7A8] space-y-1 list-disc pl-4">
+            <div className="mt-4 bg-[#323d37] rounded-lg p-4">
+              <p className="text-xs text-[#A7AEA8] mb-2">Sécurité et transparence :</p>
+              <ul className="text-xs text-[#A7AEA8] space-y-1 list-disc pl-4">
                 <li>Jeton à usage unique, empreinte SHA-256 seule stockée, expiration 7 jours, invalidation après utilisation.</li>
                 <li>Le jeton n'est pas consommé à l'ouverture de la page `/activer/`.</li>
                 <li>Aucun mot de passe permanent transmis par e-mail ou WhatsApp ; aucun stockage/journalisation en clair.</li>
@@ -943,18 +943,18 @@ export default function OnboardingPage() {
         {/* ÉTAPE 6 — Récapitulatif */}
         {etape === 6 && (
           <>
-            <h2 className="text-lg font-bold text-[#E8ECE8] mb-1">6. Récapitulatif et confirmation</h2>
-            <p className="text-xs text-[#A7B7A8] mb-4">Vérifiez toutes les informations avant création. Contrôles : unicité identifiants, validité coordonnées, cohérence formule/durée/essai, modules/permissions autorisés, état des invitations, absence de doublons. Création transactionnelle/compensée, idempotente et traçable (selon backend/migrations appliqués).</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5] mb-1">6. Récapitulatif et confirmation</h2>
+            <p className="text-xs text-[#A7AEA8] mb-4">Vérifiez toutes les informations avant création. Contrôles : unicité identifiants, validité coordonnées, cohérence formule/durée/essai, modules/permissions autorisés, état des invitations, absence de doublons. Création transactionnelle/compensée, idempotente et traçable (selon backend/migrations appliqués).</p>
             <Section3D numero="✓" titre="Récapitulatif complet" sousTitre="Validation explicite avant création définitive">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="rounded-lg bg-[#252D2D] p-3">
-                <h4 className="text-xs text-[#A7B7A8] mb-1">Établissement</h4>
-                <p className="text-sm text-[#E8ECE8]">{form.legalName || "—"}</p>
-                <p className="text-[11px] text-[#A7B7A8]">Nom commercial : {form.name || "—"}</p>
-                <p className="text-[11px] text-[#A7B7A8]">Slug : {form.slug || "—"} · Activité : {form.activityType || "—"}</p>
-                <p className="text-[11px] text-[#A7B7A8]">{[form.address, form.city, form.region, form.country].filter(Boolean).join(", ")}</p>
-                <p className="text-[11px] text-[#A7B7A8]">Tél. : {form.phone || "—"} · E-mail : {form.email || "—"}</p>
-                <p className="text-[11px] text-[#A7B7A8]">Dossier : {form.dossierState}</p>
+              <div className="rounded-lg bg-[#111514] p-3">
+                <h4 className="text-xs text-[#A7AEA8] mb-1">Établissement</h4>
+                <p className="text-sm text-[#D8DAD5]">{form.legalName || "—"}</p>
+                <p className="text-[11px] text-[#A7AEA8]">Nom commercial : {form.name || "—"}</p>
+                <p className="text-[11px] text-[#A7AEA8]">Slug : {form.slug || "—"} · Activité : {form.activityType || "—"}</p>
+                <p className="text-[11px] text-[#A7AEA8]">{[form.address, form.city, form.region, form.country].filter(Boolean).join(", ")}</p>
+                <p className="text-[11px] text-[#A7AEA8]">Tél. : {form.phone || "—"} · E-mail : {form.email || "—"}</p>
+                <p className="text-[11px] text-[#A7AEA8]">Dossier : {form.dossierState}</p>
                 {([
                   ["Juridique", form.legalInfo],
                   ["Fiscal", form.fiscalInfo],
@@ -963,43 +963,43 @@ export default function OnboardingPage() {
                 ] as const)
                   .filter(([, v]) => v)
                   .map(([libelle, v]) => (
-                    <p key={libelle} className="text-[11px] text-[#A7B7A8]">{libelle} : {v}</p>
+                    <p key={libelle} className="text-[11px] text-[#A7AEA8]">{libelle} : {v}</p>
                   ))}
               </div>
-              <div className="rounded-lg bg-[#252D2D] p-3">
-                <h4 className="text-xs text-[#A7B7A8] mb-1">Identifiants & Manager</h4>
-                <p className="text-[11px] text-[#A7B7A8]">ID professionnel</p>
-                <p className="text-sm font-mono text-[#E8ECE8]">{form.professionalId}</p>
-                <p className="mt-2 text-[11px] text-[#A7B7A8]">Manager (rôle <span className="font-mono">manager</span>, rattaché établissement)</p>
-                <p className="text-sm text-[#E8ECE8]">{[form.managerFirstName, form.managerLastName].filter(Boolean).join(" ") || form.managerFullName || "—"}</p>
-                <p className="text-[11px] text-[#A7B7A8]">Login : <span className="font-mono text-[#DFE7E2]">{form.loginId || "—"}</span></p>
-                <p className="text-[11px] text-[#A7B7A8]">E-mail : {form.managerEmail || "—"} · Tél. : {form.managerPhone || "—"}</p>
+              <div className="rounded-lg bg-[#111514] p-3">
+                <h4 className="text-xs text-[#A7AEA8] mb-1">Identifiants & Manager</h4>
+                <p className="text-[11px] text-[#A7AEA8]">ID professionnel</p>
+                <p className="text-sm font-mono text-[#D8DAD5]">{form.professionalId}</p>
+                <p className="mt-2 text-[11px] text-[#A7AEA8]">Manager (rôle <span className="font-mono">manager</span>, rattaché établissement)</p>
+                <p className="text-sm text-[#D8DAD5]">{[form.managerFirstName, form.managerLastName].filter(Boolean).join(" ") || form.managerFullName || "—"}</p>
+                <p className="text-[11px] text-[#A7AEA8]">Login : <span className="font-mono text-[#D8DAD5]">{form.loginId || "—"}</span></p>
+                <p className="text-[11px] text-[#A7AEA8]">E-mail : {form.managerEmail || "—"} · Tél. : {form.managerPhone || "—"}</p>
               </div>
-              <div className="rounded-lg bg-[#252D2D] p-3">
-                <h4 className="text-xs text-[#A7B7A8] mb-1">Formule & période</h4>
-                <p className="text-sm text-[#E8ECE8]">{planActif?.label ?? form.plan}</p>
-                <p className="text-[11px] text-[#A7B7A8]">Durée payante : {paidDurationToMonths(form.paidDuration, form.paidMonths)} mois (début {dates.startDate}, fin {dates.paidEndDate})</p>
-                <p className="text-[11px] text-[#A7B7A8]">Essai : {trialDurationToDays(form.trialDuration, form.trialDays) > 0 ? `${trialDurationToDays(form.trialDuration, form.trialDays)} jours${dates.trialEndDate ? ` (fin ${dates.trialEndDate})` : ""}` : "Aucun"} — indépendant, ne réduit pas la durée payante.</p>
-                <p className="text-[11px] text-[#A7B7A8]">Renouvellement/suspension/réactivation/expiration/historique : selon cycle de vie abonnement.</p>
+              <div className="rounded-lg bg-[#111514] p-3">
+                <h4 className="text-xs text-[#A7AEA8] mb-1">Formule & période</h4>
+                <p className="text-sm text-[#D8DAD5]">{planActif?.label ?? form.plan}</p>
+                <p className="text-[11px] text-[#A7AEA8]">Durée payante : {paidDurationToMonths(form.paidDuration, form.paidMonths)} mois (début {dates.startDate}, fin {dates.paidEndDate})</p>
+                <p className="text-[11px] text-[#A7AEA8]">Essai : {trialDurationToDays(form.trialDuration, form.trialDays) > 0 ? `${trialDurationToDays(form.trialDuration, form.trialDays)} jours${dates.trialEndDate ? ` (fin ${dates.trialEndDate})` : ""}` : "Aucun"} — indépendant, ne réduit pas la durée payante.</p>
+                <p className="text-[11px] text-[#A7AEA8]">Renouvellement/suspension/réactivation/expiration/historique : selon cycle de vie abonnement.</p>
               </div>
-              <div className="rounded-lg bg-[#252D2D] p-3 lg:col-span-2">
-                <h4 className="text-xs text-[#A7B7A8] mb-1">Modules & droits (effet réel)</h4>
-                <ul className="space-y-1 text-[11px] text-[#A7B7A8]">
+              <div className="rounded-lg bg-[#111514] p-3 lg:col-span-2">
+                <h4 className="text-xs text-[#A7AEA8] mb-1">Modules & droits (effet réel)</h4>
+                <ul className="space-y-1 text-[11px] text-[#A7AEA8]">
                   {Object.entries(form.rights).map(([module, d]) => (
                     <li key={module}>
-                      <span className="text-[#E8ECE8]">{module}</span>{" "}
+                      <span className="text-[#D8DAD5]">{module}</span>{" "}
                       {[d.canView ? "voir" : null, d.canCreate ? "créer" : null, d.canEdit ? "modifier" : null, d.canDelete ? "supprimer" : null].filter(Boolean).join(" · ")}
                     </li>
                   ))}
                   {Object.keys(form.rights).length === 0 && <li>Aucun module sélectionné.</li>}
                 </ul>
-                <p className="mt-2 text-[10px] text-[#A7B7A8]">Cohérence formule ∩ permissions appliquée côté serveur (non vérifiable ici sans backend distant).</p>
+                <p className="mt-2 text-[10px] text-[#A7AEA8]">Cohérence formule ∩ permissions appliquée côté serveur (non vérifiable ici sans backend distant).</p>
               </div>
-              <div className="rounded-lg bg-[#252D2D] p-3">
-                <h4 className="text-xs text-[#A7B7A8] mb-1">Invitation & activation</h4>
-                <p className="text-sm text-[#E8ECE8]">{form.deliveryEmail ? `E-mail : ${form.managerEmail}` : "E-mail : non demandé"}</p>
-                <p className="text-sm text-[#E8ECE8]">{form.deliveryWhatsapp ? `WhatsApp : ${form.managerPhone}` : "WhatsApp : non demandé"}</p>
-                <p className="mt-2 text-[11px] text-[#A7B7A8]">Lien d'activation sécurisé : usage unique, expiration <strong className="text-[#E8ECE8]">7 jours</strong>, hash du jeton seul stocké. Le Manager définit son mot de passe avant l'accès normal. Aucun mot de passe en clair transmis/stocké/journalisé.</p>
+              <div className="rounded-lg bg-[#111514] p-3">
+                <h4 className="text-xs text-[#A7AEA8] mb-1">Invitation & activation</h4>
+                <p className="text-sm text-[#D8DAD5]">{form.deliveryEmail ? `E-mail : ${form.managerEmail}` : "E-mail : non demandé"}</p>
+                <p className="text-sm text-[#D8DAD5]">{form.deliveryWhatsapp ? `WhatsApp : ${form.managerPhone}` : "WhatsApp : non demandé"}</p>
+                <p className="mt-2 text-[11px] text-[#A7AEA8]">Lien d'activation sécurisé : usage unique, expiration <strong className="text-[#D8DAD5]">7 jours</strong>, hash du jeton seul stocké. Le Manager définit son mot de passe avant l'accès normal. Aucun mot de passe en clair transmis/stocké/journalisé.</p>
               </div>
             </div>
             </Section3D>

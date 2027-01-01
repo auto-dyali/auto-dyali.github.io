@@ -66,7 +66,7 @@ export function CourbeCA({ series, donnees }: { series?: { label: string; donnee
         ))}
 
         {(ptsParSerie[0] ?? []).map((p, i) => (
-          <text key={i} x={p[0]} y={h - 6} textAnchor="middle" fontSize="10" fill="#A7B7A8">
+          <text key={i} x={p[0]} y={h - 6} textAnchor="middle" fontSize="10" fill="#A7AEA8">
             {nomMois[i]}
           </text>
         ))}
@@ -91,7 +91,7 @@ export function DonutServices({
   return (
     <div className="flex items-center gap-5">
       <svg viewBox="0 0 140 140" className="h-36 w-36 shrink-0" role="img" aria-label="CA par service">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#344440" strokeWidth="17" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#323d37" strokeWidth="17" />
         {segments.map(({ part: p, offset }) => {
           const long = (p.pourcent / 100) * c;
           const el = (
@@ -115,10 +115,10 @@ export function DonutServices({
 
       <ul className="flex flex-col gap-1.5 text-xs">
         {parts.map((p) => (
-          <li key={p.label} className="flex items-center gap-2 text-[#E8ECE8]/85">
+          <li key={p.label} className="flex items-center gap-2 text-[#D8DAD5]/85">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: p.couleur }} />
             <span className="min-w-24">{p.label}</span>
-            <span className="font-semibold text-[#8FB59B]">{p.pourcent}%</span>
+            <span className="font-semibold text-[#C6AA78]">{p.pourcent}%</span>
           </li>
         ))}
       </ul>

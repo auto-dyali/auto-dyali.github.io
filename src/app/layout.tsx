@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 import { ToastProvider } from "@/components/toast";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Typographie SIGNATURE — Plus Jakarta Sans (moderne, professionnelle, premium).
+const signatureSans = Plus_Jakarta_Sans({
+  variable: "--font-signature-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -29,14 +31,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#101F1A",
+  themeColor: "#111514",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="fr" className={`${signatureSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col"><PwaRegister /><ToastProvider>{children}</ToastProvider></body>
     </html>
   );

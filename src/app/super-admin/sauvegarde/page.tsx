@@ -71,7 +71,7 @@ export default function SauvegardePage() {
         description="Exports CSV instantanés des données métier. Les sauvegardes complètes restent du ressort de Supabase (PITR / backups planifiés)."
       />
 
-      {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
 
       <section className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -79,16 +79,16 @@ export default function SauvegardePage() {
           <article key={b.cle} className="carte-premium flex flex-col justify-between gap-3 p-5">
             <div>
               <h2 className="font-bold">{b.label}</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">{b.description}</p>
+              <p className="mt-1 text-xs text-[#A7AEA8]">{b.description}</p>
             </div>
-            <button type="button" onClick={() => void exporter(b.cle)} disabled={enCours !== null} className="rounded-xl border border-[#8FB59B]/25 px-4 py-2 text-sm text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-40">{enCours === b.cle ? "Export…" : "Télécharger"}</button>
+            <button type="button" onClick={() => void exporter(b.cle)} disabled={enCours !== null} className="rounded-xl border border-[#C6AA78]/25 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37] disabled:opacity-40">{enCours === b.cle ? "Export…" : "Télécharger"}</button>
           </article>
         ))}
       </section>
 
       <div className="carte-premium mt-6 p-5">
         <h2 className="font-bold">Sauvegardes complètes (Supabase)</h2>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
           <li>Les backups complets (PITR, planifiés) sont gérés dans le tableau de bord Supabase — non modifiables depuis l’application.</li>
           <li>Les migrations SQL sont versionnées dans <code>supabase/migrations/</code> (0001 → 0028) ; la migration 0028 reste PRÉCÉDENTÉE et NON APPLIQUÉE.</li>
           <li>Toute suppression ciblée exige : export, contrôle des clés étrangères, autorisation explicite.</li>

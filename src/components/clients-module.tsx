@@ -591,7 +591,7 @@ export function ClientsModule() {
 
   /* ----- Vue smartphone : cartes clients (mêmes données que le tableau) --- */
   const cartesClients: ColonneDataTable<Client>[] = [
-    { cle: "nom", libelle: "Client", cartePrimaire: true, render: (c) => <span className="font-semibold text-[#E8ECE8]">{c.full_name}</span> },
+    { cle: "nom", libelle: "Client", cartePrimaire: true, render: (c) => <span className="font-semibold text-[#D8DAD5]">{c.full_name}</span> },
     { cle: "code", libelle: "Code", cartePrimaire: true, render: (c) => (c.phone ? `${c.code} · ${c.phone}` : c.code) },
     { cle: "type", libelle: "Type", render: (c) => LIBELLE_TYPE_CLIENT[typeClientDe(c)] },
     { cle: "segment", libelle: "Segment", render: (c) => SEGMENTS_CLIENT_LABELS[c.segment ?? "nouveau"] },
@@ -620,7 +620,7 @@ export function ClientsModule() {
       numerique: true,
       render: (c) => {
         const s = Number(c.balance_due ?? 0);
-        return <span className={`font-bold ${s > 0.001 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>{formatMad(s)}</span>;
+        return <span className={`font-bold ${s > 0.001 ? "text-[#CBAA6E]" : "text-[#6FA88B]"}`}>{formatMad(s)}</span>;
       },
     },
     { cle: "ice", libelle: "ICE", render: (c) => metaClientDe(c).ice || "—" },
@@ -657,7 +657,7 @@ export function ClientsModule() {
   function renduExtraFlotte(c: Client) {
     if (clientDeplie !== c.id) return null;
     if (chargementCredits === c.id && !creditsParClient[c.id]) {
-      return <p className="py-2 text-center text-sm text-[#A7B7A8]">Chargement de la flotte…</p>;
+      return <p className="py-2 text-center text-sm text-[#A7AEA8]">Chargement de la flotte…</p>;
     }
     return (
       <SousTableauFlotte
@@ -675,29 +675,29 @@ export function ClientsModule() {
       {/* KPI réels */}
       <div className="grid gap-4 sm:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Clients</p>
+          <p className="text-xs text-[#A7AEA8]">Clients</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : clients.length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Créances clients (solde dû)</p>
+          <p className="text-xs text-[#A7AEA8]">Créances clients (solde dû)</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(totalCreances)}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Avec véhicule suivi</p>
+          <p className="text-xs text-[#A7AEA8]">Avec véhicule suivi</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">
             {loading ? "…" : clients.filter((c) => (c.vehicles?.length ?? 0) > 0).length}
           </p>
         </article>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">CRM garage</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">CRM garage</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Clients</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Fiches complètes : véhicules, ventes, interventions et crédit.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Fiches complètes : véhicules, ventes, interventions et crédit.</p>
         </div>
         <button type="button" onClick={ouvrirFormulaire} className="btn-or px-5 py-2.5 text-sm">
           + Nouveau client
@@ -705,7 +705,7 @@ export function ClientsModule() {
       </div>
 
       <section className="carte overflow-hidden">
-        <div className="border-b border-[#8FB59B]/10 p-4">
+        <div className="border-b border-[#C6AA78]/10 p-4">
           <input
             type="search"
             value={recherche}
@@ -714,18 +714,18 @@ export function ClientsModule() {
             className="champ min-h-11 w-full"
             aria-label="Rechercher un client"
           />
-          <p className="mt-2 text-[11px] text-[#A7B7A8]">
-            Cliquez sur le <strong className="text-[#DFE7E2]">nom du client</strong> pour déplier sa flotte et régler un, plusieurs ou tous les véhicules.
+          <p className="mt-2 text-[11px] text-[#A7AEA8]">
+            Cliquez sur le <strong className="text-[#D8DAD5]">nom du client</strong> pour déplier sa flotte et régler un, plusieurs ou tous les véhicules.
           </p>
         </div>
 
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des clients…</p>
+          <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement des clients…</p>
         ) : (
           <>
           <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-3">Client / société</th>
                   <th className="px-4 py-3">Téléphone</th>
@@ -736,7 +736,7 @@ export function ClientsModule() {
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {clientsFiltres.map((c) => {
                   const solde = Number(c.balance_due ?? 0);
                   const type = typeClientDe(c);
@@ -747,7 +747,7 @@ export function ClientsModule() {
                   const nbVehicules = c.vehicles?.length ?? 0;
                   return (
                     <Fragment key={c.id}>
-                      <tr className={deplie ? "bg-[#344440]/30" : undefined}>
+                      <tr className={deplie ? "bg-[#323d37]/30" : undefined}>
                         <td className="px-4 py-3">
                           <button
                             type="button"
@@ -755,10 +755,10 @@ export function ClientsModule() {
                             aria-expanded={deplie}
                             className="flex items-center gap-2 text-left"
                           >
-                            <span aria-hidden className={`text-[#8FB59B] transition-transform ${deplie ? "rotate-90" : ""}`}>▶</span>
+                            <span aria-hidden className={`text-[#C6AA78] transition-transform ${deplie ? "rotate-90" : ""}`}>▶</span>
                             <span>
-                              <span className="block font-semibold text-[#E8ECE8] underline-offset-2 hover:underline">{c.full_name}</span>
-                              <span className="block text-[11px] text-[#A7B7A8]">{c.code}</span>
+                              <span className="block font-semibold text-[#D8DAD5] underline-offset-2 hover:underline">{c.full_name}</span>
+                              <span className="block text-[11px] text-[#A7AEA8]">{c.code}</span>
                             </span>
                           </button>
                           <p className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -767,18 +767,18 @@ export function ClientsModule() {
                               {SEGMENTS_CLIENT_LABELS[c.segment ?? "nouveau"]}
                             </span>
                             {solde > 0.001 && (
-                              <span className="badge-pro" style={{ borderColor: "rgba(214,182,111,.45)", color: "#F2D58A", background: "rgba(214,182,111,.12)" }}>
+                              <span className="badge-pro" style={{ borderColor: "rgba(214,182,111,.45)", color: "#E8CD9A", background: "rgba(214,182,111,.12)" }}>
                                 Crédit
                               </span>
                             )}
-                            {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
+                            {meta.ice && <span className="text-[10px] text-[#C6AA78]">ICE {meta.ice}</span>}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-[#A7B7A8]">{c.phone ?? "—"}</td>
-                        <td className="px-4 py-3 text-right text-[#DFE7E2]">{nbVehicules}</td>
-                        <td className="px-4 py-3 text-right text-[#DFE7E2]">{agregats ? formatMad(agregats.totalVentesCent / 100) : "—"}</td>
-                        <td className="px-4 py-3 text-right text-[#7FBF9E]">{agregats ? formatMad(agregats.totalPayeCent / 100) : "—"}</td>
-                        <td className={`px-4 py-3 text-right font-bold ${solde > 0.001 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>
+                        <td className="px-4 py-3 text-[#A7AEA8]">{c.phone ?? "—"}</td>
+                        <td className="px-4 py-3 text-right text-[#D8DAD5]">{nbVehicules}</td>
+                        <td className="px-4 py-3 text-right text-[#D8DAD5]">{agregats ? formatMad(agregats.totalVentesCent / 100) : "—"}</td>
+                        <td className="px-4 py-3 text-right text-[#8FC3A5]">{agregats ? formatMad(agregats.totalPayeCent / 100) : "—"}</td>
+                        <td className={`px-4 py-3 text-right font-bold ${solde > 0.001 ? "text-[#CBAA6E]" : "text-[#6FA88B]"}`}>
                           {formatMad(solde)}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -796,9 +796,9 @@ export function ClientsModule() {
                       </tr>
                       {deplie && (
                         <tr>
-                          <td colSpan={7} className="bg-[#2C3735]/60 px-4 py-3">
+                          <td colSpan={7} className="bg-[#29322E]/60 px-4 py-3">
                             {chargementCredits === c.id && !credits ? (
-                              <p className="py-4 text-center text-sm text-[#A7B7A8]">Chargement de la flotte…</p>
+                              <p className="py-4 text-center text-sm text-[#A7AEA8]">Chargement de la flotte…</p>
                             ) : (
                               <SousTableauFlotte
                                 client={c}
@@ -817,7 +817,7 @@ export function ClientsModule() {
               </tbody>
             </table>
             {!clientsFiltres.length && (
-              <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun client ne correspond — créez-le avec « + Nouveau client ».</p>
+              <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun client ne correspond — créez-le avec « + Nouveau client ».</p>
             )}
           </div>
           <CartesMobileDataTable
@@ -864,9 +864,9 @@ export function ClientsModule() {
           <div className="carte my-4 w-full max-w-4xl p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Fiche client</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Fiche client</p>
                 <h2 className="titre-or mt-1 text-xl font-extrabold">{selection.full_name}</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   {selection.code} · {selection.phone ?? "téléphone non renseigné"}
                   {selection.email ? ` · ${selection.email}` : ""}
                 </p>
@@ -874,7 +874,7 @@ export function ClientsModule() {
                   <span className="badge-pro">{LIBELLE_TYPE_CLIENT[typeClientDe(selection)]}</span>
                   {metaClientDe(selection).ice && <span className="badge-pro badge-pro--vert">ICE {metaClientDe(selection).ice}</span>}
                   {(selection.address || selection.city) && (
-                    <span className="text-[#A7B7A8]">{[selection.address, selection.city].filter(Boolean).join(", ")}</span>
+                    <span className="text-[#A7AEA8]">{[selection.address, selection.city].filter(Boolean).join(", ")}</span>
                   )}
                 </p>
                 {selection.phone && (
@@ -882,20 +882,20 @@ export function ClientsModule() {
                     href={`https://wa.me/${selection.phone.replace(/\D/g, "").replace(/^0/, "212")}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-block rounded-lg border border-[#8DA298]/40 px-3 py-1.5 text-xs text-[#8DA298]"
+                    className="mt-2 inline-block rounded-lg border border-[#8E968F]/40 px-3 py-1.5 text-xs text-[#8E968F]"
                   >
                     Ouvrir WhatsApp (conversation réelle)
                   </a>
                 )}
               </div>
-              <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+              <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
             </div>
 
             {/* Solde */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#8FB59B]/20 bg-[#344440]/40 p-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6AA78]/20 bg-[#323d37]/40 p-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Solde client</p>
-                <p className={`titre-or mt-1 text-2xl font-extrabold ${Number(selection.balance_due) > 0.001 ? "text-[#8FB59B]" : "text-[#5D9E7F]"}`}>
+                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Solde client</p>
+                <p className={`titre-or mt-1 text-2xl font-extrabold ${Number(selection.balance_due) > 0.001 ? "text-[#C6AA78]" : "text-[#6FA88B]"}`}>
                   {formatMad(Number(selection.balance_due ?? 0))}
                 </p>
               </div>
@@ -907,46 +907,46 @@ export function ClientsModule() {
             </div>
 
             {encaissement && (
-              <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-[#5D9E7F]/30 bg-[#5D9E7F]/10 p-4">
-                <label className="text-xs text-[#A7B7A8]">
+              <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-[#6FA88B]/30 bg-[#6FA88B]/10 p-4">
+                <label className="text-xs text-[#A7AEA8]">
                   Montant reçu (MAD)
                   <input type="number" min="0.01" step="0.01" className="champ mt-1 min-h-10 w-40" value={montantRecu} onChange={(e) => setMontantRecu(e.target.value)} />
                 </label>
                 <button type="button" onClick={() => void encaisserSolde()} disabled={saving} className="btn-or px-4 py-2 text-sm disabled:opacity-40">
                   {saving ? "Enregistrement…" : "Valider l’encaissement"}
                 </button>
-                <button type="button" onClick={() => { if (peutAbandonner(montantRecu !== "")) setEncaissement(false); }} className="px-3 py-2 text-sm text-[#A7B7A8]">Annuler</button>
-                <p className="w-full text-[11px] text-[#A7B7A8]">
+                <button type="button" onClick={() => { if (peutAbandonner(montantRecu !== "")) setEncaissement(false); }} className="px-3 py-2 text-sm text-[#A7AEA8]">Annuler</button>
+                <p className="w-full text-[11px] text-[#A7AEA8]">
                   Le paiement est enregistré sur la vente à crédit la plus ancienne et le solde est recalculé.
                 </p>
               </div>
             )}
 
             {chargementFiche ? (
-              <p className="py-8 text-center text-sm text-[#A7B7A8]">Chargement de la fiche…</p>
+              <p className="py-8 text-center text-sm text-[#A7AEA8]">Chargement de la fiche…</p>
             ) : (
               <div className="mt-5 grid gap-5 lg:grid-cols-3">
                 {/* Alertes entretien */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Rappels entretien</p>
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Rappels entretien</p>
                   <div className="alert-box">
                     {selection.prochaineEcheance ? (
                       <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#D6B66F]/20 flex items-center justify-center shrink-0">
-                          <svg className="w-4 h-4 text-[#D6B66F]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <div className="w-8 h-8 rounded-lg bg-[#CBAA6E]/20 flex items-center justify-center shrink-0">
+                          <svg className="w-4 h-4 text-[#CBAA6E]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                             <path d="M12 2v2M12 22v2M4.93 4.93l2.83 2.83a1 1 0 0 1 0 1.41l-2.83 2.83a1 1 0 1 1-1.41-1.41L12 9l2.66 1.33a2 2 0 0 1 1.42 1.77l-2.59 2.85a1 1 0 0 1-1.06 0l-2.71-2.7a2 2 0 0 1 0-2.98 2.2 2 0 0 0-2.79-.04m5.66 0a1 1 0 1 1 0 2h-.01M12 14l-1.41-1.41m-5.66 0a1 1 0 1 1 0-2h.01M12 14l1.41-1.41m5.66 0a1 1 0 1 1 0 2h-.01"/>
                           </svg>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-[10px] uppercase tracking-[0.15em] text-[#D6B66F] mb-1">Prochaine échéance</p>
-                          <p className="text-[12px] font-medium text-[#E8ECE8]">{new Date(selection.prochaineEcheance).toLocaleDateString("fr-FR")}</p>
-                          <p className="text-[10px] text-[#A7B7A8]">{selection.prochaineEcheance ? `3 mois après ${selection.full_name === "" ? "la dernière intervention" : ""}` : ""}</p>
+                          <p className="text-[10px] uppercase tracking-[0.15em] text-[#CBAA6E] mb-1">Prochaine échéance</p>
+                          <p className="text-[12px] font-medium text-[#D8DAD5]">{new Date(selection.prochaineEcheance).toLocaleDateString("fr-FR")}</p>
+                          <p className="text-[10px] text-[#A7AEA8]">{selection.prochaineEcheance ? `3 mois après ${selection.full_name === "" ? "la dernière intervention" : ""}` : ""}</p>
                         </div>
                       </div>
                     ) : (
-                      <div className="p-4 text-center text-[#7FBF9E]">
-                        <p className="text-[10px] uppercase tracking-[0.15em] text-[#7FBF9E]">Pas d&apos;échéance</p>
-                        <p className="text-[12px] text-[#E8ECE8]">Aucune intervention récente pour calculer la prochaine échéance.</p>
+                      <div className="p-4 text-center text-[#8FC3A5]">
+                        <p className="text-[10px] uppercase tracking-[0.15em] text-[#8FC3A5]">Pas d&apos;échéance</p>
+                        <p className="text-[12px] text-[#D8DAD5]">Aucune intervention récente pour calculer la prochaine échéance.</p>
                       </div>
                     )}
                   </div>
@@ -954,21 +954,21 @@ export function ClientsModule() {
 
                 {/* Véhicules */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Véhicules ({vehicules.length})</p>
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Véhicules ({vehicules.length})</p>
                   <ul className="mt-2 space-y-2">
                     {vehicules.map((v) => (
-                      <li key={v.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/50 px-3 py-2 text-sm">
-                        <span className="text-[#E8ECE8]">{v.brand} {v.model}</span>
-                        <span className="font-mono text-xs text-[#DFE7E2]">{v.plate}</span>
+                      <li key={v.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#323d37]/50 px-3 py-2 text-sm">
+                        <span className="text-[#D8DAD5]">{v.brand} {v.model}</span>
+                        <span className="font-mono text-xs text-[#D8DAD5]">{v.plate}</span>
                       </li>
                     ))}
-                    {!vehicules.length && <li className="text-xs text-[#A7B7A8]">Aucun véhicule.</li>}
+                    {!vehicules.length && <li className="text-xs text-[#A7AEA8]">Aucun véhicule.</li>}
                   </ul>
                 </section>
 
                 {/* Ventes */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ventes &amp; crédits ({ventes.length})</p>
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Ventes &amp; crédits ({ventes.length})</p>
                   <ul className="mt-2 max-h-80 space-y-2 overflow-y-auto pr-1">
                     {ventes.map((v) => {
                       const reste = Math.max(0, Number(v.total) - Number(v.paid_total));
@@ -978,22 +978,22 @@ export function ClientsModule() {
                           key={v.id}
                           className={`rounded-lg border px-3 py-2 text-sm ${
                             estCredit
-                              ? "border-[#D6B66F]/30 bg-[#344440]/70"
-                              : "border-transparent bg-[#344440]/50"
+                              ? "border-[#CBAA6E]/30 bg-[#323d37]/70"
+                              : "border-transparent bg-[#323d37]/50"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[#DFE7E2]">{v.reference}</span>
+                            <span className="text-xs font-semibold text-[#D8DAD5]">{v.reference}</span>
                             <span className="flex items-center gap-1.5">
                               {estCredit && (
-                                <span className="rounded-full border border-[#D6B66F]/40 bg-[#D6B66F]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#D6B66F]">
+                                <span className="rounded-full border border-[#CBAA6E]/40 bg-[#CBAA6E]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#CBAA6E]">
                                   Crédit
                                 </span>
                               )}
-                              <span className="text-xs font-bold text-[#E8ECE8]">{formatMad(Number(v.total))}</span>
+                              <span className="text-xs font-bold text-[#D8DAD5]">{formatMad(Number(v.total))}</span>
                             </span>
                           </div>
-                          <p className="mt-1 text-[11px] text-[#A7B7A8]">
+                          <p className="mt-1 text-[11px] text-[#A7AEA8]">
                             {new Date(v.created_at).toLocaleDateString("fr-FR")}
                             {estCredit
                               ? ` · crédit restant ${formatMad(reste)}`
@@ -1005,7 +1005,7 @@ export function ClientsModule() {
                           </p>
                           {v.items.length > 0 ? (
                             <ul
-                              className="mt-1.5 space-y-0.5 border-t border-[#8FB59B]/10 pt-1.5"
+                              className="mt-1.5 space-y-0.5 border-t border-[#C6AA78]/10 pt-1.5"
                               aria-label={`Produits de la vente ${v.reference}`}
                             >
                               {v.items.map((l, idx) => {
@@ -1014,11 +1014,11 @@ export function ClientsModule() {
                                 return (
                                   <li
                                     key={`${v.id}-${idx}`}
-                                    className="flex items-start justify-between gap-2 text-[11px] text-[#DFE7E2]"
+                                    className="flex items-start justify-between gap-2 text-[11px] text-[#D8DAD5]"
                                   >
                                     <span className="min-w-0 truncate">
                                       {l.label}{" "}
-                                      <span className="text-[#A7B7A8]">× {Number(l.quantity)}</span>
+                                      <span className="text-[#A7AEA8]">× {Number(l.quantity)}</span>
                                     </span>
                                     <span className="shrink-0 font-semibold">{formatMad(ttc)}</span>
                                   </li>
@@ -1026,33 +1026,33 @@ export function ClientsModule() {
                               })}
                             </ul>
                           ) : (
-                            <p className="mt-1 text-[10px] text-[#A7B7A8]">Aucun produit détaillé.</p>
+                            <p className="mt-1 text-[10px] text-[#A7AEA8]">Aucun produit détaillé.</p>
                           )}
                         </li>
                       );
                     })}
-                    {!ventes.length && <li className="text-xs text-[#A7B7A8]">Aucune vente.</li>}
+                    {!ventes.length && <li className="text-xs text-[#A7AEA8]">Aucune vente.</li>}
                   </ul>
                 </section>
 
                 {/* Interventions */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Interventions ({interventions.length})</p>
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Interventions ({interventions.length})</p>
                   <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto pr-1">
                     {interventions.map((i) => (
-                      <li key={i.id} className="rounded-lg bg-[#344440]/50 px-3 py-2 text-sm">
+                      <li key={i.id} className="rounded-lg bg-[#323d37]/50 px-3 py-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#DFE7E2]">{i.reference}</span>
-                          <span className="rounded-full bg-[#344440] px-2 py-0.5 text-[10px] text-[#E8ECE8]">
+                          <span className="text-xs font-semibold text-[#D8DAD5]">{i.reference}</span>
+                          <span className="rounded-full bg-[#323d37] px-2 py-0.5 text-[10px] text-[#D8DAD5]">
                             {STATUTS_INTERVENTION[i.status] ?? i.status}
                           </span>
                         </div>
-                        <p className="mt-1 truncate text-[11px] text-[#A7B7A8]">
+                        <p className="mt-1 truncate text-[11px] text-[#A7AEA8]">
                           {i.diagnosis ?? new Date(i.created_at).toLocaleDateString("fr-FR")}
                         </p>
                       </li>
                     ))}
-                    {!interventions.length && <li className="text-xs text-[#A7B7A8]">Aucune intervention.</li>}
+                    {!interventions.length && <li className="text-xs text-[#A7AEA8]">Aucune intervention.</li>}
                   </ul>
                 </section>
               </div>
@@ -1071,7 +1071,7 @@ export function ClientsModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">CRM garage · fiche client</p>
                 <h2 id="nouveau-client-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau client</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Créé une seule fois, disponible immédiatement au POS, dans les devis et les interventions.
                 </p>
               </div>
@@ -1216,8 +1216,8 @@ function alerteEcheanceLocale(echeance: string | null): { label: string; couleur
   if (Number.isNaN(d.getTime())) return null;
   const jours = Math.ceil((d.getTime() - Date.now()) / 86400000);
   if (jours < 0) return { label: `En retard (${Math.abs(jours)} j)`, couleur: "#E8A49F" };
-  if (jours <= 7) return { label: `Échéance proche (${jours} j)`, couleur: "#F2D58A" };
-  return { label: `Échéance ${d.toLocaleDateString("fr-FR")}`, couleur: "#DFE7E2" };
+  if (jours <= 7) return { label: `Échéance proche (${jours} j)`, couleur: "#E8CD9A" };
+  return { label: `Échéance ${d.toLocaleDateString("fr-FR")}`, couleur: "#D8DAD5" };
 }
 
 /**
@@ -1232,7 +1232,7 @@ type CreditVehiculeLigne = CreditsClient["vehicules"][number];
 /** Colonnes de la vue smartphone (cartes) de la flotte — mêmes données que le
  *  tableau des véhicules de SousTableauFlotte. */
 const VEHICULE_CREDITS_CARTES: ColonneDataTable<CreditVehiculeLigne>[] = [
-  { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, render: (v) => <span className="font-semibold text-[#E8ECE8]">{v.brand} {v.model}</span> },
+  { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, render: (v) => <span className="font-semibold text-[#D8DAD5]">{v.brand} {v.model}</span> },
   { cle: "plate", libelle: "Immatriculation", cartePrimaire: true, render: (v) => <span className="font-mono">{v.plate}</span> },
   { cle: "totalVentes", libelle: "Total ventes", numerique: true, render: (v) => afMAD(v.totalVentesCent) },
   { cle: "totalPaye", libelle: "Total payé", numerique: true, render: (v) => afMAD(v.totalPayeCent) },
@@ -1241,7 +1241,7 @@ const VEHICULE_CREDITS_CARTES: ColonneDataTable<CreditVehiculeLigne>[] = [
     libelle: "Crédit restant",
     numerique: true,
     render: (v) => (
-      <span className={`font-bold ${v.creditRestantCent > 0 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>
+      <span className={`font-bold ${v.creditRestantCent > 0 ? "text-[#CBAA6E]" : "text-[#6FA88B]"}`}>
         {afMAD(v.creditRestantCent)}
       </span>
     ),
@@ -1275,7 +1275,7 @@ function SousTableauFlotte({
   onRegler: () => void;
   onReglerVehicule: () => void;
 }) {
-  if (!credits) return <p className="py-2 text-sm text-[#A7B7A8]">Aucune donnée de crédit.</p>;
+  if (!credits) return <p className="py-2 text-sm text-[#A7AEA8]">Aucune donnée de crédit.</p>;
   const vehicules = credits.vehicules;
   const sansVehicule = credits.ventesSansVehicule.filter((x) => x.resteCent > 0);
   const nbAvecCredit = vehicules.filter((v) => v.creditRestantCent > 0).length;
@@ -1283,7 +1283,7 @@ function SousTableauFlotte({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">
+        <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">
           Flotte de {client.full_name} — {vehicules.length} véhicule(s), {nbAvecCredit} avec crédit
         </p>
         {credits.totalCreditCent > 0 && (
@@ -1294,14 +1294,14 @@ function SousTableauFlotte({
       </div>
 
       {vehicules.length === 0 && sansVehicule.length === 0 && (
-        <p className="text-xs text-[#A7B7A8]">Aucun véhicule et aucune vente pour ce client.</p>
+        <p className="text-xs text-[#A7AEA8]">Aucun véhicule et aucune vente pour ce client.</p>
       )}
 
       {vehicules.length > 0 && (
         <>
         <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="bg-[#344440]/50 text-[10px] uppercase text-[#A7B7A8]">
+            <thead className="bg-[#323d37]/50 text-[10px] uppercase text-[#A7AEA8]">
               <tr>
                 <th className="px-3 py-2">Véhicule</th>
                 <th className="px-3 py-2">Immatriculation</th>
@@ -1312,16 +1312,16 @@ function SousTableauFlotte({
                 <th className="px-3 py-2 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#8FB59B]/10">
+            <tbody className="divide-y divide-[#C6AA78]/10">
               {vehicules.map((v) => {
                 const alerte = alerteEcheanceLocale(v.echeance);
                 return (
-                  <tr key={v.id} className={v.creditRestantCent > 0 ? "bg-[#D6B66F]/5" : undefined}>
-                    <td className="px-3 py-2 font-semibold text-[#E8ECE8]">{v.brand} {v.model}</td>
-                    <td className="px-3 py-2 font-mono text-[#DFE7E2]">{v.plate}</td>
-                    <td className="px-3 py-2 text-right text-[#DFE7E2]">{afMAD(v.totalVentesCent)}</td>
-                    <td className="px-3 py-2 text-right text-[#7FBF9E]">{afMAD(v.totalPayeCent)}</td>
-                    <td className={`px-3 py-2 text-right font-bold ${v.creditRestantCent > 0 ? "text-[#D6B66F]" : "text-[#5D9E7F]"}`}>
+                  <tr key={v.id} className={v.creditRestantCent > 0 ? "bg-[#CBAA6E]/5" : undefined}>
+                    <td className="px-3 py-2 font-semibold text-[#D8DAD5]">{v.brand} {v.model}</td>
+                    <td className="px-3 py-2 font-mono text-[#D8DAD5]">{v.plate}</td>
+                    <td className="px-3 py-2 text-right text-[#D8DAD5]">{afMAD(v.totalVentesCent)}</td>
+                    <td className="px-3 py-2 text-right text-[#8FC3A5]">{afMAD(v.totalPayeCent)}</td>
+                    <td className={`px-3 py-2 text-right font-bold ${v.creditRestantCent > 0 ? "text-[#CBAA6E]" : "text-[#6FA88B]"}`}>
                       {afMAD(v.creditRestantCent)}
                     </td>
                     <td className="px-3 py-2">
@@ -1330,7 +1330,7 @@ function SousTableauFlotte({
                           {alerte.label}
                         </span>
                       ) : (
-                        <span className="text-[#A7B7A8]">—</span>
+                        <span className="text-[#A7AEA8]">—</span>
                       )}
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -1372,12 +1372,12 @@ function SousTableauFlotte({
 
       {sansVehicule.length > 0 && (
         <div>
-          <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Ventes sans véhicule associé ({sansVehicule.length})</p>
+          <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Ventes sans véhicule associé ({sansVehicule.length})</p>
           <ul className="mt-1 space-y-1">
             {sansVehicule.map((x) => (
-              <li key={x.saleId} className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/40 px-3 py-2 text-xs">
-                <span className="text-[#DFE7E2]">{x.reference}{x.interventionReference ? ` · interv. ${x.interventionReference}` : ""}</span>
-                <span className="font-bold text-[#D6B66F]">{afMAD(x.resteCent)}</span>
+              <li key={x.saleId} className="flex items-center justify-between gap-2 rounded-lg bg-[#323d37]/40 px-3 py-2 text-xs">
+                <span className="text-[#D8DAD5]">{x.reference}{x.interventionReference ? ` · interv. ${x.interventionReference}` : ""}</span>
+                <span className="font-bold text-[#CBAA6E]">{afMAD(x.resteCent)}</span>
               </li>
             ))}
           </ul>

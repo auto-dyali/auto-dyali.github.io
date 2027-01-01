@@ -224,56 +224,56 @@ export default function ComptesPage() {
         surtitre="AUTO DYALI · Comptes professionnels"
         titre="Créer un compte collaborateur"
         description={`Forfait ${planLabel(quota.planCode)} — quotas par rôle (Manager / Employé). La création est contrôlée côté serveur.`}
-        action={<button type="button" onClick={() => void load()} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Actualiser</button>}
+        action={<button type="button" onClick={() => void load()} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Actualiser</button>}
       />
 
-      {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="carte-premium p-4 rounded-xl border border-[#8FB59B]/20">
-          <p className="text-xs text-[#A7B7A8] uppercase tracking-wider">Quota Managers</p>
-          <p className="text-lg font-extrabold text-[#E8ECE8]">{quota.usedManager} / {quota.quotaManager} utilisé(s)</p>
-          <p className={`text-sm font-semibold ${restantesManager <= 0 ? "text-[#C5716B]" : "text-[#5D9E7F]"}`}>{restantesManager} place(s) restante(s)</p>
+        <div className="carte-premium p-4 rounded-xl border border-[#C6AA78]/20">
+          <p className="text-xs text-[#A7AEA8] uppercase tracking-wider">Quota Managers</p>
+          <p className="text-lg font-extrabold text-[#D8DAD5]">{quota.usedManager} / {quota.quotaManager} utilisé(s)</p>
+          <p className={`text-sm font-semibold ${restantesManager <= 0 ? "text-[#C5716B]" : "text-[#6FA88B]"}`}>{restantesManager} place(s) restante(s)</p>
         </div>
-        <div className="carte-premium p-4 rounded-xl border border-[#8FB59B]/20">
-          <p className="text-xs text-[#A7B7A8] uppercase tracking-wider">Quota Employés</p>
-          <p className="text-lg font-extrabold text-[#E8ECE8]">{quota.usedEmployee} / {quota.quotaEmployee} utilisé(s)</p>
-          <p className={`text-sm font-semibold ${restantesEmployee <= 0 ? "text-[#C5716B]" : "text-[#5D9E7F]"}`}>{restantesEmployee} place(s) restante(s)</p>
+        <div className="carte-premium p-4 rounded-xl border border-[#C6AA78]/20">
+          <p className="text-xs text-[#A7AEA8] uppercase tracking-wider">Quota Employés</p>
+          <p className="text-lg font-extrabold text-[#D8DAD5]">{quota.usedEmployee} / {quota.quotaEmployee} utilisé(s)</p>
+          <p className={`text-sm font-semibold ${restantesEmployee <= 0 ? "text-[#C5716B]" : "text-[#6FA88B]"}`}>{restantesEmployee} place(s) restante(s)</p>
         </div>
       </div>
-      <p className="mt-2 text-[11px] text-[#A7B7A8]">Le contrôle final (quota, rôle autorisé, identifiant unique) est appliqué côté serveur.</p>
+      <p className="mt-2 text-[11px] text-[#A7AEA8]">Le contrôle final (quota, rôle autorisé, identifiant unique) est appliqué côté serveur.</p>
 
       {peutCreer && (
-        <div className="mt-6 carte-premium p-6 rounded-xl border border-[#8FB59B]/20 max-w-2xl">
-          <h2 className="text-lg font-bold text-[#E8ECE8] mb-6">Nouveau compte collaborateur</h2>
+        <div className="mt-6 carte-premium p-6 rounded-xl border border-[#C6AA78]/20 max-w-2xl">
+          <h2 className="text-lg font-bold text-[#D8DAD5] mb-6">Nouveau compte collaborateur</h2>
           <form onSubmit={(e) => { e.preventDefault(); void creerCompte(); }} className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-xs text-[#A7B7A8] font-semibold">Nom complet <span className="text-[#C5716B]">*</span></label>
+                <label className="text-xs text-[#A7AEA8] font-semibold">Nom complet <span className="text-[#C5716B]">*</span></label>
                 <input type="text" value={formState.fullName} onChange={(e) => handleChange("fullName", e.target.value)} placeholder="Jean Dupont" className="champ w-full min-h-11" required />
               </div>
               <div className="space-y-2">
-                <label className="text-xs text-[#A7B7A8] font-semibold">Identifiant de connexion <span className="text-[#C5716B]">*</span></label>
+                <label className="text-xs text-[#A7AEA8] font-semibold">Identifiant de connexion <span className="text-[#C5716B]">*</span></label>
                 <input type="text" value={formState.loginId} onChange={(e) => handleChange("loginId", e.target.value)} placeholder="jean.dupont" className="champ w-full min-h-11" required />
-                <p className="text-[10px] text-[#A7B7A8]">Identifiant unique (utilisé pour la connexion).</p>
+                <p className="text-[10px] text-[#A7AEA8]">Identifiant unique (utilisé pour la connexion).</p>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-[#A7B7A8] font-semibold">Mot de passe temporaire <span className="text-[#C5716B]">*</span></label>
+              <label className="text-xs text-[#A7AEA8] font-semibold">Mot de passe temporaire <span className="text-[#C5716B]">*</span></label>
               <input type="password" value={formState.password} onChange={(e) => handleChange("password", e.target.value)} placeholder="Minimum 12 caractères, lettre + chiffre" className="champ w-full min-h-11" required minLength={12} />
-              <p className="text-[10px] text-[#A7B7A8]">Minimum 12 caractères, au moins une lettre et un chiffre. Le collaborateur devra le changer à sa première connexion.</p>
+              <p className="text-[10px] text-[#A7AEA8]">Minimum 12 caractères, au moins une lettre et un chiffre. Le collaborateur devra le changer à sa première connexion.</p>
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-[#A7B7A8] font-semibold">Confirmer le mot de passe <span className="text-[#C5716B]">*</span></label>
+              <label className="text-xs text-[#A7AEA8] font-semibold">Confirmer le mot de passe <span className="text-[#C5716B]">*</span></label>
               <input type="password" value={formState.confirmPassword} onChange={(e) => handleChange("confirmPassword", e.target.value)} placeholder="Confirmer le mot de passe" className="champ w-full min-h-11" required minLength={12} />
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-[#A7B7A8] font-semibold">Téléphone</label>
+              <label className="text-xs text-[#A7AEA8] font-semibold">Téléphone</label>
               <input type="tel" value={formState.phone} onChange={(e) => handleChange("phone", e.target.value)} placeholder="+212 6 00 00 00 00" className="champ w-full min-h-11" />
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-[#A7B7A8] font-semibold">Rôle / fonction <span className="text-[#C5716B]">*</span></label>
+              <label className="text-xs text-[#A7AEA8] font-semibold">Rôle / fonction <span className="text-[#C5716B]">*</span></label>
               <select value={formState.fonction} onChange={(e) => handleChange("fonction", e.target.value)} className="champ w-full min-h-11" required>
                 <option value="">Sélectionner un rôle…</option>
                 {rolesAutorises.map((role) => (
@@ -283,7 +283,7 @@ export default function ComptesPage() {
                 ))}
               </select>
               {selectedRole && (
-                <p className="text-[10px] text-[#A7B7A8]">
+                <p className="text-[10px] text-[#A7AEA8]">
                   {selectedRole.description} — quota {selectedRole.roleBase === "manager" ? "Manager" : "Employé"} restant : {restantesSelection}.
                 </p>
               )}

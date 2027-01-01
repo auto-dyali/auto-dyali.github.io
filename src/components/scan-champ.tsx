@@ -203,7 +203,7 @@ export function ScanChamp({
           type="button"
           onClick={() => traiter(champRef.current?.value ?? "", "manuel")}
           title="Valider le code saisi, ou ouvrir la caméra si vide"
-          className={`min-h-11 shrink-0 rounded-lg bg-[#8FB59B] font-bold text-[#252D2D] ${compact ? "px-2 text-xs" : "px-4 text-sm"}`}
+          className={`min-h-11 shrink-0 rounded-lg bg-[#C6AA78] font-bold text-[#111514] ${compact ? "px-2 text-xs" : "px-4 text-sm"}`}
         >
           Scanner
         </button>
@@ -212,13 +212,13 @@ export function ScanChamp({
           onClick={() => { setErreur(null); setInfo("Ouverture de la caméra…"); setCamOuverte(true); }}
           title="Lire un code-barres ou un QR avec la caméra"
           aria-label="Scanner avec la caméra"
-          className={`min-h-11 min-w-11 shrink-0 rounded-lg border border-[#8FB59B]/40 text-[#DFE7E2] ${compact ? "px-2 text-xs" : "px-3 text-sm"}`}
+          className={`min-h-11 min-w-11 shrink-0 rounded-lg border border-[#C6AA78]/40 text-[#D8DAD5] ${compact ? "px-2 text-xs" : "px-3 text-sm"}`}
         >
           📷
         </button>
       </div>
       {erreur && <p role="alert" className="mt-1 text-xs text-[#C5716B]">{erreur}</p>}
-      {info && <p role="status" className="mt-1 text-xs text-[#8DA298]">{info}</p>}
+      {info && <p role="status" className="mt-1 text-xs text-[#8E968F]">{info}</p>}
 
       {camOuverte && (
         <ScannerCamera onCode={codeCamera} fermer={() => { setCamOuverte(false); champRef.current?.focus(); }} />

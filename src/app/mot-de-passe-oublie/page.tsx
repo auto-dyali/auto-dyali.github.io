@@ -105,7 +105,7 @@ export default function MotDePasseOubliePage() {
           >
             Envoyer le lien de récupération
           </button>
-          <button type="button" onClick={() => router.push("/connexion/")} className="block w-full text-center text-sm text-[#A7B7A8] underline">
+          <button type="button" onClick={() => router.push("/connexion/")} className="block w-full text-center text-sm text-[#A7AEA8] underline">
             Retour à la connexion
           </button>
         </form>

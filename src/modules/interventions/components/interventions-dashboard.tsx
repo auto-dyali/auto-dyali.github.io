@@ -535,7 +535,7 @@ export function InterventionsDashboard({
         empty: false,
         kind: "int",
         filter: "brouillon",
-        tone: "#9fb3a5",
+        tone: "#a2b2a7",
         icon: "◷",
         foot: "Fiches créées non démarrées",
         bar: share(stats.brouillon),
@@ -658,7 +658,7 @@ export function InterventionsDashboard({
         display: String(stats.brouillon),
         value: stats.brouillon,
         filter: "brouillon",
-        tone: "#9fb3a5",
+        tone: "#a2b2a7",
         icon: "◷",
       },
       {
@@ -1468,7 +1468,7 @@ export function InterventionsDashboard({
               </div>
               <div className="ivd-status-list">
                 {[
-                  { label: "En attente", value: stats.brouillon, filter: "brouillon" as DashboardFilter, tone: "#9fb3a5" },
+                  { label: "En attente", value: stats.brouillon, filter: "brouillon" as DashboardFilter, tone: "#a2b2a7" },
                   { label: "En cours", value: stats.enCours, filter: "en_cours" as DashboardFilter, tone: "#61d99b" },
                   { label: "En pause", value: stats.enPause, filter: "en_pause" as DashboardFilter, tone: "#f0b65b" },
                   { label: "Terminées", value: stats.terminees, filter: "terminee" as DashboardFilter, tone: "#83b6ff" },

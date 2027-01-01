@@ -149,7 +149,7 @@ export function AbonneActionsMenu({
         aria-expanded={ouvert}
         disabled={disabled}
         onClick={() => setOuvert((v) => !v)}
-        className="flex h-11 min-h-11 w-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[#8FB59B]/40 bg-gradient-to-b from-[#3d4c49] to-[#25322f] px-0 py-2 text-sm font-semibold text-[#DFE7E2] shadow-[0_3px_0_#18221f,0_6px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:-translate-y-px hover:brightness-110 active:translate-y-[2px] disabled:opacity-40 sm:w-auto sm:px-3"
+        className="flex h-11 min-h-11 w-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[#C6AA78]/40 bg-gradient-to-b from-[#3d4c49] to-[#25322f] px-0 py-2 text-sm font-semibold text-[#D8DAD5] shadow-[0_3px_0_#18221f,0_6px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:-translate-y-px hover:brightness-110 active:translate-y-[2px] disabled:opacity-40 sm:w-auto sm:px-3"
       >
         <span aria-hidden className="text-base leading-none">⋯</span>
         <span className="hidden text-xs sm:inline">Actions</span>
@@ -158,7 +158,7 @@ export function AbonneActionsMenu({
         <div
           role="menu"
           aria-label={`Actions pour ${label}`}
-          className="fixed z-[60] max-h-[70vh] overflow-y-auto overscroll-contain rounded-lg border border-[#8FB59B]/30 bg-[#252D2D] py-1 shadow-xl"
+          className="fixed z-[60] max-h-[70vh] overflow-y-auto overscroll-contain rounded-lg border border-[#C6AA78]/30 bg-[#111514] py-1 shadow-xl"
           style={{ top: pos.top, left: pos.left, width: LARGEUR_MENU }}
         >
           {actions.map((a, index) => (
@@ -173,12 +173,12 @@ export function AbonneActionsMenu({
                 setOuvert(false);
                 onAction(a);
               }}
-              className={`flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition hover:bg-[#344440] ${
+              className={`flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition hover:bg-[#323d37] ${
                 a === "suspendre" || a === "archiver" || a === "supprimer"
                   ? "text-[#C5716B]"
                   : a === "reinitialiser"
                     ? "text-[#D6A34D]"
-                    : "text-[#DFE7E2]"
+                    : "text-[#D8DAD5]"
               }`}
             >
               {ICONES[a] && (

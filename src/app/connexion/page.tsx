@@ -165,7 +165,7 @@ export default function ConnexionPage() {
   const basePath = process.env.NEXT_PUBLIC_SITE_BASE_PATH ?? "";
 
   return (
-    <main className="relative flex min-h-screen items-stretch overflow-hidden bg-[#101f1a]">
+    <main className="relative flex min-h-screen items-stretch overflow-hidden bg-[#111514]">
       {/* Scène garage plein écran (image ajustée : logo mural entier visible) */}
       <picture className="absolute inset-0 block">
         <source media="(max-width: 768px)" srcSet={`${basePath}/images/backgrounds/connexion-mobile.webp`} />
@@ -181,7 +181,7 @@ export default function ConnexionPage() {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(10,22,18,.22) 0%, rgba(10,22,18,.10) 45%, rgba(8,18,14,.55) 100%), linear-gradient(90deg, rgba(10,22,18,.35), rgba(10,22,18,0) 55%)",
+            "linear-gradient(180deg, rgba(11,15,14,.24) 0%, rgba(11,15,14,.12) 45%, rgba(8,11,10,.58) 100%), linear-gradient(90deg, rgba(11,15,14,.38), rgba(11,15,14,0) 55%)",
         }}
       />
 
@@ -192,21 +192,21 @@ export default function ConnexionPage() {
             <Logo />
           </div>
 
-          <p className="text-center text-[13px] font-medium tracking-[0.16em] text-[#DFE7E2]/85">
+          <p className="text-center text-[13px] font-medium tracking-[0.16em] text-[#D8DAD5]/85">
             Votre partenaire automobile de confiance
           </p>
           <h1 className="titre-or mt-2 text-center text-2xl font-extrabold sm:text-3xl">
             Bienvenue !
           </h1>
-          <p className="mt-1 text-center text-sm text-[#A7B7A8]">
+          <p className="mt-1 text-center text-sm text-[#A7AEA8]">
             Connectez-vous pour accéder à votre espace
           </p>
 
           <form className="auth-form mt-5 flex flex-col gap-3" onSubmit={soumettre} noValidate>
             <div className="relative">
               <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2">
-                <circle cx="10" cy="6.6" r="3.1" fill="none" stroke="#DFE7E2" strokeWidth="1.6" />
-                <path d="M3.6 16.4c.9-2.7 3.4-4.2 6.4-4.2s5.5 1.5 6.4 4.2" fill="none" stroke="#DFE7E2" strokeWidth="1.6" strokeLinecap="round" />
+                <circle cx="10" cy="6.6" r="3.1" fill="none" stroke="#D8DAD5" strokeWidth="1.6" />
+                <path d="M3.6 16.4c.9-2.7 3.4-4.2 6.4-4.2s5.5 1.5 6.4 4.2" fill="none" stroke="#D8DAD5" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
               <input
                 style={{ paddingLeft: "2.7rem" }}
@@ -222,9 +222,9 @@ export default function ConnexionPage() {
 
             <div className="relative">
               <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2">
-                <rect x="4.5" y="9" width="11" height="7" rx="1.8" fill="none" stroke="#DFE7E2" strokeWidth="1.6" />
-                <path d="M7 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#DFE7E2" strokeWidth="1.6" strokeLinecap="round" />
-                <circle cx="10" cy="12.5" r="1.2" fill="#DFE7E2" />
+                <rect x="4.5" y="9" width="11" height="7" rx="1.8" fill="none" stroke="#D8DAD5" strokeWidth="1.6" />
+                <path d="M7 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#D8DAD5" strokeWidth="1.6" strokeLinecap="round" />
+                <circle cx="10" cy="12.5" r="1.2" fill="#D8DAD5" />
               </svg>
               <input
                 style={{ paddingLeft: "2.7rem", paddingRight: "2.9rem" }}
@@ -241,7 +241,7 @@ export default function ConnexionPage() {
                 aria-label={motPasseVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                 aria-pressed={motPasseVisible}
                 onClick={() => setMotPasseVisible((visible) => !visible)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-[#DFE7E2]/75 hover:bg-white/10 hover:text-[#8FB59B]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-[#D8DAD5]/75 hover:bg-white/10 hover:text-[#C6AA78]"
               >
                 <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden>
                   {motPasseVisible ? <path d="M3 3l14 14M8.5 5.1A8.7 8.7 0 0 1 10 5c4.7 0 7.2 5 7.2 5a13 13 0 0 1-2.1 2.7M5.1 7.1C3.7 8.2 2.8 10 2.8 10s2.5 5 7.2 5c.8 0 1.5-.1 2.1-.4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /> : <><path d="M2.8 10s2.5-4 7.2-4 7.2 4 7.2 4-2.5 4-7.2 4-7.2-4-7.2-4Z" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle cx="10" cy="10" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.5" /></>}
@@ -256,16 +256,16 @@ export default function ConnexionPage() {
             )}
 
             <div className="flex items-center justify-between text-xs">
-              <label className="flex cursor-pointer items-center gap-2 text-[#DFE7E2]/85">
+              <label className="flex cursor-pointer items-center gap-2 text-[#D8DAD5]/85">
                 <input
                   type="checkbox"
                   checked={seSouvenir}
                   onChange={(e) => setSeSouvenir(e.target.checked)}
-                  className="h-4 w-4 accent-[#8FB59B]"
+                  className="h-4 w-4 accent-[#C6AA78]"
                 />
                 Se souvenir de moi
               </label>
-              <a href="/mot-de-passe-oublie/" className="text-[#8FB59B] underline underline-offset-2">
+              <a href="/mot-de-passe-oublie/" className="text-[#C6AA78] underline underline-offset-2">
                 Mot de passe oublié ?
               </a>
             </div>
@@ -285,13 +285,13 @@ export default function ConnexionPage() {
           </form>
 
           {/* Séparateur */}
-          <div className="mt-5 flex items-center gap-3 text-xs text-[#A7B7A8]">
+          <div className="mt-5 flex items-center gap-3 text-xs text-[#A7AEA8]">
             <span className="h-px flex-1 bg-white/15" />
             <span>pas encore abonné ?</span>
             <span className="h-px flex-1 bg-white/15" />
           </div>
 
-          {/* Deux appels à l'action : principal émeraude, secondaire or champagne 3D */}
+          {/* Deux appels à l'action : signature champagne (bouton principal satiné) */}
           <div className="mt-3 grid gap-2 text-center text-sm sm:grid-cols-1">
             <Link
               href="/pre-achat/"
@@ -303,15 +303,15 @@ export default function ConnexionPage() {
               </svg>
               Demander une souscription
             </Link>
-            <Link href="/offres/" className="px-4 py-1.5 text-xs text-[#A7B7A8] underline underline-offset-2 hover:text-[#D0C6AE]">
+            <Link href="/offres/" className="px-4 py-1.5 text-xs text-[#A7AEA8] underline underline-offset-2 hover:text-[#C6AA78]">
               Comparer les offres AUTO DYALI
             </Link>
           </div>
 
           {/* Signature marque */}
           <footer className="mt-4 text-center">
-            <p className="text-sm font-extrabold tracking-[0.22em] text-[#DFE7E2]">AUTO DYALI</p>
-            <p className="mt-0.5 text-[11px] tracking-[0.14em] text-[#A7B7A8]">
+            <p className="text-sm font-extrabold tracking-[0.22em] text-[#D8DAD5]">AUTO DYALI</p>
+            <p className="mt-0.5 text-[11px] tracking-[0.14em] text-[#A7AEA8]">
               Performance • Innovation • Confiance
             </p>
           </footer>

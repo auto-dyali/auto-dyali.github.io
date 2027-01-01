@@ -99,11 +99,11 @@ export default function WhatsappPage() {
       {/* Centre de contrôle IA + WhatsApp (RPC agrégées Super Admin, aucun contenu privé). */}
       <AdminChatbotConsole variante="whatsapp" />
 
-      <div className={`carte-premium mt-6 border-l-4 p-5 ${aucunEnvoiConfirme ? "border-[#C5716B]" : "border-[#5D9E7F]"}`}>
-        <h2 className="font-bold text-[#E8ECE8]">
+      <div className={`carte-premium mt-6 border-l-4 p-5 ${aucunEnvoiConfirme ? "border-[#C5716B]" : "border-[#6FA88B]"}`}>
+        <h2 className="font-bold text-[#D8DAD5]">
           {aucunEnvoiConfirme ? "Aucun envoi WhatsApp confirmé par le fournisseur" : "Des envois ont été acceptés par le fournisseur"}
         </h2>
-        <p className="mt-2 text-sm text-[#A7B7A8]">
+        <p className="mt-2 text-sm text-[#A7AEA8]">
           Le statut n'est « accepté » que si l'API Meta a répondu 2xx. Aucun statut « délivré » ou « lu » n'est affiché :
           cela exigerait un webhook signé. Les secrets Meta sont configurés uniquement côté serveur (Edge Function
           `send-invitation`).
@@ -118,25 +118,25 @@ export default function WhatsappPage() {
         <>
           <section className="mt-6 grid gap-4 sm:grid-cols-3">
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Invitations suivies</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Invitations suivies</p>
               <p className="titre-or mt-2 text-3xl font-extrabold">{invitations.length}</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Forfaits avec accès WhatsApp</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Forfaits avec accès WhatsApp</p>
               <p className="titre-or mt-2 text-3xl font-extrabold">{plansActives.length}</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">{plansActives.join(", ") || "aucun"}</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">{plansActives.join(", ") || "aucun"}</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Intégration Meta</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Intégration Meta</p>
               <p className="titre-or mt-2 text-3xl font-extrabold text-[#D6A34D]">Non constatable ici</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Vérification serveur uniquement.</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Vérification serveur uniquement.</p>
             </article>
           </section>
 
           <div className="carte mt-6 overflow-hidden">
-            <div className="border-b border-[#8FB59B]/10 p-5">
+            <div className="border-b border-[#C6AA78]/10 p-5">
               <h2 className="font-bold">Centre de suivi des communications</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
+              <p className="mt-1 text-xs text-[#A7AEA8]">
                 Statuts réellement enregistrés par canal. La relance se fait depuis Invitations Manager.
               </p>
             </div>
@@ -147,7 +147,7 @@ export default function WhatsappPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-5 py-3">Manager</th>
                       <th className="px-5 py-3">Numéro</th>
@@ -156,18 +156,18 @@ export default function WhatsappPage() {
                       <th className="px-5 py-3">Créée le</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {invitations.slice(0, 10).map((inv) => (
                       <tr key={inv.id}>
-                        <td className="px-5 py-3 text-[#E8ECE8]">{inv.manager_full_name}</td>
-                        <td className="px-5 py-3 text-[#A7B7A8]">{inv.manager_phone ?? "—"}</td>
-                        <td className="px-5 py-3 text-[#A7B7A8]">{LABEL[inv.whatsapp_status] ?? inv.whatsapp_status}</td>
-                        <td className="px-5 py-3 text-[#A7B7A8]">{LABEL[inv.email_status] ?? inv.email_status}</td>
-                        <td className="px-5 py-3 text-[#A7B7A8]">{inv.created_at ? new Date(inv.created_at).toLocaleDateString("fr-FR") : "—"}</td>
+                        <td className="px-5 py-3 text-[#D8DAD5]">{inv.manager_full_name}</td>
+                        <td className="px-5 py-3 text-[#A7AEA8]">{inv.manager_phone ?? "—"}</td>
+                        <td className="px-5 py-3 text-[#A7AEA8]">{LABEL[inv.whatsapp_status] ?? inv.whatsapp_status}</td>
+                        <td className="px-5 py-3 text-[#A7AEA8]">{LABEL[inv.email_status] ?? inv.email_status}</td>
+                        <td className="px-5 py-3 text-[#A7AEA8]">{inv.created_at ? new Date(inv.created_at).toLocaleDateString("fr-FR") : "—"}</td>
                       </tr>
                     ))}
                     {invitations.length === 0 && (
-                      <tr><td colSpan={5} className="px-5 py-6 text-center text-sm text-[#A7B7A8]">Aucune invitation.</td></tr>
+                      <tr><td colSpan={5} className="px-5 py-6 text-center text-sm text-[#A7AEA8]">Aucune invitation.</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -177,7 +177,7 @@ export default function WhatsappPage() {
 
           <div className="carte-premium mt-6 p-5">
             <h2 className="font-bold">Ce qu'il faut pour activer l'envoi réel</h2>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
               <li>Compte WhatsApp Business Platform (Meta) validé pour AUTO DYALI.</li>
               <li>Modèle « utility » approuvé avec 4 variables (nom, établissement, lien, support).</li>
               <li>Secrets serveur : <span className="font-mono text-[11px]">WHATSAPP_ACCESS_TOKEN</span>, <span className="font-mono text-[11px]">WHATSAPP_PHONE_NUMBER_ID</span>, <span className="font-mono text-[11px]">WHATSAPP_TEMPLATE_NAME</span>.</li>
@@ -186,7 +186,7 @@ export default function WhatsappPage() {
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href="/super-admin/invitations/" className="btn-or px-4 py-2 text-sm">Suivre et relancer les invitations</Link>
-              <Link href="/super-admin/parametres/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Paramètres système</Link>
+              <Link href="/super-admin/parametres/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Paramètres système</Link>
             </div>
           </div>
         </>

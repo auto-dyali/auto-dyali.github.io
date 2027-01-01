@@ -80,8 +80,8 @@ export default function RolesPage() {
         description="Rôles techniques, matrice de droits par forfait, isolation multi-tenant et journalisation. Les contrôles doivent être appliqués côté serveur/RLS ; l’interface ne suffit pas."
         action={
           <>
-            <Link href="/super-admin/plans/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Gérer les droits (forfaits)</Link>
-            <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter comptes</button>
+            <Link href="/super-admin/plans/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Gérer les droits (forfaits)</Link>
+            <button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter comptes</button>
           </>
         }
       />
@@ -91,9 +91,9 @@ export default function RolesPage() {
           const c = parRole.get(role) ?? { total: 0, actifs: 0 };
           return (
             <article key={role} className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">{LIBELLES[role]}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">{LIBELLES[role]}</p>
               <p className="titre-or mt-2 text-3xl font-extrabold">{c.total}</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">{c.actifs} actif(s)</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">{c.actifs} actif(s)</p>
             </article>
           );
         })}
@@ -102,28 +102,28 @@ export default function RolesPage() {
       <section className="mt-6 grid gap-4 lg:grid-cols-3">
         <article className="carte-premium p-5 lg:col-span-2">
           <h2 className="font-bold">Accès par module (forfaits)</h2>
-          <p className="mt-1 text-xs text-[#A7B7A8]">
+          <p className="mt-1 text-xs text-[#A7AEA8]">
             {droitsActifs} droit(s) activé(s) sur {features.length} entrées ({modules.length} module(s), {plans.length} forfait(s)). La disponibilité réelle = forfait ∩ permissions attribuées (contrôle serveur).
           </p>
           {modules.length === 0 ? (
-            <p className="mt-4 text-sm text-[#A7B7A8]">Aucun droit chargé. Vérifiez la table <code>plan_features</code>.</p>
+            <p className="mt-4 text-sm text-[#A7AEA8]">Aucun droit chargé. Vérifiez la table <code>plan_features</code>.</p>
           ) : (
             <>
             <div className="mt-4 hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="text-xs uppercase text-[#A7B7A8]">
+                <thead className="text-xs uppercase text-[#A7AEA8]">
                   <tr>
                     <th className="pb-2 pr-3">Module</th>
                     {plans.map((p) => <th key={p} className="pb-2 px-2 text-center uppercase">{p}</th>)}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {modules.map((m) => (
                     <tr key={m}>
-                      <td className="py-2 pr-3 text-[#E8ECE8]">{FEATURE_LABEL[m] ?? m}</td>
+                      <td className="py-2 pr-3 text-[#D8DAD5]">{FEATURE_LABEL[m] ?? m}</td>
                       {plans.map((p) => {
                         const on = features.find((f) => f.plan_code === p && f.feature_key === m)?.enabled;
-                        return <td key={p} className={`py-2 px-2 text-center ${on ? "text-[#7FBF9E]" : "text-[#6B7B73]"}`}>{on ? "✓" : "—"}</td>;
+                        return <td key={p} className={`py-2 px-2 text-center ${on ? "text-[#8FC3A5]" : "text-[#6E7772]"}`}>{on ? "✓" : "—"}</td>;
                       })}
                     </tr>
                   ))}
@@ -135,15 +135,15 @@ export default function RolesPage() {
                (présentation responsive spécifique, pas de cartes simples). */}
             <div className="mt-4 space-y-2 sm:hidden">
               {modules.map((m) => (
-                <article key={m} className="rounded-xl border border-[#8FB59B]/12 bg-[#2c3735] p-3">
-                  <p className="text-sm font-semibold text-[#E8ECE8]">{FEATURE_LABEL[m] ?? m}</p>
+                <article key={m} className="rounded-xl border border-[#C6AA78]/12 bg-[#29322e] p-3">
+                  <p className="text-sm font-semibold text-[#D8DAD5]">{FEATURE_LABEL[m] ?? m}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
                     {plans.map((p) => {
                       const on = features.find((f) => f.plan_code === p && f.feature_key === m)?.enabled;
                       return (
-                        <div key={p} className="flex items-center justify-between gap-2 rounded-lg bg-[#344440]/40 px-2.5 py-1.5">
-                          <dt className="text-[10px] uppercase tracking-wide text-[#8da298]">{p}</dt>
-                          <dd className={`text-sm font-bold ${on ? "text-[#7FBF9E]" : "text-[#6B7B73]"}`}>{on ? "✓" : "—"}</dd>
+                        <div key={p} className="flex items-center justify-between gap-2 rounded-lg bg-[#323d37]/40 px-2.5 py-1.5">
+                          <dt className="text-[10px] uppercase tracking-wide text-[#8e968f]">{p}</dt>
+                          <dd className={`text-sm font-bold ${on ? "text-[#8FC3A5]" : "text-[#6E7772]"}`}>{on ? "✓" : "—"}</dd>
                         </div>
                       );
                     })}
@@ -157,31 +157,31 @@ export default function RolesPage() {
 
         <article className="carte-premium p-5">
           <h2 className="font-bold">Super Admins ({admins.length})</h2>
-          <p className="mt-1 text-xs text-[#A7B7A8]">Comptes plateforme (rôle saas_admin).</p>
+          <p className="mt-1 text-xs text-[#A7AEA8]">Comptes plateforme (rôle saas_admin).</p>
           {admins.length === 0 ? (
             <div className="mt-4"><Vide titre="Aucun Super Admin" detail="Aucun compte saas_admin." /></div>
           ) : (
-            <ul className="mt-4 divide-y divide-[#8FB59B]/10">
+            <ul className="mt-4 divide-y divide-[#C6AA78]/10">
               {admins.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                  <span className="font-semibold text-[#E8ECE8] truncate">{a.full_name}</span>
-                  <span className={a.is_active ? "text-[#7FBF9E]" : "text-[#C5716B]"}>{a.is_active ? "Actif" : "Inactif"}</span>
+                  <span className="font-semibold text-[#D8DAD5] truncate">{a.full_name}</span>
+                  <span className={a.is_active ? "text-[#8FC3A5]" : "text-[#C5716B]"}>{a.is_active ? "Actif" : "Inactif"}</span>
                 </li>
               ))}
             </ul>
           )}
-          <Link href="/super-admin/audit/" className="mt-4 inline-flex min-h-11 items-center text-sm text-[#8FB59B] hover:underline">Voir le journal d’activité →</Link>
+          <Link href="/super-admin/audit/" className="mt-4 inline-flex min-h-11 items-center text-sm text-[#C6AA78] hover:underline">Voir le journal d’activité →</Link>
         </article>
       </section>
 
-      <div className="carte-premium mt-6 border-l-4 border-[#8FB59B]/40 p-5">
+      <div className="carte-premium mt-6 border-l-4 border-[#C6AA78]/40 p-5">
         <h2 className="font-bold">RLS, isolation et opérations sensibles</h2>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
-          <li><strong className="text-[#E8ECE8]">Isolation multi-tenant</strong> : les données métier sont filtrées par établissement (RLS / <code>current_establishment_id()</code>) ; le rôle <code>saas_admin</code> dispose d’un accès plateforme contrôlé.</li>
-          <li><strong className="text-[#E8ECE8]">Rôles</strong> : saas_admin (plateforme), manager (propriétaire établissement), employee (atelier), client (final). Aucune promotion automatique.</li>
-          <li><strong className="text-[#E8ECE8]">Permissions</strong> : modules du forfait + droits fins (voir/créer/modifier/supprimer) attribués à l’onboarding ; CRUD fin non généralisé aux RLS métier (statut actuel : <code>can_view</code> principalement appliqué).</li>
-          <li><strong className="text-[#E8ECE8]">Opérations sensibles</strong> : créations, changements de forfait/statut, invitations et actions admin doivent être journalisés (<code>audit_log</code>) sans secrets.</li>
-          <li><strong className="text-[#E8ECE8]">UI ≠ sécurité</strong> : masquer un bouton n’empêche pas une action si l’API/RPC/RLS ne la refuse pas.</li>
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
+          <li><strong className="text-[#D8DAD5]">Isolation multi-tenant</strong> : les données métier sont filtrées par établissement (RLS / <code>current_establishment_id()</code>) ; le rôle <code>saas_admin</code> dispose d’un accès plateforme contrôlé.</li>
+          <li><strong className="text-[#D8DAD5]">Rôles</strong> : saas_admin (plateforme), manager (propriétaire établissement), employee (atelier), client (final). Aucune promotion automatique.</li>
+          <li><strong className="text-[#D8DAD5]">Permissions</strong> : modules du forfait + droits fins (voir/créer/modifier/supprimer) attribués à l’onboarding ; CRUD fin non généralisé aux RLS métier (statut actuel : <code>can_view</code> principalement appliqué).</li>
+          <li><strong className="text-[#D8DAD5]">Opérations sensibles</strong> : créations, changements de forfait/statut, invitations et actions admin doivent être journalisés (<code>audit_log</code>) sans secrets.</li>
+          <li><strong className="text-[#D8DAD5]">UI ≠ sécurité</strong> : masquer un bouton n’empêche pas une action si l’API/RPC/RLS ne la refuse pas.</li>
         </ul>
       </div>
 

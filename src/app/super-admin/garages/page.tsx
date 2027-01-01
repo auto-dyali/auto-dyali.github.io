@@ -102,7 +102,7 @@ export default function GaragesPage() {
         surtitre="AUTO DYALI · Multi-établissements"
         titre="Garages & établissements"
         description="Établissements par forfait avec les limites réellement configurées dans plans (utilisateurs max, sites max, stockage). Actions journalisées côté serveur."
-        action={<button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>}
+        action={<button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter CSV</button>}
       />
 
       {/* Synthèse par forfait (limites réelles des plans) */}
@@ -117,7 +117,7 @@ export default function GaragesPage() {
                   <h2 className="font-bold">{p.label}</h2>
                   <span className="titre-or text-2xl font-extrabold">{p.nombre}</span>
                 </div>
-                <ul className="mt-3 space-y-1 text-xs text-[#A7B7A8]">
+                <ul className="mt-3 space-y-1 text-xs text-[#A7AEA8]">
                   <li>Prix mensuel : {p.price_monthly != null ? `${p.price_monthly} MAD` : "non configuré"}</li>
                   <li>Utilisateurs max : {p.max_users}</li>
                   <li>Sites max : {p.max_sites}</li>
@@ -127,11 +127,11 @@ export default function GaragesPage() {
             ))}
           </section>
 
-          {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+          {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
           {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
 
           <div className="carte-premium mt-6 p-4">
-            <label className="text-xs text-[#A7B7A8]">
+            <label className="text-xs text-[#A7AEA8]">
               Recherche
               <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Établissement, slug, ville, forfait…" className="champ mt-1 min-h-11 w-full" aria-label="Rechercher un établissement" />
             </label>
@@ -143,7 +143,7 @@ export default function GaragesPage() {
             <div className="carte mt-6 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-5 py-3">Établissement</th>
                       <th className="px-5 py-3">Ville</th>
@@ -152,15 +152,15 @@ export default function GaragesPage() {
                       <th className="px-5 py-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {visibles.map((r) => (
                       <tr key={r.id}>
-                        <td className="px-5 py-4"><p className="font-semibold">{r.name}</p><p className="text-[11px] text-[#A7B7A8]">{r.slug} · inscrit le {dateFrCourte(r.created_at)}</p></td>
-                        <td className="px-5 py-4 text-[#A7B7A8]">{r.city ?? "—"}</td>
+                        <td className="px-5 py-4"><p className="font-semibold">{r.name}</p><p className="text-[11px] text-[#A7AEA8]">{r.slug} · inscrit le {dateFrCourte(r.created_at)}</p></td>
+                        <td className="px-5 py-4 text-[#A7AEA8]">{r.city ?? "—"}</td>
                         <td className="px-5 py-4 uppercase">{r.plan}</td>
-                        <td className={`px-5 py-4 font-semibold ${r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>{r.is_active ? "Actif" : "Suspendu"}</td>
+                        <td className={`px-5 py-4 font-semibold ${r.is_active ? "text-[#6FA88B]" : "text-[#C5716B]"}`}>{r.is_active ? "Actif" : "Suspendu"}</td>
                         <td className="px-5 py-4 text-right">
-                          <button type="button" disabled={traitement === r.id} onClick={() => void basculer(r)} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#E8ECE8] hover:bg-[#344440] disabled:opacity-40">
+                          <button type="button" disabled={traitement === r.id} onClick={() => void basculer(r)} className="rounded-lg border border-[#C6AA78]/40 px-3 py-1.5 text-xs text-[#D8DAD5] hover:bg-[#323d37] disabled:opacity-40">
                             {traitement === r.id ? "…" : r.is_active ? "Suspendre" : "Réactiver"}
                           </button>
                         </td>

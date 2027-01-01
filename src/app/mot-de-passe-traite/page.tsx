@@ -82,13 +82,13 @@ function FormulaireNouveauMotDePasse() {
         <div className="flex items-center gap-3">
           <Logo compact />
           <div>
-            <p className="text-[0.65rem] uppercase tracking-[0.2em] text-[#A7B7A8]">AUTO DYALI</p>
+            <p className="text-[0.65rem] uppercase tracking-[0.2em] text-[#A7AEA8]">AUTO DYALI</p>
             <h1 className="titre-or text-xl font-extrabold">Nouveau mot de passe</h1>
           </div>
         </div>
 
         {succes && (
-          <p role="status" className="mt-5 rounded-xl bg-[#5D9E7F]/15 px-4 py-3 text-sm text-[#7FBF9E]">
+          <p role="status" className="mt-5 rounded-xl bg-[#6FA88B]/15 px-4 py-3 text-sm text-[#8FC3A5]">
             Mot de passe mis à jour. Redirection vers la connexion…
           </p>
         )}
@@ -100,7 +100,7 @@ function FormulaireNouveauMotDePasse() {
 
         {!succes && !erreur && resetToken && (
           <form onSubmit={motDePasseValide} className="auth-form mt-5 grid gap-3">
-            <label className="grid gap-1 text-xs text-[#A7B7A8]">
+            <label className="grid gap-1 text-xs text-[#A7AEA8]">
               Nouveau mot de passe
               <input
                 type="password"
@@ -113,7 +113,7 @@ function FormulaireNouveauMotDePasse() {
                 className="champ min-h-11"
               />
             </label>
-            <label className="grid gap-1 text-xs text-[#A7B7A8]">
+            <label className="grid gap-1 text-xs text-[#A7AEA8]">
               Confirmer le mot de passe
               <input
                 type="password"
@@ -133,9 +133,9 @@ function FormulaireNouveauMotDePasse() {
         )}
 
         {!succes && !erreur && !resetToken && (
-          <div className="mt-5 text-sm text-[#A7B7A8]">
+          <div className="mt-5 text-sm text-[#A7AEA8]">
             <p>Lien de récupération invalide ou expiré.</p>
-            <Link href="/mot-de-passe-oublie/" className="mt-3 inline-block text-[#8FB59B] underline">
+            <Link href="/mot-de-passe-oublie/" className="mt-3 inline-block text-[#C6AA78] underline">
               Demander un nouveau lien
             </Link>
           </div>
@@ -150,7 +150,7 @@ export default function MotDePasseTraitePage() {
     <Suspense
       fallback={
         <main className="flex min-h-[100dvh] items-center justify-center bg-[#0d1a13] px-4">
-          <p className="text-sm text-[#A7B7A8]">Chargement…</p>
+          <p className="text-sm text-[#A7AEA8]">Chargement…</p>
         </main>
       }
     >

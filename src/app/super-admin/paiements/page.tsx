@@ -107,7 +107,7 @@ export default function PaiementsPage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesPaiements: ColonneDataTable<Sub>[] = [
-    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, render: (s) => <span className="font-semibold text-[#E8ECE8]">{s.establishments?.name ?? "—"}</span> },
+    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, render: (s) => <span className="font-semibold text-[#D8DAD5]">{s.establishments?.name ?? "—"}</span> },
     { cle: "forfait", libelle: "Forfait", cartePrimaire: true, render: (s) => `${s.establishments?.slug ?? ""} · ${s.plan_code}`.trim().toUpperCase() },
     { cle: "statut", libelle: "Statut", render: (s) => STATUT[s.status] ?? s.status },
     {
@@ -139,13 +139,13 @@ export default function PaiementsPage() {
         surtitre="AUTO DYALI · Finance SaaS"
         titre="Finance & facturation"
         description="Facturation plateforme basée sur les abonnements réels. Aucun fournisseur de paiement SaaS n’est connecté : aucun encaissement confirmé n’est enregistré."
-        action={<button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>}
+        action={<button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter CSV</button>}
       />
 
       <div className="carte-premium mt-6 border-l-4 border-[#D6A34D] p-5">
-        <h2 className="font-bold text-[#E8ECE8]">Paiements SaaS : non automatisés</h2>
-        <p className="mt-2 text-sm text-[#A7B7A8]">
-          Aucun fournisseur (Stripe, CMI, etc.) n’est relié. Les montants ci-dessous sont des <strong className="text-[#E8ECE8]">estimations</strong> calculées à partir des prix configurés dans les formules et des statuts d’abonnement — ce ne sont pas des transactions encaissées.
+        <h2 className="font-bold text-[#D8DAD5]">Paiements SaaS : non automatisés</h2>
+        <p className="mt-2 text-sm text-[#A7AEA8]">
+          Aucun fournisseur (Stripe, CMI, etc.) n’est relié. Les montants ci-dessous sont des <strong className="text-[#D8DAD5]">estimations</strong> calculées à partir des prix configurés dans les formules et des statuts d’abonnement — ce ne sont pas des transactions encaissées.
         </p>
       </div>
 
@@ -157,29 +157,29 @@ export default function PaiementsPage() {
         <>
           <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">MRR estimé</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">MRR estimé</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">{prixConfigures ? formatMontant(mrr) : "—"}</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Abonnements actifs + essais (prix mensuels).</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Abonnements actifs + essais (prix mensuels).</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Montants dus (estimés)</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Montants dus (estimés)</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">{prixConfigures ? formatMontant(dusEstimes) : "—"}</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Actifs + en retard, hors encaissement réel.</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Actifs + en retard, hors encaissement réel.</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Transactions enregistrées</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Transactions enregistrées</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">0</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Aucun encaissement SaaS automatisé/confirmé.</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Aucun encaissement SaaS automatisé/confirmé.</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Factures SaaS émises</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Factures SaaS émises</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">0</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Aucune facturation automatisée connectée.</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Aucune facturation automatisée connectée.</p>
             </article>
           </section>
 
           <div className="carte-premium mt-6 grid gap-3 p-4 sm:grid-cols-3">
-            <label className="text-xs text-[#A7B7A8] sm:col-span-2">
+            <label className="text-xs text-[#A7AEA8] sm:col-span-2">
               Statut d’abonnement
               <select value={filtre} onChange={(e) => setFiltre(e.target.value)} className="champ mt-1 min-h-11 w-full">
                 <option value="tous">Tous</option>
@@ -187,7 +187,7 @@ export default function PaiementsPage() {
               </select>
             </label>
             <div className="flex items-end">
-              <Link href="/super-admin/abonnements/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Gérer le cycle de vie</Link>
+              <Link href="/super-admin/abonnements/" className="inline-flex min-h-11 items-center rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Gérer le cycle de vie</Link>
             </div>
           </div>
 
@@ -195,13 +195,13 @@ export default function PaiementsPage() {
             <div className="mt-6"><Vide titre="Aucun abonnement" detail="Aucun abonnement ne correspond au filtre." /></div>
           ) : (
             <div className="carte mt-6 overflow-hidden">
-              <div className="border-b border-[#8FB59B]/10 p-5">
+              <div className="border-b border-[#C6AA78]/10 p-5">
                 <h2 className="font-bold">Historique & état de facturation (par abonnement)</h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">Données réelles d’abonnement. Colonne « montant dû estimé » = prix mensuel configuré si applicable (non encaissé).</p>
+                <p className="mt-1 text-xs text-[#A7AEA8]">Données réelles d’abonnement. Colonne « montant dû estimé » = prix mensuel configuré si applicable (non encaissé).</p>
               </div>
               <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[980px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-5 py-3">Entreprise</th>
                       <th className="px-5 py-3">Forfait</th>
@@ -212,19 +212,19 @@ export default function PaiementsPage() {
                       <th className="px-5 py-3">Début</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {visibles.map((s) => {
                       const prix = prixParCode.get(s.plan_code)?.price_monthly ?? null;
                       const du = s.status === "past_due" || s.status === "active" ? prix : null;
                       return (
                         <tr key={s.id}>
-                          <td className="px-5 py-4"><p className="font-semibold">{s.establishments?.name ?? "—"}</p><p className="text-[11px] text-[#A7B7A8]">{s.establishments?.slug}</p></td>
+                          <td className="px-5 py-4"><p className="font-semibold">{s.establishments?.name ?? "—"}</p><p className="text-[11px] text-[#A7AEA8]">{s.establishments?.slug}</p></td>
                           <td className="px-5 py-4 uppercase">{s.plan_code}</td>
                           <td className="px-5 py-4">{STATUT[s.status] ?? s.status}</td>
-                          <td className="px-5 py-4 text-[#A7B7A8]">{prix != null ? formatMontant(prix) : "Non configuré"}</td>
-                          <td className="px-5 py-4 text-[#A7B7A8]">{du != null ? formatMontant(du) : "—"}</td>
-                          <td className="px-5 py-4 text-[#A7B7A8]">{dateFrCourte(s.current_period_end ?? s.trial_ends_at)}</td>
-                          <td className="px-5 py-4 text-[#A7B7A8]">{dateFrCourte(s.started_at)}</td>
+                          <td className="px-5 py-4 text-[#A7AEA8]">{prix != null ? formatMontant(prix) : "Non configuré"}</td>
+                          <td className="px-5 py-4 text-[#A7AEA8]">{du != null ? formatMontant(du) : "—"}</td>
+                          <td className="px-5 py-4 text-[#A7AEA8]">{dateFrCourte(s.current_period_end ?? s.trial_ends_at)}</td>
+                          <td className="px-5 py-4 text-[#A7AEA8]">{dateFrCourte(s.started_at)}</td>
                         </tr>
                       );
                     })}
@@ -237,7 +237,7 @@ export default function PaiementsPage() {
 
           <div className="carte-premium mt-6 p-5">
             <h2 className="font-bold">Prérequis pour paiements réels et factures SaaS</h2>
-            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
+            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
               <li>Fournisseur de paiement configuré (secrets serveur), webhooks signés et idempotents.</li>
               <li>Modèle de factures/transactions SaaS distinct des ventes atelier, avec numérotation et statuts réels.</li>
               <li>Réconciliation automatique paiement ↔ abonnement, journalisation dans <code>audit_log</code>.</li>

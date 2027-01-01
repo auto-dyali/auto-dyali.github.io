@@ -6,7 +6,7 @@ import type { JSX } from "react";
 
 const strokes = {
   fill: "none",
-  stroke: "#E9D998",
+  stroke: "#E6D3A0",
   strokeWidth: 1.8,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,

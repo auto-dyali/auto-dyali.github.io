@@ -32,7 +32,7 @@ export function DashboardHero({ titre = "", sousTitre = "", variante = "defaut" 
         <div className="relative z-10 flex min-h-20 items-center justify-center">
           <div className="text-center">
             <p className="maquette-hero__logo text-4xl font-black italic tracking-tight text-[#EAF6EF] sm:text-5xl">AUTO DYALI</p>
-            <p className="maquette-hero__tagline mt-2 text-[10px] font-bold uppercase text-[#A7B7A8]">Performance · Innovation · Confiance</p>
+            <p className="maquette-hero__tagline mt-2 text-[10px] font-bold uppercase text-[#A7AEA8]">Performance · Innovation · Confiance</p>
           </div>
         </div>
       </section>
@@ -52,12 +52,12 @@ export function DashboardHero({ titre = "", sousTitre = "", variante = "defaut" 
       <div aria-hidden className="dash-hero__scrim" />
       <div className="relative z-10 flex w-full min-w-0 items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[#F2F7F3] sm:text-[22px] lg:text-2xl">{titre}</h1>
+          <h1 className="text-lg font-extrabold leading-tight tracking-tight text-[#EEF1EE] sm:text-[22px] lg:text-2xl">{titre}</h1>
           <p className="mt-0.5 break-words text-[11px] leading-snug text-[#CDE6DA] sm:text-xs lg:text-[13px]">{sousTitre}</p>
         </div>
         <div className="hidden shrink-0 text-right sm:block">
           <p className="dash-hero__logo text-lg font-black italic leading-none tracking-tight text-[#EAF6EF] lg:text-2xl">AUTO DYALI</p>
-          <p className="dash-hero__tagline mt-1 text-[8.5px] font-bold uppercase leading-none text-[#A7B7A8] lg:text-[9.5px]">Performance · Innovation · Confiance</p>
+          <p className="dash-hero__tagline mt-1 text-[8.5px] font-bold uppercase leading-none text-[#A7AEA8] lg:text-[9.5px]">Performance · Innovation · Confiance</p>
         </div>
       </div>
     </section>
@@ -124,7 +124,7 @@ export function DashboardAlertes() {
             quand: "Maintenant",
             icone: "carton",
             href: "/tableau-de-bord/stock",
-            couleur: "bg-[#C66A68]/20 text-[#F0A8A4]",
+            couleur: "bg-[#C5716B]/20 text-[#F0A8A4]",
           });
           if (items.length >= 2) break;
         }
@@ -138,7 +138,7 @@ export function DashboardAlertes() {
           quand: "Demain",
           icone: "planning",
           href: "/tableau-de-bord/planning",
-          couleur: "bg-[#D6A34D]/20 text-[#F2D58A]",
+          couleur: "bg-[#D6A34D]/20 text-[#E8CD9A]",
         });
       }
       const atelier = (atelierReq.data ?? []) as { id: string; reference: string; opened_at: string; vehicles: { plate: string }[] | null }[];
@@ -166,31 +166,31 @@ export function DashboardAlertes() {
   return (
     <section aria-label="Alertes importantes" className="dash-panel neon-panel ad-panel-satin flex h-full min-h-0 flex-col p-3">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#F2F7F3]">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="cloche" taille={14} /></span>
+        <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#EEF1EE]">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#E8CD9A]"><Icone nom="cloche" taille={14} /></span>
           Alertes Importantes
         </h2>
-        <Link href="/tableau-de-bord/stock" className="dash-panel__link inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#86c9a6] hover:underline">Voir tout <span aria-hidden>→</span></Link>
+        <Link href="/tableau-de-bord/stock" className="dash-panel__link inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#8fc3a5] hover:underline">Voir tout <span aria-hidden>→</span></Link>
       </div>
       {!chargee ? (
-        <p className="py-6 text-center text-xs text-[#A7B7A8]">Chargement des alertes…</p>
+        <p className="py-6 text-center text-xs text-[#A7AEA8]">Chargement des alertes…</p>
       ) : alertes.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-5 text-center">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#86c9a6] dashboard-alert-dot" aria-hidden />
-          <p className="text-[13px] font-bold text-[#E8ECE8]">Aucune alerte</p>
-          <p className="max-w-[240px] text-[11px] leading-snug text-[#A7B7A8]">Les alertes stock, rendez-vous et interventions apparaîtront ici dès qu’elles existent.</p>
+          <span className="h-2.5 w-2.5 rounded-full bg-[#8fc3a5] dashboard-alert-dot" aria-hidden />
+          <p className="text-[13px] font-bold text-[#D8DAD5]">Aucune alerte</p>
+          <p className="max-w-[240px] text-[11px] leading-snug text-[#A7AEA8]">Les alertes stock, rendez-vous et interventions apparaîtront ici dès qu’elles existent.</p>
         </div>
       ) : (
         <ul className="flex flex-1 flex-col gap-1.5">
           {alertes.map((a) => (
             <li key={a.id}>
-              <Link href={a.href} className="flex min-h-11 items-center gap-2 rounded-lg border border-white/5 bg-black/20 px-2 py-1 transition hover:border-[#8FB59B]/40">
+              <Link href={a.href} className="flex min-h-11 items-center gap-2 rounded-lg border border-white/5 bg-black/20 px-2 py-1 transition hover:border-[#C6AA78]/40">
                 <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${a.couleur}`}><Icone nom={a.icone} taille={13} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words whitespace-normal text-[12px] font-bold leading-tight text-[#F2F7F3]">{a.titre}</span>
-                  <span className="mt-0.5 block break-words whitespace-normal text-[10.5px] leading-tight text-[#A7B7A8]">{a.detail}</span>
+                  <span className="block break-words whitespace-normal text-[12px] font-bold leading-tight text-[#EEF1EE]">{a.titre}</span>
+                  <span className="mt-0.5 block break-words whitespace-normal text-[10.5px] leading-tight text-[#A7AEA8]">{a.detail}</span>
                 </span>
-                <span className="shrink-0 self-start pt-0.5 text-[10px] text-[#A7B7A8]">{a.quand}</span>
+                <span className="shrink-0 self-start pt-0.5 text-[10px] text-[#A7AEA8]">{a.quand}</span>
               </Link>
             </li>
           ))}
@@ -244,7 +244,7 @@ export function DashboardActivite() {
           montant: `${Number(v.total ?? 0).toLocaleString("fr-FR")} MAD`,
           quand: dateHeure(v.created_at),
           statut: libelleStatutVente(v.status),
-          couleur: v.status === "paid" ? "bg-[#5D9E7F]/20 text-[#9fc9b2]" : "bg-[#D6A34D]/20 text-[#F2D58A]",
+          couleur: v.status === "paid" ? "bg-[#6FA88B]/20 text-[#9fc9b2]" : "bg-[#D6A34D]/20 text-[#E8CD9A]",
           date: new Date(v.created_at).getTime(),
         });
       }
@@ -266,7 +266,7 @@ export function DashboardActivite() {
           montant: `${Number(a.total_amount ?? 0).toLocaleString("fr-FR")} MAD`,
           quand: dateHeure(a.ordered_at),
           statut: "Enregistré",
-          couleur: "bg-[#5B7FC7]/20 text-[#9FB7E0]",
+          couleur: "bg-[#6E86B8]/20 text-[#9FB7E0]",
           date: new Date(a.ordered_at).getTime(),
         });
       }
@@ -283,25 +283,25 @@ export function DashboardActivite() {
   return (
     <section aria-label="Activité récente" className="dash-panel neon-panel ad-panel-satin flex h-full min-h-0 flex-col p-3">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#F2F7F3]">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#8FB59B]/12 text-[#9fc9b2]"><Icone nom="historique" taille={14} /></span>
+        <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#EEF1EE]">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C6AA78]/12 text-[#9fc9b2]"><Icone nom="historique" taille={14} /></span>
           Activité Récente
         </h2>
-        <Link href="/tableau-de-bord/historique-ventes" className="dash-panel__link inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#86c9a6] hover:underline">Voir tout <span aria-hidden>→</span></Link>
+        <Link href="/tableau-de-bord/historique-ventes" className="dash-panel__link inline-flex shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#8fc3a5] hover:underline">Voir tout <span aria-hidden>→</span></Link>
       </div>
       {!chargee ? (
-        <p className="py-6 text-center text-xs text-[#A7B7A8]">Chargement de l’activité…</p>
+        <p className="py-6 text-center text-xs text-[#A7AEA8]">Chargement de l’activité…</p>
       ) : items.length === 0 ? (
-        <p className="py-6 text-center text-xs text-[#A7B7A8]">Aucune activité récente — les ventes, interventions et achats s’afficheront ici.</p>
+        <p className="py-6 text-center text-xs text-[#A7AEA8]">Aucune activité récente — les ventes, interventions et achats s’afficheront ici.</p>
       ) : (
-        <ul className="relative flex flex-1 flex-col gap-0.5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-px before:bg-[#8FB59B]/25">
+        <ul className="relative flex flex-1 flex-col gap-0.5 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-px before:bg-[#C6AA78]/25">
           {items.map((a) => (
             <li key={a.id} className="relative flex items-start gap-2 rounded-lg py-px pl-5 pr-1">
-              <span className="dashboard-timeline-dot absolute left-0 top-2 h-[9px] w-[9px] rounded-full border-2 border-[#07180f] bg-[#86c9a6]" aria-hidden />
+              <span className="dashboard-timeline-dot absolute left-0 top-2 h-[9px] w-[9px] rounded-full border-2 border-[#07180f] bg-[#8fc3a5]" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="break-words whitespace-normal text-[12px] font-bold leading-tight text-[#F2F7F3]">{a.titre}</p>
-                <p className="break-words whitespace-normal text-[11px] leading-tight text-[#A7B7A8] tabular-nums">
-                  {a.quand} · <strong className="font-semibold text-[#DFE7E2]">{a.montant}</strong>
+                <p className="break-words whitespace-normal text-[12px] font-bold leading-tight text-[#EEF1EE]">{a.titre}</p>
+                <p className="break-words whitespace-normal text-[11px] leading-tight text-[#A7AEA8] tabular-nums">
+                  {a.quand} · <strong className="font-semibold text-[#D8DAD5]">{a.montant}</strong>
                 </p>
               </div>
               <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-tight ${a.couleur}`}>{a.statut}</span>
@@ -324,8 +324,8 @@ export function DashboardAccesRapide() {
   ];
   return (
     <section aria-label="Accès Rapide" className="dash-panel neon-panel neon-panel--gold ad-panel-satin ad-panel-satin--gold flex h-full min-h-0 flex-col p-3">
-      <h2 className="mb-1.5 flex items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#F2F7F3]">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#F2D58A]"><Icone nom="plus" taille={14} /></span>
+      <h2 className="mb-1.5 flex items-center gap-2 text-[13px] font-extrabold tracking-tight text-[#EEF1EE]">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D6A34D]/15 text-[#E8CD9A]"><Icone nom="plus" taille={14} /></span>
         Accès Rapide
       </h2>
       <div className="grid flex-1 grid-cols-2 content-start gap-2 sm:grid-cols-3">
@@ -333,9 +333,9 @@ export function DashboardAccesRapide() {
           <Link
             key={a.label}
             href={a.href}
-            className="dash-quick flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl border border-[#D6A34D]/25 bg-black/25 px-2 py-2 text-center text-[11px] font-bold leading-tight text-[#E8ECE8] transition hover:border-[#D6A34D]/50 hover:bg-[#D6A34D]/8"
+            className="dash-quick flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl border border-[#D6A34D]/25 bg-black/25 px-2 py-2 text-center text-[11px] font-bold leading-tight text-[#D8DAD5] transition hover:border-[#D6A34D]/50 hover:bg-[#D6A34D]/8"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D6A34D]/12 text-[#F2D58A]"><Icone nom={a.icone} taille={15} /></span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#D6A34D]/12 text-[#E8CD9A]"><Icone nom={a.icone} taille={15} /></span>
             <span className="break-words">{a.label}</span>
           </Link>
         ))}

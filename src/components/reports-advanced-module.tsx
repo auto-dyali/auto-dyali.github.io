@@ -212,9 +212,9 @@ export function ReportsAdvancedModule() {
       {/* Période + export */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Pilotage Supabase</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Pilotage Supabase</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Rapports avancés</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Indicateurs recalculés depuis vos ventes réelles.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Indicateurs recalculés depuis vos ventes réelles.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={periode} onChange={(e) => setPeriode(e.target.value)} className="champ min-h-11 w-56" aria-label="Période du rapport">
@@ -226,7 +226,7 @@ export function ReportsAdvancedModule() {
         </div>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       {/* KPI */}
@@ -234,28 +234,28 @@ export function ReportsAdvancedModule() {
           compact harmonisé (valeurs tabulaires, libellés en capitales). */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (
-          <article key={k.label} className="ad-kpi-compact rounded-xl border border-[#8FB59B]/12 p-3.5">
-            <p className="break-words text-[10px] font-bold uppercase leading-tight tracking-wide text-[#A7B7A8]" title={k.label}>{k.label}</p>
-            <p className="mt-1.5 truncate text-lg font-extrabold text-[#E8ECE8] tabular-nums" title={k.valeur}>{loading ? "…" : k.valeur}</p>
+          <article key={k.label} className="ad-kpi-compact rounded-xl border border-[#C6AA78]/12 p-3.5">
+            <p className="break-words text-[10px] font-bold uppercase leading-tight tracking-wide text-[#A7AEA8]" title={k.label}>{k.label}</p>
+            <p className="mt-1.5 truncate text-lg font-extrabold text-[#D8DAD5] tabular-nums" title={k.valeur}>{loading ? "…" : k.valeur}</p>
           </article>
         ))}
       </div>
 
       {loading ? (
-        <p className="carte p-8 text-center text-sm text-[#A7B7A8]">Calcul des rapports…</p>
+        <p className="carte p-8 text-center text-sm text-[#A7AEA8]">Calcul des rapports…</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Top produits */}
           <section className="carte overflow-hidden">
-            <h2 className="border-b border-[#8FB59B]/10 p-5 font-bold">Top 10 produits (CA)</h2>
+            <h2 className="border-b border-[#C6AA78]/10 p-5 font-bold">Top 10 produits (CA)</h2>
             {/* Session 3 « Next-Generation Premium » — système de tableaux
                 entreprise : recherche, cartes smartphone, état vide illustré. */}
             <DataTable
               colonnes={[
-                { cle: "rang", libelle: "#", render: (_p, index) => <span className="tabular-nums text-[#8da298]">{index + 1}</span> },
-                { cle: "nom", libelle: "Produit", cartePrimaire: true, render: (p) => <span className="block max-w-56 truncate text-[#E8ECE8]" title={p.nom}>{p.nom}</span> },
-                { cle: "qte", libelle: "Qté", numerique: true, render: (p) => <span className="text-[#A7B7A8]">{p.qte}</span> },
-                { cle: "ca", libelle: "CA", numerique: true, render: (p) => <span className="font-bold text-[#DFE7E2]">{formatMad(p.ca)}</span> },
+                { cle: "rang", libelle: "#", render: (_p, index) => <span className="tabular-nums text-[#8e968f]">{index + 1}</span> },
+                { cle: "nom", libelle: "Produit", cartePrimaire: true, render: (p) => <span className="block max-w-56 truncate text-[#D8DAD5]" title={p.nom}>{p.nom}</span> },
+                { cle: "qte", libelle: "Qté", numerique: true, render: (p) => <span className="text-[#A7AEA8]">{p.qte}</span> },
+                { cle: "ca", libelle: "CA", numerique: true, render: (p) => <span className="font-bold text-[#D8DAD5]">{formatMad(p.ca)}</span> },
               ] as ColonneDataTable<{ nom: string; qte: number; ca: number }>[] }
               lignes={topProduits}
               cleId="nom"
@@ -267,21 +267,21 @@ export function ReportsAdvancedModule() {
 
           {/* CA par catégorie */}
           <section className="carte overflow-hidden">
-            <h2 className="border-b border-[#8FB59B]/10 p-5 font-bold">CA par catégorie</h2>
-            <ul className="divide-y divide-[#8FB59B]/10">
+            <h2 className="border-b border-[#C6AA78]/10 p-5 font-bold">CA par catégorie</h2>
+            <ul className="divide-y divide-[#C6AA78]/10">
               {caParCategorie.map((c) => (
                 <li key={c.cat} className="px-5 py-4">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-[#E8ECE8]">{CAT_LABEL[c.cat] ?? c.cat}</span>
-                    <span className="font-bold text-[#DFE7E2]">{formatMad(c.montant)}</span>
+                    <span className="text-[#D8DAD5]">{CAT_LABEL[c.cat] ?? c.cat}</span>
+                    <span className="font-bold text-[#D8DAD5]">{formatMad(c.montant)}</span>
                   </div>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#344440]">
-                    <div className="h-full rounded-full bg-[#8FB59B]" style={{ width: `${Math.min(100, c.part)}%` }} />
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#323d37]">
+                    <div className="h-full rounded-full bg-[#C6AA78]" style={{ width: `${Math.min(100, c.part)}%` }} />
                   </div>
-                  <p className="mt-1 text-[11px] text-[#A7B7A8]">{Math.round(c.part)} % du CA détaillé</p>
+                  <p className="mt-1 text-[11px] text-[#A7AEA8]">{Math.round(c.part)} % du CA détaillé</p>
                 </li>
               ))}
-              {!caParCategorie.length && <li className="p-8 text-center text-sm text-[#A7B7A8]">Aucune donnée sur la période.</li>}
+              {!caParCategorie.length && <li className="p-8 text-center text-sm text-[#A7AEA8]">Aucune donnée sur la période.</li>}
             </ul>
           </section>
         </div>

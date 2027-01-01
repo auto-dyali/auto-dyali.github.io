@@ -249,7 +249,7 @@ export default function SuperAdminPage() {
 /* État des abonnements                                               */
 /* ------------------------------------------------------------------ */
   const etatAbonnements = [
-    { label: "Actifs", count: abonnementsActifs, color: "bg-[#5D9E7F]/20 text-[#7FBF9E]" },
+    { label: "Actifs", count: abonnementsActifs, color: "bg-[#6FA88B]/20 text-[#8FC3A5]" },
     { label: "En essai", count: abonnementsEssai, color: "bg-[#D6A34D]/20 text-[#D6A34D]" },
     { label: "Expirés/Annulés", count: abonnementsExpires, color: "bg-[#C5716B]/20 text-[#C5716B]" },
   ];
@@ -324,8 +324,8 @@ export default function SuperAdminPage() {
   if (loading) {
     return (
       <SuperAdminShell onLogout={() => router.replace("/connexion/")}>
-        <div className="flex min-h-screen items-center justify-center bg-[#252D2D]">
-          <p className="text-sm text-[#A7B7A8]">Chargement du tableau de bord…</p>
+        <div className="flex min-h-screen items-center justify-center bg-[#111514]">
+          <p className="text-sm text-[#A7AEA8]">Chargement du tableau de bord…</p>
         </div>
       </SuperAdminShell>
     );
@@ -339,7 +339,7 @@ export default function SuperAdminPage() {
           <button
             type="button"
             onClick={() => void charger()}
-            className="mt-4 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]"
+            className="mt-4 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]"
           >
             Réessayer
           </button>
@@ -361,14 +361,14 @@ export default function SuperAdminPage() {
             value: totalEntreprises,
             sub: `${entreprisesActives} actives · ${entreprisesSuspendues} suspendues`,
             icon: "building",
-            color: "bg-[#8FB59B]/15 text-[#8FB59B]",
+            color: "bg-[#C6AA78]/15 text-[#C6AA78]",
           },
           {
             label: "Managers",
             value: managersCount,
             sub: `${managersActifs} actifs`,
             icon: "users",
-            color: "bg-[#5D9E7F]/15 text-[#5D9E7F]",
+            color: "bg-[#6FA88B]/15 text-[#6FA88B]",
           },
           {
             // Définition : « actifs » = abonnements PAYANTS en cours.
@@ -378,7 +378,7 @@ export default function SuperAdminPage() {
             value: abonnementsActifs,
             sub: `${abonnementsEssai} en essai · ${abonnementsExpires} expirés`,
             icon: "card",
-            color: "bg-[#5D9E7F]/15 text-[#5D9E7F]",
+            color: "bg-[#6FA88B]/15 text-[#6FA88B]",
           },
           {
             label: "CA mensuel (MAD)",
@@ -392,14 +392,14 @@ export default function SuperAdminPage() {
             value: plans.length,
             sub: plans.some((p) => p.code === "standard") ? "Standard, Silver, Gold" : "Incomplet",
             icon: "layers",
-            color: "bg-[#D0C6AE]/15 text-[#D0C6AE]",
+            color: "bg-[#C6AA78]/15 text-[#C6AA78]",
           },
           {
             label: "Droits configurés",
             value: features.length,
             sub: features.length > 0 ? "Matrice de droits active" : "Non configuré",
             icon: "shield",
-            color: santeMoteurDroits ? "bg-[#5D9E7F]/15 text-[#5D9E7F]" : "bg-[#C5716B]/15 text-[#C5716B]",
+            color: santeMoteurDroits ? "bg-[#6FA88B]/15 text-[#6FA88B]" : "bg-[#C5716B]/15 text-[#C5716B]",
           },
         ].map((kpi) => (
           <Link
@@ -419,13 +419,13 @@ export default function SuperAdminPage() {
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7AEA8]">
                   {kpi.label}
                 </p>
                 <p className="titre-or mt-1 text-3xl font-extrabold">
                   {kpi.value}
                 </p>
-                <p className="mt-1 text-xs text-[#A7B7A8]">{kpi.sub}</p>
+                <p className="mt-1 text-xs text-[#A7AEA8]">{kpi.sub}</p>
               </div>
               <div className={`flex h-10 w-10 items-center justify-center rounded-full ${kpi.color}`}>
                 <Icone nom={kpi.icon as NomIcone} taille={18} />
@@ -441,7 +441,7 @@ export default function SuperAdminPage() {
         <article className="carte p-5">
           <div className="flex items-center justify-between mb-5">
             <h2 className="font-bold">Répartition des forfaits</h2>
-            <span className="text-[11px] uppercase tracking-[0.18em] text-[#A7B7A8]">
+            <span className="text-[11px] uppercase tracking-[0.18em] text-[#A7AEA8]">
               Réel
             </span>
           </div>
@@ -451,12 +451,12 @@ export default function SuperAdminPage() {
               return (
                 <div key={p.code} className="group">
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-[#E8ECE8]">{p.label}</span>
-                    <span className="text-[#A7B7A8]">{p.count} entreprise(s)</span>
+                    <span className="text-[#D8DAD5]">{p.label}</span>
+                    <span className="text-[#A7AEA8]">{p.count} entreprise(s)</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#344440]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#323d37]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#8FB59B] to-[#D0C6AE]"
+                      className="h-full rounded-full bg-gradient-to-r from-[#C6AA78] to-[#C6AA78]"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -464,7 +464,7 @@ export default function SuperAdminPage() {
               );
             })}
             {repartitionForfaits.length === 0 && (
-              <p className="text-xs text-[#A7B7A8]">Aucun forfait configuré.</p>
+              <p className="text-xs text-[#A7AEA8]">Aucun forfait configuré.</p>
             )}
           </div>
         </article>
@@ -473,7 +473,7 @@ export default function SuperAdminPage() {
         <article className="carte p-5">
           <div className="flex items-center justify-between mb-5">
             <h2 className="font-bold">État des abonnements</h2>
-            <span className="text-[11px] uppercase tracking-[0.18em] text-[#A7B7A8]">
+            <span className="text-[11px] uppercase tracking-[0.18em] text-[#A7AEA8]">
               Réel
             </span>
           </div>
@@ -481,8 +481,8 @@ export default function SuperAdminPage() {
             {etatAbonnements.map((e) => (
               <div key={e.label} className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-[#E8ECE8]">{e.label}</p>
-                  <p className="text-[11px] text-[#A7B7A8]">
+                  <p className="text-sm font-semibold text-[#D8DAD5]">{e.label}</p>
+                  <p className="text-[11px] text-[#A7AEA8]">
                     {e.count} abonnement(s)
                   </p>
                 </div>
@@ -503,10 +503,10 @@ export default function SuperAdminPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
             <div>
               <h2 className="font-bold">Nouvelles inscriptions</h2>
-              <p className="text-xs text-[#A7B7A8]">{nouveauxPeriode} inscription(s) sur la période sélectionnée — données réelles.</p>
+              <p className="text-xs text-[#A7AEA8]">{nouveauxPeriode} inscription(s) sur la période sélectionnée — données réelles.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-xs text-[#A7B7A8]">
+              <label className="text-xs text-[#A7AEA8]">
                 Période
                 <select
                   value={periodeMois}
@@ -520,7 +520,7 @@ export default function SuperAdminPage() {
                   <option value={12}>12 mois</option>
                 </select>
               </label>
-              <button type="button" onClick={() => void charger()} className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] min-h-11 hover:bg-[#344440]">Actualiser</button>
+              <button type="button" onClick={() => void charger()} className="rounded-lg border border-[#C6AA78]/40 px-3 py-1.5 text-xs text-[#D8DAD5] min-h-11 hover:bg-[#323d37]">Actualiser</button>
             </div>
           </div>
           <div className="mt-6 flex h-40 items-end justify-between gap-2">
@@ -528,12 +528,12 @@ export default function SuperAdminPage() {
               <div key={m.label} className="flex h-full flex-1 flex-col items-center gap-2">
                 <div className="flex w-full flex-1 items-end">
                   <div
-                    className="w-full rounded-t-lg bg-gradient-to-t from-[#49675B] to-[#D0C6AE]"
+                    className="w-full rounded-t-lg bg-gradient-to-t from-[#84998B] to-[#C6AA78]"
                     style={{ height: `${Math.max(6, Math.round((m.count / maxInscription) * 100))}%` }}
                     title={`${m.count} inscription(s)`}
                   />
                 </div>
-                <span className="text-[10px] uppercase text-[#A7B7A8]">{m.label}</span>
+                <span className="text-[10px] uppercase text-[#A7AEA8]">{m.label}</span>
               </div>
             ))}
           </div>
@@ -548,7 +548,7 @@ export default function SuperAdminPage() {
               <h2 className="font-bold">Alertes</h2>
               <Link
                 href="/super-admin/audit/"
-                className="text-xs text-[#8FB59B] hover:underline"
+                className="text-xs text-[#C6AA78] hover:underline"
               >
                 Tout le journal
               </Link>
@@ -562,7 +562,7 @@ export default function SuperAdminPage() {
                       ? "border-[#C5716B]/30 bg-[#C5716B]/10"
                       : a.type === "warning"
                         ? "border-[#D6A34D]/30 bg-[#D6A34D]/10"
-                        : "border-[#5D9E7F]/30 bg-[#5D9E7F]/10"
+                        : "border-[#6FA88B]/30 bg-[#6FA88B]/10"
                   }`}
                 >
                   <span className={`shrink-0 text-xs ${
@@ -570,17 +570,17 @@ export default function SuperAdminPage() {
                       ? "text-[#C5716B]"
                         : a.type === "warning"
                           ? "text-[#D6A34D]"
-                          : "text-[#5D9E7F]"
+                          : "text-[#6FA88B]"
                   }`}>
                     {a.type === "danger" ? "⚠️" : a.type === "warning" ? "⚡" : "ℹ️"}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[#E8ECE8]">{a.titre}</p>
-                    <p className="text-[11px] text-[#A7B7A8]">{a.message}</p>
+                    <p className="text-sm font-semibold text-[#D8DAD5]">{a.titre}</p>
+                    <p className="text-[11px] text-[#A7AEA8]">{a.message}</p>
                   </div>
                   <Link
                     href={a.href}
-                    className="text-xs text-[#8FB59B] hover:underline ml-2"
+                    className="text-xs text-[#C6AA78] hover:underline ml-2"
                   >
                     Voir →
                   </Link>
@@ -597,31 +597,31 @@ export default function SuperAdminPage() {
           <h2 className="font-bold">Activité récente</h2>
           <Link
             href="/super-admin/audit/"
-            className="text-xs text-[#8FB59B] hover:underline"
+            className="text-xs text-[#C6AA78] hover:underline"
           >
             Tout le journal d&apos;audit
           </Link>
         </div>
         <div className="carte overflow-hidden">
-          <ul className="divide-y divide-[#8FB59B]/10">
+          <ul className="divide-y divide-[#C6AA78]/10">
             {audit.length > 0 ? (
               audit.map((ligne) => (
                 <li key={ligne.id} className="px-5 py-3 flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <p className="break-words text-sm font-semibold text-[#E8ECE8]">
+                    <p className="break-words text-sm font-semibold text-[#D8DAD5]">
                       {ligne.action}
                     </p>
-                    <p className="break-words text-[11px] text-[#A7B7A8]">
+                    <p className="break-words text-[11px] text-[#A7AEA8]">
                       {ligne.entity}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[11px] text-[#A7B7A8]">
+                  <span className="shrink-0 text-[11px] text-[#A7AEA8]">
                     {dateCourte(ligne.created_at)}
                   </span>
                 </li>
               ))
             ) : (
-              <li className="px-5 py-8 text-center text-sm text-[#A7B7A8]">
+              <li className="px-5 py-8 text-center text-sm text-[#A7AEA8]">
                 Aucune activité enregistrée pour l&apos;instant.
               </li>
             )}
@@ -634,22 +634,22 @@ export default function SuperAdminPage() {
         <h2 className="mb-3 font-bold">Acces directs</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/super-admin/whatsapp/" className="ad-kpi-tile flex items-center gap-4 p-5 group">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#5D9E7F]/15 text-[#7FBF9E] text-2xl" aria-hidden>&#128172;</div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#6FA88B]/15 text-[#8FC3A5] text-2xl" aria-hidden>&#128172;</div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#E8ECE8]">WhatsApp Business</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Configuration, envois, historique et erreurs du fournisseur Meta.</p>
+              <p className="text-sm font-bold text-[#D8DAD5]">WhatsApp Business</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Configuration, envois, historique et erreurs du fournisseur Meta.</p>
               <p className="mt-2 inline-flex rounded-full bg-[#D6A34D]/15 px-2.5 py-1 text-[10px] font-semibold text-[#D6A34D]">Non constatable cote navigateur</p>
             </div>
-            <span className="shrink-0 text-[#8FB59B]" aria-hidden>&#8594;</span>
+            <span className="shrink-0 text-[#C6AA78]" aria-hidden>&#8594;</span>
           </Link>
           <Link href="/super-admin/chatbot/" className="ad-kpi-tile flex items-center gap-4 p-5 group">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#9FB7E0]/15 text-[#9FB7E0] text-2xl" aria-hidden>&#129302;</div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-[#E8ECE8]">Chatbot IA</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Etat du service, droits par forfait et suivi.</p>
+              <p className="text-sm font-bold text-[#D8DAD5]">Chatbot IA</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Etat du service, droits par forfait et suivi.</p>
               <p className="mt-2 inline-flex rounded-full bg-[#C5716B]/15 px-2.5 py-1 text-[10px] font-semibold text-[#C5716B]">Non configure</p>
             </div>
-            <span className="shrink-0 text-[#8FB59B]" aria-hidden>&#8594;</span>
+            <span className="shrink-0 text-[#C6AA78]" aria-hidden>&#8594;</span>
           </Link>
         </div>
       </section>
@@ -662,26 +662,26 @@ export default function SuperAdminPage() {
           </div>
           <ul className="space-y-3">
             <li className="flex items-center justify-between gap-3">
-              <span className="text-[#A7B7A8]">Base de données</span>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${santeBaseDeDonnees ? "bg-[#5D9E7F]/15 text-[#7FBF9E]" : "bg-[#C5716B]/15 text-[#C5716B]"}`}>
+              <span className="text-[#A7AEA8]">Base de données</span>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${santeBaseDeDonnees ? "bg-[#6FA88B]/15 text-[#8FC3A5]" : "bg-[#C5716B]/15 text-[#C5716B]"}`}>
                 {santeBaseDeDonnees ? "Opérationnelle" : "Indisponible"}
               </span>
             </li>
             <li className="flex items-center justify-between gap-3">
-              <span className="text-[#A7B7A8]">Authentification</span>
-              <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold bg-[#5D9E7F]/15 text-[#7FBF9E]">
+              <span className="text-[#A7AEA8]">Authentification</span>
+              <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold bg-[#6FA88B]/15 text-[#8FC3A5]">
                 Session active
               </span>
             </li>
             <li className="flex items-center justify-between gap-3">
-              <span className="text-[#A7B7A8]">Moteur de droits</span>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${santeMoteurDroits ? "bg-[#5D9E7F]/15 text-[#7FBF9E]" : "bg-[#C5716B]/15 text-[#C5716B]"}`}>
+              <span className="text-[#A7AEA8]">Moteur de droits</span>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${santeMoteurDroits ? "bg-[#6FA88B]/15 text-[#8FC3A5]" : "bg-[#C5716B]/15 text-[#C5716B]"}`}>
                 {santeMoteurDroits ? `${features.length} droits configurés` : "Non configuré"}
               </span>
             </li>
             <li className="flex items-center justify-between gap-3">
-              <span className="text-[#A7B7A8]">Dernière actualisation</span>
-              <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold bg-[#344440] text-[#DFE7E2]">
+              <span className="text-[#A7AEA8]">Dernière actualisation</span>
+              <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold bg-[#323d37] text-[#D8DAD5]">
                 {new Date().toLocaleString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
               </span>
             </li>

@@ -133,59 +133,59 @@ export function FicheVehiculeModal({ clientNom, vehiculeId, onClose, onRegler }:
       <div className="carte my-2 w-full max-w-4xl p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Fiche véhicule</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Fiche véhicule</p>
             <h2 className="titre-or mt-1 text-xl font-extrabold">
-              {vehicule ? `${vehicule.brand} ${vehicule.model}` : "…"} {vehicule && <span className="font-mono text-base text-[#A7B7A8]">· {vehicule.plate}</span>}
+              {vehicule ? `${vehicule.brand} ${vehicule.model}` : "…"} {vehicule && <span className="font-mono text-base text-[#A7AEA8]">· {vehicule.plate}</span>}
             </h2>
-            <p className="mt-1 text-sm text-[#A7B7A8]">Client : {clientNom}{vehicule?.year ? ` · ${vehicule.year}` : ""}</p>
+            <p className="mt-1 text-sm text-[#A7AEA8]">Client : {clientNom}{vehicule?.year ? ` · ${vehicule.year}` : ""}</p>
           </div>
           <div className="flex items-center gap-2">
             {creditVehiculeCent > 0 && (
               <button type="button" onClick={onRegler} className="btn-or px-4 py-2 text-sm">Régler ce véhicule</button>
             )}
-            <button type="button" onClick={onClose} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+            <button type="button" onClick={onClose} className="text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
           </div>
         </div>
 
-        <div className="mt-3 rounded-lg border border-[#8FB59B]/20 bg-[#344440]/40 p-3">
-          <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Crédit restant du véhicule</p>
-          <p className={`mt-1 text-2xl font-extrabold ${creditVehiculeCent > 0 ? "text-[#D6B66F]" : "text-[#7FBF9E]"}`}>{afMAD(creditVehiculeCent)}</p>
+        <div className="mt-3 rounded-lg border border-[#C6AA78]/20 bg-[#323d37]/40 p-3">
+          <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Crédit restant du véhicule</p>
+          <p className={`mt-1 text-2xl font-extrabold ${creditVehiculeCent > 0 ? "text-[#CBAA6E]" : "text-[#8FC3A5]"}`}>{afMAD(creditVehiculeCent)}</p>
         </div>
 
         {erreur && <p role="alert" className="mt-3 rounded-lg bg-[#C5716B]/15 px-3 py-2 text-sm text-[#C5716B]">{erreur}</p>}
 
         {chargement ? (
-          <p className="py-10 text-center text-sm text-[#A7B7A8]">Chargement de la fiche…</p>
+          <p className="py-10 text-center text-sm text-[#A7AEA8]">Chargement de la fiche…</p>
         ) : (
           <div className="mt-4 space-y-5">
             {/* Ventes du véhicule */}
             <section>
-              <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Historique des ventes ({ventes.length})</p>
+              <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Historique des ventes ({ventes.length})</p>
               <ul className="mt-2 max-h-96 space-y-2 overflow-y-auto pr-1">
                 {ventes.map((v) => {
                   const reste = Math.max(0, v.total - v.paid_total);
                   const enCredit = ["open", "partial"].includes(v.status) && reste > 0.001;
                   const fac = factures.find((f) => f.sale_id === v.id);
                   return (
-                    <li key={v.id} className={`rounded-lg border px-3 py-2 text-sm ${enCredit ? "border-[#D6B66F]/30 bg-[#344440]/70" : "border-transparent bg-[#344440]/50"}`}>
+                    <li key={v.id} className={`rounded-lg border px-3 py-2 text-sm ${enCredit ? "border-[#CBAA6E]/30 bg-[#323d37]/70" : "border-transparent bg-[#323d37]/50"}`}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#DFE7E2]">{v.reference}{fac ? ` · facture ${fac.number}` : ""}</span>
+                        <span className="text-xs font-semibold text-[#D8DAD5]">{v.reference}{fac ? ` · facture ${fac.number}` : ""}</span>
                         <span className="flex items-center gap-1.5">
-                          {enCredit && <span className="rounded-full border border-[#D6B66F]/40 bg-[#D6B66F]/10 px-2 py-0.5 text-[9px] font-bold uppercase text-[#D6B66F]">Crédit</span>}
-                          <span className="text-xs font-bold text-[#E8ECE8]">{afMAD(Math.round(v.total * 100))}</span>
+                          {enCredit && <span className="rounded-full border border-[#CBAA6E]/40 bg-[#CBAA6E]/10 px-2 py-0.5 text-[9px] font-bold uppercase text-[#CBAA6E]">Crédit</span>}
+                          <span className="text-xs font-bold text-[#D8DAD5]">{afMAD(Math.round(v.total * 100))}</span>
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-[#A7B7A8]">
+                      <p className="mt-1 text-[11px] text-[#A7AEA8]">
                         {new Date(v.created_at).toLocaleDateString("fr-FR")} · {enCredit ? `crédit restant ${afMAD(Math.round(reste * 100))}` : v.status === "refunded" ? "remboursée" : v.status === "cancelled" ? "annulée" : "soldée"}
                       </p>
                       {v.items.length > 0 && (
-                        <ul className="mt-1.5 space-y-0.5 border-t border-[#8FB59B]/10 pt-1.5" aria-label={`Produits de la vente ${v.reference}`}>
+                        <ul className="mt-1.5 space-y-0.5 border-t border-[#C6AA78]/10 pt-1.5" aria-label={`Produits de la vente ${v.reference}`}>
                           {v.items.map((l, idx) => {
                             const base = l.quantity * l.unit_price - l.discount;
                             const ttc = Math.max(0, base) * (1 + l.tax_rate / 100);
                             return (
-                              <li key={idx} className="flex items-start justify-between gap-2 text-[11px] text-[#DFE7E2]">
-                                <span className="min-w-0 truncate">{l.label} <span className="text-[#A7B7A8]">× {l.quantity}</span></span>
+                              <li key={idx} className="flex items-start justify-between gap-2 text-[11px] text-[#D8DAD5]">
+                                <span className="min-w-0 truncate">{l.label} <span className="text-[#A7AEA8]">× {l.quantity}</span></span>
                                 <span className="shrink-0 font-semibold">{afMAD(Math.round(ttc * 100))}</span>
                               </li>
                             );
@@ -194,10 +194,10 @@ export function FicheVehiculeModal({ clientNom, vehiculeId, onClose, onRegler }:
                       )}
                       {v.payments.length > 0 && (
                         <details className="mt-1.5">
-                          <summary className="cursor-pointer text-[10px] text-[#8FB59B]">Règlements ({v.payments.length})</summary>
+                          <summary className="cursor-pointer text-[10px] text-[#C6AA78]">Règlements ({v.payments.length})</summary>
                           <ul className="mt-1 space-y-0.5">
                             {v.payments.map((p, idx) => (
-                              <li key={idx} className="flex justify-between text-[10px] text-[#A7B7A8]">
+                              <li key={idx} className="flex justify-between text-[10px] text-[#A7AEA8]">
                                 <span>{p.method} · {new Date(p.paid_at).toLocaleDateString("fr-FR")}</span>
                                 <span>{afMAD(Math.round(p.amount * 100))}</span>
                               </li>
@@ -208,52 +208,52 @@ export function FicheVehiculeModal({ clientNom, vehiculeId, onClose, onRegler }:
                     </li>
                   );
                 })}
-                {!ventes.length && <li className="text-xs text-[#A7B7A8]">Aucune vente pour ce véhicule.</li>}
+                {!ventes.length && <li className="text-xs text-[#A7AEA8]">Aucune vente pour ce véhicule.</li>}
               </ul>
             </section>
 
             {/* Interventions (nouveau module) */}
             <section>
-              <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Interventions ({interventions.length})</p>
+              <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Interventions ({interventions.length})</p>
               <ul className="mt-2 max-h-80 space-y-2 overflow-y-auto pr-1">
                 {interventions.map((i) => (
-                  <li key={i.id} className="rounded-lg bg-[#344440]/50 px-3 py-2 text-sm">
+                  <li key={i.id} className="rounded-lg bg-[#323d37]/50 px-3 py-2 text-sm">
                     <button
                       type="button"
                       className="flex w-full items-center justify-between gap-2 text-left"
                       onClick={() => setInterventionOuverte((p) => (p === i.id ? null : i.id))}
                       aria-expanded={interventionOuverte === i.id}
                     >
-                      <span className="text-xs font-semibold text-[#DFE7E2]">
-                        {i.reference_code} <span className="text-[#A7B7A8]">· N° {i.daily_number}</span>
+                      <span className="text-xs font-semibold text-[#D8DAD5]">
+                        {i.reference_code} <span className="text-[#A7AEA8]">· N° {i.daily_number}</span>
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="rounded-full bg-[#344440] px-2 py-0.5 text-[10px] text-[#E8ECE8]">{STATUTS_INTERVENTION[i.status] ?? i.status}</span>
-                        <span className="text-xs font-bold text-[#E8ECE8]">{afMAD(Math.round(i.grand_total * 100))}</span>
+                        <span className="rounded-full bg-[#323d37] px-2 py-0.5 text-[10px] text-[#D8DAD5]">{STATUTS_INTERVENTION[i.status] ?? i.status}</span>
+                        <span className="text-xs font-bold text-[#D8DAD5]">{afMAD(Math.round(i.grand_total * 100))}</span>
                       </span>
                     </button>
-                    <p className="mt-1 text-[11px] text-[#A7B7A8]">{i.type_intervention} · {new Date(i.created_at).toLocaleDateString("fr-FR")}</p>
+                    <p className="mt-1 text-[11px] text-[#A7AEA8]">{i.type_intervention} · {new Date(i.created_at).toLocaleDateString("fr-FR")}</p>
                     {interventionOuverte === i.id && (
-                      <div className="mt-2 border-t border-[#8FB59B]/10 pt-2">
-                        {i.items.length === 0 && <p className="text-[10px] text-[#A7B7A8]">Aucune ligne.</p>}
+                      <div className="mt-2 border-t border-[#C6AA78]/10 pt-2">
+                        {i.items.length === 0 && <p className="text-[10px] text-[#A7AEA8]">Aucune ligne.</p>}
                         <ul className="space-y-1">
                           {i.items.map((l, idx) => (
                             <li key={idx} className="flex items-start justify-between gap-2 text-[11px]">
-                              <span className="min-w-0 text-[#DFE7E2]">
-                                {l.kind === "main_oeuvre" ? "🛠 " : "📦 "}{l.label} <span className="text-[#A7B7A8]">× {l.quantity}</span>
+                              <span className="min-w-0 text-[#D8DAD5]">
+                                {l.kind === "main_oeuvre" ? "🛠 " : "📦 "}{l.label} <span className="text-[#A7AEA8]">× {l.quantity}</span>
                               </span>
-                              <span className="shrink-0 font-semibold text-[#DFE7E2]">{afMAD(Math.round(l.line_total * 100))}</span>
+                              <span className="shrink-0 font-semibold text-[#D8DAD5]">{afMAD(Math.round(l.line_total * 100))}</span>
                             </li>
                           ))}
                         </ul>
-                        <p className="mt-2 text-right text-[10px] text-[#A7B7A8]">
+                        <p className="mt-2 text-right text-[10px] text-[#A7AEA8]">
                           Pièces {afMAD(Math.round(i.parts_total * 100))} · Main-d&apos;œuvre {afMAD(Math.round(i.labor_total * 100))} · Total {afMAD(Math.round(i.grand_total * 100))}
                         </p>
                       </div>
                     )}
                   </li>
                 ))}
-                {!interventions.length && <li className="text-xs text-[#A7B7A8]">Aucune intervention pour ce véhicule.</li>}
+                {!interventions.length && <li className="text-xs text-[#A7AEA8]">Aucune intervention pour ce véhicule.</li>}
               </ul>
             </section>
           </div>

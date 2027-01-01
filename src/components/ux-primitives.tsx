@@ -101,7 +101,7 @@ export function SideDrawer({
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D6A34D]">AUTO DYALI</p>
             <h2 className="titre-or mt-1 truncate text-lg font-extrabold">{titre}</h2>
-            {sousTitre && <p className="mt-0.5 truncate text-xs text-[#A7B7A8]">{sousTitre}</p>}
+            {sousTitre && <p className="mt-0.5 truncate text-xs text-[#A7AEA8]">{sousTitre}</p>}
           </div>
           <button type="button" onClick={onFermer} className="ad-drawer__close" aria-label="Fermer le panneau">
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -144,7 +144,7 @@ export function SmartModal({
   if (!ouvert) return null;
 
   const accent =
-    tonalite === "danger" ? "#C5716B" : tonalite === "succes" ? "#5D9E7F" : "#8FB59B";
+    tonalite === "danger" ? "#C5716B" : tonalite === "succes" ? "#6FA88B" : "#C6AA78";
 
   return (
     <div
@@ -170,7 +170,7 @@ export function SmartModal({
                   : <path d="M4 10.5l4 4 8-8" />}
               </svg>
             </span>
-            <h2 className="min-w-0 break-words text-base font-bold text-[#E8ECE8]">{titre}</h2>
+            <h2 className="min-w-0 break-words text-base font-bold text-[#D8DAD5]">{titre}</h2>
           </div>
           <button type="button" onClick={onFermer} className="ad-drawer__close" aria-label="Fermer" title="Fermer">
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -231,7 +231,7 @@ export function FullWorkspace({
               </button>
             )}
             <h2 className="titre-or truncate text-xl font-extrabold">{titre}</h2>
-            {sousTitre && <p className="mt-1 text-xs text-[#A7B7A8]">{sousTitre}</p>}
+            {sousTitre && <p className="mt-1 text-xs text-[#A7AEA8]">{sousTitre}</p>}
           </div>
         </div>
       </header>

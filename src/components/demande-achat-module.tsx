@@ -74,18 +74,18 @@ export { produitBrutVersCatalogue };
 export type { ProduitBrutDb };
 
 const STATUTS: Record<string, StatutInfo> = {
-  brouillon:   { label: "Brouillon",            classe: "bg-[#344440]/15 text-[#DFE7E2]" },
-  demandee:    { label: "Demandée",             classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  validee:     { label: "Validée",               classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
+  brouillon:   { label: "Brouillon",            classe: "bg-[#323d37]/15 text-[#D8DAD5]" },
+  demandee:    { label: "Demandée",             classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  validee:     { label: "Validée",               classe: "bg-[#6FA88B]/15 text-[#8FC3A5]" },
   refusee:     { label: "Refusée",               classe: "bg-[#C5716B]/15 text-[#C5716B]" },
-  convertie:   { label: "Convertie en BC",       classe: "bg-[#8DA298]/15 text-[#DFE7E2]" },
-  annulee:     { label: "Annulée",               classe: "bg-[#344440] text-[#A7B7A8]" }
+  convertie:   { label: "Convertie en BC",       classe: "bg-[#8E968F]/15 text-[#D8DAD5]" },
+  annulee:     { label: "Annulée",               classe: "bg-[#323d37] text-[#A7AEA8]" }
 };
 
 const URGENCES: Record<string, { label: string; classe: string }> = {
-  basse:   { label: "Basse",   classe: "text-[#A7B7A8]" },
-  normale: { label: "Normale", classe: "text-[#A7B7A8]" },
-  haute:   { label: "Haute",   classe: "text-[#F2D58A]" },
+  basse:   { label: "Basse",   classe: "text-[#A7AEA8]" },
+  normale: { label: "Normale", classe: "text-[#A7AEA8]" },
+  haute:   { label: "Haute",   classe: "text-[#E8CD9A]" },
   critique:{ label: "Critique",classe: "text-[#C5716B]" }
 };
 
@@ -208,7 +208,7 @@ function DemandeAchatListe({
     <section className="carte overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+          <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
             <tr>
               <th className="px-4 py-3">Référence</th>
               <th className="px-4 py-3">Demandeur</th>
@@ -220,7 +220,7 @@ function DemandeAchatListe({
               <th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#8FB59B]/10">
+          <tbody className="divide-y divide-[#C6AA78]/10">
             {filtrees.map((d) => {
               const s = statutInfo(d.status);
               const u = urgenceInfo(d.urgency);
@@ -228,15 +228,15 @@ function DemandeAchatListe({
               const four = fournisseurDe(d.supplier_id, fournisseurs);
               const a = actionsPour(d, uid, isManager);
               return (
-                <tr key={d.id} className="group hover:bg-[#344440]/10">
-                  <td className="px-4 py-3 font-semibold text-[#DFE7E2]">{d.request_key}</td>
-                  <td className="px-4 py-3 text-[#A7B7A8]">{demandeur.full_name}</td>
-                  <td className="px-4 py-3 text-[#A7B7A8]">
+                <tr key={d.id} className="group hover:bg-[#323d37]/10">
+                  <td className="px-4 py-3 font-semibold text-[#D8DAD5]">{d.request_key}</td>
+                  <td className="px-4 py-3 text-[#A7AEA8]">{demandeur.full_name}</td>
+                  <td className="px-4 py-3 text-[#A7AEA8]">
                     {d.supplier_id ? four.name : <span className="italic">Non affecté</span>}
                   </td>
-                  <td className="px-4 py-3 truncate max-w-[200px] text-[#DFE7E2]">{d.subject}</td>
-                  <td className="px-4 py-3 text-[#A7B7A8]"><span className={u.classe}>{u.label}</span></td>
-                  <td className="px-4 py-3 text-right text-[#DFE7E2]">{money(d.total_amount)}</td>
+                  <td className="px-4 py-3 truncate max-w-[200px] text-[#D8DAD5]">{d.subject}</td>
+                  <td className="px-4 py-3 text-[#A7AEA8]"><span className={u.classe}>{u.label}</span></td>
+                  <td className="px-4 py-3 text-right text-[#D8DAD5]">{money(d.total_amount)}</td>
                   <td className="px-4 py-3 text-center"><span className={`rounded-full px-2 py-0.5 text-[10px] ${s.classe}`}>{s.label}</span></td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex flex-wrap justify-end gap-1">
@@ -304,7 +304,7 @@ function DemandeAchatListe({
             })}
             {!filtrees.length && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-[#A7B7A8]">
+                <td colSpan={8} className="px-4 py-8 text-center text-[#A7AEA8]">
                   Aucune demande trouvée.
                 </td>
               </tr>
@@ -378,14 +378,14 @@ function DemandeAchatDetail({
           <div className="flex min-w-0 items-start gap-4">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D4A843]/15 text-lg font-extrabold text-[#F2D58A] ring-1 ring-[#D4A843]/30"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C9A558]/15 text-lg font-extrabold text-[#E8CD9A] ring-1 ring-[#C9A558]/30"
             >
               {d.subject.trim().charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Demande d’achat</p>
+              <p className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8]">Demande d’achat</p>
               <h2 className="titre-or mt-1 text-xl font-extrabold">{d.subject}</h2>
-              <p className="mt-1 text-sm text-[#A7B7A8]">
+              <p className="mt-1 text-sm text-[#A7AEA8]">
                 Réf. {d.request_key} · {dateFr(d.created_at)} · {demandeur.full_name}
               </p>
             </div>
@@ -398,7 +398,7 @@ function DemandeAchatDetail({
             <button
               type="button"
               onClick={onFermer}
-              className="text-2xl leading-none text-[#A7B7A8]"
+              className="text-2xl leading-none text-[#A7AEA8]"
               aria-label="Fermer le détail"
             >
               ×
@@ -408,35 +408,35 @@ function DemandeAchatDetail({
 
         <div className="grid gap-4 sm:grid-cols-3 mb-6">
           <div className="carte p-4">
-            <p className="text-xs text-[#A7B7A8]">Fournisseur</p>
-            <p className="font-semibold text-[#DFE7E2]">
+            <p className="text-xs text-[#A7AEA8]">Fournisseur</p>
+            <p className="font-semibold text-[#D8DAD5]">
               {d.supplier_id ? fournisseurDe(d.supplier_id, fournisseurs).name : "Non affecté"}
             </p>
           </div>
           <div className="carte p-4">
-            <p className="text-xs text-[#A7B7A8]">Total estimé</p>
-            <p className="font-bold text-[#DFE7E2]">{money(total)}</p>
+            <p className="text-xs text-[#A7AEA8]">Total estimé</p>
+            <p className="font-bold text-[#D8DAD5]">{money(total)}</p>
           </div>
           <div className="carte p-4">
-            <p className="text-xs text-[#A7B7A8]">Demandeur</p>
-            <p className="text-[#DFE7E2]">{demandeur.full_name}</p>
+            <p className="text-xs text-[#A7AEA8]">Demandeur</p>
+            <p className="text-[#D8DAD5]">{demandeur.full_name}</p>
           </div>
           {d.validated_by && (
             <div className="carte p-4">
-              <p className="text-xs text-[#A7B7A8]">Validé par</p>
-              <p className="text-[#DFE7E2]">{demandeurDe(d.validated_by, demandeurs).full_name}</p>
+              <p className="text-xs text-[#A7AEA8]">Validé par</p>
+              <p className="text-[#D8DAD5]">{demandeurDe(d.validated_by, demandeurs).full_name}</p>
             </div>
           )}
           {d.refusal_reason && (
             <div className="carte p-4">
-              <p className="text-xs text-[#A7B7A8]">Motif de refus / annulation</p>
-              <p className="text-[#DFE7E2]">{d.refusal_reason}</p>
+              <p className="text-xs text-[#A7AEA8]">Motif de refus / annulation</p>
+              <p className="text-[#D8DAD5]">{d.refusal_reason}</p>
             </div>
           )}
           {d.status === "convertie" && bcRef?.reference && (
             <div className="carte p-4">
-              <p className="text-xs text-[#A7B7A8]">Bon de commande</p>
-              <p className="font-semibold text-[#7FBF9E]">{bcRef.reference}</p>
+              <p className="text-xs text-[#A7AEA8]">Bon de commande</p>
+              <p className="font-semibold text-[#8FC3A5]">{bcRef.reference}</p>
             </div>
           )}
         </div>
@@ -444,10 +444,10 @@ function DemandeAchatDetail({
         {/* Affectation fournisseur (débloque la conversion en BC) */}
         {affectable && (
           <div className="carte p-4 mb-6">
-            <p className="text-xs text-[#A7B7A8] mb-2">
+            <p className="text-xs text-[#A7AEA8] mb-2">
               Fournisseur{" "}
               {!d.supplier_id && (
-                <span className="text-[#F2D58A]">— requis pour la conversion en bon de commande</span>
+                <span className="text-[#E8CD9A]">— requis pour la conversion en bon de commande</span>
               )}
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -476,10 +476,10 @@ function DemandeAchatDetail({
 
         {/* Lignes */}
         <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8] mb-2">Lignes de la demande</h3>
+          <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8] mb-2">Lignes de la demande</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-3">Libellé</th>
                   <th className="px-4 py-3 text-center">Type</th>
@@ -491,22 +491,22 @@ function DemandeAchatDetail({
                   {catalogue.length > 0 && <th className="px-4 py-3">Réf. catalogue</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {lignesDemande.map((l) => {
                   const p = catalogueProduit(l.product_id, catalogue);
                   const ht = Number(l.quantity) * Number(l.unit_price) * (1 - Number(l.discount_pct) / 100);
                   const tva = ht * (Number(l.tva_pct) / 100);
                   return (
-                    <tr key={l.id} className="border-b border-[#8FB59B]/10">
-                      <td className="px-4 py-3 text-[#DFE7E2]">{l.label}</td>
-                      <td className="px-4 py-3 text-[#A7B7A8]">{l.kind === "product" ? "Produit" : "Service"}</td>
-                      <td className="px-4 py-3 text-center text-[#A7B7A8]">{Number(l.quantity)}</td>
-                      <td className="px-4 py-3 text-right text-[#A7B7A8]">{Number(l.unit_price).toFixed(2)}</td>
-                      <td className="px-4 py-3 text-right text-[#A7B7A8]">{Number(l.discount_pct)}%</td>
-                      <td className="px-4 py-3 text-right text-[#A7B7A8]">{Number(l.tva_pct)}%</td>
-                      <td className="px-4 py-3 text-right text-[#DFE7E2]">{(ht + tva).toFixed(2)}</td>
+                    <tr key={l.id} className="border-b border-[#C6AA78]/10">
+                      <td className="px-4 py-3 text-[#D8DAD5]">{l.label}</td>
+                      <td className="px-4 py-3 text-[#A7AEA8]">{l.kind === "product" ? "Produit" : "Service"}</td>
+                      <td className="px-4 py-3 text-center text-[#A7AEA8]">{Number(l.quantity)}</td>
+                      <td className="px-4 py-3 text-right text-[#A7AEA8]">{Number(l.unit_price).toFixed(2)}</td>
+                      <td className="px-4 py-3 text-right text-[#A7AEA8]">{Number(l.discount_pct)}%</td>
+                      <td className="px-4 py-3 text-right text-[#A7AEA8]">{Number(l.tva_pct)}%</td>
+                      <td className="px-4 py-3 text-right text-[#D8DAD5]">{(ht + tva).toFixed(2)}</td>
                       {catalogue.length > 0 && (
-                        <td className="px-4 py-3 text-[#A7B7A8]">
+                        <td className="px-4 py-3 text-[#A7AEA8]">
                           {p ? `${p.nom}${p.reference ? ` (${p.reference})` : ""}` : l.product_id ? "—" : "Service"}
                         </td>
                       )}
@@ -515,7 +515,7 @@ function DemandeAchatDetail({
                 })}
                 {!lignesDemande.length && (
                   <tr>
-                    <td colSpan={catalogue.length > 0 ? 8 : 7} className="px-4 py-8 text-center text-[#A7B7A8]">Aucune ligne</td>
+                    <td colSpan={catalogue.length > 0 ? 8 : 7} className="px-4 py-8 text-center text-[#A7AEA8]">Aucune ligne</td>
                   </tr>
                 )}
               </tbody>
@@ -525,10 +525,10 @@ function DemandeAchatDetail({
 
         {/* Événements / historique */}
         <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8] mb-2">Historique des décisions</h3>
+          <h3 className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8] mb-2">Historique des décisions</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Acteur</th>
@@ -537,14 +537,14 @@ function DemandeAchatDetail({
                   <th className="px-4 py-3">Motif / détail</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {evenementsDemande.map((e) => (
                   <tr key={e.id} className="text-sm">
-                    <td className="px-4 py-3 text-[#A7B7A8]">{dateFr(e.created_at)}</td>
-                    <td className="px-4 py-3 text-[#DFE7E2]">{demandeurDe(e.actor_id, demandeurs).full_name}</td>
-                    <td className="px-4 py-3 text-[#DFE7E2]">{e.event_type}</td>
-                    <td className="px-4 py-3 text-[#A7B7A8]">{e.from_status ?? "—"} → {e.to_status}</td>
-                    <td className="px-4 py-3 text-[#DFE7E2]">
+                    <td className="px-4 py-3 text-[#A7AEA8]">{dateFr(e.created_at)}</td>
+                    <td className="px-4 py-3 text-[#D8DAD5]">{demandeurDe(e.actor_id, demandeurs).full_name}</td>
+                    <td className="px-4 py-3 text-[#D8DAD5]">{e.event_type}</td>
+                    <td className="px-4 py-3 text-[#A7AEA8]">{e.from_status ?? "—"} → {e.to_status}</td>
+                    <td className="px-4 py-3 text-[#D8DAD5]">
                       {e.payload && typeof e.payload === "object" && (e.payload as { motif?: string }).motif
                         ? (e.payload as { motif: string }).motif
                         : e.payload && typeof e.payload === "object" && (e.payload as { reference?: string }).reference
@@ -555,7 +555,7 @@ function DemandeAchatDetail({
                 ))}
                 {!evenementsDemande.length && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-[#A7B7A8]">Aucun événement</td>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#A7AEA8]">Aucun événement</td>
                   </tr>
                 )}
               </tbody>
@@ -617,7 +617,7 @@ function DemandeAchatDetail({
               </button>
             )}
             {d.status === "validee" && !d.converted_to_po_id && isManager && !d.supplier_id && (
-              <p className="sm:col-span-3 text-xs text-[#F2D58A]" role="status">
+              <p className="sm:col-span-3 text-xs text-[#E8CD9A]" role="status">
                 Un fournisseur est requis pour créer le bon de commande : utilisez « Affecter » ci-dessus.
               </p>
             )}
@@ -1024,9 +1024,9 @@ export function DemandeAchatModule() {
       {/* En-tête */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Fournisseurs & Achats</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Fournisseurs & Achats</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Demandes d’achat</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">
+          <p className="mt-1 text-sm text-[#A7AEA8]">
             Demandes d’achat fournisseur avec validation Manager
           </p>
         </div>
@@ -1042,7 +1042,7 @@ export function DemandeAchatModule() {
       {notice && (
         <p
           role="status"
-          className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]"
+          className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]"
         >
           {notice}
         </p>
@@ -1058,7 +1058,7 @@ export function DemandeAchatModule() {
       {infoMigration && (
         <p
           role="status"
-          className="rounded-lg bg-[#8FB59B]/15 px-4 py-3 text-sm text-[#DFE7E2]"
+          className="rounded-lg bg-[#C6AA78]/15 px-4 py-3 text-sm text-[#D8DAD5]"
         >
           {infoMigration}
         </p>
@@ -1069,8 +1069,8 @@ export function DemandeAchatModule() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Indicateurs des demandes">
           {kpis.map((k) => (
             <div key={k.label} className="carte p-4">
-              <p className="text-xs text-[#A7B7A8]">{k.label}</p>
-              <p className="mt-1 text-xl font-extrabold text-[#DFE7E2]">{k.value}</p>
+              <p className="text-xs text-[#A7AEA8]">{k.label}</p>
+              <p className="mt-1 text-xl font-extrabold text-[#D8DAD5]">{k.value}</p>
             </div>
           ))}
         </div>
@@ -1114,7 +1114,7 @@ export function DemandeAchatModule() {
               className="champ min-h-11 w-full pl-10"
               aria-label="Rechercher une demande"
             />
-            <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7B7A8]">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7AEA8]">
               ⌕
             </span>
           </div>
@@ -1123,7 +1123,7 @@ export function DemandeAchatModule() {
 
       {/* Liste / chargement */}
       {loading ? (
-        <div className="carte p-8 text-center text-sm text-[#A7B7A8]" role="status">
+        <div className="carte p-8 text-center text-sm text-[#A7AEA8]" role="status">
           Chargement des demandes…
         </div>
       ) : (
@@ -1193,7 +1193,7 @@ export function DemandeAchatModule() {
       {showValider && selected && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Valider la demande">
           <div className="carte w-full max-w-md p-6">
-            <h3 className="font-bold text-[#DFE7E2] mb-4">Valider la demande « {selected.subject} » ?</h3>
+            <h3 className="font-bold text-[#D8DAD5] mb-4">Valider la demande « {selected.subject} » ?</h3>
             <label className="form-field mb-4">
               <span>Motif de validation (optionnel)</span>
               <textarea
@@ -1231,8 +1231,8 @@ export function DemandeAchatModule() {
       {showRefuser && selected && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Refuser la demande">
           <div className="carte w-full max-w-md p-6">
-            <h3 className="font-bold text-[#DFE7E2] mb-4">Refuser la demande « {selected.subject} » ?</h3>
-            <p className="text-sm text-[#A7B7A8] mb-4">Un motif de refus est obligatoire.</p>
+            <h3 className="font-bold text-[#D8DAD5] mb-4">Refuser la demande « {selected.subject} » ?</h3>
+            <p className="text-sm text-[#A7AEA8] mb-4">Un motif de refus est obligatoire.</p>
             <label className="form-field mb-4">
               <span>Motif du refus *</span>
               <textarea
@@ -1270,7 +1270,7 @@ export function DemandeAchatModule() {
       {showAnnuler && selected && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Annuler la demande">
           <div className="carte w-full max-w-md p-6">
-            <h3 className="font-bold text-[#DFE7E2] mb-4">Annuler la demande « {selected.subject} » ?</h3>
+            <h3 className="font-bold text-[#D8DAD5] mb-4">Annuler la demande « {selected.subject} » ?</h3>
             <label className="form-field mb-4">
               <span>Motif de l’annulation (optionnel)</span>
               <textarea
@@ -1308,12 +1308,12 @@ export function DemandeAchatModule() {
       {showConvertir && selected && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Convertir en bon de commande">
           <div className="carte w-full max-w-md p-6">
-            <h3 className="font-bold text-[#DFE7E2] mb-4">
+            <h3 className="font-bold text-[#D8DAD5] mb-4">
               Convertir la demande « {selected.request_key} » en bon de commande ?
             </h3>
-            <p className="text-sm text-[#A7B7A8] mb-6">
+            <p className="text-sm text-[#A7AEA8] mb-6">
               Un bon de commande fournisseur (brouillon) sera créé pour le montant de{" "}
-              <strong className="text-[#DFE7E2]">{money(selected.total_amount)}</strong>.
+              <strong className="text-[#D8DAD5]">{money(selected.total_amount)}</strong>.
               La réception et le stock resteront pilotés par le flux fournisseurs existant.
             </p>
             <div className="flex flex-wrap justify-end gap-2">

@@ -71,12 +71,12 @@ const STATUTS: { cle: string; label: string }[] = [
 ];
 
 const STATUT_COULEUR: Record<string, string> = {
-  pending: "bg-[#8FB59B]/15 text-[#DFE7E2]",
-  in_progress: "bg-[#8DA298]/15 text-[#8DA298]",
-  waiting_parts: "bg-[#8FB59B]/15 text-[#DFE7E2]",
-  devis_en_attente: "bg-[#C5B01A]/15 text-[#252D2D]",
-  done: "bg-[#8DA298]/20 text-[#8DA298]",
-  delivered: "bg-[#8DA298]/25 text-[#8DA298]",
+  pending: "bg-[#C6AA78]/15 text-[#D8DAD5]",
+  in_progress: "bg-[#8E968F]/15 text-[#8E968F]",
+  waiting_parts: "bg-[#C6AA78]/15 text-[#D8DAD5]",
+  devis_en_attente: "bg-[#C5B01A]/15 text-[#111514]",
+  done: "bg-[#8E968F]/20 text-[#8E968F]",
+  delivered: "bg-[#8E968F]/25 text-[#8E968F]",
   cancelled: "bg-[#C5716B]/15 text-[#C5716B]",
 };
 
@@ -421,7 +421,7 @@ export function AtelierModule() {
       <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {kpis.map((k) => (
           <article key={k.label} className="carte p-3">
-            <p className="text-xs text-[#A7B7A8]">{k.label}</p>
+            <p className="text-xs text-[#A7AEA8]">{k.label}</p>
             <p className="titre-or mt-1 text-xl font-extrabold">{loading ? "…" : k.value}</p>
           </article>
         ))}
@@ -429,18 +429,18 @@ export function AtelierModule() {
 
       <div className="flex flex-col sm:flex-row gap-2 sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Production Supabase</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Production Supabase</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : /* k.value non utilisé ici, affiché ailleurs */ ''}</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Statuts, techniciens affectés et validation client.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Statuts, techniciens affectés et validation client.</p>
         </div>
         <button type="button" onClick={() => setOpen(true)} className="btn-or min-h-11 px-4 text-sm">+ Nouvel ordre</button>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#8DA298]/10 px-4 py-3 text-sm text-[#8DA298]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#8E968F]/10 px-4 py-3 text-sm text-[#8E968F]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <section className="carte overflow-hidden">
-        <div className="flex flex-wrap gap-2 border-b border-[#8FB59B]/10 p-4">
+        <div className="flex flex-wrap gap-2 border-b border-[#C6AA78]/10 p-4">
           {[
             { cle: "actifs", label: "Interventions actives" },
             { cle: "tous", label: "Tous" },
@@ -451,7 +451,7 @@ export function AtelierModule() {
               type="button"
               onClick={() => setFiltreStatut(f.cle)}
               className={`rounded-lg px-3 py-1.5 text-xs transition ${
-                filtreStatut === f.cle ? "bg-[#8FB59B] font-bold text-[#252D2D]" : "bg-[#344440] text-[#8FB59B]"
+                filtreStatut === f.cle ? "bg-[#C6AA78] font-bold text-[#111514]" : "bg-[#323d37] text-[#C6AA78]"
               }`}
             >
               {f.label}
@@ -460,11 +460,11 @@ export function AtelierModule() {
         </div>
 
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des ordres…</p>
+          <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement des ordres…</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-3">Référence</th>
                   <th className="px-4 py-3">Client / véhicule</th>
@@ -474,24 +474,24 @@ export function AtelierModule() {
                   <th className="px-4 py-3">Statut</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {ordersFiltres.map((order) => (
                   <tr key={order.id}>
-                    <td className="px-4 py-4 font-semibold text-[#DFE7E2]">
+                    <td className="px-4 py-4 font-semibold text-[#D8DAD5]">
                       <button type="button" onClick={() => void ouvrirDetail(order)} className="text-left hover:underline">
                         {order.reference}
                       </button>
-                      <span className="block text-[11px] font-normal text-[#A7B7A8]">
+                      <span className="block text-[11px] font-normal text-[#A7AEA8]">
                         {new Date(order.created_at).toLocaleDateString("fr-FR")}
                       </span>
                     </td>
                     <td className="px-4 py-4">
-                      <p className="text-[#E8ECE8]">{order.clients?.full_name ?? "Client non lié"}</p>
-                      <p className="text-xs text-[#A7B7A8]">
+                      <p className="text-[#D8DAD5]">{order.clients?.full_name ?? "Client non lié"}</p>
+                      <p className="text-xs text-[#A7AEA8]">
                         {order.vehicles ? `${order.vehicles.brand} ${order.vehicles.model} · ${order.vehicles.plate}` : "Véhicule non lié"}
                       </p>
                     </td>
-                    <td className="max-w-52 px-4 py-4 text-[#E8ECE8]/80">{order.diagnosis ?? "—"}</td>
+                    <td className="max-w-52 px-4 py-4 text-[#D8DAD5]/80">{order.diagnosis ?? "—"}</td>
                     <td className="px-4 py-4">
                       <select
                         aria-label={`Technicien affecté à ${order.reference}`}
@@ -510,7 +510,7 @@ export function AtelierModule() {
                         disabled={traitement === order.id}
                         onClick={() => void basculerValidation(order)}
                         className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold disabled:opacity-40 ${
-                          order.approved_by_client ? "bg-[#8DA298]/20 text-[#8DA298]" : "border border-[#8FB59B]/30 text-[#A7B7A8]"
+                          order.approved_by_client ? "bg-[#8E968F]/20 text-[#8E968F]" : "border border-[#C6AA78]/30 text-[#A7AEA8]"
                         }`}
                       >
                         {order.approved_by_client ? "✓ Validé client" : "En attente client"}
@@ -518,7 +518,7 @@ export function AtelierModule() {
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex flex-col gap-1.5">
-                        <span className={`w-fit rounded-full px-3 py-1 text-[11px] font-semibold ${STATUT_COULEUR[order.status] ?? "bg-[#344440] text-[#DFE7E2]"}`}>
+                        <span className={`w-fit rounded-full px-3 py-1 text-[11px] font-semibold ${STATUT_COULEUR[order.status] ?? "bg-[#323d37] text-[#D8DAD5]"}`}>
                           {STATUTS.find((s) => s.cle === order.status)?.label ?? order.status}
                         </span>
                         <select
@@ -537,7 +537,7 @@ export function AtelierModule() {
                             disabled={traitement === order.id}
                             onClick={() => void imprimerBon(order, "80mm")}
                             title="Bon d'intervention thermique (80 mm par défaut, ou format de l'imprimante configurée)"
-                            className="min-h-9 flex-1 touch-manipulation rounded-lg border border-[#8FB59B]/40 px-2 py-1 text-[11px] text-[#DFE7E2] disabled:opacity-40"
+                            className="min-h-9 flex-1 touch-manipulation rounded-lg border border-[#C6AA78]/40 px-2 py-1 text-[11px] text-[#D8DAD5] disabled:opacity-40"
                           >
                             Bon
                           </button>
@@ -546,7 +546,7 @@ export function AtelierModule() {
                             disabled={traitement === order.id}
                             onClick={() => void imprimerBon(order, "A4")}
                             title="Bon d'intervention A4 / PDF (avec zone de signature client)"
-                            className="min-h-9 flex-1 touch-manipulation rounded-lg border border-[#8FB59B]/40 px-2 py-1 text-[11px] text-[#DFE7E2] disabled:opacity-40"
+                            className="min-h-9 flex-1 touch-manipulation rounded-lg border border-[#C6AA78]/40 px-2 py-1 text-[11px] text-[#D8DAD5] disabled:opacity-40"
                           >
                             A4
                           </button>
@@ -557,7 +557,7 @@ export function AtelierModule() {
                 ))}
               </tbody>
             </table>
-            {!ordersFiltres.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun ordre dans cette vue.</p>}
+            {!ordersFiltres.length && <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun ordre dans cette vue.</p>}
           </div>
         )}
       </section>
@@ -569,7 +569,7 @@ export function AtelierModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Atelier · ordre de réparation</p>
                 <h2 id="nouvel-ordre-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouvel ordre de réparation</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Le client est repris de la fiche véhicule. Affectez un technicien et une échéance pour alimenter le planning.
                 </p>
               </div>
@@ -662,23 +662,23 @@ export function AtelierModule() {
           <div className="carte my-4 w-full max-w-4xl p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Ordre de réparation</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Ordre de réparation</p>
                 <h2 className="titre-or mt-1 text-xl font-extrabold">{selection.reference}</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   {selection.clients?.full_name ?? "Client non lié"}
                   {selection.vehicles ? ` · ${selection.vehicles.brand} ${selection.vehicles.model} · ${selection.vehicles.plate}` : ""}
                 </p>
               </div>
-              <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+              <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
             </div>
 
             {chargementDetail ? (
-              <p className="py-8 text-center text-sm text-[#A7B7A8]">Chargement du détail…</p>
+              <p className="py-8 text-center text-sm text-[#A7AEA8]">Chargement du détail…</p>
             ) : (
               <div className="mt-5 grid gap-6 lg:grid-cols-2">
                 {/* Tâches */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Tâches d’intervention ({taches.length})</p>
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Tâches d’intervention ({taches.length})</p>
 
                   <form onSubmit={(e) => void ajouterTache(e)} className="mt-2 flex flex-wrap gap-2">
                     <input
@@ -703,10 +703,10 @@ export function AtelierModule() {
 
                   <ul className="mt-3 space-y-2">
                     {taches.map((t) => (
-                      <li key={t.id} className="rounded-lg border border-[#8FB59B]/10 bg-[#344440]/40 p-3">
+                      <li key={t.id} className="rounded-lg border border-[#C6AA78]/10 bg-[#323d37]/40 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-[#E8ECE8]">{t.label}</p>
-                          <span className="text-xs font-bold text-[#DFE7E2]">{Number(t.price) > 0 ? formatMad(Number(t.price)) : "—"}</span>
+                          <p className="text-sm font-semibold text-[#D8DAD5]">{t.label}</p>
+                          <span className="text-xs font-bold text-[#D8DAD5]">{Number(t.price) > 0 ? formatMad(Number(t.price)) : "—"}</span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <select
@@ -724,7 +724,7 @@ export function AtelierModule() {
                             type="button"
                             onClick={() => void basculerControleQualite(t)}
                             className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
-                              t.quality_checked ? "bg-[#8DA298]/20 text-[#8DA298]" : "border border-[#8FB59B]/30 text-[#A7B7A8]"
+                              t.quality_checked ? "bg-[#8E968F]/20 text-[#8E968F]" : "border border-[#C6AA78]/30 text-[#A7AEA8]"
                             }`}
                           >
                             {t.quality_checked ? "✓ Contrôle qualité" : "Contrôle qualité"}
@@ -740,7 +740,7 @@ export function AtelierModule() {
                       </li>
                     ))}
                     {!taches.length && (
-                      <li className="py-4 text-center text-sm text-[#A7B7A8]">
+                      <li className="py-4 text-center text-sm text-[#A7AEA8]">
                         Aucune tâche — décomposez l’intervention pour suivi et contrôle qualité.
                       </li>
                     )}
@@ -749,28 +749,28 @@ export function AtelierModule() {
 
                 {/* Historique entretien du véhicule */}
                 <section>
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">
+                  <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">
                     Historique d’entretien du véhicule ({historique.length})
                   </p>
                   <ul className="mt-2 space-y-2">
                     {historique.map((h) => (
-                      <li key={h.id} className="rounded-lg bg-[#344440]/40 px-3 py-2.5 text-sm">
+                      <li key={h.id} className="rounded-lg bg-[#323d37]/40 px-3 py-2.5 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#DFE7E2]">{h.reference}</span>
-                          <span className="text-[11px] text-[#A7B7A8]">{new Date(h.created_at).toLocaleDateString("fr-FR")}</span>
+                          <span className="text-xs font-semibold text-[#D8DAD5]">{h.reference}</span>
+                          <span className="text-[11px] text-[#A7AEA8]">{new Date(h.created_at).toLocaleDateString("fr-FR")}</span>
                         </div>
-                        <p className="mt-1 truncate text-[11px] text-[#A7B7A8]">
+                        <p className="mt-1 truncate text-[11px] text-[#A7AEA8]">
                           {h.diagnosis ?? "Sans diagnostic"} · {formatMad(Number(h.total_amount))}
                         </p>
                       </li>
                     ))}
                     {!historique.length && (
-                      <li className="py-4 text-center text-sm text-[#A7B7A8]">
+                      <li className="py-4 text-center text-sm text-[#A7AEA8]">
                         Première intervention de ce véhicule — l’historique se construit ici.
                       </li>
                     )}
                   </ul>
-                  <p className="mt-3 text-[11px] leading-4 text-[#A7B7A8]">
+                  <p className="mt-3 text-[11px] leading-4 text-[#A7AEA8]">
                     Kilométrage déclaré : voir la fiche Véhicules. Les prochaines interventions s’ajouteront automatiquement.
                   </p>
                 </section>

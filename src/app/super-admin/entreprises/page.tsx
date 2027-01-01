@@ -408,7 +408,7 @@ export default function EntreprisesPage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesEntreprises: ColonneDataTable<Row>[] = [
-    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, sansTroncature: true, render: (r) => <span className="font-semibold text-[#E8ECE8]">{r.name}</span> },
+    { cle: "entreprise", libelle: "Entreprise", cartePrimaire: true, sansTroncature: true, render: (r) => <span className="font-semibold text-[#D8DAD5]">{r.name}</span> },
     { cle: "slug", libelle: "Identifiant", cartePrimaire: true, sansTroncature: true, render: (r) => `${r.slug} · inscrite le ${dateFrCourte(r.created_at)}` },
     {
       cle: "manager",
@@ -453,7 +453,7 @@ export default function EntreprisesPage() {
       cle: "etat",
       libelle: "État",
       render: (r) => (
-        <span className={`font-semibold ${r.archived_at ? "text-[#D6A34D]" : r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>
+        <span className={`font-semibold ${r.archived_at ? "text-[#D6A34D]" : r.is_active ? "text-[#6FA88B]" : "text-[#C5716B]"}`}>
           {r.archived_at ? "Archivé" : r.is_active ? "Actif" : "Suspendu"}
         </span>
       ),
@@ -467,7 +467,7 @@ export default function EntreprisesPage() {
       <>
         {r.archived_at && <span className="rounded-full bg-[#D6A34D]/15 px-2 py-0.5 text-[10px] font-semibold text-[#D6A34D]">Archivé</span>}
         <AbonneActionsMenu actions={actionsPour(r)} onAction={(a) => dispatchAction(r, a)} disabled={traitement === r.id} label={r.name} />
-        {traitement === r.id && <span className="text-[10px] text-[#A7B7A8]">…</span>}
+        {traitement === r.id && <span className="text-[10px] text-[#A7AEA8]">…</span>}
       </>
     );
   }
@@ -480,7 +480,7 @@ export default function EntreprisesPage() {
         description="Liste réelle des établissements, abonnement courant, suspension/réactivation et changement de forfait — actions journalisées côté serveur."
         action={
           <>
-            <button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>
+            <button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter CSV</button>
             <Link href="/super-admin/onboarding/" className="btn-or px-4 py-2 text-sm">+ Nouvel abonné</Link>
           </>
         }
@@ -488,11 +488,11 @@ export default function EntreprisesPage() {
 
       {/* Filtres */}
       <div className="carte-premium mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           Recherche
           <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Entreprise, slug, ville, téléphone…" className="champ mt-1 min-h-11 w-full" aria-label="Rechercher une entreprise" />
         </label>
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           État
           <select value={filtreEtat} onChange={(e) => setFiltreEtat(e.target.value as typeof filtreEtat)} className="champ mt-1 min-h-11">
             <option value="tous">Tous (hors archivés)</option>
@@ -501,7 +501,7 @@ export default function EntreprisesPage() {
             <option value="archives">Archivés</option>
           </select>
         </label>
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           Forfait
           <select value={filtrePlan} onChange={(e) => setFiltrePlan(e.target.value)} className="champ mt-1 min-h-11">
             <option value="tous">Tous</option>
@@ -511,14 +511,14 @@ export default function EntreprisesPage() {
           </select>
         </label>
         <div className="flex items-end">
-          <p className="text-xs text-[#A7B7A8]"><span className="text-lg font-extrabold text-[#E8ECE8]">{visibles.length}</span> / {rows.length} entreprises</p>
+          <p className="text-xs text-[#A7AEA8]"><span className="text-lg font-extrabold text-[#D8DAD5]">{visibles.length}</span> / {rows.length} entreprises</p>
         </div>
       </div>
 
       {/* Demandes de mise à niveau (Manager → Super Admin) — migration 0102 */}
       <section className="carte-premium mt-6 p-4" aria-label="Demandes de mise à niveau">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-[#A7B7A8]">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[#A7AEA8]">
             Demandes de mise à niveau
             {demandes.length > 0 && (
               <span className="ml-2 rounded-full bg-[#D6A34D]/20 px-2 py-0.5 text-xs text-[#D6A34D]">{demandes.length}</span>
@@ -527,19 +527,19 @@ export default function EntreprisesPage() {
           <button
             type="button"
             onClick={() => void chargerDemandes()}
-            className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#344440]"
+            className="rounded-lg border border-[#C6AA78]/40 px-3 py-1.5 text-xs text-[#D8DAD5] hover:bg-[#323d37]"
           >
             Rafraîchir
           </button>
         </div>
         {demandesLoading ? (
-          <p className="mt-3 text-xs text-[#A7B7A8]" role="status">Chargement des demandes…</p>
+          <p className="mt-3 text-xs text-[#A7AEA8]" role="status">Chargement des demandes…</p>
         ) : demandes.length === 0 ? (
-          <p className="mt-3 text-xs text-[#A7B7A8]">Aucune demande en attente.</p>
+          <p className="mt-3 text-xs text-[#A7AEA8]">Aucune demande en attente.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-4 py-2">Entreprise</th>
                   <th className="px-4 py-2">Forfait actuel</th>
@@ -549,21 +549,21 @@ export default function EntreprisesPage() {
                   <th className="px-4 py-2 text-right">Décision</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {demandes.map((d) => (
                   <tr key={d.id}>
                     <td className="px-4 py-3 font-semibold">{nomEtablissement(d.establishment_id)}</td>
-                    <td className="px-4 py-3 uppercase text-[#A7B7A8]">{d.plan_courant ?? "—"}</td>
-                    <td className="px-4 py-3 font-bold text-[#F0DCae]">{d.plan_demande.toUpperCase()}</td>
-                    <td className="px-4 py-3 text-xs text-[#A7B7A8]">{dateFrCourte(d.created_at)}</td>
-                    <td className="px-4 py-3 text-xs text-[#A7B7A8]">{d.commentaire ?? "—"}</td>
+                    <td className="px-4 py-3 uppercase text-[#A7AEA8]">{d.plan_courant ?? "—"}</td>
+                    <td className="px-4 py-3 font-bold text-[#ecd9ae]">{d.plan_demande.toUpperCase()}</td>
+                    <td className="px-4 py-3 text-xs text-[#A7AEA8]">{dateFrCourte(d.created_at)}</td>
+                    <td className="px-4 py-3 text-xs text-[#A7AEA8]">{d.commentaire ?? "—"}</td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           disabled={traitementDemande === d.id}
                           onClick={() => void traiterDemande(d, "acceptee")}
-                          className="rounded-lg border border-[#5D9E7F]/40 bg-[#5D9E7F]/10 px-3 py-1.5 text-xs text-[#7FBF9E] disabled:opacity-40"
+                          className="rounded-lg border border-[#6FA88B]/40 bg-[#6FA88B]/10 px-3 py-1.5 text-xs text-[#8FC3A5] disabled:opacity-40"
                         >
                           Accepter
                         </button>
@@ -585,7 +585,7 @@ export default function EntreprisesPage() {
         )}
       </section>
 
-      {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
 
       {loading ? (
@@ -597,7 +597,7 @@ export default function EntreprisesPage() {
         <div className="carte mt-6 hidden overflow-hidden sm:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-5 py-3">Entreprise</th>
                   <th className="px-5 py-3">Manager</th>
@@ -608,31 +608,31 @@ export default function EntreprisesPage() {
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {visibles.map((r) => {
                   const sub = r.subscriptions?.[0];
                   return (
                     <tr key={r.id}>
                       <td className="px-5 py-4">
                         <p className="font-semibold">{r.name}</p>
-                        <p className="text-[11px] text-[#A7B7A8]">{r.slug} · inscrite le {dateFrCourte(r.created_at)}</p>
+                        <p className="text-[11px] text-[#A7AEA8]">{r.slug} · inscrite le {dateFrCourte(r.created_at)}</p>
                         {r.professional_id && (
-                          <p className="font-mono text-[11px] text-[#8FB59B]">{r.professional_id}</p>
+                          <p className="font-mono text-[11px] text-[#C6AA78]">{r.professional_id}</p>
                         )}
                       </td>
                       <td className="px-5 py-4">
                         {managerOf(r) ? (
                           <>
-                            <p className="text-[#E8ECE8]">{managerOf(r)?.full_name ?? "—"}</p>
+                            <p className="text-[#D8DAD5]">{managerOf(r)?.full_name ?? "—"}</p>
                             {managerOf(r)?.login_id && (
-                              <p className="font-mono text-[11px] text-[#A7B7A8]">{managerOf(r)?.login_id}</p>
+                              <p className="font-mono text-[11px] text-[#A7AEA8]">{managerOf(r)?.login_id}</p>
                             )}
                           </>
                         ) : (
-                          <p className="text-xs text-[#A7B7A8]">Aucun manager associé</p>
+                          <p className="text-xs text-[#A7AEA8]">Aucun manager associé</p>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{r.city ?? "—"}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">{r.city ?? "—"}</td>
                       <td className="px-5 py-4">
                         <select aria-label={`Forfait de ${r.name}`} className="champ min-h-9 py-1 text-xs uppercase" value={r.plan} disabled={traitement === r.id} onChange={(e) => void changerPlan(r, e.target.value)}>
                           <option value="standard">STANDARD</option>
@@ -642,9 +642,9 @@ export default function EntreprisesPage() {
                       </td>
                       <td className="px-5 py-4">
                         <p className="text-xs">{sub?.status ? STATUT_ABO[sub.status] ?? sub.status : "—"}</p>
-                        {sub?.current_period_end && <p className="text-[11px] text-[#A7B7A8]">échéance {dateFrCourte(sub.current_period_end)}</p>}
+                        {sub?.current_period_end && <p className="text-[11px] text-[#A7AEA8]">échéance {dateFrCourte(sub.current_period_end)}</p>}
                       </td>
-                      <td className={`px-5 py-4 font-semibold ${r.archived_at ? "text-[#D6A34D]" : r.is_active ? "text-[#5D9E7F]" : "text-[#C5716B]"}`}>{r.archived_at ? "Archivé" : r.is_active ? "Actif" : "Suspendu"}</td>
+                      <td className={`px-5 py-4 font-semibold ${r.archived_at ? "text-[#D6A34D]" : r.is_active ? "text-[#6FA88B]" : "text-[#C5716B]"}`}>{r.archived_at ? "Archivé" : r.is_active ? "Actif" : "Suspendu"}</td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           {actionsEntreprise(r)}

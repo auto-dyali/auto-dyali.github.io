@@ -131,14 +131,14 @@ export function CentreWhatsApp() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       {/* Bandeau d'état HONNÊTE — jamais « opérationnel » sans preuve d'envoi réel */}
       <section
-        className={`carte rounded-2xl border-l-4 p-5 ${envoiConfirme ? "border-[#5D9E7F]" : "border-[#D6A34D]"}`}
+        className={`carte rounded-2xl border-l-4 p-5 ${envoiConfirme ? "border-[#6FA88B]" : "border-[#D6A34D]"}`}
         aria-label="État réel de l'intégration WhatsApp"
       >
         <div className="flex items-start gap-3">
           <span className="mt-0.5 shrink-0"><IconeWhatsApp taille={22} /></span>
           <div>
             <h1 className="titre-or text-lg font-extrabold">Centre WhatsApp</h1>
-            <p className="mt-1 text-sm leading-6 text-[#A7B7A8]">
+            <p className="mt-1 text-sm leading-6 text-[#A7AEA8]">
               {envoiConfirme
                 ? "Des envois WhatsApp ont été acceptés par le fournisseur (statut « envoyé » = confirmation Meta 2xx). La délivrance finale reste côté destinataire et n'est pas suivie (aucun webhook signé)."
                 : "Aucun envoi WhatsApp automatique confirmé à ce jour. L'envoi réel (rappels de dépôt J-5 / J-1 / jour J) est développé mais NON validé en conditions réelles : il exige les identifiants Meta, des modèles approuvés et des destinataires autorisés. Rien n'est simulé."}
@@ -154,24 +154,24 @@ export function CentreWhatsApp() {
       {/* KPIs réels (RLS établissement courant) */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicateurs WhatsApp">
         <article className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">En file (pas encore envoyé)</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">En file (pas encore envoyé)</p>
           <p className="titre-or mt-2 text-3xl font-extrabold text-[#D6A34D]">{stats.a_envoyer ?? 0}</p>
-          <p className="mt-1 text-[11px] text-[#8da298]">Messages de chèques préparés</p>
+          <p className="mt-1 text-[11px] text-[#8e968f]">Messages de chèques préparés</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Échecs / non configuré</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Échecs / non configuré</p>
           <p className="titre-or mt-2 text-3xl font-extrabold text-[#F0B7B2]">{stats.echec ?? 0}</p>
-          <p className="mt-1 text-[11px] text-[#8da298]">Nécessite une attention</p>
+          <p className="mt-1 text-[11px] text-[#8e968f]">Nécessite une attention</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Envoyés (fournisseur)</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Envoyés (fournisseur)</p>
           <p className="titre-or mt-2 text-3xl font-extrabold text-[#7ED9A0]">{stats.envoye ?? 0}</p>
-          <p className="mt-1 text-[11px] text-[#8da298]">Acceptés par Meta (2xx)</p>
+          <p className="mt-1 text-[11px] text-[#8e968f]">Acceptés par Meta (2xx)</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Notifications non lues</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Notifications non lues</p>
           <p className="titre-or mt-2 text-3xl font-extrabold">{nonLues}</p>
-          <p className="mt-1 text-[11px] text-[#8da298]">Clients WhatsApp</p>
+          <p className="mt-1 text-[11px] text-[#8e968f]">Clients WhatsApp</p>
         </article>
       </section>
 
@@ -184,14 +184,14 @@ export function CentreWhatsApp() {
       )}
 
       {loading ? (
-        <p className="py-8 text-center text-sm text-[#A7B7A8]">Chargement du centre WhatsApp…</p>
+        <p className="py-8 text-center text-sm text-[#A7AEA8]">Chargement du centre WhatsApp…</p>
       ) : (
         <>
           {/* Derniers messages de chèques (statuts réels, honteux) */}
           <section className="carte overflow-hidden" aria-label="Derniers messages WhatsApp chèques">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <h2 className="font-bold text-[#E8ECE8]">Messages de rappel chèques</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <h2 className="font-bold text-[#D8DAD5]">Messages de rappel chèques</h2>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
                 Statuts réellement enregistrés — « envoyé » uniquement sur acceptation du fournisseur.
               </p>
             </div>
@@ -200,14 +200,14 @@ export function CentreWhatsApp() {
                 Table `cheque_messages` absente : appliquez les migrations chèques pour activer le suivi.
               </p>
             ) : messages.length === 0 ? (
-              <p className="p-5 text-sm text-[#A7B7A8]">
+              <p className="p-5 text-sm text-[#A7AEA8]">
                 Aucun message WhatsApp de chèque pour le moment. Les rappels de dépôt (J-5 / J-1 / jour J)
                 apparaîtront ici dès qu’ils seront préparés ou envoyés.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-5 py-3">Chèque</th>
                       <th className="px-5 py-3">Statut</th>
@@ -215,18 +215,18 @@ export function CentreWhatsApp() {
                       <th className="px-5 py-3">Détail</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {messages.map((m) => (
                       <tr key={m.id}>
-                        <td className="px-5 py-3 text-[#E8ECE8]">
+                        <td className="px-5 py-3 text-[#D8DAD5]">
                           {m.cheques?.number ?? "—"}
-                          {m.cheques?.bank && <span className="block text-[11px] text-[#8da298]">{m.cheques.bank}</span>}
+                          {m.cheques?.bank && <span className="block text-[11px] text-[#8e968f]">{m.cheques.bank}</span>}
                         </td>
-                        <td className={`px-5 py-3 font-semibold ${COULEUR_STATUT[m.status] ?? "text-[#A7B7A8]"}`}>
+                        <td className={`px-5 py-3 font-semibold ${COULEUR_STATUT[m.status] ?? "text-[#A7AEA8]"}`}>
                           {LIBELLE_STATUT_MESSAGE_WHATSAPP[m.status] ?? m.status}
                         </td>
-                        <td className="px-5 py-3 text-[#A7B7A8]">{dateCourte(m.sent_at ?? m.created_at)}</td>
-                        <td className="max-w-64 truncate px-5 py-3 text-[11px] text-[#8da298]" title={m.error_message ?? m.body ?? ""}>
+                        <td className="px-5 py-3 text-[#A7AEA8]">{dateCourte(m.sent_at ?? m.created_at)}</td>
+                        <td className="max-w-64 truncate px-5 py-3 text-[11px] text-[#8e968f]" title={m.error_message ?? m.body ?? ""}>
                           {m.error_message ?? "—"}
                         </td>
                       </tr>
@@ -239,33 +239,33 @@ export function CentreWhatsApp() {
 
           {/* Notifications clients WhatsApp non lues */}
           <section className="carte overflow-hidden" aria-label="Notifications clients WhatsApp">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <h2 className="font-bold text-[#E8ECE8]">Notifications clients WhatsApp</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <h2 className="font-bold text-[#D8DAD5]">Notifications clients WhatsApp</h2>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
                 Envoyées via le module Notifications (ouverture WhatsApp du manager). Lecture seule ici.
               </p>
             </div>
             {tableNotifsAbsente ? (
               <p className="p-5 text-sm text-[#D6A34D]">Table `client_notifications` absente.</p>
             ) : notifs.length === 0 ? (
-              <p className="p-5 text-sm text-[#A7B7A8]">Aucune notification WhatsApp client.</p>
+              <p className="p-5 text-sm text-[#A7AEA8]">Aucune notification WhatsApp client.</p>
             ) : (
-              <ul className="divide-y divide-[#8FB59B]/10">
+              <ul className="divide-y divide-[#C6AA78]/10">
                 {notifs.slice(0, 10).map((n) => (
                   <li key={n.id} className="flex items-start gap-3 px-5 py-3">
                     <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_read ? "bg-[#46524d]" : "bg-[#25D366]"}`}
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.is_read ? "bg-[#39433e]" : "bg-[#25D366]"}`}
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#E8ECE8]">
+                      <p className="truncate text-sm font-semibold text-[#D8DAD5]">
                         {n.title ?? "(sans titre)"}
-                        <span className="ml-2 text-[11px] font-normal text-[#8da298]">
+                        <span className="ml-2 text-[11px] font-normal text-[#8e968f]">
                           {n.clients?.full_name ?? "Client"} · {dateCourte(n.created_at)}
                           {!n.is_read && " · non lue"}
                         </span>
                       </p>
-                      {n.body && <p className="mt-0.5 truncate text-xs text-[#A7B7A8]">{n.body}</p>}
+                      {n.body && <p className="mt-0.5 truncate text-xs text-[#A7AEA8]">{n.body}</p>}
                     </div>
                   </li>
                 ))}
@@ -277,14 +277,14 @@ export function CentreWhatsApp() {
 
       {/* Activation envoi réel — rappel honnête */}
       <section className="carte p-5" aria-label="Activation de l'envoi réel">
-        <h2 className="font-bold text-[#E8ECE8]">Activer l’envoi WhatsApp réel</h2>
-        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
+        <h2 className="font-bold text-[#D8DAD5]">Activer l’envoi WhatsApp réel</h2>
+        <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
           <li>Identifiants Meta WhatsApp Business (secrets serveur : <span className="font-mono text-[11px]">WHATSAPP_ACCESS_TOKEN</span>, <span className="font-mono text-[11px]">WHATSAPP_PHONE_NUMBER_ID</span>).</li>
           <li>Modèles de message approuvés par Meta (français + arabe) pour les rappels de dépôt.</li>
           <li>Destinataires autorisés et consentement client (« service ») pour les envois au client.</li>
           <li>Déploiement de l’Edge Function <span className="font-mono text-[11px]">cheque-whatsapp-reminders</span> puis test réel (script <span className="font-mono text-[11px]">docs/cheques/scripts/06_test_whatsauto.sh</span>).</li>
         </ol>
-        <p className="mt-3 text-xs text-[#8da298]">
+        <p className="mt-3 text-xs text-[#8e968f]">
           Tant que ces étapes ne sont pas faites, aucun envoi automatique n’est présenté comme opérationnel.
         </p>
       </section>
@@ -292,11 +292,11 @@ export function CentreWhatsApp() {
       {/* Accès aux espaces existants (aucune duplication) */}
       <nav className="flex flex-wrap gap-2" aria-label="Espaces connexes">
         <Link href="/tableau-de-bord/cheques" className="btn-or px-4 py-2 text-sm">Module Chèques</Link>
-        <Link href="/tableau-de-bord/notifications" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+        <Link href="/tableau-de-bord/notifications" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
           Notifications & contact client
         </Link>
         {profil.is("saas_admin") && (
-          <Link href="/super-admin/whatsapp" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+          <Link href="/super-admin/whatsapp" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
             WhatsApp Business (Super Admin)
           </Link>
         )}

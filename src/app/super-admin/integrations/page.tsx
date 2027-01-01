@@ -27,13 +27,13 @@ type Integration = {
 function badge(statut: Integration["statut"]) {
   switch (statut) {
     case "operationnel":
-      return "border-[#5D9E7F]/40 bg-[#5D9E7F]/10 text-[#7FBF9E]";
+      return "border-[#6FA88B]/40 bg-[#6FA88B]/10 text-[#8FC3A5]";
     case "configure_serveur":
       return "border-[#D6A34D]/40 bg-[#D6A34D]/10 text-[#D6A34D]";
     case "non_configure":
       return "border-[#C5716B]/40 bg-[#C5716B]/10 text-[#C5716B]";
     default:
-      return "border-[#8FB59B]/30 bg-[#344440] text-[#A7B7A8]";
+      return "border-[#C6AA78]/30 bg-[#323d37] text-[#A7AEA8]";
   }
 }
 
@@ -52,7 +52,7 @@ function labelStatut(statut: Integration["statut"]) {
 
 /** Vue smartphone (cartes) — mêmes données que le tableau des intégrations. */
 const INTEGRATIONS_CARTES: ColonneDataTable<Integration>[] = [
-  { cle: "nom", libelle: "Intégration", cartePrimaire: true, render: (i) => <span className="font-semibold text-[#E8ECE8]">{i.nom}</span> },
+  { cle: "nom", libelle: "Intégration", cartePrimaire: true, render: (i) => <span className="font-semibold text-[#D8DAD5]">{i.nom}</span> },
   { cle: "categorie", libelle: "Catégorie", cartePrimaire: true, render: (i) => i.categorie },
   { cle: "role", libelle: "Rôle", sansTroncature: true, render: (i) => i.role },
   {
@@ -186,26 +186,26 @@ export default function IntegrationsPage() {
         <>
           <section className="mt-6 grid gap-4 sm:grid-cols-3">
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Intégrations suivies</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Intégrations suivies</p>
               <p className="titre-or mt-2 text-3xl font-extrabold">{integrations.length}</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Inventaire plateforme (non exhaustif des outils tiers futurs).</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Inventaire plateforme (non exhaustif des outils tiers futurs).</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Invitations (historique)</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Invitations (historique)</p>
               <p className="titre-or mt-2 text-3xl font-extrabold">{invTotal}</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">E-mail acceptés fournisseur : {invEmail} · WhatsApp : {invWhatsapp}</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">E-mail acceptés fournisseur : {invEmail} · WhatsApp : {invWhatsapp}</p>
             </article>
             <article className="carte-premium p-5">
-              <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Secrets exposés</p>
-              <p className="titre-or mt-2 text-3xl font-extrabold text-[#7FBF9E]">0</p>
-              <p className="mt-1 text-[11px] text-[#A7B7A8]">Aucune clé API ou jeton n’est lu/affiché côté navigateur.</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Secrets exposés</p>
+              <p className="titre-or mt-2 text-3xl font-extrabold text-[#8FC3A5]">0</p>
+              <p className="mt-1 text-[11px] text-[#A7AEA8]">Aucune clé API ou jeton n’est lu/affiché côté navigateur.</p>
             </article>
           </section>
 
           <div className="carte mt-6 hidden overflow-hidden sm:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[920px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                   <tr>
                     <th className="px-5 py-3">Intégration</th>
                     <th className="px-5 py-3">Catégorie</th>
@@ -214,21 +214,21 @@ export default function IntegrationsPage() {
                     <th className="px-5 py-3">Détail / action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {integrations.map((i) => (
                     <tr key={i.id}>
-                      <td className="px-5 py-4 font-semibold text-[#E8ECE8]">{i.nom}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{i.categorie}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{i.role}</td>
+                      <td className="px-5 py-4 font-semibold text-[#D8DAD5]">{i.nom}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">{i.categorie}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">{i.role}</td>
                       <td className="px-5 py-4">
                         <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold ${badge(i.statut)}`}>
                           {labelStatut(i.statut)}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-xs text-[#A7B7A8]">
+                      <td className="px-5 py-4 text-xs text-[#A7AEA8]">
                         <p>{i.detail}</p>
                         {i.action && (
-                          <Link href={i.action.href} className="mt-2 inline-flex min-h-11 items-center text-[#8FB59B] hover:underline">
+                          <Link href={i.action.href} className="mt-2 inline-flex min-h-11 items-center text-[#C6AA78] hover:underline">
                             {i.action.label} →
                           </Link>
                         )}
@@ -246,7 +246,7 @@ export default function IntegrationsPage() {
               lignes={integrations}
               actions={(i) =>
                 i.action ? (
-                  <Link href={i.action.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#8FB59B] hover:underline">
+                  <Link href={i.action.href} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#C6AA78] hover:underline">
                     {i.action.label} →
                   </Link>
                 ) : null
@@ -256,16 +256,16 @@ export default function IntegrationsPage() {
 
           <div className="carte-premium mt-6 p-5">
             <h2 className="font-bold">Contrôles et journaux</h2>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7B7A8]">
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[#A7AEA8]">
               <li>Les tests de connexion réels aux fournisseurs externes nécessitent des secrets serveur et des appels contrôlés (Edge Functions) — non exécutables depuis le navigateur.</li>
               <li>Les erreurs d’envoi sont tracées par canal dans les événements d’invitation lorsque les fonctions sont déployées.</li>
               <li>Les actions sensibles de configuration doivent être journalisées dans le journal d’activité.</li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href="/super-admin/whatsapp/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">WhatsApp Business</Link>
-              <Link href="/super-admin/chatbot/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Chatbot IA</Link>
-              <Link href="/super-admin/invitations/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Invitations</Link>
-              <Link href="/super-admin/audit/" className="inline-flex min-h-11 items-center rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Journal d’activité</Link>
+              <Link href="/super-admin/whatsapp/" className="inline-flex min-h-11 items-center rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">WhatsApp Business</Link>
+              <Link href="/super-admin/chatbot/" className="inline-flex min-h-11 items-center rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Chatbot IA</Link>
+              <Link href="/super-admin/invitations/" className="inline-flex min-h-11 items-center rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Invitations</Link>
+              <Link href="/super-admin/audit/" className="inline-flex min-h-11 items-center rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Journal d’activité</Link>
             </div>
           </div>
         </>

@@ -152,23 +152,23 @@ export function DashboardKpis() {
             <Link
               key={kpi.titre}
               href={kpi.href ?? "/tableau-de-bord"}
-              className={`dash-kpi group flex min-w-0 flex-col rounded-xl border border-[#8FB59B]/12 p-2 ${
+              className={`dash-kpi group flex min-w-0 flex-col rounded-xl border border-[#C6AA78]/12 p-2 ${
                 estCA || estResultat ? "dash-kpi--hero" : ""
               }`}
             >
               <div className="flex min-w-0 items-start justify-between gap-1.5">
                 <div className="min-w-0">
-                  <p className="break-words text-[10px] font-bold uppercase leading-tight tracking-[0.1em] text-[#A7B7A8]">
+                  <p className="break-words text-[10px] font-bold uppercase leading-tight tracking-[0.1em] text-[#A7AEA8]">
                     {kpi.titre}
                   </p>
                 </div>
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-lg ${
                     estResultat && !kpi.positif
-                      ? "bg-[#C66A68]/12 text-[#F0A8A4]"
+                      ? "bg-[#C5716B]/12 text-[#F0A8A4]"
                       : kpi.positif
-                        ? "bg-[#8FB59B]/12 text-[#9fc9b2]"
-                        : "bg-[#D6A34D]/12 text-[#F2D58A]"
+                        ? "bg-[#C6AA78]/12 text-[#9fc9b2]"
+                        : "bg-[#D6A34D]/12 text-[#E8CD9A]"
                   }`}
                   aria-hidden
                 >
@@ -177,11 +177,11 @@ export function DashboardKpis() {
               </div>
 
               {skeleton ? (
-                <span className="mt-2 block h-5 w-3/4 animate-pulse rounded bg-[#8FB59B]/12 motion-reduce:animate-none" />
+                <span className="mt-2 block h-5 w-3/4 animate-pulse rounded bg-[#C6AA78]/12 motion-reduce:animate-none" />
               ) : (
                 <p
                   className={`dash-kpi__value mt-0.5 break-words text-[16px] font-extrabold leading-tight tracking-tight tabular-nums sm:text-[17px] xl:text-[19px] ${
-                    estResultat && !kpi.positif ? "text-[#F0A8A4]" : "text-[#F2F7F3]"
+                    estResultat && !kpi.positif ? "text-[#F0A8A4]" : "text-[#EEF1EE]"
                   }`}
                   title={kpi.valeur}
                 >
@@ -189,15 +189,15 @@ export function DashboardKpis() {
                 </p>
               )}
 
-              <p className="mt-0.5 break-words text-[10px] leading-tight text-[#8da298]">
+              <p className="mt-0.5 break-words text-[10px] leading-tight text-[#8e968f]">
                 {kpi.variation}
               </p>
 
               {estCA && !skeleton && (
-                <p className="mt-0.5 break-words text-[10px] leading-tight text-[#A7B7A8] tabular-nums">
+                <p className="mt-0.5 break-words text-[10px] leading-tight text-[#A7AEA8] tabular-nums">
                   Encaissé : <strong className="font-bold text-[#9fc9b2]">{heroMeta.encaisse}</strong>
                   <span aria-hidden> · </span>
-                  Ventes valides : <strong className="font-bold text-[#F2D58A]">{heroMeta.nbVentes}</strong>
+                  Ventes valides : <strong className="font-bold text-[#E8CD9A]">{heroMeta.nbVentes}</strong>
                 </p>
               )}
             </Link>

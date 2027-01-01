@@ -190,7 +190,7 @@ export function DemandeAchatFormulaire({
     <div className="carte my-4 w-full max-w-2xl p-6">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">
+          <p className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8]">
             Nouvelle demande
           </p>
           <h2 className="titre-or mt-1 text-xl font-extrabold">
@@ -200,7 +200,7 @@ export function DemandeAchatFormulaire({
         <button
           type="button"
           onClick={onAnnuler}
-          className="text-2xl text-[#A7B7A8]"
+          className="text-2xl text-[#A7AEA8]"
           aria-label="Fermer"
         >
           ×
@@ -282,7 +282,7 @@ export function DemandeAchatFormulaire({
           {lignes.map((l, i) => (
             <div
               key={i || l.label}
-              className="grid gap-2 sm:grid-cols-7 items-end mb-2 p-3 rounded-lg border border-[#8FB59B]/10 bg-[#344440]/20"
+              className="grid gap-2 sm:grid-cols-7 items-end mb-2 p-3 rounded-lg border border-[#C6AA78]/10 bg-[#323d37]/20"
             >
               {/* TYPE (catégorie STOCK) — 22 options via CATEGORIES_BDD */}
               <select
@@ -428,7 +428,7 @@ export function DemandeAchatFormulaire({
           >
             <span aria-hidden="true">＋</span> Ajouter une ligne
           </button>
-          <p className="mt-2 text-right text-sm font-bold text-[#DFE7E2]">
+          <p className="mt-2 text-right text-sm font-bold text-[#D8DAD5]">
             Total estimé : {money(totalForm())}
           </p>
         </div>

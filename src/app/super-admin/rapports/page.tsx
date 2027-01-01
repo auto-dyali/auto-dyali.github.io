@@ -94,7 +94,7 @@ export default function RapportsPage() {
         surtitre="AUTO DYALI · Business Intelligence"
         titre="Rapports & analyses"
         description="Indicateurs calculés sur les données Supabase (établissements, abonnements, CRM, support). MRR = estimation sur les prix configurés — pas un encaissement réel."
-        action={<button type="button" onClick={exporter} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">Exporter CSV</button>}
+        action={<button type="button" onClick={exporter} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">Exporter CSV</button>}
       />
 
       {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
@@ -111,9 +111,9 @@ export default function RapportsPage() {
               { label: "Tickets ouverts", value: ticketsOuverts, sub: "Support plateforme" },
             ].map((c) => (
               <article key={c.label} className="carte-premium p-5">
-                <p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">{c.label}</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">{c.label}</p>
                 <p className="titre-or mt-2 text-2xl font-extrabold">{c.value}</p>
-                <p className="mt-1 text-[11px] text-[#A7B7A8]">{c.sub}</p>
+                <p className="mt-1 text-[11px] text-[#A7AEA8]">{c.sub}</p>
               </article>
             ))}
           </section>
@@ -126,12 +126,12 @@ export default function RapportsPage() {
                   const n = parPlan.get(p.code) ?? 0;
                   return (
                     <div key={p.code}>
-                      <div className="flex items-center justify-between text-xs"><span className="uppercase text-[#E8ECE8]">{p.label}</span><span className="text-[#A7B7A8]">{n}</span></div>
-                      <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#344440]"><div className="h-full rounded-full bg-gradient-to-r from-[#8FB59B] to-[#D0C6AE]" style={{ width: `${Math.round((n / maxPlan) * 100)}%` }} /></div>
+                      <div className="flex items-center justify-between text-xs"><span className="uppercase text-[#D8DAD5]">{p.label}</span><span className="text-[#A7AEA8]">{n}</span></div>
+                      <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#323d37]"><div className="h-full rounded-full bg-gradient-to-r from-[#C6AA78] to-[#C6AA78]" style={{ width: `${Math.round((n / maxPlan) * 100)}%` }} /></div>
                     </div>
                   );
                 })}
-                {plans.length === 0 && <p className="text-xs text-[#A7B7A8]">Aucun forfait configuré.</p>}
+                {plans.length === 0 && <p className="text-xs text-[#A7AEA8]">Aucun forfait configuré.</p>}
               </div>
             </article>
 
@@ -140,15 +140,15 @@ export default function RapportsPage() {
               <div className="mt-4 space-y-3">
                 {parEtape.map(({ etape, n }) => (
                   <div key={etape}>
-                    <div className="flex items-center justify-between text-xs"><span className="capitalize text-[#E8ECE8]">{etape}</span><span className="text-[#A7B7A8]">{n}</span></div>
-                    <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#344440]"><div className="h-full rounded-full bg-gradient-to-r from-[#8FB59B] to-[#D0C6AE]" style={{ width: `${Math.round((n / maxEtape) * 100)}%` }} /></div>
+                    <div className="flex items-center justify-between text-xs"><span className="capitalize text-[#D8DAD5]">{etape}</span><span className="text-[#A7AEA8]">{n}</span></div>
+                    <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-[#323d37]"><div className="h-full rounded-full bg-gradient-to-r from-[#C6AA78] to-[#C6AA78]" style={{ width: `${Math.round((n / maxEtape) * 100)}%` }} /></div>
                   </div>
                 ))}
               </div>
             </article>
           </div>
 
-          <p className="mt-6 text-[11px] text-[#A7B7A8]">Généré le {dateFrCourte(new Date().toISOString())} — données à l’instant T, pas d’historique agrégé tant qu’aucune agrégation n’est configurée.</p>
+          <p className="mt-6 text-[11px] text-[#A7AEA8]">Généré le {dateFrCourte(new Date().toISOString())} — données à l’instant T, pas d’historique agrégé tant qu’aucune agrégation n’est configurée.</p>
         </>
       )}
     </ModulePage>

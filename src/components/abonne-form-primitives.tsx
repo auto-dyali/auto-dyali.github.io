@@ -60,7 +60,7 @@ export function Champ3D({
         />
         {action}
       </span>
-      {aide && <span className="mt-1 block text-[0.65rem] text-[#a9bdb1]">{aide}</span>}
+      {aide && <span className="mt-1 block text-[0.65rem] text-[#a5b6ab]">{aide}</span>}
       {erreur && <span className="sa3d-erreur">{erreur}</span>}
     </label>
   );
@@ -174,8 +174,8 @@ export function Recapitulatif3D({
   return (
     <div className="sa3d-panel rounded-xl p-4" role="group" aria-label={titre}>
       <p className="sa3d-surtitre">Validation explicite</p>
-      <h4 className="mt-1 text-sm font-extrabold text-[#f0dcae]">{titre}</h4>
-      {sousTitre && <p className="mt-1 text-xs text-[#a9bdb1]">{sousTitre}</p>}
+      <h4 className="mt-1 text-sm font-extrabold text-[#ecd9ae]">{titre}</h4>
+      {sousTitre && <p className="mt-1 text-xs text-[#a5b6ab]">{sousTitre}</p>}
       <div className="mt-3">
         {lignes.map((l) => (
           <Ligne key={l.label} label={l.label} valeur={l.valeur} />

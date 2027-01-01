@@ -108,19 +108,19 @@ type InternalNotif = {
 type Alerte = { cheque_id: string; bank: string; number: string; beneficiary: string; amount: number; due_date: string; jours_restants: number; urgence: string };
 
 const STATUTS: Record<string, { label: string; classe: string }> = {
-  recu: { label: "Reçu", classe: "bg-[#8DA298]/15 text-[#DFE7E2]" },
-  en_attente: { label: "En attente", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  a_deposer: { label: "À déposer", classe: "bg-[#D6A34D]/15 text-[#F2D58A]" },
+  recu: { label: "Reçu", classe: "bg-[#8E968F]/15 text-[#D8DAD5]" },
+  en_attente: { label: "En attente", classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  a_deposer: { label: "À déposer", classe: "bg-[#D6A34D]/15 text-[#E8CD9A]" },
   depose: { label: "Déposé", classe: "bg-[#5BA3D6]/15 text-[#A8D4F0]" },
-  encaisse: { label: "Encaissé", classe: "bg-[#8DA298]/25 text-[#8DA298]" },
+  encaisse: { label: "Encaissé", classe: "bg-[#8E968F]/25 text-[#8E968F]" },
   rejete: { label: "Rejeté", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
   remis_fournisseur: { label: "Remis au fournisseur", classe: "bg-[#B89BD6]/15 text-[#D7C2EA]" },
-  annule: { label: "Annulé", classe: "bg-[#344440] text-[#A7B7A8]" },
-  prepare: { label: "Préparé", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  emis: { label: "Émis", classe: "bg-[#D6A34D]/15 text-[#F2D58A]" },
+  annule: { label: "Annulé", classe: "bg-[#323d37] text-[#A7AEA8]" },
+  prepare: { label: "Préparé", classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  emis: { label: "Émis", classe: "bg-[#D6A34D]/15 text-[#E8CD9A]" },
   remis: { label: "Remis", classe: "bg-[#B89BD6]/15 text-[#D7C2EA]" },
   en_attente_debit: { label: "En attente de débit", classe: "bg-[#5BA3D6]/15 text-[#A8D4F0]" },
-  debite: { label: "Débité", classe: "bg-[#8DA298]/25 text-[#8DA298]" },
+  debite: { label: "Débité", classe: "bg-[#8E968F]/25 text-[#8E968F]" },
 };
 
 const STATUT_OPTIONS = [
@@ -131,11 +131,11 @@ const STATUT_OPTIONS = [
 const URGENCES: Record<string, string> = {
   "EN RETARD": "bg-[#C5716B]/20 text-[#C5716B]",
   J0: "bg-[#C5716B]/15 text-[#F0A8A4]",
-  "J-1": "bg-[#C79A6B]/25 text-[#C79A6B]",
-  "J-3": "bg-[#C79A6B]/15 text-[#C79A6B]",
-  "J-5": "bg-[#D6A34D]/15 text-[#F2D58A]",
-  "J-7": "bg-[#8FB59B]/15 text-[#DFE7E2]",
-  OK: "bg-[#8DA298]/15 text-[#8DA298]",
+  "J-1": "bg-[#D0A35F]/25 text-[#D0A35F]",
+  "J-3": "bg-[#D0A35F]/15 text-[#D0A35F]",
+  "J-5": "bg-[#D6A34D]/15 text-[#E8CD9A]",
+  "J-7": "bg-[#C6AA78]/15 text-[#D8DAD5]",
+  OK: "bg-[#8E968F]/15 text-[#8E968F]",
 };
 
 const money = (v: unknown) => `${Number(v ?? 0).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} MAD`;
@@ -903,13 +903,13 @@ export function ChequesModule() {
   return (
     <div className="min-w-0 w-full max-w-full overflow-x-clip">
       <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Finance</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Finance</p>
         <h1 className="titre-or mt-1 text-2xl font-extrabold">Chèques</h1>
-        <p className="mt-1 text-sm text-[#A7B7A8]">Gestion centralisée POS + manuel — validation, délai, historique et message client traçables.</p>
+        <p className="mt-1 text-sm text-[#A7AEA8]">Gestion centralisée POS + manuel — validation, délai, historique et message client traçables.</p>
       </div>
 
       {erreur && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</p>}
-      {message && <p role="status" className="mb-4 rounded-lg bg-[#8DA298]/10 px-4 py-3 text-sm text-[#8DA298]">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-lg bg-[#8E968F]/10 px-4 py-3 text-sm text-[#8E968F]">{message}</p>}
 
       {/* B8 — Tableau de bord */}
       <section className="mb-5 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -929,9 +929,9 @@ export function ChequesModule() {
           { l: "Notifs internes", v: kpis.notifPending, s: "en attente de lecture" },
         ].map((k) => (
           <div key={k.l} className="carte min-w-0 p-4">
-            <p className="text-[11px] uppercase tracking-wide text-[#A7B7A8]">{k.l}</p>
-            <p className="mt-1 text-2xl font-extrabold text-[#DFE7E2] break-words">{k.v}</p>
-            <p className="mt-1 text-xs text-[#8DA298] break-words">{k.s}</p>
+            <p className="text-[11px] uppercase tracking-wide text-[#A7AEA8]">{k.l}</p>
+            <p className="mt-1 text-2xl font-extrabold text-[#D8DAD5] break-words">{k.v}</p>
+            <p className="mt-1 text-xs text-[#8E968F] break-words">{k.s}</p>
           </div>
         ))}
       </section>
@@ -939,13 +939,13 @@ export function ChequesModule() {
       {/* Alertes (date effective) */}
       {alertesCalculees.length > 0 && (
         <section className="carte mb-5 overflow-hidden">
-          <h2 className="border-b border-[#8FB59B]/10 p-5 font-bold">Échéances (date effective, délai inclus)</h2>
-          <ul className="divide-y divide-[#8FB59B]/10">
+          <h2 className="border-b border-[#C6AA78]/10 p-5 font-bold">Échéances (date effective, délai inclus)</h2>
+          <ul className="divide-y divide-[#C6AA78]/10">
             {alertesCalculees.map((a) => (
               <li key={a.cheque.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
-                <button type="button" onClick={() => ouvrirFiche(a.cheque)} className="text-left font-semibold text-[#E8ECE8] underline-offset-2 hover:underline">{a.cheque.bank} · {a.cheque.number}</button>
-                <span className="text-[#A7B7A8]">{a.cheque.beneficiary} — échéance effective {dateFr(a.eff)}</span>
-                <span className="font-bold text-[#DFE7E2]">{money(a.cheque.amount)}</span>
+                <button type="button" onClick={() => ouvrirFiche(a.cheque)} className="text-left font-semibold text-[#D8DAD5] underline-offset-2 hover:underline">{a.cheque.bank} · {a.cheque.number}</button>
+                <span className="text-[#A7AEA8]">{a.cheque.beneficiary} — échéance effective {dateFr(a.eff)}</span>
+                <span className="font-bold text-[#D8DAD5]">{money(a.cheque.amount)}</span>
                 <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${URGENCES[a.urgence] ?? URGENCES.OK}`}>{a.urgence}</span>
               </li>
             ))}
@@ -954,8 +954,8 @@ export function ChequesModule() {
       )}
       {/* Création manuelle */}
       <form onSubmit={ajouter} className="carte mb-5 p-5">
-        <h2 className="font-bold text-[#E8ECE8]">Nouveau chèque (saisie manuelle)</h2>
-        <p className="mt-1 text-xs text-[#A7B7A8]">Les chèques issus du POS sont créés automatiquement. Utilisez ce formulaire pour une saisie manuelle.</p>
+        <h2 className="font-bold text-[#D8DAD5]">Nouveau chèque (saisie manuelle)</h2>
+        <p className="mt-1 text-xs text-[#A7AEA8]">Les chèques issus du POS sont créés automatiquement. Utilisez ce formulaire pour une saisie manuelle.</p>
         <fieldset className="form-section mt-4">
           <legend>Identification</legend>
           <div className="form-grid">
@@ -1018,13 +1018,13 @@ export function ChequesModule() {
                 {formPhotoPreview ? <button type="button" className="btn-sec min-h-11 px-3 text-xs font-bold" onClick={() => { if (formPhotoPreview) URL.revokeObjectURL(formPhotoPreview); setFormPhotoFile(null); setFormPhotoPreview(null); }}>Retirer la photo</button> : null}
               </div>
               {formPhotoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{formPhotoErreur}</p> : null}
-              {formPhotoPreview ? <img src={formPhotoPreview} alt="Aperçu photo chèque" className="mt-2 max-h-40 w-full rounded-xl border border-[#8FB59B]/15 object-contain" /> : <p className="mt-1 text-[11px] text-[#8DA298]">JPG, PNG, WEBP ou HEIC — 8 Mo max. Envoyée dans le bucket privé cheque-docs à l’enregistrement.</p>}
+              {formPhotoPreview ? <img src={formPhotoPreview} alt="Aperçu photo chèque" className="mt-2 max-h-40 w-full rounded-xl border border-[#C6AA78]/15 object-contain" /> : <p className="mt-1 text-[11px] text-[#8E968F]">JPG, PNG, WEBP ou HEIC — 8 Mo max. Envoyée dans le bucket privé cheque-docs à l’enregistrement.</p>}
             </div>
             <label className="form-field sm:col-span-3"><span>Observations</span><input className="champ" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
           </div>
         </fieldset>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.65rem] text-[#8DA298]">* Obligatoire. La date d&apos;échéance initiale n&apos;est jamais modifiée automatiquement.</p>
+          <p className="text-[0.65rem] text-[#8E968F]">* Obligatoire. La date d&apos;échéance initiale n&apos;est jamais modifiée automatiquement.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setForm(emptyForm())} disabled={saving} className="btn-sec min-h-11 px-4 py-2 text-sm">Annuler</button>
             <button type="submit" disabled={saving} className="btn-or min-h-11 px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer le chèque"}</button>
@@ -1033,7 +1033,7 @@ export function ChequesModule() {
       </form>
       {/* Filtres */}
       <section className="carte mb-5 p-5">
-        <h2 className="font-bold text-[#E8ECE8]">Filtres</h2>
+        <h2 className="font-bold text-[#D8DAD5]">Filtres</h2>
         <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="form-field"><span>Recherche (n°, référence, banque)</span><input className="champ" value={filtreRecherche} onChange={(e) => setFiltreRecherche(e.target.value)} placeholder="N° chèque, banque, référence vente…" /></label>
           <label className="form-field"><span>Client / bénéficiaire</span><input className="champ" value={filtreClient} onChange={(e) => setFiltreClient(e.target.value)} placeholder="Nom client" /></label>
@@ -1073,13 +1073,13 @@ export function ChequesModule() {
 
       {/* Liste */}
       <section className="carte overflow-hidden" style={{ overflowX: "hidden" }}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8FB59B]/10 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C6AA78]/10 p-5">
           <h2 className="font-bold">{visibles.length} chèque{visibles.length > 1 ? "s" : ""}</h2>
-          <p className="text-xs text-[#A7B7A8]">Cliquez une ligne pour ouvrir la fiche détaillée.</p>
+          <p className="text-xs text-[#A7AEA8]">Cliquez une ligne pour ouvrir la fiche détaillée.</p>
         </div>
         <div className="overflow-x-auto" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <table className="w-full min-w-[980px] text-left text-sm" style={{ minWidth: 980 }}>
-            <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+            <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
               <tr>
                 <th className="px-4 py-3">Banque / N°</th>
                 <th className="px-4 py-3">Sens</th>
@@ -1091,41 +1091,41 @@ export function ChequesModule() {
                 <th className="px-4 py-3">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#8FB59B]/10">
+            <tbody className="divide-y divide-[#C6AA78]/10">
               {visibles.map((c) => {
                 const eff = c.effective_due_date ?? calcEffective(c.due_date, c.extra_delay_days);
                 const urg = urgencePour(eff);
                 const isFocus = focus && (c.id === focus || c.number === focus);
                 return (
-                  <tr key={c.id} className={`cursor-pointer hover:bg-[#8FB59B]/5 ${isFocus ? "bg-[#31ffb0]/10" : ""}`} onClick={() => ouvrirFiche(c)}>
-                    <td className="px-4 py-4 font-semibold text-[#DFE7E2]">
+                  <tr key={c.id} className={`cursor-pointer hover:bg-[#C6AA78]/5 ${isFocus ? "bg-[#31ffb0]/10" : ""}`} onClick={() => ouvrirFiche(c)}>
+                    <td className="px-4 py-4 font-semibold text-[#D8DAD5]">
                       {c.bank}<p className="text-xs font-normal text-[#A7B8A8]">{c.number}</p>
-                      {Number(c.extra_delay_days ?? 0) > 0 && <p className="mt-1 text-[10px] text-[#F2D58A]">+{c.extra_delay_days} j délai</p>}
+                      {Number(c.extra_delay_days ?? 0) > 0 && <p className="mt-1 text-[10px] text-[#E8CD9A]">+{c.extra_delay_days} j délai</p>}
                     </td>
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${(c.direction ?? "recu_client") === "emis_fournisseur" ? "bg-[#B89BD6]/15 text-[#D7C2EA]" : "bg-[#8FB59B]/15 text-[#DFE7E2]"}`}>{(c.direction ?? "recu_client") === "emis_fournisseur" ? "Émis fournisseur" : "Reçu client"}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${(c.direction ?? "recu_client") === "emis_fournisseur" ? "bg-[#B89BD6]/15 text-[#D7C2EA]" : "bg-[#C6AA78]/15 text-[#D8DAD5]"}`}>{(c.direction ?? "recu_client") === "emis_fournisseur" ? "Émis fournisseur" : "Reçu client"}</span>
                     </td>
                     <td className="px-4 py-4">
                       <p>{c.client?.full_name ?? c.beneficiary}</p>
                       {c.client?.full_name && c.beneficiary && c.client.full_name !== c.beneficiary && <p className="text-xs text-[#A7B8A8]">Bénéf. : {c.beneficiary}</p>}
                     </td>
-                    <td className="px-4 py-4 font-bold text-[#DFE7E2]">{money(c.amount)}</td>
-                    <td className="px-4 py-4 text-[#A7B7A8]">{dateFr(c.due_date)}</td>
+                    <td className="px-4 py-4 font-bold text-[#D8DAD5]">{money(c.amount)}</td>
+                    <td className="px-4 py-4 text-[#A7AEA8]">{dateFr(c.due_date)}</td>
                     <td className="px-4 py-4">
-                      <span className="text-[#DFE7E2]">{dateFr(eff)}</span>
+                      <span className="text-[#D8DAD5]">{dateFr(eff)}</span>
                       {eff && <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${URGENCES[urg] ?? URGENCES.OK}`}>{urg}</span>}
                     </td>
-                    <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUTS[c.status]?.classe ?? "bg-[#344440] text-[#A7B7A8]"}`}>{labelStatut(c.status)}</span></td>
+                    <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUTS[c.status]?.classe ?? "bg-[#323d37] text-[#A7AEA8]"}`}>{labelStatut(c.status)}</span></td>
                     <td className="px-4 py-4">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.sale_id ? "bg-[#31ffb0]/15 text-[#31ffb0]" : "bg-[#8DA298]/15 text-[#8DA298]"}`}>{c.sale_id ? "POS" : "Manuel"}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.sale_id ? "bg-[#31ffb0]/15 text-[#31ffb0]" : "bg-[#8E968F]/15 text-[#8E968F]"}`}>{c.sale_id ? "POS" : "Manuel"}</span>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {!loading && !visibles.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun chèque trouvé.</p>}
-          {loading && <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement…</p>}
+          {!loading && !visibles.length && <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun chèque trouvé.</p>}
+          {loading && <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement…</p>}
         </div>
       </section>
       {/* B3 — Fiche détaillée (drawer) */}
@@ -1136,9 +1136,9 @@ export function ChequesModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Fiche chèque · {selected.sale_id ? "Source POS" : "Saisie manuelle"}</p>
                 <h2 className="titre-or text-xl font-extrabold">Chèque {selected.number || "—"}</h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">{selected.bank} · {money(selected.amount)} · <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUTS[selected.status]?.classe ?? ""}`}>{labelStatut(selected.status)}</span></p>
+                <p className="mt-1 text-xs text-[#A7AEA8]">{selected.bank} · {money(selected.amount)} · <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUTS[selected.status]?.classe ?? ""}`}>{labelStatut(selected.status)}</span></p>
               </div>
-              <button type="button" onClick={fermerFiche} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+              <button type="button" onClick={fermerFiche} className="text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
             </header>
 
             <form onSubmit={enregistrerFiche} className="p-5">
@@ -1213,7 +1213,7 @@ export function ChequesModule() {
                       ) : null}
                     </div>
                     {fichePhotoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{fichePhotoErreur}</p> : null}
-                    {fichePhotoPreview ? <img src={fichePhotoPreview} alt="Nouvelle photo du chèque" className="mt-2 max-h-48 w-full rounded-xl border border-[#8FB59B]/15 object-contain" /> : fichePhotoUrl && !fichePhotoRemove ? <img src={fichePhotoUrl} alt="Photo privée du chèque (URL signée temporaire)" className="mt-2 max-h-48 w-full rounded-xl border border-[#8FB59B]/15 object-contain" /> : <p className="mt-1 text-[11px] text-[#8DA298]">{fichePhotoRemove ? "Photo retirée — enregistrez la fiche pour confirmer la suppression." : "Aucune photo privée. JPG/PNG/WEBP/HEIC, 8 Mo max."}</p>}
+                    {fichePhotoPreview ? <img src={fichePhotoPreview} alt="Nouvelle photo du chèque" className="mt-2 max-h-48 w-full rounded-xl border border-[#C6AA78]/15 object-contain" /> : fichePhotoUrl && !fichePhotoRemove ? <img src={fichePhotoUrl} alt="Photo privée du chèque (URL signée temporaire)" className="mt-2 max-h-48 w-full rounded-xl border border-[#C6AA78]/15 object-contain" /> : <p className="mt-1 text-[11px] text-[#8E968F]">{fichePhotoRemove ? "Photo retirée — enregistrez la fiche pour confirmer la suppression." : "Aucune photo privée. JPG/PNG/WEBP/HEIC, 8 Mo max."}</p>}
                   </div>
                 </div>
               </fieldset>
@@ -1225,7 +1225,7 @@ export function ChequesModule() {
                   <label className="form-field"><span>Date d’échéance initiale (conservée)</span><input className="champ" readOnly value={dateFr(selected.due_date)} /></label>
                   <label className="form-field"><span>Date d’échéance effective</span><input className="champ" readOnly value={dateFr(calcEffective(selected.due_date, Number(delayDraft || 0)))} /></label>
                 </div>
-                <p className="mt-2 text-xs text-[#A7B7A8]">Formule : <span className="font-semibold text-[#DFE7E2]">Date effective = date initiale + délai supplémentaire</span>. La date d’origine n’est jamais modifiée. Les rappels utilisent la date effective.</p>
+                <p className="mt-2 text-xs text-[#A7AEA8]">Formule : <span className="font-semibold text-[#D8DAD5]">Date effective = date initiale + délai supplémentaire</span>. La date d’origine n’est jamais modifiée. Les rappels utilisent la date effective.</p>
               </fieldset>
 
               <fieldset className="form-section">
@@ -1233,8 +1233,8 @@ export function ChequesModule() {
                 <label className="form-field"><span>Observations</span><textarea className="champ min-h-[90px]" value={selected.notes ?? ""} onChange={(e) => updateSelected({ notes: e.target.value })} /></label>
               </fieldset>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#8FB59B]/10 pt-3">
-                <p className="text-[0.65rem] text-[#8DA298]">Enregistrer applique les infos + le délai (historisé si modifié).</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#C6AA78]/10 pt-3">
+                <p className="text-[0.65rem] text-[#8E968F]">Enregistrer applique les infos + le délai (historisé si modifié).</p>
                 <div className="flex gap-2">
                   <button type="button" onClick={fermerFiche} className="btn-sec px-4 py-2 text-sm">Fermer</button>
                   <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer la fiche"}</button>
@@ -1242,9 +1242,9 @@ export function ChequesModule() {
               </div>
             </form>
             {/* Statut & actions sensibles */}
-            <section className="border-t border-[#8FB59B]/10 p-5">
-              <h3 className="font-bold text-[#E8ECE8]">Statut & actions</h3>
-              <p className="mt-1 text-xs text-[#A7B7A8]">Chaque changement de statut est historisé (ancien/nouveau, date/heure, utilisateur, motif). Un chèque déposé n’est pas encaissé tant que l’encaissement n’est pas confirmé.</p>
+            <section className="border-t border-[#C6AA78]/10 p-5">
+              <h3 className="font-bold text-[#D8DAD5]">Statut & actions</h3>
+              <p className="mt-1 text-xs text-[#A7AEA8]">Chaque changement de statut est historisé (ancien/nouveau, date/heure, utilisateur, motif). Un chèque déposé n’est pas encaissé tant que l’encaissement n’est pas confirmé.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                 <label className="form-field"><span>Nouveau statut</span>
                   <select className="champ" value={statutDraft} onChange={(e) => setStatutDraft(e.target.value)}>
@@ -1257,34 +1257,34 @@ export function ChequesModule() {
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" disabled={saving} onClick={() => setValidationOpen(true)} className="rounded-lg border border-[#8FB59B]/30 px-3 py-2 text-xs text-[#DFE7E2]">Valider le chèque (distinct)</button>
-                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "validation")); setMsgOpen(true); }} className="rounded-lg border border-[#D6A34D]/40 px-3 py-2 text-xs text-[#F2D58A]">Message validation</button>
-                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "delai")); setMsgOpen(true); }} className="rounded-lg border border-[#D6A34D]/25 px-3 py-2 text-xs text-[#F2D58A]">Message délai</button>
-                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "depot")); setMsgOpen(true); }} className="rounded-lg border border-[#8FB59B]/20 px-3 py-2 text-xs text-[#DFE7E2]">Message dépôt</button>
-                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "encaissement")); setMsgOpen(true); }} className="rounded-lg border border-[#8FB59B]/20 px-3 py-2 text-xs text-[#DFE7E2]">Message encaissement</button>
+                <button type="button" disabled={saving} onClick={() => setValidationOpen(true)} className="rounded-lg border border-[#C6AA78]/30 px-3 py-2 text-xs text-[#D8DAD5]">Valider le chèque (distinct)</button>
+                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "validation")); setMsgOpen(true); }} className="rounded-lg border border-[#D6A34D]/40 px-3 py-2 text-xs text-[#E8CD9A]">Message validation</button>
+                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "delai")); setMsgOpen(true); }} className="rounded-lg border border-[#D6A34D]/25 px-3 py-2 text-xs text-[#E8CD9A]">Message délai</button>
+                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "depot")); setMsgOpen(true); }} className="rounded-lg border border-[#C6AA78]/20 px-3 py-2 text-xs text-[#D8DAD5]">Message dépôt</button>
+                <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "encaissement")); setMsgOpen(true); }} className="rounded-lg border border-[#C6AA78]/20 px-3 py-2 text-xs text-[#D8DAD5]">Message encaissement</button>
                 <button type="button" disabled={saving} onClick={() => { setMsgChannel("whatsapp"); setMsgBody(buildMessageFor(selected, "rejet")); setMsgOpen(true); }} className="rounded-lg border border-[#C5716B]/30 px-3 py-2 text-xs text-[#C5716B]">Message rejet</button>
-                {selected.sale_id && <Link href={`/tableau-de-bord/historique-ventes`} className="rounded-lg border border-[#8FB59B]/20 px-3 py-2 text-xs text-[#A7B7A8]">Voir l’historique ventes (POS)</Link>}
-                {selected.client_id && <Link href="/tableau-de-bord/clients" className="rounded-lg border border-[#8FB59B]/20 px-3 py-2 text-xs text-[#A7B7A8]">Fiche client</Link>}
+                {selected.sale_id && <Link href={`/tableau-de-bord/historique-ventes`} className="rounded-lg border border-[#C6AA78]/20 px-3 py-2 text-xs text-[#A7AEA8]">Voir l’historique ventes (POS)</Link>}
+                {selected.client_id && <Link href="/tableau-de-bord/clients" className="rounded-lg border border-[#C6AA78]/20 px-3 py-2 text-xs text-[#A7AEA8]">Fiche client</Link>}
               </div>
-              {selected.validated_at && <p className="mt-2 text-xs text-[#8DA298]">Validé le {new Date(selected.validated_at).toLocaleString("fr-FR")}.</p>}
+              {selected.validated_at && <p className="mt-2 text-xs text-[#8E968F]">Validé le {new Date(selected.validated_at).toLocaleString("fr-FR")}.</p>}
             </section>
 
             {/* Notifications internes (Manager / Caisse) */}
-            <section className="border-t border-[#8FB59B]/10 p-5">
-              <h3 className="font-bold text-[#E8ECE8]">Notifications internes (manager / caisse)</h3>
-              <p className="mt-1 text-xs text-[#A7B7A8]">Notifications in-app idempotentes (même événement + même destinataire = une seule). Visibles selon le rôle.</p>
+            <section className="border-t border-[#C6AA78]/10 p-5">
+              <h3 className="font-bold text-[#D8DAD5]">Notifications internes (manager / caisse)</h3>
+              <p className="mt-1 text-xs text-[#A7AEA8]">Notifications in-app idempotentes (même événement + même destinataire = une seule). Visibles selon le rôle.</p>
               {(() => {
                 const notifs = internalNotifs.filter((n) => n.cheque_id === selected.id);
-                if (notifs.length === 0) return <p className="mt-2 text-sm text-[#A7B7A8]">Aucune notification interne (ou migration 0052 non appliquée).</p>;
+                if (notifs.length === 0) return <p className="mt-2 text-sm text-[#A7AEA8]">Aucune notification interne (ou migration 0052 non appliquée).</p>;
                 return (
                   <ul className="mt-3 space-y-2">
                     {notifs.map((n) => (
-                      <li key={n.id} className="rounded-lg border border-[#8FB59B]/10 bg-black/10 px-3 py-2 text-xs">
+                      <li key={n.id} className="rounded-lg border border-[#C6AA78]/10 bg-black/10 px-3 py-2 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#DFE7E2]">{n.title} <span className="font-normal text-[#A7B7A8]">({n.recipient_role})</span></span>
-                          <span className="text-[#A7B7A8]">{new Date(n.created_at).toLocaleString("fr-FR")}</span>
+                          <span className="font-semibold text-[#D8DAD5]">{n.title} <span className="font-normal text-[#A7AEA8]">({n.recipient_role})</span></span>
+                          <span className="text-[#A7AEA8]">{new Date(n.created_at).toLocaleString("fr-FR")}</span>
                         </div>
-                        <p className="mt-1 text-[#A7B7A8]">{n.body}</p>
+                        <p className="mt-1 text-[#A7AEA8]">{n.body}</p>
                       </li>
                     ))}
                   </ul>
@@ -1293,21 +1293,21 @@ export function ChequesModule() {
             </section>
 
             {/* Historique */}
-            <section className="border-t border-[#8FB59B]/10 p-5">
-              <h3 className="font-bold text-[#E8ECE8]">Historique</h3>
-              {loadingFiche ? <p className="mt-2 text-sm text-[#A7B7A8]">Chargement…</p> : events.length === 0 ? (
-                <p className="mt-2 text-sm text-[#A7B7A8]">Aucun événement (ou migration 0052 non appliquée).</p>
+            <section className="border-t border-[#C6AA78]/10 p-5">
+              <h3 className="font-bold text-[#D8DAD5]">Historique</h3>
+              {loadingFiche ? <p className="mt-2 text-sm text-[#A7AEA8]">Chargement…</p> : events.length === 0 ? (
+                <p className="mt-2 text-sm text-[#A7AEA8]">Aucun événement (ou migration 0052 non appliquée).</p>
               ) : (
                 <ul className="mt-3 space-y-2">
                   {events.map((ev) => (
-                    <li key={ev.id} className="rounded-lg border border-[#8FB59B]/10 bg-black/10 px-3 py-2 text-xs text-[#DFE7E2]">
+                    <li key={ev.id} className="rounded-lg border border-[#C6AA78]/10 bg-black/10 px-3 py-2 text-xs text-[#D8DAD5]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold">{ev.kind === "status_change" ? "Statut" : ev.kind === "delay_change" ? "Délai" : ev.kind === "message" ? "Message" : ev.kind === "validation" ? "Validation" : "Note"}</span>
-                        <span className="text-[#A7B7A8]">{new Date(ev.created_at).toLocaleString("fr-FR")}</span>
+                        <span className="text-[#A7AEA8]">{new Date(ev.created_at).toLocaleString("fr-FR")}</span>
                       </div>
-                      {ev.kind === "status_change" && <p className="mt-1 text-[#A7B7A8]">{labelStatut(ev.old_status ?? "—")} → <span className="text-[#DFE7E2]">{labelStatut(ev.new_status ?? "—")}</span>{ev.motif ? ` — ${ev.motif}` : ""}</p>}
-                      {ev.kind === "delay_change" && <p className="mt-1 text-[#A7B7A8]">Délai : {ev.old_delay_days ?? 0} j → <span className="text-[#DFE7E2]">{ev.new_delay_days ?? 0} j</span> · Échéance effective : {dateFr(ev.old_effective_due_date)} → <span className="text-[#DFE7E2]">{dateFr(ev.new_effective_due_date)}</span></p>}
-                      {ev.kind !== "status_change" && ev.kind !== "delay_change" && <p className="mt-1 text-[#A7B7A8]">{ev.motif ?? "—"}</p>}
+                      {ev.kind === "status_change" && <p className="mt-1 text-[#A7AEA8]">{labelStatut(ev.old_status ?? "—")} → <span className="text-[#D8DAD5]">{labelStatut(ev.new_status ?? "—")}</span>{ev.motif ? ` — ${ev.motif}` : ""}</p>}
+                      {ev.kind === "delay_change" && <p className="mt-1 text-[#A7AEA8]">Délai : {ev.old_delay_days ?? 0} j → <span className="text-[#D8DAD5]">{ev.new_delay_days ?? 0} j</span> · Échéance effective : {dateFr(ev.old_effective_due_date)} → <span className="text-[#D8DAD5]">{dateFr(ev.new_effective_due_date)}</span></p>}
+                      {ev.kind !== "status_change" && ev.kind !== "delay_change" && <p className="mt-1 text-[#A7AEA8]">{ev.motif ?? "—"}</p>}
                     </li>
                   ))}
                 </ul>
@@ -1315,20 +1315,20 @@ export function ChequesModule() {
             </section>
 
             {/* Historique messages */}
-            <section className="border-t border-[#8FB59B]/10 p-5">
-              <h3 className="font-bold text-[#E8ECE8]">Messages client</h3>
-              <p className="mt-1 text-xs text-[#A7B7A8]">Aucun message n’est marqué « envoyé » sans confirmation du fournisseur.</p>
-              {messagesLog.length === 0 ? <p className="mt-2 text-sm text-[#A7B7A8]">Aucun message (ou migration 0052 non appliquée).</p> : (
+            <section className="border-t border-[#C6AA78]/10 p-5">
+              <h3 className="font-bold text-[#D8DAD5]">Messages client</h3>
+              <p className="mt-1 text-xs text-[#A7AEA8]">Aucun message n’est marqué « envoyé » sans confirmation du fournisseur.</p>
+              {messagesLog.length === 0 ? <p className="mt-2 text-sm text-[#A7AEA8]">Aucun message (ou migration 0052 non appliquée).</p> : (
                 <ul className="mt-3 space-y-2">
                   {messagesLog.map((m) => (
-                    <li key={m.id} className="rounded-lg border border-[#8FB59B]/10 bg-black/10 px-3 py-2 text-xs">
+                    <li key={m.id} className="rounded-lg border border-[#C6AA78]/10 bg-black/10 px-3 py-2 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[#DFE7E2]">{m.channel.toUpperCase()} · <span className={m.status === "envoye" ? "text-[#8DA298]" : m.status === "echec" ? "text-[#C5716B]" : "text-[#F2D58A]"}>{m.status}</span></span>
-                        <span className="text-[#A7B7A8]">{new Date(m.created_at).toLocaleString("fr-FR")}</span>
+                        <span className="font-semibold text-[#D8DAD5]">{m.channel.toUpperCase()} · <span className={m.status === "envoye" ? "text-[#8E968F]" : m.status === "echec" ? "text-[#C5716B]" : "text-[#E8CD9A]"}>{m.status}</span></span>
+                        <span className="text-[#A7AEA8]">{new Date(m.created_at).toLocaleString("fr-FR")}</span>
                       </div>
-                      <p className="mt-1 whitespace-pre-wrap text-[#A7B7A8]">{m.body}</p>
+                      <p className="mt-1 whitespace-pre-wrap text-[#A7AEA8]">{m.body}</p>
                       {m.error_message && <p className="mt-1 text-[#C5716B]">{m.error_message}</p>}
-                      {m.status === "echec" && <button type="button" onClick={() => reessayerMessage(m)} className="mt-2 rounded border border-[#8FB59B]/30 px-2 py-1 text-[11px] text-[#DFE7E2]">Réessayer / modifier</button>}
+                      {m.status === "echec" && <button type="button" onClick={() => reessayerMessage(m)} className="mt-2 rounded border border-[#C6AA78]/30 px-2 py-1 text-[11px] text-[#D8DAD5]">Réessayer / modifier</button>}
                     </li>
                   ))}
                 </ul>
@@ -1342,8 +1342,8 @@ export function ChequesModule() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Valider le chèque">
           <div className="carte w-full max-w-md p-6">
             <h3 className="titre-or text-lg font-extrabold">Valider le chèque</h3>
-            <p className="mt-2 text-sm text-[#A7B7A8]">Cette action enregistre la validation du chèque (traçable, distincte de l’envoi du message). Après validation, vous pourrez proposer un message au client.</p>
-            <p className="mt-3 text-sm text-[#DFE7E2]">Chèque {selected.number} · {money(selected.amount)}</p>
+            <p className="mt-2 text-sm text-[#A7AEA8]">Cette action enregistre la validation du chèque (traçable, distincte de l’envoi du message). Après validation, vous pourrez proposer un message au client.</p>
+            <p className="mt-3 text-sm text-[#D8DAD5]">Chèque {selected.number} · {money(selected.amount)}</p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setValidationOpen(false)} className="btn-sec px-4 py-2 text-sm">Annuler</button>
               <button type="button" disabled={saving} onClick={() => void validerCheque()} className="btn-or px-4 py-2 text-sm">{saving ? "Validation…" : "Confirmer la validation"}</button>
@@ -1360,9 +1360,9 @@ export function ChequesModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Message client · action distincte</p>
                 <h3 className="titre-or text-lg font-extrabold">Confirmer au client</h3>
-                <p className="mt-1 text-xs text-[#A7B7A8]">Aperçu modifiable. Aucun envoi n’est marqué « envoyé » sans confirmation du fournisseur.</p>
+                <p className="mt-1 text-xs text-[#A7AEA8]">Aperçu modifiable. Aucun envoi n’est marqué « envoyé » sans confirmation du fournisseur.</p>
               </div>
-              <button type="button" onClick={() => setMsgOpen(false)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+              <button type="button" onClick={() => setMsgOpen(false)} className="text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
             </header>
             <div className="p-5 space-y-4">
               <div className="form-grid">
@@ -1378,25 +1378,25 @@ export function ChequesModule() {
                 <textarea className="champ min-h-[220px] font-[inherit]" value={msgBody} onChange={(e) => setMsgBody(e.target.value)} />
               </label>
 
-              <div className="rounded-lg border border-[#D6A34D]/30 bg-[#D6A34D]/5 p-3 text-xs text-[#F2D58A]">
+              <div className="rounded-lg border border-[#D6A34D]/30 bg-[#D6A34D]/5 p-3 text-xs text-[#E8CD9A]">
                 <p className="font-semibold">Prérequis envoi automatique</p>
                 <p className="mt-1">WhatsApp : fournisseur WhatsApp Business (token + phone_id) configuré côté serveur (jamais exposé au navigateur) + consentement client. SMS : fournisseur SMS configuré. Sans fournisseur configuré, l’envoi est consigné en échec (non envoyé).</p>
               </div>
 
               <div className="flex flex-wrap gap-2">
                 {msgChannel === "whatsapp" && whatsappHref(selected.client?.phone, msgBody) && (
-                  <a href={whatsappHref(selected.client?.phone, msgBody)!} target="_blank" rel="noreferrer" className="rounded-lg border border-[#8FB59B]/30 px-3 py-2 text-xs text-[#DFE7E2]">
+                  <a href={whatsappHref(selected.client?.phone, msgBody)!} target="_blank" rel="noreferrer" className="rounded-lg border border-[#C6AA78]/30 px-3 py-2 text-xs text-[#D8DAD5]">
                     Ouvrir WhatsApp (envoi manuel, non confirmé)
                   </a>
                 )}
                 {msgChannel === "whatsapp" && !whatsappHref(selected.client?.phone, msgBody) && (
                   <p className="text-xs text-[#C5716B]">Téléphone client manquant — lien WhatsApp indisponible.</p>
                 )}
-                <button type="button" onClick={() => { void navigator.clipboard?.writeText(msgBody); setMessage("Message copié (envoi manuel non confirmé)."); }} className="rounded-lg border border-[#8FB59B]/20 px-3 py-2 text-xs text-[#A7B7A8]">Copier le message</button>
+                <button type="button" onClick={() => { void navigator.clipboard?.writeText(msgBody); setMessage("Message copié (envoi manuel non confirmé)."); }} className="rounded-lg border border-[#C6AA78]/20 px-3 py-2 text-xs text-[#A7AEA8]">Copier le message</button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#8FB59B]/10 pt-3">
-                <p className="text-[0.65rem] text-[#8DA298]">« Envoyer » enregistre la tentative. Statut « envoyé » uniquement sur confirmation fournisseur.</p>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#C6AA78]/10 pt-3">
+                <p className="text-[0.65rem] text-[#8E968F]">« Envoyer » enregistre la tentative. Statut « envoyé » uniquement sur confirmation fournisseur.</p>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setMsgOpen(false)} className="btn-sec px-4 py-2 text-sm">Fermer</button>
                   <button type="button" disabled={msgSending} onClick={() => void envoyerMessageClient()} className="btn-or px-4 py-2 text-sm">{msgSending ? "Traitement…" : "Enregistrer la tentative d’envoi"}</button>

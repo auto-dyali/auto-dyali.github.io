@@ -44,7 +44,7 @@ export function ModeleEmailInvitation({
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Votre compte AUTO DYALI est prêt</title>
 </head>
-<body style="margin:0;padding:0;background:#0a1210;font-family:Arial,Helvetica,sans-serif;color:#e8ece8;">
+<body style="margin:0;padding:0;background:#0a1210;font-family:Arial,Helvetica,sans-serif;color:#d8dad5;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#0a1210;">
     <tr>
       <td align="center" style="padding:32px 16px;">
@@ -56,9 +56,9 @@ export function ModeleEmailInvitation({
                 <svg width="120" height="120" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo AUTO DYALI">
                   <defs>
                     <linearGradient id="grad-or" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" style="stop-color:#D0C6AE;stop-opacity:1" />
-                      <stop offset="50%" style="stop-color:#F0DCae;stop-opacity:1" />
-                      <stop offset="100%" style="stop-color:#D0C6AE;stop-opacity:1" />
+                      <stop offset="0%" style="stop-color:#C6AA78;stop-opacity:1" />
+                      <stop offset="50%" style="stop-color:#ecd9ae;stop-opacity:1" />
+                      <stop offset="100%" style="stop-color:#C6AA78;stop-opacity:1" />
                     </linearGradient>
                     <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
                       <feGaussianBlur stdDeviation="3" result="blur" />
@@ -67,14 +67,14 @@ export function ModeleEmailInvitation({
                   </defs>
                   <rect width="200" height="200" rx="24" fill="#0a1210" />
                   <path d="M30 120h140v40H30z" fill="#2a3a35" />
-                  <path d="M40 110h120v10H40z" fill="#1a2420" />
+                  <path d="M40 110h120v10H40z" fill="#161d1a" />
                   <path d="M60 90h80v20H60z" fill="#2a3a35" />
-                  <circle cx="70" cy="130" r="10" fill="#1a2420" />
-                  <circle cx="70" cy="130" r="4" fill="#8FB59B" />
-                  <circle cx="130" cy="130" r="10" fill="#1a2420" />
-                  <circle cx="130" cy="130" r="4" fill="#8FB59B" />
+                  <circle cx="70" cy="130" r="10" fill="#161d1a" />
+                  <circle cx="70" cy="130" r="4" fill="#C6AA78" />
+                  <circle cx="130" cy="130" r="10" fill="#161d1a" />
+                  <circle cx="130" cy="130" r="4" fill="#C6AA78" />
                   <text x="100" y="75" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" letter-spacing="4" fill="url(#grad-or)" filter="url(#glow)">AUTO DYALI</text>
-                  <text x="100" y="100" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" letter-spacing="2" fill="#8FB59B">SERVICE AUTOMOBILE PREMIUM</text>
+                  <text x="100" y="100" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" letter-spacing="2" fill="#C6AA78">SERVICE AUTOMOBILE PREMIUM</text>
                   <animate attributeName="opacity" values="0.85;1;0.85" dur="3s" repeatCount="indefinite" />
                 </svg>
               </div>
@@ -84,11 +84,11 @@ export function ModeleEmailInvitation({
 
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;margin:0 auto;">
           <tr>
-            <td align="center" style="padding:32px 16px;background:#1a2420;border-radius:24px;">
+            <td align="center" style="padding:32px 16px;background:#161d1a;border-radius:24px;">
               <h1 style="margin:0 0 12px 0;font-size:22px;font-weight:900;color:#ffffff;letter-spacing:1px;">
                 Bonjour ${managerNom},
               </h1>
-              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#a7b7a8;">
+              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#a7aea8;">
                 Votre compte Manager a été créé pour l'établissement <strong>${etablissement.nom}</strong> (${etablissement.slug}).
               </p>
 
@@ -97,24 +97,24 @@ export function ModeleEmailInvitation({
                   <td style="padding:20px;">
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Établissement</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${etablissement.nom}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Établissement</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${etablissement.nom}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Identifiant de connexion</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;word-break:break-all;">${managerLogin}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Identifiant de connexion</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;word-break:break-all;">${managerLogin}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Forfait</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${plan.label}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Forfait</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${plan.label}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Période d'essai</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${dateFinEssai ? dateFinEssai : "Aucun"}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Période d'essai</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${dateFinEssai ? dateFinEssai : "Aucun"}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Échéance payante</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${dateEcheance || "—"}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Échéance payante</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${dateEcheance || "—"}</td>
                       </tr>
                     </table>
                   </td>
@@ -124,14 +124,14 @@ export function ModeleEmailInvitation({
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:32px 0;">
                 <tr>
                   <td align="center">
-                    <a href="${lienActivation}" style="display:inline-block;background:linear-gradient(135deg,#8FB59B,#D0C6AE);color:#0a1210;font-weight:900;padding:16px 32px;border-radius:12px;text-decoration:none;font-size:15px;letter-spacing:1px;">
+                    <a href="${lienActivation}" style="display:inline-block;background:linear-gradient(135deg,#C6AA78,#C6AA78);color:#0a1210;font-weight:900;padding:16px 32px;border-radius:12px;text-decoration:none;font-size:15px;letter-spacing:1px;">
                       Activer mon compte
                     </a>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:0 0 12px 0;font-size:13px;line-height:1.6;color:#a7b7a8;">
+              <p style="margin:0 0 12px 0;font-size:13px;line-height:1.6;color:#a7aea8;">
                 Ce lien est valide 7 jours. Ne le partagez avec personne. Votre mot de passe sera défini lors de la première connexion.
               </p>
               <p style="margin:0;font-size:12px;color:#6b7280;">
@@ -215,7 +215,7 @@ export function ModeleEmailAdminConfirmation({
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nouveau garage créé — AUTO DYALI</title>
 </head>
-<body style="margin:0;padding:0;background:#0a1210;font-family:Arial,Helvetica,sans-serif;color:#e8ece8;">
+<body style="margin:0;padding:0;background:#0a1210;font-family:Arial,Helvetica,sans-serif;color:#d8dad5;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#0a1210;">
     <tr>
       <td align="center" style="padding:32px 16px;">
@@ -223,19 +223,19 @@ export function ModeleEmailAdminConfirmation({
           <svg width="100" height="100" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo AUTO DYALI">
             <defs>
               <linearGradient id="grad-or" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" style="stop-color:#D0C6AE;stop-opacity:1" />
-                <stop offset="50%" style="stop-color:#F0DCae;stop-opacity:1" />
-                <stop offset="100%" style="stop-color:#D0C6AE;stop-opacity:1" />
+                <stop offset="0%" style="stop-color:#C6AA78;stop-opacity:1" />
+                <stop offset="50%" style="stop-color:#ecd9ae;stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#C6AA78;stop-opacity:1" />
               </linearGradient>
             </defs>
             <rect width="200" height="200" rx="24" fill="#0a1210" />
             <path d="M30 120h140v40H30z" fill="#2a3a35" />
-            <path d="M40 110h120v10H40z" fill="#1a2420" />
+            <path d="M40 110h120v10H40z" fill="#161d1a" />
             <path d="M60 90h80v20H60z" fill="#2a3a35" />
-            <circle cx="70" cy="130" r="10" fill="#1a2420" />
-            <circle cx="70" cy="130" r="4" fill="#8FB59B" />
-            <circle cx="130" cy="130" r="10" fill="#1a2420" />
-            <circle cx="130" cy="130" r="4" fill="#8FB59B" />
+            <circle cx="70" cy="130" r="10" fill="#161d1a" />
+            <circle cx="70" cy="130" r="4" fill="#C6AA78" />
+            <circle cx="130" cy="130" r="10" fill="#161d1a" />
+            <circle cx="130" cy="130" r="4" fill="#C6AA78" />
             <text x="100" y="75" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="900" letter-spacing="3" fill="url(#grad-or)">AUTO DYALI</text>
           </svg>
         </div>
@@ -245,11 +245,11 @@ export function ModeleEmailAdminConfirmation({
       <td align="center" style="padding:32px 16px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;margin:0 auto;">
           <tr>
-            <td align="center" style="padding:24px 16px;background:#1a2420;border-radius:24px;">
+            <td align="center" style="padding:24px 16px;background:#161d1a;border-radius:24px;">
               <h1 style="margin:0 0 12px 0;font-size:20px;font-weight:900;color:#ffffff;">
                 Nouveau garage créé
               </h1>
-              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#a7b7a8;">
+              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#a7aea8;">
                 Le garage a été créé avec succès. Un compte Manager a été associé et une invitation a été préparée.
               </p>
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0;background:#2a3a35;border-radius:16px;">
@@ -257,28 +257,28 @@ export function ModeleEmailAdminConfirmation({
                   <td style="padding:16px;">
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Établissement</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${etablissement.nom}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Établissement</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${etablissement.nom}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Slug</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;word-break:break-all;">${etablissement.slug}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Slug</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;word-break:break-all;">${etablissement.slug}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Forfait</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${plan.label}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Forfait</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${plan.label}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Manager</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${managerNom}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Manager</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${managerNom}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Identifiant Manager</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;word-break:break-all;">${managerLogin}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Identifiant Manager</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;word-break:break-all;">${managerLogin}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 0;font-size:13px;color:#a7b7a8;">Date de création</td>
-                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#e8ece8;text-align:right;">${dateCreation}</td>
+                        <td style="padding:8px 0;font-size:13px;color:#a7aea8;">Date de création</td>
+                        <td style="padding:8px 0;font-size:14px;font-weight:bold;color:#d8dad5;text-align:right;">${dateCreation}</td>
                       </tr>
                     </table>
                   </td>
