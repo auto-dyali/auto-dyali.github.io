@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 export type AbonneAction =
   | "consulter"
   | "modifier"
+  | "reinitialiser"
   | "identifiants"
   | "renouveler"
   | "suspendre"
@@ -27,6 +28,7 @@ export type AbonneAction =
 const LIBELLES: Record<AbonneAction, string> = {
   consulter: "Consulter",
   modifier: "Modifier",
+  reinitialiser: "Réinitialiser le compte",
   identifiants: "Identifiants / MDP",
   renouveler: "Renouveler",
   suspendre: "Suspendre",
@@ -34,6 +36,17 @@ const LIBELLES: Record<AbonneAction, string> = {
   archiver: "Archiver",
   restaurer: "Restaurer",
   supprimer: "Supprimer définitivement",
+};
+
+/**
+ * Icônes explicites des actions (SVG en ligne, hérite de currentColor).
+ * Seules les actions nécessitant une icône de reconnaissance immédiate
+ * sont listées ; les autres conservent le style texte existant.
+ */
+const ICONES: Partial<Record<AbonneAction, string>> = {
+  // Flèche circulaire sens inverse = réinitialisation.
+  reinitialiser:
+    "M3 12a9 9 0 1 0 3-6.7M3 4v5h5",
 };
 
 const LARGEUR_MENU = 240;
@@ -154,14 +167,34 @@ export function AbonneActionsMenu({
               ref={index === 0 ? premierItem : undefined}
               type="button"
               role="menuitem"
+              title={LIBELLES[a]}
+              aria-label={a === "reinitialiser" ? `Réinitialiser le compte de ${label}` : undefined}
               onClick={() => {
                 setOuvert(false);
                 onAction(a);
               }}
-              className={`block min-h-11 w-full px-4 py-2.5 text-left text-sm text-[#DFE7E2] transition hover:bg-[#344440] ${
-                a === "suspendre" || a === "archiver" || a === "supprimer" ? "text-[#C5716B]" : ""
+              className={`flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition hover:bg-[#344440] ${
+                a === "suspendre" || a === "archiver" || a === "supprimer"
+                  ? "text-[#C5716B]"
+                  : a === "reinitialiser"
+                    ? "text-[#D6A34D]"
+                    : "text-[#DFE7E2]"
               }`}
             >
+              {ICONES[a] && (
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4 shrink-0"
+                >
+                  <path d={ICONES[a]} />
+                </svg>
+              )}
               {LIBELLES[a]}
             </button>
           ))}

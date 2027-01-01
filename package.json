@@ -26,7 +26,11 @@
     "db:check": "node scripts/check-db.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:preachat": "node --test scripts/test-pre-purchase.mjs"
+    "test:preachat": "node --test scripts/test-pre-purchase.mjs",
+    "check:no-e2e-route": "node scripts/reset-compte-pro/check-no-e2e-route.mjs",
+    "test:reset-local-e2e": "node scripts/reset-compte-pro/run-local-e2e.mjs",
+    "test:reset-route-absence": "node --test scripts/test-reset-e2e-route-absence.mjs",
+    "prebuild": "node scripts/reset-compte-pro/check-no-e2e-route.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

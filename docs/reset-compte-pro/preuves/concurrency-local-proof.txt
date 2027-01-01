@@ -1,0 +1,157 @@
+== initdb ==
+== start postgres ==
+== schema stub ==
+CREATE EXTENSION
+CREATE SCHEMA
+DO
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE FUNCTION
+== load migration ==
+psql:/Users/hind/Documents/Default Project/auto-plus/worktrees/reset-compte-pro/supabase/migrations/20261231100000_reset_compte_pro.sql:80: NOTICE:  reset_compte_pro pré-contrôles OK.
+psql:/Users/hind/Documents/Default Project/auto-plus/worktrees/reset-compte-pro/supabase/migrations/20261231100000_reset_compte_pro.sql:105: NOTICE:  policy "commercial_documents_archive_saas_admin" for relation "public.commercial_documents_archive" does not exist, skipping
+psql:/Users/hind/Documents/Default Project/auto-plus/worktrees/reset-compte-pro/supabase/migrations/20261231100000_reset_compte_pro.sql:717: NOTICE:  reset_compte_pro : 3 fonctions créées, archive légale prête.
+== fixtures ==
+INSERT 0 2
+INSERT 0 1
+INSERT 0 2
+INSERT 0 2
+INSERT 0 2
+INSERT 0 3
+INSERT 0 3
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+== SNAPSHOT BEFORE ==
+BEFORE|ZZ_CONC_A|2|2|1|1|1|1|1|1|0
+BEFORE|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== SCENARIO A: meme etablissement, 2 resets simultanes ==
+CREATE FUNCTION
+NOTICE:  trigger "trg_test_sleep_sale_delete" for relation "public.sales" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+--- A1 out ---
+00000000-0000-0000-0000-000000000099
+500
+A1|2026-12-31 15:20:46.632093+00|true
+A1|2026-12-31 15:20:48.098309+00|DONE
+--- A1 err ---
+--- A2 out ---
+00000000-0000-0000-0000-000000000099
+500
+A2|2026-12-31 15:20:46.58622+00|true
+A2|2026-12-31 15:20:47.783433+00|DONE
+--- A2 err ---
+== SNAPSHOT AFTER A ==
+AFTER_A|ZZ_CONC_A|0|0|0|0|0|1|1|1|2
+AFTER_A|ZZ_CONC_B|1|1|1|0|0|1|1|0|0
+== ASSERT A ==
+NOTICE:  SCENARIO_A_OK audit=2 (2 appels concurrents meme etablissement, etat final coherent, B intact)
+DO
+== SCENARIO B: etablissements differents en parallele ==
+INSERT 0 2
+INSERT 0 2
+--- B1 out ---
+00000000-0000-0000-0000-000000000099
+500
+B1|2026-12-31 15:20:53.974473+00|true
+B1|2026-12-31 15:20:54.571392+00|DONE
+--- B2 out ---
+00000000-0000-0000-0000-000000000099
+500
+B2|2026-12-31 15:20:53.958776+00|true
+B2|2026-12-31 15:20:55.045908+00|DONE
+--- B1 err ---
+--- B2 err ---
+== SNAPSHOT AFTER B ==
+AFTER_B|ZZ_CONC_A|0|0|0|0|0|1|1|1|3
+AFTER_B|ZZ_CONC_B|0|0|0|0|0|1|1|0|1
+== ASSERT B ==
+NOTICE:  SCENARIO_B_OK (deux etablissements differents en parallele, isoles)
+DO
+== SCENARIO C: erreur sur A pendant concurrence avec B ==
+INSERT 0 2
+INSERT 0 2
+CREATE FUNCTION
+NOTICE:  trigger "trg_test_fail_a" for relation "public.sales" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+--- C1 out ---
+00000000-0000-0000-0000-000000000099
+500
+1
+--- C1 err ---
+ERROR:  ECHEC_FORCE_CONCURRENCE
+CONTEXT:  PL/pgSQL function _test_fail_delete_sales_a() line 4 at RAISE
+SQL statement "delete from public.sales where establishment_id = $1"
+PL/pgSQL function admin_reset_establishment(uuid,text,text,boolean) line 117 at EXECUTE
+--- C2 out ---
+00000000-0000-0000-0000-000000000099
+100
+C2|2026-12-31 15:20:59.090165+00|true
+C2|2026-12-31 15:20:59.198904+00|DONE
+--- C2 err ---
+== SNAPSHOT AFTER C ==
+AFTER_C|ZZ_CONC_A|1|1|0|0|0|1|1|1|3
+AFTER_C|ZZ_CONC_B|0|0|0|0|0|1|1|0|2
+== ASSERT C ==
+NOTICE:  SCENARIO_C_OK (A rollback erreur, B reset OK, verrou libere)
+DO
+== DONE ==
+RESULT=PASS
+---
+B2|2026-12-31 15:20:53.958776+00|true
+B2|2026-12-31 15:20:55.045908+00|DONE
+--- B1 err ---
+--- B2 err ---
+== SNAPSHOT AFTER B ==
+AFTER_B|ZZ_CONC_A|0|0|0|0|0|1|1|1|3
+AFTER_B|ZZ_CONC_B|0|0|0|0|0|1|1|0|1
+== ASSERT B ==
+NOTICE:  SCENARIO_B_OK (deux etablissements differents en parallele, isoles)
+DO
+== SCENARIO C: erreur sur A pendant concurrence avec B ==
+INSERT 0 2
+INSERT 0 2
+CREATE FUNCTION
+NOTICE:  trigger "trg_test_fail_a" for relation "public.sales" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+--- C1 out ---
+00000000-0000-0000-0000-000000000099
+500
+1
+--- C1 err ---
+ERROR:  ECHEC_FORCE_CONCURRENCE
+CONTEXT:  PL/pgSQL function _test_fail_delete_sales_a() line 4 at RAISE
+SQL statement "delete from public.sales where establishment_id = $1"
+PL/pgSQL function admin_reset_establishment(uuid,text,text,boolean) line 117 at EXECUTE
+--- C2 out ---
+00000000-0000-0000-0000-000000000099
+100
+C2|2026-12-31 15:20:59.090165+00|true
+C2|2026-12-31 15:20:59.198904+00|DONE
+--- C2 err ---
+== SNAPSHOT AFTER C ==
+AFTER_C|ZZ_CONC_A|1|1|0|0|0|1|1|1|3
+AFTER_C|ZZ_CONC_B|0|0|0|0|0|1|1|0|2
+== ASSERT C ==
+NOTICE:  SCENARIO_C_OK (A rollback erreur, B reset OK, verrou libere)
+DO
+== DONE ==
+RESULT=PASS
