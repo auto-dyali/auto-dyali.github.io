@@ -4,7 +4,7 @@
 **Date** : 1er janvier 2027
 **Branche** : `fix/formulaires-geographie-calendriers-mdp` (worktree `session-3-menus-mega-pro`)
 **Base** : `1c2ee8b` (= `origin/main` après fusion PR #35 menus)
-**Commits de la mission** : `99c3146`, `37aeac0`, `90314bc`, `2764f0f`, `0dee344`, `929172a`, `e673bb7`
+**Commits de la mission** : `99c3146`, `37aeac0`, `90314bc`, `2764f0f`, `0dee344`, `929172a`, `e673bb7`, `1e0cde9`
 **Projets Supabase** : Staging `yocufscgninxiihwiepa` · Production `nxmsqqoflskfajqrqddw` (jamais confondus)
 
 ---
@@ -93,22 +93,42 @@ Tests fonctionnels réels exécutés sur `https://yocufscgninxiihwiepa.supabase.
 
 ---
 
-## 6. DÉPLOIEMENT PRODUCTION — **BLOQUÉ (EN ATTENTE DE GO EXPLICITE)**
+## 6. DÉPLOIEMENT PRODUCTION — **DÉPLOYÉ / VALIDÉ (GO EXPLICITE REÇU)**
 
-- **Projet cible prévu** : Production `nxmsqqoflskfajqrqddw` (`auto-dyali.github.io`).
-- **État réel** : **NON DÉPLOYÉ**. Vérification lecture seule : `secure-update-password` absente de Production (8 fonctions existantes, inchangées). Aucune modification de Production.
-- **Script prêt** : `scripts/deploy-secure-update-password-production.sh --go` (garde-fous : ref Production verrouillée, `--go` obligatoire, auth vérifiée, présence de la fonction contrôlée après déploiement). Testé en refus sans `--go` et en refus avec une ref Staging.
-- **Diagnostic SQL Production prêt** : `scripts/verify-secure-update-password-production.sql` (syntaxe validée sur Staging en lecture seule).
-- **Action humaine requise** : GO explicite de déploiement Production + choix du mode de validation fonctionnelle en Production :
-  - soit création puis suppression d'un compte de test temporaire dédié en Production (recommandé pour couvrir 200/400/401 et connexion) ;
-  - soit tests de refus uniquement (401/405/400 payload) sans écriture, si aucun compte temporaire n'est autorisé ;
-  - soit fourniture d'un compte de test Production autorisé (jamais de mot de passe dans le chat).
+- **GO explicite** : donné par l'utilisateur (déploiement + validation via comptes de test temporaires créés puis supprimés).
+- **Projet ciblé** : Production `nxmsqqoflskfajqrqddw` (`auto-dyali.github.io`).
+- **Diagnostic SQL Production préalable** (lecture seule, `scripts/verify-secure-update-password-production.sql`) : `exit=0` — 107 tables inventoriées (`pg_tables`), 13 politiques RLS (`profiles`/`establishments`), 2 fonctions password (`admin_complete_password_change`, `must_change_password`, `security_definer=true`). Aucune modification.
+- **Commande** : `scripts/deploy-secure-update-password-production.sh --go` (ref Production verrouillée, `--go` obligatoire, `--yes` CLI).
+- **Résultat** : `Deployed Functions` — `secure-update-password` sur `nxmsqqoflskfajqrqddw`.
+- **Vérification réelle** (`supabase functions list --remote=nxmsqqoflskfajqrqddw`) :
+  - id : `0d22ffa6-6788-4730-8719-1556be2cbe17`
+  - statut : `ACTIVE`, version `1`
+  - `verify_jwt: true` (aucune désactivation)
+  - `ezbr_sha256: 1bb8ac2e03daeb53f85d87413f8cc133d60927767e5b11a72f8d2a89021d5fe1` (identique au Staging validé)
+  - total fonctions Production : 9 (8 existantes + `secure-update-password`)
 
 ---
 
-## 7. VALIDATION PRODUCTION — **NON DÉMARRÉE (DÉPEND DU GO)**
+## 7. VALIDATION PRODUCTION — **TESTÉ / VALIDÉ**
 
-Aucune validation fonctionnelle Production n'a été exécutée. Elle sera réalisée immédiatement après le GO explicite et le déploiement, selon le mode autorisé ci-dessus.
+Tests fonctionnels réels exécutés sur `https://nxmsqqoflskfajqrqddw.supabase.co/functions/v1/secure-update-password` (avec les mêmes 21 scénarios que Staging), sur 2 comptes de test temporaires dédiés (`mission.mdp.prod.a.*@autodyali-e2e.test`, `mission.mdp.prod.b.*@autodyali-e2e.test`) :
+
+**21 entrées enregistrées — TOUS PASSÉS** :
+- refus non authentifié `401 UNAUTHORIZED_NO_AUTH_HEADER`, JWT invalide `401 UNAUTHORIZED_INVALID_JWT_FORMAT` ;
+- `GET` → `405 method`, `OPTIONS` → `200` ;
+- JSON invalide / `password` absent ou non-chaîne → `400 payload` ;
+- 5 cas de règle refused → `400 weak_password` (min 8, majuscule, minuscule, chiffre, caractère spécial) avec messages exacts ;
+- champs inconnus (`user_id`, `id`, `email`, `target_user_id`) → `400 payload` ;
+- mot de passe conforme → `200 { ok:true }` sans aucune fuite du mot de passe ;
+- ancien mot de passe refusé (`400 invalid_credentials`), nouveau mot de passe accepté à la connexion ;
+- compte B inchangé par le changement de A ; mot de passe de A refusé pour B ;
+- compte B change son propre mot de passe → `200 { ok:true }` puis connexion OK ;
+- aucune fuite de mot de passe dans les réponses.
+
+**Nettoyage et absence de résidu (vérifié en SQL lecture seule Production)** :
+- suppression des 2 comptes via Admin API : `HTTP 200` chacun ;
+- `auth.users` : `0` ; `auth.identities` : `0` ; `public.profiles` : `0` (comptes `mission.mdp.prod.%`) ;
+- aucun compte client existant modifié ; seuls les comptes de test temporaires autorisés ont été créés/supprimés.
 
 ---
 
@@ -127,6 +147,7 @@ Aucune validation fonctionnelle Production n'a été exécutée. Elle sera réal
 | E2E `tests/e2e/formulaires-mega-pro.spec.ts` (mocks, build statique servi localement) | **4/4** passés |
 | E2E `tests/e2e/gv586-formulaires.spec.ts -g "mot-de-passe-traite"` | **1/1** passé |
 | Tests fonctionnels réels Staging | **21/21** scénarios passés (§5) |
+| Tests fonctionnels réels Production | **21/21** scénarios passés (§7), comptes temporaires supprimés, 0 résidu |
 | `bash -n` scripts Staging/Production | OK ; garde-fous de refus vérifiés |
 
 ---
@@ -137,7 +158,7 @@ Aucune validation fonctionnelle Production n'a été exécutée. Elle sera réal
 - **Déploiement Staging** : fonction ACTIVE version 1, `verify_jwt: true`, id `7b02cf7c-5863-437b-bd50-479b3da9faa1`, hash `1bb8ac2e…`.
 - **Tests réels Staging** : 21 résultats consignés (statuts HTTP et codes d'erreur exacts) ; comptes de test supprimés ; 0 résidu vérifié en SQL lecture seule.
 - **Diagnostics SQL** : exécutés en lecture seule sur Staging, 13 politiques RLS et 2 fonctions password (`security_definer = true`).
-- **Production** : non touchée ; `secure-update-password` absente (vérification lecture seule).
+- **Production** : déployée uniquement après GO explicite ; fonction `secure-update-password` ACTIVE v1, `verify_jwt: true`, hash `1bb8ac2e…` ; diagnostic SQL lecture seule `exit=0` ; tests réels 21/21 ; comptes de test temporaires supprimés (0 résidu users/identités/profils).
 - **Frontend** : aucune occurrence d'appel `auth.updateUser` pour le mot de passe dans `src` ; les deux pages invoquent l'Edge Function avec `{ password }`.
 - **Worktree** : propre.
 
@@ -147,14 +168,15 @@ Aucune validation fonctionnelle Production n'a été exécutée. Elle sera réal
 
 | Élément | Statut |
 |---|---|
-| Code Edge Function `secure-update-password` | **TERMINÉ / TESTÉ** (structurel 10/10, `deno check` OK, audit sécurité conforme) |
-| Frontend (`/changer-mot-de-passe/`, `/mot-de-passe-traite/`) | **TERMINÉ / TESTÉ** (structurel + E2E mockés 4/4 + rendu `/mot-de-passe-traite` 1/1) |
-| Diagnostic SQL | **TERMINÉ / TESTÉ** (lecture seule, corrigé et validé sur Staging) |
-| Déploiement Staging (`yocufscgninxiihwiepa`) | **DÉPLOYÉ / VALIDÉ** (fonction ACTIVE v1, `verify_jwt: true`) |
-| Validation fonctionnelle Staging | **VALIDÉE** (21/21 scénarios réels, comptes nettoyés) |
-| Déploiement Production (`nxmsqqoflskfajqrqddw`) | **BLOQUÉ — EN ATTENTE DE GO EXPLICITE** (script `--go` prêt, Production non touchée) |
-| Validation Production | **NON DÉMARRÉE** (dépend du GO) |
+| Code Edge Function `secure-update-password` | **TERMINÉ / TESTÉ / VALIDÉ** (structurel 10/10, `deno check` OK, audit sécurité conforme, 21/21 tests réels Staging + 21/21 Production) |
+| Frontend (`/changer-mot-de-passe/`, `/mot-de-passe-traite/`) | **TERMINÉ / TESTÉ** (structurel + E2E mockés 4/4 + rendu `/mot-de-passe-traite` 1/1 ; aucun `auth.updateUser` résiduel) |
+| Diagnostic SQL | **TERMINÉ / TESTÉ** (lecture seule ; exécuté sur Staging et Production ; jointure corrigée) |
+| Déploiement Staging (`yocufscgninxiihwiepa`) | **DÉPLOYÉ / VALIDÉ** (fonction ACTIVE v1, `verify_jwt: true`, hash `1bb8ac2e…`) |
+| Validation fonctionnelle Staging | **VALIDÉE** (21/21 scénarios réels, comptes supprimés, 0 résidu) |
+| Déploiement Production (`nxmsqqoflskfajqrqddw`) | **DÉPLOYÉ / VALIDÉ** (GO explicite reçu ; fonction ACTIVE v1, `verify_jwt: true`, hash identique) |
+| Validation fonctionnelle Production | **VALIDÉE** (21/21 scénarios réels, comptes temporaires supprimés, 0 résidu) |
 | Tests finaux | **VALIDÉS** (398/398, 162/162, tsc OK, lint 0 erreur, build webpack OK, E2E 4/4 + 1/1, deno OK) |
-| Production | **NON TOUCHÉE** |
+| Données clients / autres missions | **NON TOUCHÉES** |
+| Worktree | **PROPRE** |
 
-**NO-GO pour la Production tant que le GO explicite n'est pas donné.** Dès réception du GO (et du mode de validation Production autorisé), exécuter `scripts/deploy-secure-update-password-production.sh --go`, vérifier la fonction déployée, exécuter les tests Production autorisés et mettre à jour ce rapport.
+**GO FINAL : MISSION TERMINÉE — déployée et validée sur Staging et Production.** Les 8 commits de la mission restent locaux sur la branche `fix/formulaires-geographie-calendriers-mdp` (aucun push/PR sans autorisation explicite).
