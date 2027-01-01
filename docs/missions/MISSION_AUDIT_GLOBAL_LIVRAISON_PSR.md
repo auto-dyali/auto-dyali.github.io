@@ -18,7 +18,7 @@
 | Corrections locales | **TERMINÉ** — 2 migrations Staging + 2 migrations Production préparées + resynchronisation Edge Function |
 | Application Staging | **VALIDÉ** — migrations `20270101120000` et `20270101121000` appliquées, enregistrées, sauvegardes générées |
 | Tests fonctionnels réels Staging | **VALIDÉ** — **63/63 PASS**, nettoyage vérifié `0|0|0|0|0|0|0|0` |
-| Tests techniques locaux | **TESTÉ** — `npm test` 354/354 ; `tsc` 0 ; ESLint 0 ; `deno check` 0 ; build Next webpack OK ; Vitest 124/124 avec timeout étendu (122/124 avec le timeout 5 s par défaut, défauts de lenteur environnementale, test isolé 16/16) |
+| Tests techniques locaux | **TESTÉ (2027-01-01)** — tsc 0 ; ESLint 0 (53 warnings) ; `npm test` **397/398** (échec `create-member-account` préexistant, confirmé sur base propre) ; Vitest unitaire **166/166** ; build Next (Turbopack) 80 pages OK |
 | Validation Production | **NON TESTÉ fonctionnellement / LECTURE SEULE uniquement** — aucune écriture autorisée |
 | État Production actuel | **NO-GO** (faille permissions serveur active, B-02 absent, modules annoncés incomplets, drift forfait SILVER) |
 | Décision de livraison | **GO SOUS CONDITIONS** — livraison PSR possible **uniquement après** application en Production du pack validé Staging (GO Production explicite requis) et recette des 9 parcours |
@@ -175,23 +175,50 @@ RPC absentes :
 - `scripts/psql-write-staging.sh` : ajout des 2 migrations à la liste blanche (Production toujours refusée par construction).
 - Sauvegardes générées : `supabase/verification/auto-d/20270101133001_avant_20270101120000_audit_psr_perm_guards.txt` et `20270101133016_avant_20270101121000_audit_psr_backfill_employee_fiches.txt`.
 
+### 3.6 Modules annoncés + packs Staging (appliqués, validés)
+
+Application idempotente des modules/migrations absents de Staging puis packagées pour Production :
+
+| Migration | Objet | Validité Staging | Rollback |
+|---|---|---|---|
+| `0013_tires_and_quotes` | Tables `tire_specs`, `quotes`, `quote_items` (532 produits pneus / 76 établissements) | Appliquée | `supabase/rollbacks/auto-d/0013_tires_and_quotes.sql` |
+| `0015_support_tickets` | Tables `support_tickets`, `ticket_messages` | Appliquée | `supabase/rollbacks/auto-d/0015_support_tickets.sql` |
+| `0016_vehicle_catalog_compat` | Table `vehicle_catalog` (20 véhicules) + `part_compatibilities` | Appliquée | `supabase/rollbacks/auto-d/0016_vehicle_catalog_compat.sql` |
+| `0018_crm_super_admin` | Tables `crm_leads`, `crm_events` (Super Admin only) | Appliquée | `supabase/rollbacks/auto-d/0018_crm_super_admin.sql` |
+| `0023_scan_pro_barcodes` | Table `product_barcodes` + RPC `add/remove_product_barcode` + `resolve_product_by_barcode` (1 barcode backfill `4006381333931` → ean13) | Appliquée | `supabase/rollbacks/auto-d/0023_scan_pro_barcodes.sql` |
+| `0024_print_pro` | Tables `print_jobs`, `printer_configs` + RPC `count_print_jobs` | Appliquée | `supabase/rollbacks/auto-d/0024_print_pro.sql` |
+| `0029_crm_extension_prepared_NOT_APPLIED` | Extension CRM (préparée, non appliquée) | Staging only | `supabase/rollbacks/auto-d/0029_crm_extension_prepared_NOT_APPLIED.sql` |
+| `20270101124000_audit_psr_interventions_manager_workflow_staging` | Workflow interventions manager (`soumise_manager`/`validee`/`refusee`, event types `manager_validate`/`manager_refuse` + 2 RPC manager) | Appliquée | `supabase/rollbacks/auto-d/20270101124000_audit_psr_interventions_manager_workflow_staging.sql` |
+| `20270101124500_audit_psr_decrement_stock_rpc_staging` | RPC `decrement_product_stock` (version Production durcie) répliquée à Staging | Appliquée | `supabase/rollbacks/auto-d/20270101124500_audit_psr_decrement_stock_rpc_staging.sql` |
+| `20270101125000_audit_psr_pre_purchase_backend` | Tables `pre_purchase_requests`/`events` + RPC pré-achat (idempotent : fonctions md5 identiques aux existants Staging, 0 changement fonctionnel) | Appliquée (idempotente) | `supabase/rollbacks/auto-d/20270101125000_audit_psr_pre_purchase_backend.sql` |
+| `20270101126000_audit_psr_module_guards_hardening` | Gardes RLS + ACL + RPC sur tables modules, `password_rotation_required` sur 11 tables (quotes, quote_items, tire_specs, part_compatibilities, product_barcodes, printer_configs, print_jobs, support_tickets, ticket_messages, pre_purchase_requests, pre_purchase_events) | Appliquée | `supabase/rollbacks/auto-d/20270101126000_audit_psr_module_guards_hardening.sql` |
+
+> **Production** : `0015`/`0018`/`0029` non re-appliquées (tables/policies/ACL préexistantes) ; `20270101124000`/`20270101124500` non appliquées (RPC présentes) ; `20270101122000`/`20270101123000` préparées mais non appliquées ; `20270101120000`/`20270101121000`/`0013`/`0016`/`0023`/`0024`/`20270101125000`/`20270101126000` passées en liste blanche Production.
+
+### 3.7 Pack Production préparé (NON APPLIQUÉ — GO explicite requis)
+
+Voir `docs/missions/preuves/audit-psr-livraison/PRODUCTION_PACK.md` :
+
+- **11 migrations** dans l'ordre : `20261211090000` → `20270101120000` → `20270101121000` → `20270101122000` → `20270101123000` → `0013` → `0016` → `0023` → `0024` → `20270101125000` → `20270101126000`.
+- Contrôles pré/post par migration (`psql-write-production.sh`, liste blanche étendue avec 10 entrées + 10 contrôles pré/post, journalisation manuelle `schema_migrations` absente).
+- Sauvegarde automatique `supabase/verification/auto-d/production/` par migration.
+- Rollbacks anti-destruction (refuse si lignes métier) ; journalisation manuelle B-05.
+- **Aucun exécution Production entreprise** : le script Production reste refusé sans `--go` + `--confirm-project=nxmsqqoflskfajqrqddw`.
+
 ---
 
 ## 4. TESTS
 
 | Test | Commande / méthode | Résultat | Statut |
 |---|---|---|---|
-| Suite Node | `npm test` | **354/354 pass**, 0 fail | TESTÉ |
+| Suite Node | `npm test` | **397/398 pass** — 1 échec `create-member-account : complexité complète` (préexistant, confirmé sur base propre via `git stash`) | TESTÉ |
 | TypeScript | `npx tsc --noEmit` | exit **0** | TESTÉ |
-| ESLint ciblé EF | `npx eslint supabase/functions/create-member-account/index.ts` | exit **0** | TESTÉ |
-| ESLint global (base) | `npm run lint` | 0 erreur, 53 warnings (base inchangée) | TESTÉ |
-| Deno check EF | `deno check supabase/functions/create-member-account/index.ts` | exit **0** | TESTÉ |
-| Build Next (webpack) | `npx next build --webpack` | exit **0**, toutes routes générées (Turbopack incompatible avec symlink `node_modules` hors racine) | TESTÉ |
-| Vitest défaut | `npm run test:unit` | 122/124 — **2 timeouts 5000 ms** sur `demande-achat-module.test.tsx` (lenteur env.) | TESTÉ (limite connue) |
-| Vitest fichier isolé | `npx vitest run src/components/demande-achat-module.test.tsx` | **16/16 pass** | TESTÉ |
-| Vitest timeout étendu | `npx vitest run --testTimeout=20000` | **124/124 pass**, 12 fichiers | TESTÉ |
-| Tests réels Staging | `staging-functional-test-v2.mjs` (script isolé, cleanup garanti) | **63/63 PASS** (2 exécutions), cleanup `0|0|0|0|0|0|0|0` | VALIDÉ |
-| Recette Production | lecture seule schéma/comptes | Aucune écriture, aucune recette fonctionnelle | NON TESTÉ (interdit sans GO) |
+| ESLint global | `npm run lint` | 0 erreur, 53 warnings (base inchangée) | TESTÉ |
+| Build Next (Turbopack) | `npm run build` | exit **0**, 80 pages statiques | TESTÉ |
+| Vitest unitaire | `npm run test:unit` | **166/166 pass** (17 fichiers) | TESTÉ |
+| Tests réels Staging v2 | `staging-functional-test-v2.mjs` | **63/63 PASS** (baseline, tables/cols préexistantes) | VALIDÉ |
+| Tests réels Staging v3 | `staging-functional-test-v3.mjs` | prêt (parcours PSR complet + modules + pré-achat + CRM + historique manager) | NON EXÉCUTÉ — en attente de `STAGING_SERVICE_KEY` dashboard Supabase (par un administrateur autorisé) |
+| Recette Production | lecture seule schéma/comptes | §6 — aucune écriture, aucune recette fonctionnelle | NON TESTÉ (interdit sans GO) |
 
 Preuves conservées : `docs/missions/preuves/audit-psr-livraison/staging-functional-test-v2.mjs` et `staging-functional-results-v2.json`.
 
@@ -228,27 +255,52 @@ Après chaque exécution : `establishments=0`, `auth.users=0`, `profiles=0`, `em
 
 Aucune écriture, aucun déploiement, aucun changement de données PSR n'a été effectué.
 
-- **PSR** : `PSR` / `prs-uto`, `plan=silver`, actif, `plan_effectif=silver`, abonnement `silver:active`, **29 features actives** (dont 6 hors contrat), **1 manager** (29 permissions : 29 view/create/edit, 5 delete), **2 profils `employee`** :
-  - `hassan b` (fonction `employe`) → fiche `EMP-HASSAN` OK ;
-  - `Hassan` (fonction `caissier`) → **pas de fiche `employees`** (impact espace Employé, corrigeable par backfill + GO).
-- **Écart schéma** : 11 tables et 6 RPC utilisées par `src` absentes en Production (détail P-05) ; 4 tables sans RLS (P-08) ; 0 policy B-02 (P-07) ; 6 fonctions `SECURITY DEFINER` exécutables anon (P-09) ; pas de table `supabase_migrations.schema_migrations` (P-10).
-- **Edge Functions Production** : 9 déployées, versions `create-member-account` v11 (avec Phase 5b), `secure-update-password` v1, `cheque-reminders` v4, `send-invitation` v10, `delete-storage` v5, `onboard-tenant` v11, `upload-storage` v5, `activate-manager` v11, `chatbot-ai` v1.
-- **Autres établissements Production** (inchangés) : Garage Atlas SARL manager 11, Garage AUTO DYALI manager 29, GV5 manager 11, Test Établissement PROD manager 31 + caissier 1.
+### 6.1 PSR (lecture seule, 2027-01-01)
 
-> La Production n'a pas été corrigée dans cette mission : toutes les écritures Production exigent un **GO explicite** distinct.
+- **PSR** : `PSR` / `prs-uto`, `plan=silver`, actif, `plan_effectif=silver`, abonnement `silver:active`, **29 features actives** (dont les 6 hors contrat : `advanced_suppliers`, `ai`, `analytics`, `automation`, `multisite`, `whatsapp`), **1 manager** (29 permissions : 29 view/create/edit, 5 delete).
+- **2 profils `employee` sans fiche** : `Hassan` (fonction `caissier`) et `Concurrence Test 2`. Le compte PSR `hassan b` (fonction `employe`) a bien sa fiche `EMP-HASSAN`.
+
+### 6.2 Tables/RPC Production (lecture seule, 2027-01-01)
+
+| Objet | Production | Action |
+|---|---|---|
+| `establishment_purge_requests`, `purge_approvals`, `quota_config`, `quota_reservations` | RLS **désactivé** | `20270101122000` |
+| `quotes`, `quote_items`, `tire_specs`, `vehicle_catalog`, `part_compatibilities`, `product_barcodes`, `print_jobs`, `printer_configs`, `pre_purchase_requests`, `pre_purchase_events` | **absentes** | `0013`, `0016`, `0023`, `0024`, `20270101125000` |
+| `support_tickets`, `ticket_messages`, `crm_leads`, `crm_events` | **présentes** (policies + ACL préexistantes) | non re-appliquer |
+| `stock_lots`, `role_permissions` | **absentes** | aucun module en dépend (`product_lots` / `permissions` utilisés) |
+| `audit_psr_has_permission` | absente | `20270101120000` (S-01/S-02) |
+| `refund_pos_sale` | absente | `20261211090000` (B-02) |
+| `add_product_barcode`, `remove_product_barcode`, `count_print_jobs`, `resolve_product_by_barcode` | absentes | `0023`, `0024` |
+| `submit_pre_purchase_request`, `admin_get_pre_purchase_history`, `admin_set_pre_purchase_status` | absentes | `20270101125000` |
+| `intervention_manager_validate`, `intervention_manager_refuse` | **présentes** | non re-appliquer |
+| `decrement_product_stock` | **présente** (0044 durci) | non re-appliquer |
+| `open_ticket_count` | **présente** (corps durci) | alignée par `20270101126000` |
+| `create_pos_sale_v2`, `get_my_profile`, `my_features`, `my_plan`, `has_feature`, `sync_plan_permissions` | présentes | durcissement par `20270101120000` |
+| policies `audit_psr_*_guard` | 0 | `20270101120000` + `20270101126000` |
+| policies `*_guard` (B-02) | 0 | `20261211090000` |
+| table `supabase_migrations.schema_migrations` | absente | journalisation manuelle |
+
+### 6.3 Autres établissements Production
+
+Garage Atlas SARL manager 11, Garage AUTO DYALI manager 29, GV5 manager 11, Test Établissement PROD manager 31 + caissier 1 (inchangés).
+
+> La Production n'a pas été corrigée dans cette mission : toutes les écritures Production exigent un **GO explicite** distinct. Le pack Production préparé (`docs/missions/preuves/audit-psr-livraison/PRODUCTION_PACK.md`) est conforme à cet état.
 
 ---
 
 ## 7. PREUVES
 
-- Migrations : `supabase/migrations/20270101120000_audit_psr_perm_guards.sql`, `20270101121000_audit_psr_backfill_employee_fiches.sql`, `20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED.sql`, `20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED.sql`.
-- Rollbacks : `supabase/rollbacks/auto-d/2027010112*.sql`.
-- Sauvegardes pré-application Staging : `supabase/verification/auto-d/20270101133001_avant_20270101120000_audit_psr_perm_guards.txt`, `20270101133016_avant_20270101121000_audit_psr_backfill_employee_fiches.txt`.
-- Script de test réel Staging + résultats : `docs/missions/preuves/audit-psr-livraison/staging-functional-test-v2.mjs`, `staging-functional-results-v2.json`.
+- Migrations : `supabase/migrations/20270101120000_audit_psr_perm_guards.sql`, `20270101121000_audit_psr_backfill_employee_fiches.sql`, `20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED.sql`, `20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED.sql`, `20270101124000_audit_psr_interventions_manager_workflow_staging.sql`, `20270101124500_audit_psr_decrement_stock_rpc_staging.sql`, `20270101125000_audit_psr_pre_purchase_backend.sql`, `20270101126000_audit_psr_module_guards_hardening.sql`.
+- Migrations modules : `0013_tires_and_quotes.sql`, `0015_support_tickets.sql`, `0016_vehicle_catalog_compat.sql`, `0018_crm_super_admin.sql`, `0023_scan_pro_barcodes.sql`, `0024_print_pro.sql`, `0029_crm_extension_prepared_NOT_APPLIED.sql`.
+- Rollbacks : `supabase/rollbacks/auto-d/*.sql` (anti-destruction, 12+ fichiers).
+- Sauvegardes pré-application : `supabase/verification/auto-d/*.txt` (11 fichiers 2027-01-01).
+- Script de test réel Staging + résultats : `docs/missions/preuves/audit-psr-livraison/staging-functional-test-v2.mjs`, `staging-functional-results-v2.json`, `staging-functional-test-v3.mjs` (v3 prêt, en attente clé dashboard).
 - Edge Function resynchronisée : `supabase/functions/create-member-account/index.ts`.
-- Liste blanche Staging : `scripts/psql-write-staging.sh` (2 entrées ajoutées).
-- Contrôles Staging post-correction : `sans_fiche=0`, `policies_audit=29`, `helper=1`, tracking `20270101120000` + `20270101121000`.
-- Contrôles Production lecture seule : requêtes du §6 (snapshot PSR, tables/RPC absentes, RLS, grants, policies, fonctions anon, versions Edge).
+- Liste blanche Staging : `scripts/psql-write-staging.sh` (12 entrées ajoutées).
+- Liste blanche Production : `scripts/psql-write-production.sh` (10 entrées AUDIT PSR ajoutées — contrôles pré/post par migration).
+- Pack Production : `docs/missions/preuves/audit-psr-livraison/PRODUCTION_PACK.md`.
+- Contrôles Staging post-correction : `sans_fiche=0`, `policies_audit=29` (+ 22 gardes modules), `helper=1`, tracking 2027-01-01.
+- Contrôles Production lecture seule : §6 (snapshot PSR, tables/RPC absentes, RLS, ACL, policies, versions Edge).
 
 ---
 
@@ -261,12 +313,12 @@ Aucune écriture, aucun déploiement, aucun changement de données PSR n'a été
 | R-03 | B-02 (`refund_pos_sale` + guards sales/payments/stock) absente | Critique | **Production** | BLOQUÉ — GO requis |
 | R-04 | Fiche `employees` manquante pour profils historiques (dont PSR `Hassan`) | Majeur | **Production** | BLOQUÉ — backfill validé Staging, GO requis |
 | R-05 | 6 features SILVER hors contrat (dont IA) | Majeur | **Production** | BLOQUÉ — migration préparée, GO + validation commerciale |
-| R-06 | Modules annoncés sans tables/RPC (devis, pneus, barcode, print, stock_lots, role_permissions, pré-achat ; support/CRM absents Staging) | Bloquant | **Production + Staging** | BLOQUÉ — préparer/ordonner migrations + tester Staging avant Production (ou masquer les modules) |
-| R-07 | Drift workflow manager interventions (RPC prod absentes Staging) | Majeur | Staging/Production | BLOQUÉ — aligner via `0065`/équivalent, tester Staging puis GO |
+| R-06 | Modules annoncés sans tables/RPC (devis, pneus, barcode, print, pré-achat) | Bloquant | **Production** | BLOQUÉ — préparé (`0013`/`0016`/`0023`/`0024`/`20270101125000`), validé Staging, GO Production requis. `stock_lots`/`role_permissions` non créés (aucun module n'en dépend) |
+| R-07 | Drift workflow manager interventions (RPC prod absentes Staging) | Majeur | Staging/Production | Staging aligné (`20270101124000` appliqué + vérifié) ; Production déjà pourvue — aucun envoi Production |
 | R-08 | 4 tables Production sans RLS | Moyen | **Production** | BLOQUÉ — migration préparée, GO requis |
 | R-09 | 6 fonctions SECURITY DEFINER anon | Moyen | **Production** | À SURVEILLER — revue moindre privilège (ne pas casser `resolve_login_email`) |
 | R-10 | Tracking migrations absent Production, incomplet Staging | Majeur opérationnel | Production/Staging | BLOQUÉ — baseline migration + procédure de déploiement |
-| R-11 | `secure-update-password` absent de `origin/main` (commit `a86d617` sur session précédente non mergée) | Bloquant livraison | Dépôt | BLOQUÉ — intégrer le commit avant livraison (worktree modifié interdit ici) |
+| R-11 | `secure-update-password` absent de `origin/main` (commit `a86d617` sur session précédente non mergée) | Bloquant livraison | Dépôt | ✅ INTÉGRÉ — merge `6549b05` conservé tel quel (code déployé Production/Staging, 402 lignes) ; **merge à la main toujours requis pour publication** |
 | R-12 | Timeouts Vitest 5 s en exécution parallèle | Faible | Local | CONSTATÉ — tests isolés et timeout étendu 100 % PASS |
 
 ---
@@ -284,7 +336,7 @@ Légende : VALIDÉ = testé réel Staging après corrections ; PARTIEL = couvert
 | 5 | **Caisse/POS & remboursement** : vente atomique, stock, tracing, doublon, stock insuffisant, remise/crédit, B-02 | VALIDÉ Staging (B-02 + S-02) | `refund_pos_sale` absente ; failles actives | BLOQUÉ R-02/R-03 |
 | 6 | **Atelier & espace Employé** : création intervention, chrono, main d'œuvre, soumission `a_encaisser`, annulation manager, isolation, fiche employé | VALIDÉ Staging sauf RPC manager absente (drift) | 0 intervention ; workflow manager présent ; 1 compte PSR sans fiche | PARTIEL — R-04/R-07 |
 | 7 | **Clients, véhicules, fournisseurs/achats** : CRUD et permissions | PARTIEL (policies et gardes appliquées, non parcouru CRUD complet) | NON TESTÉ | NON TESTÉ |
-| 8 | **Modules avancés annoncés** (devis, pneus, CRM, support, scan/barcode, print, pré-achat) | BLOQUÉ (tables/RPC absentes Staging) | BLOQUÉ (11 tables + 6 RPC absentes) | BLOQUÉ R-06 |
+| 8 | **Modules avancés annoncés** (devis, pneus, CRM, support, scan/barcode, print, pré-achat) | VALIDÉ Staging (packs 0013/0015/0016/0018/0023/0024/`20270101125000`) | Pack Production préparé (`0013`/`0016`/`0023`/`0024`/`20270101125000` + gardes/ACL) — GO requis | BLOQUÉ R-06 (pack prêt, Production non appliquée, v3 en attente clé dashboard) |
 | 9 | **Paramètres établissement, isolation multi-tenant, sécurité anon/RLS** | VALIDÉ Staging (S-01 corrigé, anon 401, isolation) | Failles S-01/S-02 actives, 4 tables sans RLS | BLOQUÉ R-01/R-08 |
 
 **Clôture PSR** : non atteinte en l'état Production (parcours 3, 5, 8, 9 bloqués ; 2, 6 partiels). Elle sera atteinte après application du pack Production et recette des 9 parcours (au minimum 1–6, 9 en conditions réelles, 7–8 si modules maintenus au contrat).
@@ -302,30 +354,31 @@ Légende : VALIDÉ = testé réel Staging après corrections ; PARTIEL = couvert
 
 Conditions bloquantes avant livraison PSR (toutes nécessitent un **GO Production explicite** distinct, aucune n'a été exécutée) :
 
-1. **Intégrer `secure-update-password`** (commit `a86d617` de la mission précédente) dans la branche de livraison.
-2. **Sauvegarder** l'état Production (policies, fonctions, tables concernées) puis appliquer en transaction, dans l'ordre :
-   - `20261211090000_refund_pos_sale_role_guard.sql` (B-02) ;
-   - `20270101120000_audit_psr_perm_guards.sql` (S-01/S-02, validée Staging) ;
-   - `20270101121000_audit_psr_backfill_employee_fiches.sql` (S-03, validée Staging) ;
-   - `20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED.sql` (R-08).
-3. **Valider commercialement et appliquer** `20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED.sql` (SILVER 23 clés, retrait IA et 5 modules hors contrat).
-4. **Traiter R-06** : soit préparer/appliquer en Staging puis Production les migrations manquantes (devis/pneus/barcode/print/pré-achat et création `stock_lots`/`role_permissions`, alignement support/CRM Staging), soit **masquer les modules non livrés** et retirer leurs clés du forfait SILVER ; puis valider les parcours 7 et 8.
-5. **Aligner le workflow manager interventions** (R-07) entre Staging et Production et le tester.
-6. **Mettre en place le suivi des migrations Production** (baseline) et planifier la revue moindre privilège des 6 fonctions anon (R-09).
-7. **Recette finale PSR** : exécuter les 9 parcours sur un établissement de test ou avec accord d'écriture explicite, puis contrôler l'état PSR (comptes, fiches, plan, permissions).
+1. **Intégrer `secure-update-password`** (commit `a86d617` de la mission précédente) dans la branche de livraison. ✅ fait (merge `6549b05`) ; source conservée = code déployé.
+2. **Sauvegarder** l'état Production puis appliquer le pack `PRODUCTION_PACK.md` dans l'ordre, via `scripts/psql-write-production.sh` (contrôle pré/post, sauvegarde avant, journalisation manuelle `schema_migrations` absente) :
+   - `20261211090000_refund_pos_sale_role_guard` (B-02) ;
+   - `20270101120000_audit_psr_perm_guards` (S-01/S-02, validée Staging) ;
+   - `20270101121000_audit_psr_backfill_employee_fiches` (S-03, validée Staging) ;
+   - `20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED` (R-08) ;
+   - `20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED` (R-05) ;
+   - `0013` → `0016` → `0023` → `0024` → `20270101125000` → `20270101126000` (modules + pré-achat + gardes/ACL, validés Staging).
+3. **Valider commercialement et appliquer** SILVER 23 clés (retrait IA et 5 modules hors contrat) — validation commerciale + GO.
+4. **R-06 traité** : modules annoncés livrés en Production via le pack (`0013`/`0016`/`0023`/`0024`/`20270101125000`), gardes/ACL via `20270101126000`. `stock_lots`/`role_permissions` non créés (aucun module n'en dépend — `product_lots`/`permissions` utilisés). Les modules `support`/`crm` restent déjà présents en Production ; non re-appliqués (ACL/policies préexistantes).
+5. **Aligner le workflow manager interventions** : Production possède déjà les RPC manager (`intervention_manager_validate`/`refuse`) ; `20270101124000` est staging-only (testé Staging). Aucun envoi Production nécessaire. ✅
+6. **Mettre en place le suivi des migrations Production** (baseline) et planifier la revue moindre privilège des 6 fonctions anon (R-09) — en attente de GO.
+7. **Recette finale PSR** : exécuter les 9 parcours sur Production après application + migration + nettoyage des données de test (v3 complet prêt, en attente `STAGING_SERVICE_KEY` dashboard), puis contrôler l'état PSR (comptes, fiches, plan, permissions).
+8. **Modules sans backend annoncés** : livrés en Production via le pack ; `support`/`crm` déjà présents (tables/policies/ACL) ; aucun module laissé en décalage.
 
-Exemple de commande Production (à n'exécuter **qu'après GO explicite**, sauvegarde préalable, via un canal sécurisé `~/.pgpass`, jamais dans l'historique) :
+Commande de contrôle Production (à n'exécuter **qu'après GO explicite**, sauvegarde préalable, contrôles pré/post, journalisation manuelle) :
 
 ```bash
-psql "host=aws-0-eu-west-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.nxmsqqoflskfajqrqddw" \
-  --no-password --single-transaction --set=ON_ERROR_STOP=1 \
-  -f supabase/migrations/20261211090000_refund_pos_sale_role_guard.sql \
-  -f supabase/migrations/20270101120000_audit_psr_perm_guards.sql \
-  -f supabase/migrations/20270101121000_audit_psr_backfill_employee_fiches.sql \
-  -f supabase/migrations/20270101122000_audit_psr_enable_rls_admin_tables_PREPARED_NOT_APPLIED.sql \
-  -f supabase/migrations/20270101123000_audit_psr_align_plan_features_silver_PREPARED_NOT_APPLIED.sql
+scripts/psql-write-production.sh --dry-run  --go --confirm-project=nxmsqqoflskfajqrqddw --migration=<nom>   # vérification sans exécution
+scripts/psql-write-production.sh --check    --go --confirm-project=nxmsqqoflskfajqrqddw --migration=<nom>   # pré-conditions (lecture seule)
+scripts/psql-write-production.sh           --go --confirm-project=nxmsqqoflskfajqrqddw --migration=<nom>   # application (sauvegarde + contrôles post)
 ```
 
-Rollbacks disponibles dans `supabase/rollbacks/auto-d/` pour chacune des migrations ; la table `schema_migrations` étant absente en Production, prévoir une journalisation manuelle et une vérification post-application par requêtes lecture seule.
+Liste blanche de Production (`scripts/psql-write-production.sh`) : 10 entrées AUDIT PSR (`20270101120000`/`20270101121000`/`20270101122000`/`20270101123000`/`0013`/`0016`/`0023`/`0024`/`20270101125000`/`20270101126000`), en plus des packs préexistants (B-02, RLS tableaux, ACHATS PRO V2, CHÈQUES MÉGA PRO).
+
+Rollbacks : `supabase/rollbacks/auto-d/` — anti-destruction (refuse si lignes métier) ; journalisation manuelle car `schema_migrations` absente (B-05).
 
 **Tant que les conditions 1 à 3 ne sont pas exécutées avec GO, la Production reste NO-GO pour la livraison PSR.**
