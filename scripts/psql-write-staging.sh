@@ -69,6 +69,9 @@ declare -a AUTORISES=(
   # ⚠ N'exécuter QUE sur GO explicite utilisateur :
   #   bash scripts/psql-write-staging.sh --go --migration=0055_cheques_acl_hardening_PREPARED_NOT_APPLIED
   "0055_cheques_acl_hardening_PREPARED_NOT_APPLIED|supabase/migrations/0055_cheques_acl_hardening_PREPARED_NOT_APPLIED.sql"
+  # Audit PSR 2027-01-01 — gardes permissions serveur + backfill fiches employés (GO Staging).
+  "20270101120000_audit_psr_perm_guards|supabase/migrations/20270101120000_audit_psr_perm_guards.sql"
+  "20270101121000_audit_psr_backfill_employee_fiches|supabase/migrations/20270101121000_audit_psr_backfill_employee_fiches.sql"
 )
 FICHIER=""
 for entree in "${AUTORISES[@]}"; do

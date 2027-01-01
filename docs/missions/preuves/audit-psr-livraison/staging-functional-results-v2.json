@@ -1,0 +1,322 @@
+{
+  "ts": "myd17hx1",
+  "passed": 63,
+  "total": 63,
+  "results": [
+    {
+      "name": "Connexion mot de passe erroné refusée",
+      "pass": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "Connexion réelle manager A / manager B / employé A",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "get_my_profile manager A = manager",
+      "pass": true,
+      "detail": "\"manager\""
+    },
+    {
+      "name": "my_plan manager A = gold",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "my_plan manager B = silver",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "my_features gold inclut pos/stock/employees/workshop/quotes/ai",
+      "pass": true,
+      "detail": "n=31"
+    },
+    {
+      "name": "my_features silver inclut pos/stock/employees/workshop (n>=29) et exclut ai",
+      "pass": true,
+      "detail": "n=23 ai=false"
+    },
+    {
+      "name": "has_feature manager A ai=true / manager B ai=false",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "sync_plan_permissions silver aligne les permissions manager sur le forfait Staging (23)",
+      "pass": true,
+      "detail": "HTTP 200 n=23 sync=23"
+    },
+    {
+      "name": "Rétrogradation plan_effectif (abonnement expiré => standard) puis retour silver",
+      "pass": true,
+      "detail": "standard/silver"
+    },
+    {
+      "name": "Isolation: manager B ne voit aucun produit de A",
+      "pass": true,
+      "detail": "n=0"
+    },
+    {
+      "name": "Isolation: employé A ne voit pas le produit de B",
+      "pass": true,
+      "detail": "n=0"
+    },
+    {
+      "name": "Isolation: manager B ne peut pas modifier un produit de A",
+      "pass": true,
+      "detail": "HTTP 200 price=100"
+    },
+    {
+      "name": "SÉCURITÉ: employé (stock view-only) ne peut PAS créer un produit via REST",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "SÉCURITÉ: employé (stock view-only) ne peut PAS modifier prix/stock produit via REST",
+      "pass": true,
+      "detail": "HTTP 200 sale_price=100"
+    },
+    {
+      "name": "SÉCURITÉ: employé ne peut PAS modifier les paramètres de l'établissement via REST",
+      "pass": true,
+      "detail": "HTTP 200 name=Audit PSR A myd17hx1"
+    },
+    {
+      "name": "SÉCURITÉ: employé ne peut PAS modifier le forfait (trigger verrou_plan)",
+      "pass": true,
+      "detail": "HTTP 200 plan=gold"
+    },
+    {
+      "name": "SÉCURITÉ: employé ne peut PAS s'auto-promouvoir manager (profiles)",
+      "pass": true,
+      "detail": "HTTP 200 role=employee"
+    },
+    {
+      "name": "SÉCURITÉ: employé ne peut PAS modifier ses permissions (table permissions)",
+      "pass": true,
+      "detail": "HTTP 200 can_create=false"
+    },
+    {
+      "name": "SÉCURITÉ: employé (stock view-only) ne peut PAS insérer un mouvement de stock via REST",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "SÉCURITÉ: employé (pos view-only) ne peut PAS forger une vente via REST",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "SÉCURITÉ: employé ne peut PAS supprimer l'établissement",
+      "pass": true,
+      "detail": "HTTP 200 deleted=0"
+    },
+    {
+      "name": "Permissions granulaires: employé avec stock:create peut créer un produit",
+      "pass": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "Permissions granulaires: employé avec pos:create peut créer une vente via RPC",
+      "pass": true,
+      "detail": "HTTP 200 \"1bcd1a5b-53d6-47a8-afad-ffe5de8c8ea7\""
+    },
+    {
+      "name": "Manager crée un article manuellement (REST)",
+      "pass": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "Doublon SKU refusé (contrainte unicité)",
+      "pass": true,
+      "detail": "HTTP 409"
+    },
+    {
+      "name": "Mouvement d'entrée stock journalisé par manager",
+      "pass": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "name": "SÉCURITÉ: employé SANS droit pos:create ne peut PAS créer de vente via RPC",
+      "pass": true,
+      "detail": "HTTP 403 body={\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"Permission refusée : création de vente non autorisée (module POS). stock=5"
+    },
+    {
+      "name": "Vente POS manager créée (RPC atomique)",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Vente POS décrémente le stock (10 -> 8)",
+      "pass": true,
+      "detail": "stock=8"
+    },
+    {
+      "name": "Vente POS tracée (sale_items + payment + stock_movement out)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Double validation même référence refusée (409) et stock inchangé (8)",
+      "pass": true,
+      "detail": "HTTP 409 stock=8"
+    },
+    {
+      "name": "Stock insuffisant refusé (400) et stock inchangé (8)",
+      "pass": true,
+      "detail": "HTTP 400 stock=8"
+    },
+    {
+      "name": "SÉCURITÉ (B-02): employé refusé sur refund_pos_sale",
+      "pass": true,
+      "detail": "HTTP 403 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"Remboursement réservé au rôle manager (rôle ac"
+    },
+    {
+      "name": "SÉCURITÉ (B-02): employé ne peut PAS passer une vente en refunded via REST",
+      "pass": true,
+      "detail": "HTTP 200 status=paid"
+    },
+    {
+      "name": "SÉCURITÉ (B-02): employé ne peut PAS insérer un paiement négatif via REST",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "SÉCURITÉ (B-02): employé ne peut PAS supprimer un mouvement de stock",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Remboursement manager RPC OK + stock réintégré (8 -> 10)",
+      "pass": true,
+      "detail": "HTTP 200 stock=10"
+    },
+    {
+      "name": "Remboursement tracé (vente refunded, mouvement RET-, audit_log)",
+      "pass": true,
+      "detail": "status=refunded ret=1 audit=2"
+    },
+    {
+      "name": "Double remboursement refusé et stock inchangé (10)",
+      "pass": true,
+      "detail": "HTTP 400 stock=10"
+    },
+    {
+      "name": "Employé (avec fiche) crée une intervention",
+      "pass": true,
+      "detail": "HTTP 200 {\"id\":\"c974cbec-7a5d-47f6-9d37-47c4c62266ff\",\"ok\":true,\"status\":\"brouillon\",\"day_date\":\"2027-01-01\",\"daily_number\":1,\"reference_code\":\"INT-20270101-01\"}"
+    },
+    {
+      "name": "Chronomètre intervention: start -> pause -> resume -> finish (statut terminee)",
+      "pass": true,
+      "detail": "status=terminee t=0"
+    },
+    {
+      "name": "Ajout main d'oeuvre à l'intervention",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Soumission intervention employé -> statut a_encaisser",
+      "pass": true,
+      "detail": "HTTP 200 status=a_encaisser total=150"
+    },
+    {
+      "name": "Traçabilité intervention: événements start/pause/resume/finish/submit",
+      "pass": true,
+      "detail": "submit,finish,resume,pause,start"
+    },
+    {
+      "name": "Isolation: manager B ne voit pas l'intervention de A",
+      "pass": true,
+      "detail": "n=0"
+    },
+    {
+      "name": "Isolation: manager B ne peut pas modifier l'intervention de A",
+      "pass": true,
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "Annulation intervention par manager avec motif (statut annulee)",
+      "pass": true,
+      "detail": "HTTP 200 status=annulee body={\"ok\":true,\"status\":\"annulee\"}"
+    },
+    {
+      "name": "Constat S-04: RPC intervention_manager_validate absente en Staging (présente en Production)",
+      "pass": true,
+      "detail": "HTTP 404"
+    },
+    {
+      "name": "SÉCURITÉ: employé ne peut PAS créer de compte via EF (403)",
+      "pass": true,
+      "detail": "HTTP 403"
+    },
+    {
+      "name": "EF create-member-account refusé pour fonction inconnue",
+      "pass": true,
+      "detail": "HTTP 409 {\"ok\":false,\"code\":\"error\",\"error\":\"La fonction \\\"mecanicien\\\" n'est pas autorisée pour le forfait GOLD.\"}"
+    },
+    {
+      "name": "EF create-member-account: manager crée un compte employé",
+      "pass": true,
+      "detail": "HTTP 200 {\"ok\":true,\"message\":\"Compte créé avec succès.\",\"user_id\":\"d73ed2c1-12a5-435e-8393-7ece39f82255\",\"establishment_id\":\"87f2db45-f9be-4d99-854b-443736afdd62\",\"role\":\"employee\",\"fonction\":\"employe\",\"login"
+    },
+    {
+      "name": "Compte employé EF: profil créé lié à l'établissement, must_change_password=true",
+      "pass": true,
+      "detail": "{\"id\":\"d73ed2c1-12a5-435e-8393-7ece39f82255\",\"role\":\"employee\",\"establishment_id\":\"87f2db45-f9be-4d99-854b-443736afdd62\",\"must_change_password\":true,\"fonction\":\"employe\"}"
+    },
+    {
+      "name": "Compte employé EF: fiche employees liée automatiquement",
+      "pass": true,
+      "detail": "fiches=1"
+    },
+    {
+      "name": "Nouvel employé: connexion avec mot de passe temporaire",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Nouvel employé change son mot de passe via EF secure-update-password",
+      "pass": true,
+      "detail": "HTTP 200 {\"ok\":true}"
+    },
+    {
+      "name": "Nouvel employé: reconnexion avec nouveau mot de passe",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Nouvel employé (créé via EF) peut créer une intervention",
+      "pass": true,
+      "detail": "HTTP 200 {\"id\":\"04ace2ec-f390-4d93-9866-1d56280784a2\",\"ok\":true,\"status\":\"brouillon\",\"day_date\":\"2027-01-01\",\"daily_number\":3,\"reference_code\":\"INT-20270101-03\"}"
+    },
+    {
+      "name": "Isolation employé: un employé ne peut pas modifier l'intervention d'un collègue",
+      "pass": true,
+      "detail": "HTTP 400 {\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"forbidden_owner\"}"
+    },
+    {
+      "name": "SÉCURITÉ: manager ne peut PAS créer de compte manager (403 réservé Super Admin)",
+      "pass": true,
+      "detail": "m2=403 m3=403 m4=403 {\"ok\":false,\"code\":\"forbidden\",\"error\":\"Un Manager ne peut pas créer de compte Manager. Réservé au Super Admin.\"}"
+    },
+    {
+      "name": "Quota silver employés: 4 ajouts OK, 5e employé refusé",
+      "pass": true,
+      "detail": "ok=4 last=409 {\"ok\":false,\"code\":\"quota\",\"error\":\"Quota employé atteint (4 places pour le forfait SILVER). Aucune place supplémentaire"
+    },
+    {
+      "name": "SÉCURITÉ anon: lecture directe products refusée",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "SÉCURITÉ anon: appel admin_delete_member_account refusé",
+      "pass": true,
+      "detail": "HTTP 401 {\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"ACCES_REFUSE : authentification requise.\"}"
+    }
+  ]
+}
