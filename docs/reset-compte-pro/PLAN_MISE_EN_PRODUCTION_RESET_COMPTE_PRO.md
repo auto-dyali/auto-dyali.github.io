@@ -43,7 +43,7 @@
 - Pas de push/merge/deploy sans autorisation explicite.
 
 ## État préparation (2027-01-01) — commit prêt, déploiement NON AUTORISÉ
-- Commit local mission : `8a42a9b` (base `69e4160`, branche `feat/reset-compte-pro-super-admin`). **NON POUSSÉ / NON MERGÉ.**
+- Commit local mission : `ed2cc32` (base `69e4160`, branche `feat/reset-compte-pro-super-admin`). **NON POUSSÉ / NON MERGÉ.**
 - Arbre de travail propre après commit ; aucune route E2E/temporaire/fixture livrée dans `src/app`.
 - Migration à appliquer en Production : `supabase/migrations/20261231100000_reset_compte_pro.sql` (additive ; order après `20261229120000_permissions_ai_hardening.sql`).
 - Rollback SQL : `supabase/rollbacks/reset-compte-pro/20261231100000.sql`.
