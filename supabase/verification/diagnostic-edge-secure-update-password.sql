@@ -32,7 +32,7 @@ SELECT
     pg_get_function_identity_arguments(p.oid) AS arguments,
     p.prosecdef AS security_definer
 FROM pg_proc p
-JOIN pg_namespace n ON n.oid = p.oid
+JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname IN ('public', 'auth')
   AND (
       p.proname ILIKE '%password%'
