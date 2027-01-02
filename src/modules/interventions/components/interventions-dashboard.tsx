@@ -547,7 +547,7 @@ export function InterventionsDashboard({
         empty: false,
         kind: "int",
         filter: "en_cours",
-        tone: "#61d99b",
+        tone: "#a7f3d0",
         icon: "▶",
         foot: `${stats.activeTechCount} technicien(s) actif(s)`,
         bar: share(stats.enCours),
@@ -621,7 +621,7 @@ export function InterventionsDashboard({
         empty: false,
         kind: "percent",
         filter: "finalisees",
-        tone: "#61d99b",
+        tone: "#a7f3d0",
         icon: "▲",
         foot: `${stats.finalized}/${stats.nonCancelled} dossier(s) finalisé(s)`,
         bar: stats.completionRate,
@@ -667,7 +667,7 @@ export function InterventionsDashboard({
         display: String(stats.enCours),
         value: stats.enCours,
         filter: "en_cours",
-        tone: "#61d99b",
+        tone: "#a7f3d0",
         icon: "▶",
       },
       {
@@ -1469,7 +1469,7 @@ export function InterventionsDashboard({
               <div className="ivd-status-list">
                 {[
                   { label: "En attente", value: stats.brouillon, filter: "brouillon" as DashboardFilter, tone: "#9fb3a5" },
-                  { label: "En cours", value: stats.enCours, filter: "en_cours" as DashboardFilter, tone: "#61d99b" },
+                  { label: "En cours", value: stats.enCours, filter: "en_cours" as DashboardFilter, tone: "#a7f3d0" },
                   { label: "En pause", value: stats.enPause, filter: "en_pause" as DashboardFilter, tone: "#f0b65b" },
                   { label: "Terminées", value: stats.terminees, filter: "terminee" as DashboardFilter, tone: "#83b6ff" },
                   { label: "À encaisser", value: stats.aEncaisser, filter: "a_encaisser" as DashboardFilter, tone: "#b6a0f5" },
@@ -1521,7 +1521,7 @@ export function InterventionsDashboard({
                   <strong>{stats.completionRate}%</strong>
                 </div>
                 <div className="ivd-legend">
-                  <span><i style={{ background: "#61d99b" }} /> {stats.finalized} finalisé(s)</span>
+                  <span><i style={{ background: "#a7f3d0" }} /> {stats.finalized} finalisé(s)</span>
                   <span><i style={{ background: "#f0b65b" }} /> {stats.enPause + stats.brouillon} en attente / pause</span>
                   <span><i style={{ background: "#4e8cff" }} /> {stats.enCours} en cours</span>
                   <span><i style={{ background: "#b6a0f5" }} /> {stats.aEncaisser} à encaisser</span>

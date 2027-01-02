@@ -148,7 +148,7 @@ export function AjoutProduitIntervention({
                 className="iv-meta"
                 style={{
                   marginTop: 0,
-                  color: dispo > 0 ? "var(--iv-green)" : "var(--iv-red)",
+                  color: dispo > 0 ? "var(--ivd-green)" : "var(--iv-red)",
                   fontWeight: 700,
                 }}
               >
@@ -250,7 +250,7 @@ export function AjoutProduitIntervention({
               </div>
               <span
                 className="iv-meta"
-                style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--iv-green)" : "var(--iv-red)" }}
+                style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--ivd-green)" : "var(--iv-red)" }}
               >
                 {stock > 0 ? `stock ${stock}` : "rupture"}
               </span>

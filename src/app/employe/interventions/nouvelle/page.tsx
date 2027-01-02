@@ -551,7 +551,7 @@ export default function NouvelleInterventionPage() {
                     <span style={{ fontWeight: 800 }}>{(Number(fiche.prixUnitaireCent) / 100).toFixed(2)} DH</span>
                     <span
                       className="iv-meta"
-                      style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--iv-green)" : "var(--iv-red)" }}
+                      style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--ivd-green)" : "var(--iv-red)" }}
                     >
                       {stock > 0 ? `En stock : ${stock}` : "Rupture de stock"}
                     </span>
@@ -667,7 +667,7 @@ export default function NouvelleInterventionPage() {
                         {deja > 0 ? ` · déjà ${deja} en intervention` : ""}
                       </div>
                     </div>
-                    <span className="iv-meta" style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--iv-green)" : "var(--iv-red)" }}>
+                    <span className="iv-meta" style={{ marginTop: 0, fontWeight: 700, color: stock > 0 ? "var(--ivd-green)" : "var(--iv-red)" }}>
                       {stock > 0 ? `stock ${stock}` : "rupture"}
                     </span>
                     <button
