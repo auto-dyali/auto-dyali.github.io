@@ -69,6 +69,24 @@ for (const vp of VIEWPORTS) {
   });
 }
 
+test("SUPER ADMIN — tableau de bord : boutons 3D visibles, disjoints (ordinateur)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await connecter(page, "saas_admin");
+  await page.goto("/super-admin/", { waitUntil: "networkidle" });
+  const bot = page.getByTestId("chatbot-flottant-bouton");
+  const wa = page.getByTestId("whatsapp-flottant-bouton");
+  await expect(bot).toBeVisible();
+  await expect(wa).toBeVisible();
+  const b = await bot.boundingBox();
+  const w = await wa.boundingBox();
+  if (b && w) {
+    const chevauche = !(w.y + w.height <= b.y + 2 || b.y + b.height <= w.y + 2);
+    expect(chevauche, "boutons se chevauchent").toBe(false);
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(w.x).toBeGreaterThanOrEqual(0);
+  }
+});
+
 test("PRO — clic chatbot ouvre fenêtre au-dessus des boutons (pas de recouvrement)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await connecter(page, "manager");

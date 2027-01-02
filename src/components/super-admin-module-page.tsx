@@ -16,7 +16,6 @@ import { SuperAdminShell } from "@/components/super-admin-shell";
 import { getPageIdentity, PageIdentityBanner } from "@/components/super-admin-page-identity";
 import { PageNavPremium } from "@/components/page-nav-premium";
 import { applyThemeToDOM, resolveThemeAssets, DEFAULT_THEME, type ThemeValues } from "@/components/theme-customizer";
-import { ChatbotFlottant } from "@/components/chatbot/chatbot-flottant";
 
 export function ModulePage({ children, titre }: { children: ReactNode; titre: string }) {
   const router = useRouter();
@@ -74,8 +73,8 @@ export function ModulePage({ children, titre }: { children: ReactNode; titre: st
         <PageNavPremium masquerFil />
         <PageIdentityBanner identite={identite} titre={titre} />
         {children}
-        {/* Chatbot IA flottant partagé — même moteur que l’espace AUTO DYALI PRO. */}
-        <ChatbotFlottant mode="super-admin" />
+        {/* Le Chatbot IA flottant (icônes 3D simultanées) est rendu par
+            SuperAdminShell — une seule instance pour toutes les pages Super Admin. */}
       </SuperAdminShell>
     </SuperAdminGuard>
   );

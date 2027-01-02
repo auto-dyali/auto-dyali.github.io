@@ -27,6 +27,7 @@ import {
   useBarreLaterale,
   useGroupesReplies,
 } from "@/components/navigation/use-menu-mega-pro";
+import { ChatbotFlottant } from "@/components/chatbot/chatbot-flottant";
 
 export type SuperAdminSearch = {
   value: string;
@@ -475,6 +476,11 @@ export function SuperAdminShell({
           <div className="sa-main-avec-chat mx-auto max-w-7xl p-4 sm:p-5 lg:p-10">{children}</div>
         </main>
       </div>
+
+      {/* Chatbot IA flottant partagé — icônes 3D simultanées (WhatsApp + Robot IA),
+          bas droite, jamais superposées. Rendu une seule fois au niveau du shell
+          pour TOUTES les pages Super Admin (dashboard + modules, y compris la Souscription). */}
+      <ChatbotFlottant mode="super-admin" />
     </div>
   );
 }
