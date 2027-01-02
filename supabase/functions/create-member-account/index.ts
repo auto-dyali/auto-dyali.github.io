@@ -83,13 +83,16 @@ function validatePassword(password: unknown): string | null {
     return "Le mot de passe doit contenir au moins 8 caractères.";
   }
   if (!/[A-Z]/.test(password)) {
-    return "Le mot de passe doit contenir au moins une lettre majuscule.";
+    return "Le mot de passe doit contenir au moins une majuscule.";
   }
-  if (!/[0-9]/.test(password)) {
+  if (!/[a-z]/.test(password)) {
+    return "Le mot de passe doit contenir au moins une minuscule.";
+  }
+  if (!/\d/.test(password)) {
     return "Le mot de passe doit contenir au moins un chiffre.";
   }
   if (!/[^A-Za-z0-9]/.test(password)) {
-    return "Le mot de passe doit contenir au moins un symbole (ex: @ # ! ?).";
+    return "Le mot de passe doit contenir au moins un caractère spécial.";
   }
   return null;
 }
