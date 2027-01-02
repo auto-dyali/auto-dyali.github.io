@@ -47,7 +47,7 @@ export function NavPro({
             key={groupe.id}
             className={cn(
               "ad-nav-groupe",
-              reduite && index > 0 && "mt-1 border-t border-[#46524d]/50 pt-1",
+              reduite && index > 0 && "mt-1 border-t border-[#39433e]/50 pt-1",
             )}
           >
             {!reduite &&
@@ -108,11 +108,11 @@ export function NavPro({
                       title={entree.label}
                       aria-label={entree.label}
                       className={cn(
-                        "maquette-nav-link ad-nav-lien flex min-h-11 touch-manipulation items-center gap-3 rounded-xl py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8FB59B]",
+                        "maquette-nav-link ad-nav-lien flex min-h-11 touch-manipulation items-center gap-3 rounded-xl py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6AA78]",
                         reduite ? "justify-center px-2" : "px-3.5",
                         active
-                          ? "bg-[#8FB59B] font-bold text-[#252D2D]"
-                          : "text-[#E8ECE8]/80 hover:bg-[#344440] hover:text-[#E8ECE8]",
+                          ? "bg-[#C6AA78] font-bold text-[#111514]"
+                          : "text-[#D8DAD5]/80 hover:bg-[#323d37] hover:text-[#D8DAD5]",
                       )}
                     >
                       <Icone nom={entree.icone} taille={18} />

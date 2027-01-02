@@ -183,12 +183,12 @@ function ActiverPage() {
 
   if (vue === "verification") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#252D2D] p-6 text-center">
+      <main className="flex min-h-screen items-center justify-center bg-[#111514] p-6 text-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#344440]">
-            <span className="text-[10px] text-[#A7B7A8]">…</span>
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#323d37]">
+            <span className="text-[10px] text-[#A7AEA8]">…</span>
           </div>
-          <p className="text-sm text-[#A7B7A8]">Vérification de l&apos;invitation…</p>
+          <p className="text-sm text-[#A7AEA8]">Vérification de l&apos;invitation…</p>
         </div>
       </main>
     );
@@ -219,19 +219,19 @@ function ActiverPage() {
     }[vue];
 
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-[#252D2D] p-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#111514] p-6 text-center">
         <div className="carte max-w-md p-8 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#C5716B]/15">
             <span className="text-[#C5716B] text-2xl">{contenu.icone}</span>
           </div>
           <h1 className="titre-or mt-4 text-2xl font-extrabold">{contenu.titre}</h1>
-          <p className="mt-3 text-sm leading-6 text-[#A7B7A8]">{contenu.texte}</p>
-          {message && <p className="mt-3 text-xs text-[#A7B7A8]">{message}</p>}
+          <p className="mt-3 text-sm leading-6 text-[#A7AEA8]">{contenu.texte}</p>
+          {message && <p className="mt-3 text-xs text-[#A7AEA8]">{message}</p>}
           <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <Link href="/connexion/" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] hover:bg-[#344440]">
+            <Link href="/connexion/" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] hover:bg-[#323d37]">
               Se connecter
             </Link>
-            <a href="mailto:me.achbni@gmail.com" className="rounded-lg border border-[#D6A34D]/40 px-4 py-2 text-sm text-[#D6A34D] hover:bg-[#344440]/10">
+            <a href="mailto:me.achbni@gmail.com" className="rounded-lg border border-[#D6A34D]/40 px-4 py-2 text-sm text-[#D6A34D] hover:bg-[#323d37]/10">
               Contacter le support
             </a>
           </div>
@@ -242,25 +242,25 @@ function ActiverPage() {
 
   if (vue === "succes") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-[#252D2D] p-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#111514] p-6 text-center">
         <div className="carte max-w-md p-8 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#5D9E7F]/15">
-            <span className="text-[#5D9E7F] text-2xl">✅</span>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#6FA88B]/15">
+            <span className="text-[#6FA88B] text-2xl">✅</span>
           </div>
           <h1 className="titre-or mt-4 text-2xl font-extrabold">Compte activé</h1>
-          <p className="mt-3 text-sm leading-6 text-[#A7B7A8]">{message}</p>
-          <div className="mt-5 rounded-lg bg-[#344440]/30 p-4 text-left">
+          <p className="mt-3 text-sm leading-6 text-[#A7AEA8]">{message}</p>
+          <div className="mt-5 rounded-lg bg-[#323d37]/30 p-4 text-left">
             {preview?.login_id && (
-              <p className="text-xs text-[#A7B7A8]">
-                Identifiant de connexion : <span className="font-mono text-[#E8ECE8]">{preview.login_id}</span>
+              <p className="text-xs text-[#A7AEA8]">
+                Identifiant de connexion : <span className="font-mono text-[#D8DAD5]">{preview.login_id}</span>
               </p>
             )}
             {preview?.email && (
-              <p className="mt-1 text-xs text-[#A7B7A8]">
-                E-mail : <span className="text-[#E8ECE8]">{preview.email}</span>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
+                E-mail : <span className="text-[#D8DAD5]">{preview.email}</span>
               </p>
             )}
-            <p className="mt-2 text-[11px] text-[#A7B7A8]">
+            <p className="mt-2 text-[11px] text-[#A7AEA8]">
               Vous pouvez vous connecter par identifiant ou par e-mail.
             </p>
           </div>
@@ -274,30 +274,30 @@ function ActiverPage() {
 
   /* vue === "pret" */
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#252D2D] p-6 sm:p-10">
+    <main className="flex min-h-screen items-center justify-center bg-[#111514] p-6 sm:p-10">
       <div className="carte max-w-md w-full p-8 sm:p-10">
         <div className="flex justify-center mb-4">
           <Logo compact />
         </div>
         <h1 className="titre-or text-center text-2xl font-extrabold mb-1">Définir votre mot de passe</h1>
-        <p className="text-center text-sm text-[#A7B7A8] mb-6">
+        <p className="text-center text-sm text-[#A7AEA8] mb-6">
           Votre invitation est valide. Le lien n&apos;est consommé qu&apos;après validation de ce formulaire.
         </p>
 
-        <div className="mb-6 p-4 rounded-lg bg-[#344440]/30 border border-[#8FB59B]/20">
-          <p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8] mb-1">Compte à activer</p>
-          <p className="text-sm font-semibold text-[#E8ECE8]">{preview?.manager_full_name ?? "Manager"}</p>
+        <div className="mb-6 p-4 rounded-lg bg-[#323d37]/30 border border-[#C6AA78]/20">
+          <p className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8] mb-1">Compte à activer</p>
+          <p className="text-sm font-semibold text-[#D8DAD5]">{preview?.manager_full_name ?? "Manager"}</p>
           {preview?.establishment_name && (
-            <p className="text-[11px] text-[#A7B7A8]">{preview.establishment_name}</p>
+            <p className="text-[11px] text-[#A7AEA8]">{preview.establishment_name}</p>
           )}
-          <p className="mt-1 text-[11px] text-[#A7B7A8]">{preview?.email}</p>
+          <p className="mt-1 text-[11px] text-[#A7AEA8]">{preview?.email}</p>
           {preview?.login_id && (
-            <p className="text-[11px] text-[#A7B7A8]">
+            <p className="text-[11px] text-[#A7AEA8]">
               Identifiant : <span className="font-mono">{preview.login_id}</span>
             </p>
           )}
           {preview?.expires_at && (
-            <p className="mt-1 text-[11px] text-[#A7B7A8]">
+            <p className="mt-1 text-[11px] text-[#A7AEA8]">
               Lien valable jusqu&apos;au {new Date(preview.expires_at).toLocaleDateString("fr-FR")}.
             </p>
           )}
@@ -305,7 +305,7 @@ function ActiverPage() {
 
         <form onSubmit={activer} className="auth-form space-y-4">
           <div>
-            <label className="block text-xs text-[#A7B7A8] mb-1">Nouveau mot de passe *</label>
+            <label className="block text-xs text-[#A7AEA8] mb-1">Nouveau mot de passe *</label>
             <input
               type="password"
               required
@@ -318,7 +318,7 @@ function ActiverPage() {
             />
           </div>
           <div>
-            <label className="block text-xs text-[#A7B7A8] mb-1">Confirmer le mot de passe *</label>
+            <label className="block text-xs text-[#A7AEA8] mb-1">Confirmer le mot de passe *</label>
             <input
               type="password"
               required
@@ -341,9 +341,9 @@ function ActiverPage() {
             {enCours ? "Activation…" : "Activer mon compte"}
           </button>
 
-          <p className="mt-6 text-center text-[11px] text-[#A7B7A8]">
+          <p className="mt-6 text-center text-[11px] text-[#A7AEA8]">
             Vous avez déjà un mot de passe ?
-            <Link href="/connexion/" className="text-[#8FB59B] hover:underline ml-1">Connectez-vous</Link>
+            <Link href="/connexion/" className="text-[#C6AA78] hover:underline ml-1">Connectez-vous</Link>
           </p>
         </form>
       </div>
@@ -353,7 +353,7 @@ function ActiverPage() {
 
 export default function ActiverActivationPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#252D2D] p-8 text-[#A7B7A8]">Chargement…</main>}>
+    <Suspense fallback={<main className="min-h-screen bg-[#111514] p-8 text-[#A7AEA8]">Chargement…</main>}>
       <ActiverPage />
     </Suspense>
   );

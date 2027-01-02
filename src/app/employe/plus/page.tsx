@@ -114,22 +114,22 @@ export default function PlusPage() {
             (historique, sinon /employe), bouton Accueil et fil d'Ariane. */}
         <PageNavPremium espace="employe" />
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[#8FB59B]">Espace Employé</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-[#C6AA78]">Espace Employé</span>
           <Logo compact />
         </div>
 
         <h1 className="titre-or mt-6 text-2xl font-extrabold">Pointage</h1>
-        <p className="mt-1 text-sm text-[#A7B7A8]">Entrées et sorties réelles de la journée.</p>
+        <p className="mt-1 text-sm text-[#A7AEA8]">Entrées et sorties réelles de la journée.</p>
 
         {erreur && <p role="alert" className="mt-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</p>}
-        {notice && <p role="status" className="mt-4 rounded-lg bg-[#8DA298]/10 px-4 py-3 text-sm text-[#8DA298]">{notice}</p>}
+        {notice && <p role="status" className="mt-4 rounded-lg bg-[#8E968F]/10 px-4 py-3 text-sm text-[#8E968F]">{notice}</p>}
 
         <section className="carte mt-5 p-5 text-center">
           {chargement ? (
-            <p className="py-6 text-sm text-[#A7B7A8]">Chargement…</p>
+            <p className="py-6 text-sm text-[#A7AEA8]">Chargement…</p>
           ) : sessionOuverte ? (
             <>
-              <p className="text-xs text-[#A7B7A8]">Session en cours depuis</p>
+              <p className="text-xs text-[#A7AEA8]">Session en cours depuis</p>
               <p className="titre-or mt-2 text-4xl font-extrabold">{heure(sessionOuverte.clock_in)}</p>
               <button
                 type="button"
@@ -142,7 +142,7 @@ export default function PlusPage() {
             </>
           ) : (
             <>
-              <p className="text-xs text-[#A7B7A8]">Aucune session ouverte aujourd’hui</p>
+              <p className="text-xs text-[#A7AEA8]">Aucune session ouverte aujourd’hui</p>
               <button
                 type="button"
                 onClick={() => void pointer(true)}
@@ -158,22 +158,22 @@ export default function PlusPage() {
         <section className="carte mt-5 p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold">Sessions du jour</h2>
-            <span className="text-xs text-[#A7B7A8]">{heuresDuJour.toFixed(1)} h cumulées</span>
+            <span className="text-xs text-[#A7AEA8]">{heuresDuJour.toFixed(1)} h cumulées</span>
           </div>
-          <ul className="mt-3 divide-y divide-[#8FB59B]/10">
+          <ul className="mt-3 divide-y divide-[#C6AA78]/10">
             {pointages.map((p) => (
               <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
-                <span className="text-[#DFE7E2]">
+                <span className="text-[#D8DAD5]">
                   {heure(p.clock_in)} → {p.clock_out ? heure(p.clock_out) : "en cours"}
                 </span>
-                <span className="text-xs text-[#A7B7A8]">
+                <span className="text-xs text-[#A7AEA8]">
                   {p.clock_out
                     ? `${(((new Date(p.clock_out).getTime() - new Date(p.clock_in).getTime()) / 3_600_000)).toFixed(1)} h`
                     : "…"}
                 </span>
               </li>
             ))}
-            {!pointages.length && <li className="py-4 text-center text-sm text-[#A7B7A8]">Aucun pointage aujourd’hui.</li>}
+            {!pointages.length && <li className="py-4 text-center text-sm text-[#A7AEA8]">Aucun pointage aujourd’hui.</li>}
           </ul>
         </section>
       </div>

@@ -60,7 +60,7 @@ export default function AEncaisserPage() {
           <div>
             <Link href="/tableau-de-bord/interventions/" className="ad-nav-btn ad-nav-btn--retour"><span aria-hidden>←</span><span className="ad-nav-btn-label">Interventions</span></Link>
             <h1 style={{ margin:'8px 0 0', fontSize:28 }}>Interventions à encaisser</h1>
-            <p style={{ color:'#9fb3a5', marginTop:6 }}>Transfert automatique après validation de l’intervention par l’employé. Aucune ressaisie.</p>
+            <p style={{ color:'#a2b2a7', marginTop:6 }}>Transfert automatique après validation de l’intervention par l’employé. Aucune ressaisie.</p>
           </div>
           <button type="button" onClick={refresh} className="ad-nav-btn">Actualiser</button>
         </div>
@@ -72,11 +72,11 @@ export default function AEncaisserPage() {
               <div style={{ display:'flex', justifyContent:'space-between', gap:12, flexWrap:'wrap', alignItems:'center' }}>
                 <div style={{ minWidth:260, flex:'1 1 320px' }}>
                   <div style={{ fontWeight:800, fontSize:20 }}>{it.reference_code}</div>
-                  <div style={{ color:'#9fb3a5', marginTop:4 }}>{it.type_intervention} · Durée {formatSeconds(it.active_seconds)}</div>
+                  <div style={{ color:'#a2b2a7', marginTop:4 }}>{it.type_intervention} · Durée {formatSeconds(it.active_seconds)}</div>
                   <div style={{ marginTop:8, fontSize:14 }}>
-                    <div><span style={{ color:'#9fb3a5' }}>Client:</span> {it.client_id ? (refs.clients[it.client_id] ?? it.client_id.slice(0,8)+'…') : '—'}</div>
-                    <div><span style={{ color:'#9fb3a5' }}>Véhicule:</span> {it.vehicle_id ? (refs.vehicles[it.vehicle_id] ?? it.vehicle_id.slice(0,8)+'…') : '—'}</div>
-                    <div><span style={{ color:'#9fb3a5' }}>Employé:</span> {it.employee_id ? (refs.employees[it.employee_id] ?? it.employee_id.slice(0,8)+'…') : '—'}</div>
+                    <div><span style={{ color:'#a2b2a7' }}>Client:</span> {it.client_id ? (refs.clients[it.client_id] ?? it.client_id.slice(0,8)+'…') : '—'}</div>
+                    <div><span style={{ color:'#a2b2a7' }}>Véhicule:</span> {it.vehicle_id ? (refs.vehicles[it.vehicle_id] ?? it.vehicle_id.slice(0,8)+'…') : '—'}</div>
+                    <div><span style={{ color:'#a2b2a7' }}>Employé:</span> {it.employee_id ? (refs.employees[it.employee_id] ?? it.employee_id.slice(0,8)+'…') : '—'}</div>
                   </div>
                   <div style={{ marginTop:8 }}>Pièces {Number(it.parts_total).toFixed(2)} DH · MO {Number(it.labor_total).toFixed(2)} DH · TVA {Number(it.tax_total).toFixed(2)} DH</div>
                   <div style={{ marginTop:4, fontWeight:800, fontSize:18 }}>Total {Number(it.grand_total).toFixed(2)} DH</div>
@@ -87,9 +87,9 @@ export default function AEncaisserPage() {
               </div>
             </div>
           ))}
-          {!loading && rows.length === 0 && <p style={{ color:'#9fb3a5' }}>Aucune intervention à encaisser.</p>}
+          {!loading && rows.length === 0 && <p style={{ color:'#a2b2a7' }}>Aucune intervention à encaisser.</p>}
         </div>
-        <p style={{ marginTop:16, color:'#9fb3a5', fontSize:13 }}>Le POS charge automatiquement le dossier (client, véhicule, pièces, main-d’œuvre, total). Aucune ressaisie.</p>
+        <p style={{ marginTop:16, color:'#a2b2a7', fontSize:13 }}>Le POS charge automatiquement le dossier (client, véhicule, pièces, main-d’œuvre, total). Aucune ressaisie.</p>
       </div>
     </main>
     </ShellApp>

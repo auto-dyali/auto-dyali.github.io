@@ -45,15 +45,15 @@ const CARBURANTS = [
 const COLONNES_VEHICULES: ColonneDataTable<Vehicle>[] = [
   { cle: "vehicule", libelle: "Véhicule", cartePrimaire: true, valeur: (v) => `${v.brand} ${v.model} ${v.plate}`, render: (v) => (
     <div className="min-w-0">
-      <p className="break-words font-semibold text-[#E8ECE8]">{v.brand} {v.model}</p>
-      <p className="break-words text-xs text-[#A7B7A8]">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
+      <p className="break-words font-semibold text-[#D8DAD5]">{v.brand} {v.model}</p>
+      <p className="break-words text-xs text-[#A7AEA8]">{v.plate}{v.vin ? ` · VIN ${v.vin}` : ""}</p>
     </div>
   ) },
   { cle: "client", libelle: "Client", valeur: (v) => v.clients?.full_name ?? "—" },
   { cle: "year", libelle: "Année", valeur: (v) => String(v.year ?? "—") },
   { cle: "mileage", libelle: "Kilométrage", numerique: true, valeur: (v) => Number(v.mileage).toLocaleString("fr-FR") + " km" },
   { cle: "fuel_type", libelle: "Carburant", valeur: (v) => CARBURANTS.find((c) => c.value === v.fuel_type)?.label ?? v.fuel_type ?? "—" },
-  { cle: "status", libelle: "État", valeur: (v) => statusLabel[v.status] ?? v.status, render: (v) => <span className="rounded-full bg-[#344440] px-3 py-1 text-xs text-[#DFE7E2]">{statusLabel[v.status] ?? v.status}</span> },
+  { cle: "status", libelle: "État", valeur: (v) => statusLabel[v.status] ?? v.status, render: (v) => <span className="rounded-full bg-[#323d37] px-3 py-1 text-xs text-[#D8DAD5]">{statusLabel[v.status] ?? v.status}</span> },
 ];
 
 const FORM_VIDE = {
@@ -152,9 +152,9 @@ export function VehiculesModule() {
     <>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Parc automobile Supabase</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Parc automobile Supabase</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Véhicules</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Fiches véhicules liées aux clients, à l’atelier et à l’historique d’entretien.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Fiches véhicules liées aux clients, à l’atelier et à l’historique d’entretien.</p>
         </div>
         <PremiumButton onClick={() => setOpen(true)} icone={<span>+</span>}>
           Nouveau véhicule
@@ -164,7 +164,7 @@ export function VehiculesModule() {
       {error && <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <section className="carte overflow-hidden">
-        <div className="border-b border-[#8FB59B]/10 p-4">
+        <div className="border-b border-[#C6AA78]/10 p-4">
           <input
             className="champ min-h-11"
             value={query}
@@ -174,7 +174,7 @@ export function VehiculesModule() {
           />
         </div>
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des véhicules…</p>
+          <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement des véhicules…</p>
         ) : (
           <DataTable
             colonnes={COLONNES_VEHICULES}
@@ -195,7 +195,7 @@ export function VehiculesModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Parc · fiche véhicule</p>
                 <h2 id="nouveau-vehicule-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau véhicule</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Fiche technique liée à un client existant — utilisable au POS, en atelier et dans les devis.
                 </p>
               </div>

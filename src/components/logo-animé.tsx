@@ -30,9 +30,9 @@ export function LogoAnime({
       >
         <defs>
           <linearGradient id="grad-or" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" style={{ stopColor: "#D0C6AE", stopOpacity: 1 }} />
-            <stop offset="50%" style={{ stopColor: "#F0DCae", stopOpacity: 1 }} />
-            <stop offset="100%" style={{ stopColor: "#D0C6AE", stopOpacity: 1 }} />
+            <stop offset="0%" style={{ stopColor: "#C6AA78", stopOpacity: 1 }} />
+            <stop offset="50%" style={{ stopColor: "#ecd9ae", stopOpacity: 1 }} />
+            <stop offset="100%" style={{ stopColor: "#C6AA78", stopOpacity: 1 }} />
           </linearGradient>
           <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="3" result="blur" />
@@ -50,17 +50,17 @@ export function LogoAnime({
         />
         <path
           d="M40 110h120v10H40z"
-          fill="#1a2420"
+          fill="#161d1a"
         />
         <path
           d="M60 90h80v20H60z"
           fill="#2a3a35"
         />
         {/* Roues */}
-        <circle cx="70" cy="130" r="10" fill="#1a2420" />
-        <circle cx="70" cy="130" r="4" fill="#8FB59B" />
-        <circle cx="130" cy="130" r="10" fill="#1a2420" />
-        <circle cx="130" cy="130" r="4" fill="#8FB59B" />
+        <circle cx="70" cy="130" r="10" fill="#161d1a" />
+        <circle cx="70" cy="130" r="4" fill="#C6AA78" />
+        <circle cx="130" cy="130" r="10" fill="#161d1a" />
+        <circle cx="130" cy="130" r="4" fill="#C6AA78" />
 
         {/* Wordmark "AUTO DYALI" */}
         <text
@@ -85,7 +85,7 @@ export function LogoAnime({
           font-family="Arial, Helvetica, sans-serif"
           font-size="10"
           letter-spacing="2"
-          fill="#8FB59B"
+          fill="#C6AA78"
         >
           SERVICE AUTOMOBILE PREMIUM
         </text>

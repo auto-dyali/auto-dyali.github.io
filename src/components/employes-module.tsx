@@ -37,15 +37,15 @@ type Intervention = {
 const COLONNES_EMPLOYES: ColonneDataTable<Employee & { interventions: number; terminees: number; ca: number }>[] = [
   { cle: "employe", libelle: "Employé", cartePrimaire: true, valeur: (e) => e.full_name, render: (e) => (
     <div className="min-w-0">
-      <p className="font-semibold text-[#E8ECE8] truncate">{e.full_name}</p>
-      <p className="text-[11px] text-[#A7B7A8] truncate">{e.code}{e.hired_at ? ` · depuis le ${new Date(e.hired_at).toLocaleDateString("fr-FR")}` : ""}</p>
+      <p className="font-semibold text-[#D8DAD5] truncate">{e.full_name}</p>
+      <p className="text-[11px] text-[#A7AEA8] truncate">{e.code}{e.hired_at ? ` · depuis le ${new Date(e.hired_at).toLocaleDateString("fr-FR")}` : ""}</p>
     </div>
   ) },
   { cle: "job_title", libelle: "Poste", valeur: (e) => e.job_title },
   { cle: "weekly_hours", libelle: "H/Sem", numerique: true, valeur: (e) => `${Number(e.weekly_hours || 0)} h` },
   { cle: "interventions", libelle: "Interventions", numerique: true, valeur: (e) => String(e.interventions ?? 0) },
   { cle: "terminees", libelle: "Terminées", numerique: true, valeur: (e) => String(e.terminees ?? 0) },
-  { cle: "ca", libelle: "CA généré", numerique: true, cartePrimaire: true, valeur: (e) => formatMad(e.ca ?? 0), render: (e) => <span className="font-bold text-[#DFE7E2]">{formatMad(e.ca ?? 0)}</span> },
+  { cle: "ca", libelle: "CA généré", numerique: true, cartePrimaire: true, valeur: (e) => formatMad(e.ca ?? 0), render: (e) => <span className="font-bold text-[#D8DAD5]">{formatMad(e.ca ?? 0)}</span> },
 ];
 
 export function EmployesModule() {
@@ -161,27 +161,27 @@ export function EmployesModule() {
       {/* KPI réels */}
       <div className="grid gap-4 sm:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Employés actifs</p>
+          <p className="text-xs text-[#A7AEA8]">Employés actifs</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : employees.filter((e) => e.active_permanent).length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Heures contractuelles / semaine</p>
+          <p className="text-xs text-[#A7AEA8]">Heures contractuelles / semaine</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : `${totalHeures} h`}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Interventions assignées</p>
+          <p className="text-xs text-[#A7AEA8]">Interventions assignées</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : interventions.filter((i) => i.assigned_to).length}</p>
         </article>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Ressources humaines</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Ressources humaines</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Équipe & performances</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Effectif, interventions assignées et charges horaires.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Effectif, interventions assignées et charges horaires.</p>
         </div>
         <PremiumButton onClick={() => { setOuvert(true); setError(null); setNotice(null); }} icone={<span>+</span>}>
           Nouvel employé
@@ -199,7 +199,7 @@ export function EmployesModule() {
             type="button"
             onClick={() => setFiltre(f.cle)}
             className={`rounded-lg px-3 py-1.5 text-xs transition ${
-              filtre === f.cle ? "bg-[#8FB59B] font-bold text-[#252D2D]" : "bg-[#344440] text-[#8FB59B]"
+              filtre === f.cle ? "bg-[#C6AA78] font-bold text-[#111514]" : "bg-[#323d37] text-[#C6AA78]"
             }`}
           >
             {f.label}
@@ -209,7 +209,7 @@ export function EmployesModule() {
 
       <section className="carte overflow-hidden">
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement de l’équipe…</p>
+          <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement de l’équipe…</p>
         ) : (
           <DataTable
             colonnes={COLONNES_EMPLOYES}
@@ -224,7 +224,7 @@ export function EmployesModule() {
                 type="button"
                 onClick={() => void basculerActif(e)}
                 className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                  e.active_permanent ? "border-[#C5716B]/40 text-[#C5716B]" : "border-[#5D9E7F]/40 text-[#7FBF9E]"
+                  e.active_permanent ? "border-[#C5716B]/40 text-[#C5716B]" : "border-[#6FA88B]/40 text-[#8FC3A5]"
                 }`}
               >
                 {e.active_permanent ? "Archiver" : "Réactiver"}
@@ -243,7 +243,7 @@ export function EmployesModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">RH · équipe atelier</p>
                 <h2 id="nouvel-emp-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouvel employé</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Le collaborateur rejoint immédiatement l’équipe, les affectations d’atelier et le planning.
                 </p>
               </div>

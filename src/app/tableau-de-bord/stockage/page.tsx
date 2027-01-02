@@ -261,22 +261,22 @@ export default function StockagePage() {
   }
 
   const nivCouleur: Record<string, string> = {
-    ok: "bg-[#5D9E7F]/15 text-[#7FBF9E]",
+    ok: "bg-[#6FA88B]/15 text-[#8FC3A5]",
     attention: "bg-[#D6A34D]/15 text-[#D6A34D]",
     critique: "bg-[#C5716B]/15 text-[#C5716B]",
   };
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#252D2D]">
-        <p className="text-sm text-[#A7B7A8]">Chargement du stockage…</p>
+      <main className="flex min-h-screen items-center justify-center bg-[#111514]">
+        <p className="text-sm text-[#A7AEA8]">Chargement du stockage…</p>
       </main>
     );
   }
 
   if (!etablissement) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#111514] p-6 text-center">
         <p className="text-sm text-[#C5716B]">Aucun établissement associé à votre compte.</p>
         <Link href="/tableau-de-bord/" className="btn-or px-5 py-2 text-sm">Revenir au tableau de bord</Link>
       </main>
@@ -290,7 +290,7 @@ export default function StockagePage() {
 
   /* ----- Vue smartphone : cartes (mêmes données que le tableau) --------- */
   const cartesStockage: ColonneDataTable<StorageFile>[] = [
-    { cle: "fichier", libelle: "Fichier", cartePrimaire: true, render: (f) => <span className="font-semibold text-[#F2F7F3]">{f.object_path.split("/").pop()}</span> },
+    { cle: "fichier", libelle: "Fichier", cartePrimaire: true, render: (f) => <span className="font-semibold text-[#EEF1EE]">{f.object_path.split("/").pop()}</span> },
     { cle: "categorie", libelle: "Catégorie", cartePrimaire: true, render: (f) => f.category },
     { cle: "taille", libelle: "Taille", numerique: true, render: (f) => formatSize(f.size_bytes) },
     { cle: "date", libelle: "Uploadé le", render: (f) => formatDate(f.created_at) },
@@ -304,7 +304,7 @@ export default function StockagePage() {
           type="button"
           onClick={() => downloadFile(f)}
           disabled={uploading.size > 0 || deleting.has(f.id)}
-          className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3.5 py-2 text-xs font-semibold text-[#E8ECE8] transition hover:bg-[#344440] disabled:opacity-40"
+          className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-3.5 py-2 text-xs font-semibold text-[#D8DAD5] transition hover:bg-[#323d37] disabled:opacity-40"
         >
           Télécharger
         </button>
@@ -322,30 +322,30 @@ export default function StockagePage() {
 
   return (
     <ShellApp actif="Stockage fichiers" feature="dashboard" salutation="Stockage &quot;quotas&quot;" sousTitre="Fichiers de votre établissement">
-      <main className="min-h-screen bg-[#252D2D] p-4 sm:p-6">
+      <main className="min-h-screen bg-[#111514] p-4 sm:p-6">
         <div className="max-w-4xl mx-auto">
         {/* En-tête */}
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-extrabold text-[#F2F7F3]">Stockage &amp; quotas</h1>
-            <p className="text-sm text-[#A7B7A8]">Fichiers de votre établissement — {etablissement.name}</p>
+            <h1 className="text-2xl font-extrabold text-[#EEF1EE]">Stockage &amp; quotas</h1>
+            <p className="text-sm text-[#A7AEA8]">Fichiers de votre établissement — {etablissement.name}</p>
           </div>
           <Link href="/tableau-de-bord/" className="ad-nav-btn ad-nav-btn--dashboard">← <span className="ad-nav-btn-label">Tableau de bord</span></Link>
         </div>
 
         {/* Cartes de stockage */}
         <section className="mb-6 grid gap-3 sm:grid-cols-3">
-          <article className="carte-premium p-4 bg-[#344440]/40 rounded-xl border border-[#8FB59B]/20">
-            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Stockage utilisé</h3>
-            <p className="text-xl font-bold text-[#F2F7F3]">{formatSize(etablissement.storage_used_bytes ?? 0)}</p>
+          <article className="carte-premium p-4 bg-[#323d37]/40 rounded-xl border border-[#C6AA78]/20">
+            <h3 className="text-xs font-bold text-[#A7AEA8] uppercase">Stockage utilisé</h3>
+            <p className="text-xl font-bold text-[#EEF1EE]">{formatSize(etablissement.storage_used_bytes ?? 0)}</p>
           </article>
-          <article className="carte-premium p-4 bg-[#344440]/40 rounded-xl border border-[#8FB59B]/20">
-            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Stockage disponible</h3>
-            <p className="text-xl font-bold text-[#F2F7F3]">{formatSize(disponible)}</p>
+          <article className="carte-premium p-4 bg-[#323d37]/40 rounded-xl border border-[#C6AA78]/20">
+            <h3 className="text-xs font-bold text-[#A7AEA8] uppercase">Stockage disponible</h3>
+            <p className="text-xl font-bold text-[#EEF1EE]">{formatSize(disponible)}</p>
           </article>
           <article className={`carte-premium p-4 rounded-xl border ${nivCouleur[etablissement.niveau]}`}>
-            <h3 className="text-xs font-bold text-[#A7B7A8] uppercase">Taux d&apos;utilisation</h3>
-            <p className="text-xl font-bold text-[#F2F7F3]">{etablissement.pourcentage ?? 0}%</p>
+            <h3 className="text-xs font-bold text-[#A7AEA8] uppercase">Taux d&apos;utilisation</h3>
+            <p className="text-xl font-bold text-[#EEF1EE]">{etablissement.pourcentage ?? 0}%</p>
             <p className="text-[10px]">
               {etablissement.niveau === "critique" ? "⚠️ Critique (≥95%)" : etablissement.niveau === "attention" ? "⚠️ Attention (≥80%)" : "✅ OK"}
             </p>
@@ -363,13 +363,13 @@ export default function StockagePage() {
 
         {/* Formulaire d'upload */}
         {!limiteDepassee && (
-          <section className="mb-6 carte-premium p-5 rounded-xl border border-[#8FB59B]/20">
+          <section className="mb-6 carte-premium p-5 rounded-xl border border-[#C6AA78]/20">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-bold text-[#F2F7F3]">Upload de fichier</h2>
+              <h2 className="font-bold text-[#EEF1EE]">Upload de fichier</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#A7B7A8]">Catégorie</span>
+                <span className="text-xs text-[#A7AEA8]">Catégorie</span>
                 <select value={selectedBucket} onChange={(e) => setSelectedBucket(e.target.value)} className="champ mt-1 min-h-11">
                   {UPLOAD_CATEGORIES.map((b) => (
                     <option key={b.id} value={b.id}>{b.label}</option>
@@ -377,7 +377,7 @@ export default function StockagePage() {
                 </select>
               </label>
               <div className="flex flex-col gap-1">
-                <span className="text-xs text-[#A7B7A8]">Fichier</span>
+                <span className="text-xs text-[#A7AEA8]">Fichier</span>
                 <input
                   type="file"
                   accept={UPLOAD_CATEGORIES.find((b) => b.id === selectedBucket)?.accept || "*"}
@@ -388,7 +388,7 @@ export default function StockagePage() {
               </div>
             </div>
             {uploading.size > 0 && (
-              <p className="mt-2 text-sm text-[#A7B7A8]">Upload en cours…</p>
+              <p className="mt-2 text-sm text-[#A7AEA8]">Upload en cours…</p>
             )}
           </section>
         )}
@@ -396,17 +396,17 @@ export default function StockagePage() {
         {/* Liste des fichiers */}
         <section className="mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-[#F2F7F3]">Fichiers de votre établissement</h2>
+            <h2 className="font-bold text-[#EEF1EE]">Fichiers de votre établissement</h2>
           </div>
           {files.length === 0 ? (
             <div className="mt-6"><Vide titre="Aucun fichier" detail="Aucun fichier n'a encore été uploadé pour votre établissement." /></div>
           ) : (
-            <div className="carte rounded-xl border border-[#8FB59B]/10">
+            <div className="carte rounded-xl border border-[#C6AA78]/10">
               {/* Session 3 (UX globale) — défilement horizontal local maîtrisé :
                   le tableau 6 colonnes n'est plus coupé par overflow-hidden. */}
               <div className="table-wrap">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                   <tr>
                     <th className="px-5 py-3">Fichier</th>
                     <th className="px-5 py-3">Catégorie</th>
@@ -415,23 +415,23 @@ export default function StockagePage() {
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {files.map((f) => (
                     <tr key={f.id}>
                       <td className="px-5 py-4">
-                        <p className="font-semibold text-[#F2F7F3]">{f.object_path.split("/").pop()}</p>
-                        <p className="text-[11px] text-[#A7B7A8]">{f.object_path}</p>
+                        <p className="font-semibold text-[#EEF1EE]">{f.object_path.split("/").pop()}</p>
+                        <p className="text-[11px] text-[#A7AEA8]">{f.object_path}</p>
                       </td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{f.category}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{formatSize(f.size_bytes)}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{formatDate(f.created_at)}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">{f.category}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">{formatSize(f.size_bytes)}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">{formatDate(f.created_at)}</td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => downloadFile(f)}
                             disabled={uploading.size > 0 || deleting.has(f.id)}
-                            className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-3.5 py-2 text-xs font-semibold text-[#E8ECE8] transition hover:bg-[#344440] disabled:opacity-40"
+                            className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-3.5 py-2 text-xs font-semibold text-[#D8DAD5] transition hover:bg-[#323d37] disabled:opacity-40"
                           >
                             Télécharger
                           </button>
@@ -455,7 +455,7 @@ export default function StockagePage() {
           <CartesMobileDataTable colonnes={cartesStockage} lignes={files} actions={actionsStockage} />
         </section>
 
-        {notice && <p role="status" className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+        {notice && <p role="status" className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
         {erreur && <div className="mt-4"><Erreur message={erreur} /></div>}
       </div>
       </main>

@@ -61,7 +61,7 @@ export default function ManagerInterventionsPage() {
               <h1 style={{ margin: 0, fontSize: "clamp(26px, 3.4vw, 36px)", fontWeight: 900, letterSpacing: "-0.03em" }}>
                 Interventions
               </h1>
-              <p style={{ margin: "6px 0 0", color: "#9fb3a5", fontSize: 14 }}>
+              <p style={{ margin: "6px 0 0", color: "#a2b2a7", fontSize: 14 }}>
                 Supervision manager — cartes d&apos;interventions, KPI réels et transfert AUTO POS.
               </p>
             </div>

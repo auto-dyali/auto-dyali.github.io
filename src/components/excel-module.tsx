@@ -497,38 +497,38 @@ export function ExcelModule() {
       {/* KPI réels */}
       <div className="grid gap-4 sm:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Produits exportables</p>
+          <p className="text-xs text-[#A7AEA8]">Produits exportables</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : produits.length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Clients exportables</p>
+          <p className="text-xs text-[#A7AEA8]">Clients exportables</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : clients.length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Véhicules exportables</p>
+          <p className="text-xs text-[#A7AEA8]">Véhicules exportables</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : voitures.length}</p>
         </article>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Export */}
         <section className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Export</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Export</p>
           <h2 className="titre-or mt-1 text-xl font-extrabold">Télécharger des fichiers Excel</h2>
-          <p className="mt-2 text-sm leading-6 text-[#A7B7A8]">
+          <p className="mt-2 text-sm leading-6 text-[#A7AEA8]">
             Données réelles de votre base Supabase — aucun échantillon fictif.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={exporterProduits} disabled={loading || !produits.length} className="btn-or px-4 py-2.5 text-sm disabled:opacity-40">
               Exporter les produits (.xlsx)
             </button>
-            <button type="button" onClick={exporterClients} disabled={loading || !clients.length} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2.5 text-sm text-[#DFE7E2] disabled:opacity-40">
+            <button type="button" onClick={exporterClients} disabled={loading || !clients.length} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2.5 text-sm text-[#D8DAD5] disabled:opacity-40">
               Exporter les clients (.xlsx)
             </button>
-            <button type="button" onClick={exporterVoitures} disabled={loading || !voitures.length} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2.5 text-sm text-[#DFE7E2] disabled:opacity-40">
+            <button type="button" onClick={exporterVoitures} disabled={loading || !voitures.length} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2.5 text-sm text-[#D8DAD5] disabled:opacity-40">
               Exporter les voitures (.xlsx)
             </button>
           </div>
@@ -536,10 +536,10 @@ export function ExcelModule() {
 
         {/* Import véhicules (Phase 5.4) */}
         <section className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Import</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Import</p>
           <h2 className="titre-or mt-1 text-xl font-extrabold">Importer des véhicules</h2>
-          <p className="mt-2 text-sm leading-6 text-[#A7B7A8]">
-            Colonnes attendues : <strong className="text-[#DFE7E2]">Immatriculation, VIN, Marque, Modèle, Année, Motorisation, Carburant, Cylindrée, Boîte de vitesses, Couleur, Date mise en circulation, Kilométrage, Client (code)</strong>.
+          <p className="mt-2 text-sm leading-6 text-[#A7AEA8]">
+            Colonnes attendues : <strong className="text-[#D8DAD5]">Immatriculation, VIN, Marque, Modèle, Année, Motorisation, Carburant, Cylindrée, Boîte de vitesses, Couleur, Date mise en circulation, Kilométrage, Client (code)</strong>.
             Les doublons (immatriculation ou VIN déjà présent) sont ignorés — aucun doublon n&apos;est créé.
             Le rapprochement client se fait par téléphone ou code si fourni.
           </p>
@@ -558,21 +558,21 @@ export function ExcelModule() {
                 }}
               />
             </label>
-            <button type="button" onClick={modeleVoitures} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2.5 text-sm text-[#DFE7E2]">
+            <button type="button" onClick={modeleVoitures} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2.5 text-sm text-[#D8DAD5]">
               Télécharger le modèle
             </button>
           </div>
-          <p className="text-xs text-[#7FBF9E] mt-2">
+          <p className="text-xs text-[#8FC3A5] mt-2">
             Le modèle contient les en-têtes exacts attendus. Remplissez-le puis importez-le.
           </p>
         </section>
 
         {/* Import produits (existant) */}
         <section className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Import</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Import</p>
           <h2 className="titre-or mt-1 text-xl font-extrabold">Importer un catalogue</h2>
-          <p className="mt-2 text-sm leading-6 text-[#A7B7A8]">
-            Colonnes attendues : <strong className="text-[#DFE7E2]">SKU, Nom, Categorie, Prix achat, Prix vente, Stock</strong>.
+          <p className="mt-2 text-sm leading-6 text-[#A7AEA8]">
+            Colonnes attendues : <strong className="text-[#D8DAD5]">SKU, Nom, Categorie, Prix achat, Prix vente, Stock</strong>.
             Les doublons (SKU déjà présent) sont ignorés — aucun doublon n&apos;est créé.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -590,7 +590,7 @@ export function ExcelModule() {
                 }}
               />
             </label>
-            <button type="button" onClick={modeleProduits} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2.5 text-sm text-[#DFE7E2]">
+            <button type="button" onClick={modeleProduits} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2.5 text-sm text-[#D8DAD5]">
               Télécharger le modèle
             </button>
           </div>
@@ -600,9 +600,9 @@ export function ExcelModule() {
       {/* Rapport d'erreurs */}
       {rapport && 'importees' in rapport && (
         <section className="carte overflow-hidden">
-          <div className="border-b border-[#8FB59B]/10 p-5">
+          <div className="border-b border-[#C6AA78]/10 p-5">
             <h2 className="font-bold">Rapport d&apos;import véhicules</h2>
-            <p className="mt-1 text-xs text-[#A7B7A8]">
+            <p className="mt-1 text-xs text-[#A7AEA8]">
               {rapport.total} ligne(s) lue(s) — {rapport.importees} importée(s), {rapport.doublons} doublon(s) ignoré(s), {rapport.erreurs.length} erreur(s).
               {rapport.clients_rapproches} client(s) rapproché(s), {rapport.clients_inconnus} client(s) inconnu(s).
             </p>
@@ -610,27 +610,27 @@ export function ExcelModule() {
           {rapport.erreurs.length ? (
             <div className="max-h-80 overflow-y-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                   <tr><th className="px-5 py-3">Ligne</th><th className="px-5 py-3">Motif</th></tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {rapport.erreurs.map((err, index) => (
-                    <tr key={`${err.ligne}-${index}`}><td className="px-5 py-3 font-mono text-[#DFE7E2]">{err.ligne}</td><td className="px-5 py-3 text-[#C5716B]">{err.motif}</td></tr>
+                    <tr key={`${err.ligne}-${index}`}><td className="px-5 py-3 font-mono text-[#D8DAD5]">{err.ligne}</td><td className="px-5 py-3 text-[#C5716B]">{err.motif}</td></tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="p-6 text-sm text-[#5D9E7F]">Aucune erreur — toutes les lignes valides ont été traitées.</p>
+            <p className="p-6 text-sm text-[#6FA88B]">Aucune erreur — toutes les lignes valides ont été traitées.</p>
           )}
-          <p className="mt-2 text-xs text-[#8FB59B]">
+          <p className="mt-2 text-xs text-[#C6AA78]">
             Les doublons (immatriculation ou VIN déjà présent dans l&apos;établissement) sont ignorés.
             Le rapprochement client se fait par téléphone si fourni.
           </p>
         </section>
       )}
       {rapport && 'importees' in rapport && rapport.total && rapport.importees === 0 && rapport.doublons === 0 && rapport.erreurs.length === 0 && (
-        <p className="mt-2 text-xs text-[#8FB59B]">
+        <p className="mt-2 text-xs text-[#C6AA78]">
           Aucune donnée valide à traiter.
         </p>
       )}

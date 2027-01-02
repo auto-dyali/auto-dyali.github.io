@@ -35,12 +35,12 @@ export default function TableauDeBordPage() {
         {/* Zone D — Analyses : évolution financière, répartition, alertes. */}
         <section aria-label="Graphiques et alertes" className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-12">
           <div className="dash-panel neon-panel ad-panel-satin p-3 xl:col-span-4">
-            <h2 className="mb-1.5 text-[12.5px] font-extrabold tracking-tight text-[#F2F7F3]">Évolution Financière</h2>
+            <h2 className="mb-1.5 text-[12.5px] font-extrabold tracking-tight text-[#EEF1EE]">Évolution Financière</h2>
             <CourbeCAReelle />
           </div>
 
           <div className="dash-panel neon-panel ad-panel-satin p-3 xl:col-span-4">
-            <h2 className="mb-1.5 text-[12.5px] font-extrabold tracking-tight text-[#F2F7F3]">Répartition des Activités</h2>
+            <h2 className="mb-1.5 text-[12.5px] font-extrabold tracking-tight text-[#EEF1EE]">Répartition des Activités</h2>
             <div className="dash-donut"><DonutCAReel /></div>
           </div>
 

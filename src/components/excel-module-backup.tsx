@@ -208,35 +208,35 @@ export function ExcelModule() {
       {/* KPI réels */}
       <div className="grid gap-4 sm:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Produits exportables</p>
+          <p className="text-xs text-[#A7AEA8]">Produits exportables</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : produits.length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Clients exportables</p>
+          <p className="text-xs text-[#A7AEA8]">Clients exportables</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : clients.length}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Dernier import</p>
+          <p className="text-xs text-[#A7AEA8]">Dernier import</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{rapport ? `${rapport.crees} créés` : "—"}</p>
         </article>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Export */}
         <section className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Export</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Export</p>
           <h2 className="titre-or mt-1 text-xl font-extrabold">Télécharger des fichiers Excel</h2>
-          <p className="mt-2 text-sm leading-6 text-[#A7B7A8]">
+          <p className="mt-2 text-sm leading-6 text-[#A7AEA8]">
             Données réelles de votre base Supabase — aucun échantillon fictif.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={exporterProduits} disabled={loading || !produits.length} className="btn-or px-4 py-2.5 text-sm disabled:opacity-40">
               Exporter les produits (.xlsx)
             </button>
-            <button type="button" onClick={exporterClients} disabled={loading || !clients.length} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2.5 text-sm text-[#DFE7E2] disabled:opacity-40">
+            <button type="button" onClick={exporterClients} disabled={loading || !clients.length} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2.5 text-sm text-[#D8DAD5] disabled:opacity-40">
               Exporter les clients (.xlsx)
             </button>
           </div>
@@ -244,10 +244,10 @@ export function ExcelModule() {
 
         {/* Import */}
         <section className="carte p-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Import</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Import</p>
           <h2 className="titre-or mt-1 text-xl font-extrabold">Importer un catalogue</h2>
-          <p className="mt-2 text-sm leading-6 text-[#A7B7A8]">
-            Colonnes attendues : <strong className="text-[#DFE7E2]">SKU, Nom, Categorie, Prix achat, Prix vente, Stock</strong>.
+          <p className="mt-2 text-sm leading-6 text-[#A7AEA8]">
+            Colonnes attendues : <strong className="text-[#D8DAD5]">SKU, Nom, Categorie, Prix achat, Prix vente, Stock</strong>.
             Les doublons (SKU déjà présent) sont ignorés — aucun doublon n’est créé.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -265,7 +265,7 @@ export function ExcelModule() {
                 }}
               />
             </label>
-            <button type="button" onClick={modeleProduits} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2.5 text-sm text-[#DFE7E2]">
+            <button type="button" onClick={modeleProduits} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2.5 text-sm text-[#D8DAD5]">
               Télécharger le modèle
             </button>
           </div>
@@ -275,22 +275,22 @@ export function ExcelModule() {
       {/* Rapport d’erreurs */}
       {rapport && (
         <section className="carte overflow-hidden">
-          <div className="border-b border-[#8FB59B]/10 p-5">
+          <div className="border-b border-[#C6AA78]/10 p-5">
             <h2 className="font-bold">Rapport d’import</h2>
-            <p className="mt-1 text-xs text-[#A7B7A8]">
+            <p className="mt-1 text-xs text-[#A7AEA8]">
               {rapport.total} ligne(s) lue(s) — {rapport.crees} créée(s), {rapport.doublons} doublon(s) ignoré(s), {rapport.erreurs.length} erreur(s).
             </p>
           </div>
           {rapport.erreurs.length ? (
             <div className="max-h-72 overflow-y-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                   <tr><th className="px-5 py-3">Ligne</th><th className="px-5 py-3">Motif</th></tr>
                 </thead>
-                <tbody className="divide-y divide-[#8FB59B]/10">
+                <tbody className="divide-y divide-[#C6AA78]/10">
                   {rapport.erreurs.map((err, index) => (
                     <tr key={`${err.ligne}-${index}`}>
-                      <td className="px-5 py-3 font-mono text-[#DFE7E2]">{err.ligne}</td>
+                      <td className="px-5 py-3 font-mono text-[#D8DAD5]">{err.ligne}</td>
                       <td className="px-5 py-3 text-[#C5716B]">{err.motif}</td>
                     </tr>
                   ))}
@@ -298,7 +298,7 @@ export function ExcelModule() {
               </table>
             </div>
           ) : (
-            <p className="p-6 text-sm text-[#5D9E7F]">Aucune erreur — toutes les lignes valides ont été traitées.</p>
+            <p className="p-6 text-sm text-[#6FA88B]">Aucune erreur — toutes les lignes valides ont été traitées.</p>
           )}
         </section>
       )}

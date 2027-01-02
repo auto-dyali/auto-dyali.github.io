@@ -58,10 +58,10 @@ export const THEME_DESCRIPTIONS: Record<ThemeType, string> = {
 export const DEFAULT_THEME: ThemeValues = {
   theme_name: "default",
   mode: "sombre",
-  background_color: "#252d2d",
+  background_color: "#111514",
   background_image_url: null,
   background_texture: "none",
-  background_texture_color: "#8fb59b",
+  background_texture_color: "#c6aa78",
   background_texture_opacity: 0.08,
   background_image_position: "center",
   background_image_size: "cover",
@@ -74,35 +74,66 @@ export const DEFAULT_THEME: ThemeValues = {
   sidebar_image_position: "center",
   card_background_image_url: null,
   card_background_opacity: 0.15,
-  sidebar_bg_color: "#2c3735",
-  sidebar_text_color: "#a7b7a8",
-  sidebar_icon_color: "#8fb59b",
-  sidebar_selected_color: "#5d9e7f",
-  header_bg_color: "#1a211e",
-  header_text_color: "#e8ece8",
-  card_bg_color: "#2c3735",
-  card_border_color: "#46524d",
-  button_primary_color: "#49675b",
-  button_secondary_color: "#344440",
-  text_color: "#e8ece8",
-  title_color: "#d0c6ae",
-  border_color: "#46524d",
-  separator_color: "#46524d",
-  shadow_color: "rgba(0, 0, 0, 0.22)",
-  notification_color: "#5d9e7f",
+  sidebar_bg_color: "#1c2421",
+  sidebar_text_color: "#a7aea8",
+  sidebar_icon_color: "#84998b",
+  sidebar_selected_color: "#c6aa78",
+  header_bg_color: "#1c2421",
+  header_text_color: "#d8dad5",
+  card_bg_color: "#29322e",
+  card_border_color: "#39433e",
+  button_primary_color: "#c6aa78",
+  button_secondary_color: "#323d37",
+  text_color: "#d8dad5",
+  title_color: "#c6aa78",
+  border_color: "#39433e",
+  separator_color: "#323d37",
+  shadow_color: "rgba(0, 0, 0, 0.28)",
+  notification_color: "#84998b",
   status_color: "#d6a34d",
-  accent_color: "#8fb59b",
+  accent_color: "#c6aa78",
+};
+
+/**
+ * SIGNATURE — identité Super Admin « institutionnelle / technique » :
+ * graphite acier plus froid que le Pro (obsidienne chaude + champagne),
+ * mêmes finitions premium. Le mécanisme de thème dynamique par type
+ * (sauvegarde Supabase `super_admin`) reste inchangé : ces valeurs ne
+ * sont que les défauts de repli.
+ */
+export const DEFAULT_THEME_SUPER_ADMIN: ThemeValues = {
+  ...DEFAULT_THEME,
+  theme_name: "super-admin-signature",
+  background_color: "#10161a",
+  background_texture_color: "#7e93a8",
+  sidebar_bg_color: "#151d23",
+  sidebar_text_color: "#98a3a6",
+  sidebar_icon_color: "#7e93a8",
+  sidebar_selected_color: "#c6aa78",
+  header_bg_color: "#151d23",
+  header_text_color: "#d5dada",
+  card_bg_color: "#222c34",
+  card_border_color: "#33404a",
+  button_primary_color: "#c6aa78",
+  button_secondary_color: "#2a3640",
+  text_color: "#d5dada",
+  title_color: "#c6aa78",
+  border_color: "#33404a",
+  separator_color: "#2a3640",
+  shadow_color: "rgba(0, 0, 0, 0.30)",
+  notification_color: "#7e93a8",
+  accent_color: "#c6aa78",
 };
 
 export const DEFAULT_THEMES: Record<ThemeType, ThemeValues> = {
-  super_admin: { ...DEFAULT_THEME },
+  super_admin: { ...DEFAULT_THEME_SUPER_ADMIN },
   auto_dyali_pro: { ...DEFAULT_THEME },
 };
 
 export const PALETTES: { id: string; label: string; values: Partial<ThemeValues> }[] = [
-  { id: "graphite-vert", label: "Graphite vert", values: { ...DEFAULT_THEME } },
-  { id: "nuit-profonde", label: "Nuit profonde", values: { mode: "sombre", background_color: "#0f1720", sidebar_bg_color: "#1c252a", sidebar_text_color: "#9fb3c8", sidebar_icon_color: "#5d9e7f", sidebar_selected_color: "#3d9e7f", header_bg_color: "#0b111e", header_text_color: "#e8ece8", card_bg_color: "#1c252a", card_border_color: "#2d3a43", button_primary_color: "#2d5a5c", button_secondary_color: "#243036", text_color: "#dbe7ec", title_color: "#a9c6d4", border_color: "#2d3a43", separator_color: "#243036", notification_color: "#4fb3a8", status_color: "#e8a84d", accent_color: "#4fb3a8" } },
-  { id: "champagne-mineral", label: "Champagne minéral", values: { mode: "clair", background_color: "#f4f1ea", sidebar_bg_color: "#ffffff", sidebar_text_color: "#5a6b63", sidebar_icon_color: "#49675b", sidebar_selected_color: "#7fbf9e", header_bg_color: "#ffffff", header_text_color: "#3a4b43", card_bg_color: "#ffffff", card_border_color: "#d8dccc", button_primary_color: "#49675b", button_secondary_color: "#e8ece8", text_color: "#3a4b43", title_color: "#2c3d37", border_color: "#d8dccc", separator_color: "#e8ece8", notification_color: "#5d9e7f", status_color: "#e8a84d", accent_color: "#8fb59b" } },
+  { id: "graphite-vert", label: "Obsidienne & Champagne", values: { ...DEFAULT_THEME } },
+  { id: "nuit-profonde", label: "Nuit profonde", values: { mode: "sombre", background_color: "#0f1720", sidebar_bg_color: "#1c252a", sidebar_text_color: "#9fb3c8", sidebar_icon_color: "#6fa88b", sidebar_selected_color: "#3d9e7f", header_bg_color: "#0b111e", header_text_color: "#d8dad5", card_bg_color: "#1c252a", card_border_color: "#2d3a43", button_primary_color: "#2d5a5c", button_secondary_color: "#243036", text_color: "#dbe7ec", title_color: "#a9c6d4", border_color: "#2d3a43", separator_color: "#243036", notification_color: "#4fb3a8", status_color: "#e8a84d", accent_color: "#4fb3a8" } },
+  { id: "champagne-mineral", label: "Champagne minéral", values: { mode: "clair", background_color: "#f4f1ea", sidebar_bg_color: "#ffffff", sidebar_text_color: "#5a6b63", sidebar_icon_color: "#84998b", sidebar_selected_color: "#8fc3a5", header_bg_color: "#ffffff", header_text_color: "#3a4b43", card_bg_color: "#ffffff", card_border_color: "#d8dccc", button_primary_color: "#84998b", button_secondary_color: "#d8dad5", text_color: "#3a4b43", title_color: "#2c3d37", border_color: "#d8dccc", separator_color: "#d8dad5", notification_color: "#6fa88b", status_color: "#e8a84d", accent_color: "#c6aa78" } },
   { id: "ardoise-cuivre", label: "Ardoise cuivre", values: { mode: "sombre", background_color: "#1f2326", sidebar_bg_color: "#2a2f33", sidebar_text_color: "#c7c2ba", sidebar_icon_color: "#d2a06a", sidebar_selected_color: "#b97a56", header_bg_color: "#181b1e", header_text_color: "#f0e8de", card_bg_color: "#2a2f33", card_border_color: "#4a4f54", button_primary_color: "#b97a56", button_secondary_color: "#3a3f44", text_color: "#efe8df", title_color: "#f2c38f", border_color: "#4a4f54", separator_color: "#3f454a", notification_color: "#d2a06a", status_color: "#e0b35a", accent_color: "#d2a06a" } },
 ];
 
@@ -120,7 +151,7 @@ export const TEXTURES: { id: string; label: string; css: (color: string, opacity
 ];
 
 function hexToRgba(input: string, alpha: number): string {
-  const hex = (input || "#8fb59b").replace("#", "").trim();
+  const hex = (input || "#c6aa78").replace("#", "").trim();
   const full = hex.length === 3 ? hex.split("").map((x) => x + x).join("") : hex.padEnd(6, "0").slice(0, 6);
   const n = parseInt(full, 16);
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -249,8 +280,8 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
   const [erreur, setErreur] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeTheme, setActiveTheme] = useState<ThemeType>(allowedThemeTypes[0] ?? "auto_dyali_pro");
-  const [themes, setThemes] = useState<Record<ThemeType, ThemeValues>>({ super_admin: { ...DEFAULT_THEME }, auto_dyali_pro: { ...DEFAULT_THEME } });
-  const [drafts, setDrafts] = useState<Record<ThemeType, ThemeValues>>({ super_admin: { ...DEFAULT_THEME }, auto_dyali_pro: { ...DEFAULT_THEME } });
+  const [themes, setThemes] = useState<Record<ThemeType, ThemeValues>>({ super_admin: { ...DEFAULT_THEMES.super_admin }, auto_dyali_pro: { ...DEFAULT_THEMES.auto_dyali_pro } });
+  const [drafts, setDrafts] = useState<Record<ThemeType, ThemeValues>>({ super_admin: { ...DEFAULT_THEMES.super_admin }, auto_dyali_pro: { ...DEFAULT_THEMES.auto_dyali_pro } });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
   const [livePreview, setLivePreview] = useState(true);
@@ -387,50 +418,50 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
     e.target.value = "";
     if (f) void handleUpload(kind, f);
   };
-  if (loading) return <div className="text-sm text-[#A7B7A8]">Chargement des thèmes…</div>;
+  if (loading) return <div className="text-sm text-[#A7AEA8]">Chargement des thèmes…</div>;
 
   return (
     <div className="space-y-6">
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {erreur && <div className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{erreur}</div>}
 
       {allowedThemeTypes.length > 1 && (
         <section className="flex gap-4">
           {allowedThemeTypes.map((t) => (
-            <button key={t} onClick={() => setActiveTheme(t)} className={"flex-1 rounded-xl p-5 border-2 transition-all " + (activeTheme === t ? "border-[#8fb59b] bg-[#2c3735]" : "border-[#46524d] bg-[#1f2827]") }>
+            <button key={t} onClick={() => setActiveTheme(t)} className={"flex-1 rounded-xl p-5 border-2 transition-all " + (activeTheme === t ? "border-[#c6aa78] bg-[#29322e]" : "border-[#39433e] bg-[#1f2827]") }>
               <div className="flex items-center gap-2 justify-center">
-                <span className={t === "super_admin" ? "bg-[#8fb59b] text-[#04120c] w-10 h-10 rounded flex items-center justify-center" : "bg-[#344440] text-[#8fb59b] w-10 h-10 rounded flex items-center justify-center"}>{t === "super_admin" ? "⚙" : "🏢"}</span>
+                <span className={t === "super_admin" ? "bg-[#c6aa78] text-[#171914] w-10 h-10 rounded flex items-center justify-center" : "bg-[#323d37] text-[#c6aa78] w-10 h-10 rounded flex items-center justify-center"}>{t === "super_admin" ? "⚙" : "🏢"}</span>
                 <span className="text-xs font-semibold">{THEME_LABELS[t]}</span>
               </div>
-              <p className="text-[10px] text-[#8FB59B]/70 mt-2 text-center">{THEME_DESCRIPTIONS[t]}</p>
+              <p className="text-[10px] text-[#C6AA78]/70 mt-2 text-center">{THEME_DESCRIPTIONS[t]}</p>
             </button>
           ))}
         </section>
       )}
 
-      <section className="carte-premium p-6 rounded-xl border border-[#8FB59B]/20">
+      <section className="carte-premium p-6 rounded-xl border border-[#C6AA78]/20">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
-            <h2 className="text-lg font-bold text-[#E8ECE8]">{THEME_LABELS[activeTheme]} — Personnalisation</h2>
-            <p className="text-xs text-[#A7B7A8] mt-1">Aperçu immédiat activé ; enregistrez pour rendre les changements persistants.</p>
+            <h2 className="text-lg font-bold text-[#D8DAD5]">{THEME_LABELS[activeTheme]} — Personnalisation</h2>
+            <p className="text-xs text-[#A7AEA8] mt-1">Aperçu immédiat activé ; enregistrez pour rendre les changements persistants.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="flex items-center gap-2 text-xs text-[#A7B7A8] mr-2"><input type="checkbox" checked={livePreview} onChange={(e)=>setLivePreview(e.target.checked)} />Aperçu immédiat</label>
-            <button onClick={handleCancel} className="px-4 py-2 rounded text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+            <label className="flex items-center gap-2 text-xs text-[#A7AEA8] mr-2"><input type="checkbox" checked={livePreview} onChange={(e)=>setLivePreview(e.target.checked)} />Aperçu immédiat</label>
+            <button onClick={handleCancel} className="px-4 py-2 rounded text-sm text-[#A7AEA8] hover:bg-[#323d37]">Annuler</button>
             <button onClick={() => void handleReset()} className="px-4 py-2 rounded text-sm text-[#C5716B] hover:bg-[#C5716B]/10">Restaurer par défaut</button>
-            <button onClick={handleApplyPreview} className="px-4 py-2 rounded bg-[#344440] text-[#E8ECE8] text-sm font-semibold hover:bg-[#3f5250]">Aperçu</button>
-            <button onClick={() => void handleSave()} disabled={saving} className="px-4 py-2 rounded bg-[#5d9e7f] text-[#04120c] font-semibold hover:bg-[#7fbf9e] disabled:opacity-40">{saving ? "Enregistrement…" : "Enregistrer"}</button>
+            <button onClick={handleApplyPreview} className="px-4 py-2 rounded bg-[#323d37] text-[#D8DAD5] text-sm font-semibold hover:bg-[#3f5250]">Aperçu</button>
+            <button onClick={() => void handleSave()} disabled={saving} className="px-4 py-2 rounded bg-[#6fa88b] text-[#171914] font-semibold hover:bg-[#8fc3a5] disabled:opacity-40">{saving ? "Enregistrement…" : "Enregistrer"}</button>
           </div>
         </div>
 
         <div className="space-y-8">
           <Section title="1. Couleurs" subtitle="Palette prédéfinie, sélecteur couleur et code HEX.">
             <div className="mb-4">
-              <p className="text-xs text-[#A7B7A8] mb-2">Palettes prédéfinies</p>
+              <p className="text-xs text-[#A7AEA8] mb-2">Palettes prédéfinies</p>
               <div className="flex flex-wrap gap-2">
                 {PALETTES.map((p) => (
-                  <button key={p.id} onClick={() => setDrafts((prev) => ({ ...prev, [activeTheme]: { ...prev[activeTheme], ...p.values } }))} className="px-3 py-2 rounded-lg border border-[#46524d] text-xs hover:border-[#8fb59b] bg-[#252d2d]">
-                    <span className="inline-block w-3 h-3 rounded-full mr-2 align-middle" style={{backgroundColor:(p.values.background_color as string)||'#252d2d'}} />
+                  <button key={p.id} onClick={() => setDrafts((prev) => ({ ...prev, [activeTheme]: { ...prev[activeTheme], ...p.values } }))} className="px-3 py-2 rounded-lg border border-[#39433e] text-xs hover:border-[#c6aa78] bg-[#111514]">
+                    <span className="inline-block w-3 h-3 rounded-full mr-2 align-middle" style={{backgroundColor:(p.values.background_color as string)||'#111514'}} />
                     {p.label}
                   </button>
                 ))}
@@ -455,7 +486,7 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
           <Section title="2. Arrière-plan et textures" subtitle="Texture professionnelle, intensité et lisibilité préservée.">
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               <div>
-                <label className="text-xs text-[#A7B7A8]">Texture</label>
+                <label className="text-xs text-[#A7AEA8]">Texture</label>
                 <select value={current.background_texture} onChange={(e)=>setField("background_texture", e.target.value)} className="champ mt-2 min-h-10 text-xs">
                   {TEXTURES.map((t)=><option key={t.id} value={t.id}>{t.label}</option>)}
                 </select>
@@ -463,20 +494,20 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
               <ColorGroup label="Couleur de texture" value={current.background_texture_color} onChange={(v)=>setField("background_texture_color",v)} onDefault={()=>setField("background_texture_color",DEFAULT_THEME.background_texture_color)} />
               <RangeField label="Intensité texture" value={current.background_texture_opacity} min={0} max={0.4} step={0.01} onChange={(v)=>setField("background_texture_opacity",v)} />
               <div>
-                <label className="text-xs text-[#A7B7A8]">Position image de fond</label>
+                <label className="text-xs text-[#A7AEA8]">Position image de fond</label>
                 <select value={current.background_image_position} onChange={(e)=>setField("background_image_position", e.target.value)} className="champ mt-2 min-h-10 text-xs">
                   {['center','top','bottom','left','right'].map(v=><option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
               <div>
-                <label className="text-xs text-[#A7B7A8]">Taille image de fond</label>
+                <label className="text-xs text-[#A7AEA8]">Taille image de fond</label>
                 <select value={current.background_image_size} onChange={(e)=>setField("background_image_size", e.target.value)} className="champ mt-2 min-h-10 text-xs">
                   {['cover','contain','auto'].map(v=><option key={v} value={v}>{v}</option>)}
                 </select>
               </div>
               <RangeField label="Opacité image de fond" value={current.background_image_opacity} min={0} max={1} step={0.05} onChange={(v)=>setField("background_image_opacity",v)} />
             </div>
-            <p className="text-[11px] text-[#A7B7A8] mt-3">Conseil : gardez une intensité faible pour préserver la lisibilité des textes et boutons.</p>
+            <p className="text-[11px] text-[#A7AEA8] mt-3">Conseil : gardez une intensité faible pour préserver la lisibilité des textes et boutons.</p>
           </Section>
 
           <Section title="3. Images personnalisées" subtitle="Images importées (JPG/PNG/WebP/SVG), aperçu, remplacement/suppression. Stockage sécurisé (pas de Base64 en base).">
@@ -496,12 +527,12 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
               <div className="space-y-4">
                 <RangeField label="Taille du logo (%)" value={current.logo_size} min={40} max={220} step={5} onChange={(v)=>setField('logo_size',Math.round(v))} />
                 <div>
-                  <label className="text-xs text-[#A7B7A8]">Position du logo</label>
+                  <label className="text-xs text-[#A7AEA8]">Position du logo</label>
                   <select value={current.logo_position} onChange={(e)=>setField('logo_position', e.target.value)} className="champ mt-2 min-h-10 text-xs">
                     {['left','center','right'].map(v=><option key={v} value={v}>{v}</option>)}
                   </select>
                 </div>
-                <p className="text-[11px] text-[#A7B7A8]">Le logo Super Admin reste indépendant des logos établissement.</p>
+                <p className="text-[11px] text-[#A7AEA8]">Le logo Super Admin reste indépendant des logos établissement.</p>
               </div>
             </div>
           </Section>
@@ -512,7 +543,7 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
               <div className="space-y-4">
                 <RangeField label="Opacité image latérale" value={current.sidebar_image_opacity} min={0} max={1} step={0.05} onChange={(v)=>setField('sidebar_image_opacity',v)} />
                 <div>
-                  <label className="text-xs text-[#A7B7A8]">Position image latérale</label>
+                  <label className="text-xs text-[#A7AEA8]">Position image latérale</label>
                   <select value={current.sidebar_image_position} onChange={(e)=>setField('sidebar_image_position', e.target.value)} className="champ mt-2 min-h-10 text-xs">
                     {['center','top','bottom','left','right'].map(v=><option key={v} value={v}>{v}</option>)}
                   </select>
@@ -532,25 +563,25 @@ export function ThemeCustomizer({ scope, establishmentId = null, allowedThemeTyp
 
 function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="border-t border-[#46524d] pt-6">
-      <h3 className="text-sm font-bold text-[#E8ECE8]">{title}</h3>
-      {subtitle && <p className="text-xs text-[#A7B7A8] mt-1 mb-4">{subtitle}</p>}
+    <div className="border-t border-[#39433e] pt-6">
+      <h3 className="text-sm font-bold text-[#D8DAD5]">{title}</h3>
+      {subtitle && <p className="text-xs text-[#A7AEA8] mt-1 mb-4">{subtitle}</p>}
       <div className={!subtitle ? "mt-4" : ""}>{children}</div>
     </div>
   );
 }
 
 function ColorGroup({ label, value, onChange, onDefault }: { label: string; value: string; onChange: (v: string) => void; onDefault?: () => void }) {
-  const safe = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value : "#252d2d";
+  const safe = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value) ? value : "#111514";
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs text-[#A7B7A8]">{label}</label>
-        {onDefault && <button type="button" onClick={onDefault} className="text-[10px] text-[#8FB59B] hover:underline">Défaut</button>}
+        <label className="text-xs text-[#A7AEA8]">{label}</label>
+        {onDefault && <button type="button" onClick={onDefault} className="text-[10px] text-[#C6AA78] hover:underline">Défaut</button>}
       </div>
       <div className="flex items-center gap-3 mt-2">
         <input type="color" value={safe} onChange={(e) => onChange(e.target.value)} className="w-10 h-10 rounded cursor-pointer border-0 bg-transparent" aria-label={label} />
-        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className="champ min-h-10 text-xs text-center" spellCheck="false" placeholder="#252d2d" />
+        <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className="champ min-h-10 text-xs text-center" spellCheck="false" placeholder="#111514" />
       </div>
     </div>
   );
@@ -559,7 +590,7 @@ function ColorGroup({ label, value, onChange, onDefault }: { label: string; valu
 function RangeField({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
   return (
     <div>
-      <div className="flex items-center justify-between"><label className="text-xs text-[#A7B7A8]">{label}</label><span className="text-[11px] text-[#8FB59B]">{value}</span></div>
+      <div className="flex items-center justify-between"><label className="text-xs text-[#A7AEA8]">{label}</label><span className="text-[11px] text-[#C6AA78]">{value}</span></div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full mt-2" />
     </div>
   );
@@ -568,22 +599,22 @@ function RangeField({ label, value, min, max, step, onChange }: { label: string;
 function ResolvedImg({ value, alt, className }: { value: string | null; alt: string; className?: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => { let ok = true; void resolveThemeAssetUrl(value).then((u) => { if (ok) setSrc(u); }); return () => { ok = false; }; }, [value]);
-  if (!src) return <div className={"bg-[#1a211e] border border-dashed border-[#46524d] rounded-lg flex items-center justify-center text-xs text-[#A7B7A8] " + (className || "h-28")}>Aucune image</div>;
+  if (!src) return <div className={"bg-[#1c2421] border border-dashed border-[#39433e] rounded-lg flex items-center justify-center text-xs text-[#A7AEA8] " + (className || "h-28")}>Aucune image</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} className={className || "h-28 w-full object-cover rounded-lg border border-[#46524d]"} />;
+  return <img src={src} alt={alt} className={className || "h-28 w-full object-cover rounded-lg border border-[#39433e]"} />;
 }
 
 function ImageField({ label, value, uploading, onPick, onRemove, onUrl }: { label: string; value: string | null; uploading: boolean; onPick: () => void; onRemove: () => void; onUrl: (v: string) => void }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-[#A7B7A8]">{label}</p>
-      <ResolvedImg value={value} alt={label} className="h-32 w-full object-cover rounded-lg border border-[#46524d]" />
+      <p className="text-xs text-[#A7AEA8]">{label}</p>
+      <ResolvedImg value={value} alt={label} className="h-32 w-full object-cover rounded-lg border border-[#39433e]" />
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onPick} disabled={uploading} className="px-3 py-2 rounded bg-[#49675b] text-[#04120c] text-xs font-semibold disabled:opacity-40">{uploading ? "Import…" : "Importer"}</button>
+        <button type="button" onClick={onPick} disabled={uploading} className="px-3 py-2 rounded bg-[#84998b] text-[#171914] text-xs font-semibold disabled:opacity-40">{uploading ? "Import…" : "Importer"}</button>
         <button type="button" onClick={onRemove} className="px-3 py-2 rounded border border-[#C5716B]/40 text-[#C5716B] text-xs">Supprimer</button>
       </div>
       <input type="text" value={value ?? ""} onChange={(e)=>onUrl(e.target.value)} placeholder="URL ou référence storage" className="champ min-h-10 text-xs" />
-      <p className="text-[10px] text-[#8FB59B]/60">Formats JPG/PNG/WebP/SVG, max 2 Mo. Prévisualisation avant enregistrement.</p>
+      <p className="text-[10px] text-[#C6AA78]/60">Formats JPG/PNG/WebP/SVG, max 2 Mo. Prévisualisation avant enregistrement.</p>
     </div>
   );
 }
@@ -597,10 +628,10 @@ function Preview({ theme, themeType }: { theme: ThemeValues; themeType: ThemeTyp
   useEffect(() => { let ok=true; void resolveThemeAssetUrl(theme.sidebar_image_url).then(u=>{ if(ok) setSide(u); }); return ()=>{ok=false;}; }, [theme.sidebar_image_url]);
   const tex = textureStyle(theme);
   return (
-    <div className="rounded-xl border border-[#8FB59B]/20 overflow-hidden">
-      <div className="p-4 border-b border-[#46524d]">
-        <h2 className="text-lg font-bold text-[#E8ECE8]">{THEME_LABELS[themeType]} — Aperçu global</h2>
-        <p className="text-xs text-[#A7B7A8] mt-1">Aperçu en direct (avant/après enregistrement).</p>
+    <div className="rounded-xl border border-[#C6AA78]/20 overflow-hidden">
+      <div className="p-4 border-b border-[#39433e]">
+        <h2 className="text-lg font-bold text-[#D8DAD5]">{THEME_LABELS[themeType]} — Aperçu global</h2>
+        <p className="text-xs text-[#A7AEA8] mt-1">Aperçu en direct (avant/après enregistrement).</p>
       </div>
       <div className="relative p-4" style={{ backgroundColor: theme.background_color, color: theme.text_color, minHeight: 320 }}>
         {bg && <div aria-hidden className="absolute inset-0" style={{ backgroundImage:`url(${bg})`, backgroundSize: theme.background_image_size, backgroundPosition: theme.background_image_position, opacity: theme.background_image_opacity }} />}
@@ -608,7 +639,7 @@ function Preview({ theme, themeType }: { theme: ThemeValues; themeType: ThemeTyp
         <div className="relative">
           <div className="flex items-center justify-between px-4 py-3 rounded-t-lg" style={{ backgroundColor: theme.header_bg_color, color: theme.header_text_color }}>
             <div className="flex items-center gap-2" style={{ justifyContent: theme.logo_position === 'center' ? 'center' : theme.logo_position === 'right' ? 'flex-end' : 'flex-start' }}>
-              {logo ? <img src={logo} alt="Logo" style={{ height: Math.max(24, Math.round((theme.logo_size||100)*0.32)), width: 'auto' }} /> : <div className="w-8 h-8 rounded bg-[#8fb59b]" />}
+              {logo ? <img src={logo} alt="Logo" style={{ height: Math.max(24, Math.round((theme.logo_size||100)*0.32)), width: 'auto' }} /> : <div className="w-8 h-8 rounded bg-[#c6aa78]" />}
               <span className="font-bold">AUTO DYALI</span>
             </div>
             <span className="text-xs px-2 py-1 rounded" style={{ backgroundColor: hexToRgba(theme.accent_color,0.2), color: theme.accent_color }}>Actif</span>
@@ -628,7 +659,7 @@ function Preview({ theme, themeType }: { theme: ThemeValues; themeType: ThemeTyp
                 <h3 className="text-sm font-bold mb-2" style={{ color: theme.title_color }}>Fiche établissement</h3>
                 <p className="text-xs" style={{opacity:0.85}}>Texte lisible sur carte avec contraste conservé.</p>
                 <div className="mt-3 flex gap-2">
-                  <button className="px-3 py-2 rounded text-xs font-semibold" style={{ backgroundColor: theme.button_primary_color, color:'#04120c' }}>Primaire</button>
+                  <button className="px-3 py-2 rounded text-xs font-semibold" style={{ backgroundColor: theme.button_primary_color, color:'#171914' }}>Primaire</button>
                   <button className="px-3 py-2 rounded text-xs font-semibold" style={{ backgroundColor: theme.button_secondary_color, color: theme.text_color }}>Secondaire</button>
                 </div>
               </div>

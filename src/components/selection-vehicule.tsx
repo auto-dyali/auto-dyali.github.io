@@ -90,7 +90,7 @@ const classesSelect = (compact: boolean) =>
 const classesTexte = (compact: boolean) =>
   `champ w-full ${compact ? "min-h-10 text-sm" : "min-h-11"}`;
 const classesLabel = (compact: boolean) =>
-  `${compact ? "text-[11px]" : "text-xs"} text-[#A7B7A8]`;
+  `${compact ? "text-[11px]" : "text-xs"} text-[#A7AEA8]`;
 
 function nombreControle(valeur: string, max: number): number | null {
   const chiffres = valeur.replace(/\D/g, "");
@@ -237,7 +237,7 @@ export function SelectionVehicule({
             />
           </label>
           {resultatsRecherche.length > 0 && (
-            <ul className="max-h-48 overflow-y-auto rounded-lg border border-[#46524D] bg-[#122018] p-1 text-xs" role="listbox" aria-label="Résultats catalogue">
+            <ul className="max-h-48 overflow-y-auto rounded-lg border border-[#39433E] bg-[#122018] p-1 text-xs" role="listbox" aria-label="Résultats catalogue">
               {resultatsRecherche.map((r) => (
                 <li key={r.modele.id}>
                   <button
@@ -258,7 +258,7 @@ export function SelectionVehicule({
                       {r.marque.nom} · <strong>{r.modele.nom}</strong>
                     </span>
                     {r.type && (
-                      <span className="text-[10px] text-[#8FB59B]">
+                      <span className="text-[10px] text-[#C6AA78]">
                         {TYPES_VEHICULE.find((t) => t.valeur === r.type)?.libelle ?? r.type}
                       </span>
                     )}
@@ -268,7 +268,7 @@ export function SelectionVehicule({
             </ul>
           )}
           {requete.trim().length >= 2 && resultatsRecherche.length === 0 && (
-            <span className="text-[11px] text-[#A7B7A8]">
+            <span className="text-[11px] text-[#A7AEA8]">
               Aucun résultat catalogue — choisissez « Autre marque » / « Autre modèle » ci-dessous.
             </span>
           )}
@@ -336,7 +336,7 @@ export function SelectionVehicule({
           <button
             type="button"
             onClick={() => surChange({ ...VEHICULE_VIDE, typeVehicule: valeur.typeVehicule ?? "" })}
-            className="self-start text-[11px] text-[#8FB59B] hover:underline"
+            className="self-start text-[11px] text-[#C6AA78] hover:underline"
           >
             ← revenir au catalogue
           </button>
@@ -415,7 +415,7 @@ export function SelectionVehicule({
           <button
             type="button"
             onClick={() => surChange({ ...valeur, modeleNom: "", generationNom: "", motorisationNom: "", cylindree: null, puissance: null, boite: "", transmission: "" })}
-            className="self-start text-[11px] text-[#8FB59B] hover:underline"
+            className="self-start text-[11px] text-[#C6AA78] hover:underline"
           >
             ← revenir au catalogue
           </button>
@@ -486,7 +486,7 @@ export function SelectionVehicule({
                 année-modèle, ni année de commercialisation distincte. Aucune de
                 ces distinctions n'est inventée — l'année saisie est contrôlée
                 contre la plage de production de la génération choisie. */}
-            <span className="text-[11px] text-[#A7B7A8]">
+            <span className="text-[11px] text-[#A7AEA8]">
               Contrôlée sur la plage de production de la génération
               {generationActive
                 ? ` (${generationActive.anneeDebut}–${generationActive.anneeFin ?? "…"})`
@@ -549,7 +549,7 @@ export function SelectionVehicule({
               <button
                 type="button"
                 onClick={() => surChange({ ...valeur, motorisationNom: "" })}
-                className="self-start text-[11px] text-[#8FB59B] hover:underline"
+                className="self-start text-[11px] text-[#C6AA78] hover:underline"
               >
                 ← revenir aux motorisations du catalogue
               </button>

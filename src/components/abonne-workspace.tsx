@@ -743,7 +743,7 @@ export function AbonneWorkspace({
           <div className="min-w-0">
             <p className="sa3d-surtitre">AUTO DYALI · Fiche abonné professionnel</p>
             <h2 className="sa3d-titre truncate">{abonne.name}</h2>
-            <p className="mt-1 text-xs text-[#a9bdb1]">
+            <p className="mt-1 text-xs text-[#a5b6ab]">
               {txt(details.establishment?.professional_id ?? abonne.professional_id) || abonne.slug}
               {" · inscrit le "}
               {dateFrCourte(abonne.created_at)}
@@ -757,19 +757,19 @@ export function AbonneWorkspace({
         {/* KPI à profondeur 3D */}
         <div className="grid grid-cols-2 gap-2 px-4 pt-4 lg:grid-cols-4">
           <div className="sa3d-kpi">
-            <p className="text-[0.62rem] uppercase tracking-widest text-[#a9bdb1]">Abonnement</p>
+            <p className="text-[0.62rem] uppercase tracking-widest text-[#a5b6ab]">Abonnement</p>
             <p className="sa3d-kpi-valeur mt-1 text-sm font-extrabold capitalize">{statutAbo}</p>
           </div>
           <div className="sa3d-kpi">
-            <p className="text-[0.62rem] uppercase tracking-widest text-[#a9bdb1]">Échéance</p>
+            <p className="text-[0.62rem] uppercase tracking-widest text-[#a5b6ab]">Échéance</p>
             <p className="sa3d-kpi-valeur mt-1 text-sm font-extrabold">{dateFrCourte(txt(sub.current_period_end))}</p>
           </div>
           <div className="sa3d-kpi">
-            <p className="text-[0.62rem] uppercase tracking-widest text-[#a9bdb1]">Manager</p>
+            <p className="text-[0.62rem] uppercase tracking-widest text-[#a5b6ab]">Manager</p>
             <p className="sa3d-kpi-valeur mt-1 text-sm font-extrabold">{statutManager}</p>
           </div>
           <div className="sa3d-kpi">
-            <p className="text-[0.62rem] uppercase tracking-widest text-[#a9bdb1]">Modules formule</p>
+            <p className="text-[0.62rem] uppercase tracking-widest text-[#a5b6ab]">Modules formule</p>
             <p className="sa3d-kpi-valeur mt-1 text-sm font-extrabold">{modulesActifs}</p>
           </div>
         </div>
@@ -800,7 +800,7 @@ export function AbonneWorkspace({
         {/* Contenu */}
         <div className="sa3d-scroll mt-3 flex-1 px-4 pb-5">
           {chargement ? (
-            <div className="flex items-center gap-2 py-10 text-sm text-[#a9bdb1]">
+            <div className="flex items-center gap-2 py-10 text-sm text-[#a5b6ab]">
               <span className="sa3d-spinner" aria-hidden /> Chargement de la fiche…
             </div>
           ) : (
@@ -824,7 +824,7 @@ export function AbonneWorkspace({
                       </div>
                       <div>
                         <span className="sa3d-label">Stockage attribué</span>
-                        <p className="mt-1 text-sm font-semibold text-[#E8ECE8]">
+                        <p className="mt-1 text-sm font-semibold text-[#D8DAD5]">
                           {formaterQuotaMo(planTarif?.storage_mb ?? statutStockage?.quota_mb ?? null)}
                           {statutStockage ? ` — ${statutStockage.percent ?? 0} % utilisés` : ""}
                         </p>
@@ -998,14 +998,14 @@ export function AbonneWorkspace({
                         {libelleAlerteStockage(niveauAlerteStockage(statutStockage.percent))}
                       </p>
                     )}
-                    <p className="text-[11px] text-[#A7B7A8]">
+                    <p className="text-[11px] text-[#A7AEA8]">
                       Le quota couvre : {CATEGORIES_STOCKAGE.map((c) => c.label).join(" · ")}. Aucune suppression
                       automatique n&apos;est déclenchée par le quota.
                     </p>
                     {statutStockage && Object.keys(statutStockage.categories ?? {}).length > 0 && (
-                      <div className="rounded-lg border border-[#8FB59B]/15 p-3">
-                        <p className="mb-2 text-[11px] uppercase tracking-[0.2em] text-[#A7B7A8]">Occupation par catégorie</p>
-                        <ul className="grid gap-1 text-xs text-[#E8ECE8]">
+                      <div className="rounded-lg border border-[#C6AA78]/15 p-3">
+                        <p className="mb-2 text-[11px] uppercase tracking-[0.2em] text-[#A7AEA8]">Occupation par catégorie</p>
+                        <ul className="grid gap-1 text-xs text-[#D8DAD5]">
                           {CATEGORIES_STOCKAGE.filter((c) => (statutStockage.categories?.[c.cle] ?? 0) > 0).map((c) => (
                             <li key={c.cle} className="flex justify-between gap-3">
                               <span>{c.label}</span>
@@ -1040,7 +1040,7 @@ export function AbonneWorkspace({
                       </>
                     )}
                   </div>
-                  <p className="text-xs text-[#a9bdb1]">
+                  <p className="text-xs text-[#a5b6ab]">
                     <Link href="/super-admin/abonnements/" className="underline">Gérer les formules et les prix</Link>
                   </p>
                 </form>
@@ -1051,7 +1051,7 @@ export function AbonneWorkspace({
                 <form onSubmit={enregistrerPermissions} className="grid gap-3">
                   <Section3D numero="01" titre="Modules compris dans la formule" sousTitre="Lectures seules : l'activation est gérée au niveau du forfait">
                     <div className="flex flex-wrap gap-2">
-                      {details.plan_features.length === 0 && <span className="text-xs text-[#a9bdb1]">Aucune fonction référencée.</span>}
+                      {details.plan_features.length === 0 && <span className="text-xs text-[#a5b6ab]">Aucune fonction référencée.</span>}
                       {details.plan_features.map((f) => (
                         <Pastille key={f.feature_key} ton={f.enabled ? "ok" : "neutre"} texte={f.feature_key} />
                       ))}
@@ -1064,7 +1064,7 @@ export function AbonneWorkspace({
                     action={<Pastille ton={editPerms ? "attente" : "neutre"} texte={editPerms ? "Édition" : "Lecture"} />}
                   >
                     <div className="space-y-2">
-                      {permissions.length === 0 && <p className="text-xs text-[#a9bdb1]">Aucune permission enregistrée.</p>}
+                      {permissions.length === 0 && <p className="text-xs text-[#a5b6ab]">Aucune permission enregistrée.</p>}
                       {permissions.map((p) => (
                         <div key={p.module} className="sa3d-ligne flex-wrap">
                           <span className="font-semibold">{p.module}</span>
@@ -1121,13 +1121,13 @@ export function AbonneWorkspace({
                       ))}
                       <button type="button" className="sa3d-btn sa3d-btn-fantome" onClick={() => setCanaux(["whatsapp", "email"])}>Les deux</button>
                     </div>
-                    <p className="mt-2 text-[0.7rem] text-[#a9bdb1]">
+                    <p className="mt-2 text-[0.7rem] text-[#a5b6ab]">
                       Lien unique à usage unique, expiration 7 jours, hash du jeton uniquement. Le Manager choisit son mot de passe lors de l'activation.
                     </p>
                   </Section3D>
 
                   <Section3D numero="02" titre="Invitations enregistrées" sousTitre="Statuts indépendants WhatsApp / e-mail">
-                    {details.invitations.length === 0 && <p className="text-xs text-[#a9bdb1]">Aucune invitation pour cet établissement.</p>}
+                    {details.invitations.length === 0 && <p className="text-xs text-[#a5b6ab]">Aucune invitation pour cet établissement.</p>}
                     <div className="space-y-2">
                       {details.invitations.map((i) => {
                         const id = txt(i.id);
@@ -1135,10 +1135,10 @@ export function AbonneWorkspace({
                         return (
                           <div key={id} className="sa3d-panel rounded-xl p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-mono text-xs text-[#f0dcae]">{txt(i.email)}</span>
+                              <span className="font-mono text-xs text-[#ecd9ae]">{txt(i.email)}</span>
                               <Pastille ton={statut === "accepted" ? "ok" : statut === "cancelled" ? "stop" : "attente"} texte={statut || "—"} />
                             </div>
-                            <div className="mt-2 grid gap-1 text-[0.72rem] text-[#a9bdb1] sm:grid-cols-2">
+                            <div className="mt-2 grid gap-1 text-[0.72rem] text-[#a5b6ab] sm:grid-cols-2">
                               <span>E-mail : {txt(i.email_status) || "—"}</span>
                               <span>WhatsApp : {txt(i.whatsapp_status) || "—"}</span>
                               <span>Créée le : {dateFrCourte(txt(i.created_at))}</span>
@@ -1163,7 +1163,7 @@ export function AbonneWorkspace({
                   </Section3D>
 
                   <Section3D numero="03" titre="Journal d'audit" sousTitre="30 dernières opérations journalisées">
-                    {details.audit.length === 0 && <p className="text-xs text-[#a9bdb1]">Aucune opération journalisée.</p>}
+                    {details.audit.length === 0 && <p className="text-xs text-[#a5b6ab]">Aucune opération journalisée.</p>}
                     <div className="space-y-1">
                       {details.audit.map((a) => (
                         <Ligne key={txt(a.id)} label={`${txt(a.action)} · ${txt(a.entity)}`} valeur={dateFrCourte(txt(a.created_at))} />

@@ -254,22 +254,22 @@ export function ResetCompteModal({
         if (e.target === e.currentTarget && execution !== "en_cours") onFermer();
       }}
     >
-      <div className="carte-premium max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#8FB59B]/30 bg-[#222B2A] p-5 text-sm text-[#DFE7E2] shadow-2xl sm:p-7">
+      <div className="carte-premium max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#C6AA78]/30 bg-[#111514] p-5 text-sm text-[#D8DAD5] shadow-2xl sm:p-7">
         {rapport ? (
           /* ------------------------- RAPPORT AVANT/APRÈS ------------------------- */
           <div>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#7FBF9E]">Rapport de réinitialisation</p>
-                <h2 className="mt-1 text-lg font-extrabold text-[#E8ECE8]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#8FC3A5]">Rapport de réinitialisation</p>
+                <h2 className="mt-1 text-lg font-extrabold text-[#D8DAD5]">
                   {LIBELLES_MODES[rapport.mode]}
                 </h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">
+                <p className="mt-1 text-xs text-[#A7AEA8]">
                   {rapport.etablissement.name} · identifiant {rapport.etablissement.id} · exécutée le{" "}
                   {new Date(rapport.executed_at).toLocaleString("fr-FR")}
                 </p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#5D9E7F]/15 text-[#7FBF9E]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#6FA88B]/15 text-[#8FC3A5]">
                 <Icone tracé={TRACES.bouclier} className="h-5 w-5" />
               </span>
             </div>
@@ -282,49 +282,49 @@ export function ResetCompteModal({
                     .filter(([, n]) => Number(n) > 0)
                     .map(([t, n]) => (
                       <li key={t} className="flex justify-between gap-2">
-                        <span className="text-[#A7B7A8]">{t}</span>
+                        <span className="text-[#A7AEA8]">{t}</span>
                         <span className="font-semibold">{Number(n).toLocaleString("fr-FR")}</span>
                       </li>
                     ))}
                   {Object.values(rapport.avant ?? {}).every((n) => Number(n) === 0) && (
-                    <li className="text-[#A7B7A8]">Aucune donnée opérationnelle.</li>
+                    <li className="text-[#A7AEA8]">Aucune donnée opérationnelle.</li>
                   )}
                 </ul>
               </section>
-              <section className="rounded-xl border border-[#5D9E7F]/30 bg-[#5D9E7F]/5 p-4" aria-label="Après">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#7FBF9E]">Après</h3>
+              <section className="rounded-xl border border-[#6FA88B]/30 bg-[#6FA88B]/5 p-4" aria-label="Après">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#8FC3A5]">Après</h3>
                 <ul className="mt-2 space-y-1 text-xs">
                   <li className="flex justify-between gap-2">
-                    <span className="text-[#A7B7A8]">Données opérationnelles cibles</span>
-                    <span className="font-semibold text-[#7FBF9E]">
+                    <span className="text-[#A7AEA8]">Données opérationnelles cibles</span>
+                    <span className="font-semibold text-[#8FC3A5]">
                       {Object.values(rapport.apres ?? {}).reduce((a, n) => a + Number(n), 0) === 0 ? "0 — remise à zéro" : "voir détail serveur"}
                     </span>
                   </li>
                   <li className="flex justify-between gap-2">
-                    <span className="text-[#A7B7A8]">Factures légales archivées</span>
+                    <span className="text-[#A7AEA8]">Factures légales archivées</span>
                     <span className="font-semibold">{Number(rapport.documents_archivees ?? 0).toLocaleString("fr-FR")}</span>
                   </li>
                   <li className="flex justify-between gap-2">
-                    <span className="text-[#A7B7A8]">Fichiers (registre) retirés</span>
+                    <span className="text-[#A7AEA8]">Fichiers (registre) retirés</span>
                     <span className="font-semibold">{Number(rapport.fichiers_registre_retires ?? 0).toLocaleString("fr-FR")}</span>
                   </li>
                   {rapport.stock_remis_a_zero && (
                     <li className="flex justify-between gap-2">
-                      <span className="text-[#A7B7A8]">Stock des produits</span>
-                      <span className="font-semibold text-[#7FBF9E]">0</span>
+                      <span className="text-[#A7AEA8]">Stock des produits</span>
+                      <span className="font-semibold text-[#8FC3A5]">0</span>
                     </li>
                   )}
                 </ul>
               </section>
             </div>
 
-            <section className="mt-4 rounded-xl border border-[#8FB59B]/25 bg-[#344440]/40 p-4" aria-label="Données conservées">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#A7B7A8]">Données conservées (vérifiées)</h3>
+            <section className="mt-4 rounded-xl border border-[#C6AA78]/25 bg-[#323d37]/40 p-4" aria-label="Données conservées">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#A7AEA8]">Données conservées (vérifiées)</h3>
               <ul className="mt-2 grid gap-1 text-xs sm:grid-cols-2">
                 {Object.entries(rapport.conserves_apres ?? {}).map(([c, nApres]) => (
                   <li key={c} className="flex justify-between gap-2">
-                    <span className="text-[#A7B7A8]">{c}</span>
-                    <span className="font-semibold text-[#7FBF9E]">
+                    <span className="text-[#A7AEA8]">{c}</span>
+                    <span className="font-semibold text-[#8FC3A5]">
                       {Number(nApres).toLocaleString("fr-FR")} (avant : {Number(rapport.conserves_avant?.[c] ?? nApres).toLocaleString("fr-FR")})
                     </span>
                   </li>
@@ -332,7 +332,7 @@ export function ResetCompteModal({
               </ul>
             </section>
 
-            <p className="mt-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-xs text-[#7FBF9E]">
+            <p className="mt-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-xs text-[#8FC3A5]">
               Aucun autre établissement n&apos;a été concerné : chaque suppression était filtrée côté serveur par
               l&apos;identifiant unique de cet établissement. Operation journalisée dans le journal d&apos;audit.
             </p>
@@ -349,8 +349,8 @@ export function ResetCompteModal({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#D6A34D]">Opération sensible — Super Admin</p>
-                <h2 className="mt-1 text-lg font-extrabold text-[#E8ECE8]">Réinitialiser le compte</h2>
-                <p className="mt-1 text-xs text-[#A7B7A8]">
+                <h2 className="mt-1 text-lg font-extrabold text-[#D8DAD5]">Réinitialiser le compte</h2>
+                <p className="mt-1 text-xs text-[#A7AEA8]">
                   {etablissement.name}
                   {etablissement.slug ? ` · ${etablissement.slug}` : ""} · identifiant{" "}
                   <span className="font-mono">{etablissement.id}</span>
@@ -361,7 +361,7 @@ export function ResetCompteModal({
                 onClick={onFermer}
                 disabled={execution === "en_cours"}
                 aria-label="Fermer la fenêtre de réinitialisation"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#8FB59B]/40 text-[#A7B7A8] hover:bg-[#344440] disabled:opacity-40"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#C6AA78]/40 text-[#A7AEA8] hover:bg-[#323d37] disabled:opacity-40"
               >
                 ✕
               </button>
@@ -369,7 +369,7 @@ export function ResetCompteModal({
 
             {/* Choix du mode */}
             <fieldset className="mt-5" disabled={execution === "en_cours"}>
-              <legend className="text-xs font-bold uppercase tracking-wider text-[#A7B7A8]">
+              <legend className="text-xs font-bold uppercase tracking-wider text-[#A7AEA8]">
                 Mode de réinitialisation
               </legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Mode de réinitialisation">
@@ -378,8 +378,8 @@ export function ResetCompteModal({
                     key={m.cle}
                     className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
                       mode === m.cle
-                        ? "border-[#5D9E7F] bg-[#5D9E7F]/10"
-                        : "border-[#8FB59B]/25 bg-[#344440]/30 hover:border-[#8FB59B]/50"
+                        ? "border-[#6FA88B] bg-[#6FA88B]/10"
+                        : "border-[#C6AA78]/25 bg-[#323d37]/30 hover:border-[#C6AA78]/50"
                     } ${m.cle === "complet" ? "sm:col-span-2" : ""}`}
                   >
                     <input
@@ -388,15 +388,15 @@ export function ResetCompteModal({
                       value={m.cle}
                       checked={mode === m.cle}
                       onChange={() => choisirMode(m.cle)}
-                      className="mt-1 h-4 w-4 accent-[#5D9E7F]"
+                      className="mt-1 h-4 w-4 accent-[#6FA88B]"
                       aria-label={m.titre}
                     />
                     <span>
-                      <span className="flex items-center gap-2 text-sm font-semibold text-[#E8ECE8]">
-                        <Icone tracé={TRACES[m.cle]} className="h-4 w-4 text-[#8FB59B]" />
+                      <span className="flex items-center gap-2 text-sm font-semibold text-[#D8DAD5]">
+                        <Icone tracé={TRACES[m.cle]} className="h-4 w-4 text-[#C6AA78]" />
                         {m.titre}
                       </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-[#A7B7A8]">{m.detal}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-[#A7AEA8]">{m.detal}</span>
                     </span>
                   </label>
                 ))}
@@ -404,12 +404,12 @@ export function ResetCompteModal({
             </fieldset>
 
             {/* Aperçu serveur */}
-            <section className="mt-5 rounded-xl border border-[#8FB59B]/25 bg-[#344440]/30 p-4" aria-label="Aperçu serveur" aria-busy={apercuChargement}>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#A7B7A8]">
+            <section className="mt-5 rounded-xl border border-[#C6AA78]/25 bg-[#323d37]/30 p-4" aria-label="Aperçu serveur" aria-busy={apercuChargement}>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#A7AEA8]">
                 Aperçu serveur — {LIBELLES_MODES[mode]}
               </h3>
               {apercuChargement && (
-                <p className="mt-2 text-xs text-[#A7B7A8]" role="status">Chargement des compteurs réels…</p>
+                <p className="mt-2 text-xs text-[#A7AEA8]" role="status">Chargement des compteurs réels…</p>
               )}
               {apercuErreur && (
                 <p className="mt-2 rounded-lg bg-[#C5716B]/10 px-3 py-2 text-xs text-[#C5716B]" role="alert">
@@ -435,16 +435,16 @@ export function ResetCompteModal({
                           : []),
                       ] as [string, number | undefined][]
                     ).map(([libelle, valeur]) => (
-                      <div key={libelle} className="rounded-lg bg-[#252D2D] px-3 py-2">
-                        <dt className="text-[10px] uppercase tracking-wide text-[#A7B7A8]">{libelle}</dt>
-                        <dd className="mt-0.5 text-base font-extrabold text-[#E8ECE8]">
+                      <div key={libelle} className="rounded-lg bg-[#111514] px-3 py-2">
+                        <dt className="text-[10px] uppercase tracking-wide text-[#A7AEA8]">{libelle}</dt>
+                        <dd className="mt-0.5 text-base font-extrabold text-[#D8DAD5]">
                           {Number(valeur ?? 0).toLocaleString("fr-FR")}
                         </dd>
                       </div>
                     ))}
                   </dl>
                   {Object.keys(apercu.montants ?? {}).length > 0 && (
-                    <p className="mt-2 text-xs text-[#A7B7A8]">
+                    <p className="mt-2 text-xs text-[#A7AEA8]">
                       Montants concernés :{" "}
                       {Object.entries(apercu.montants)
                         .map(([k, v]) => `${k.replace(/_/g, " ")} ${fmtMontant(v)}`)
@@ -463,18 +463,18 @@ export function ResetCompteModal({
                       </ul>
                     </div>
                   )}
-                  <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-[#7FBF9E]">Données conservées</p>
-                  <ul className="mt-1 grid gap-1 text-xs text-[#A7B7A8] sm:grid-cols-2" aria-label="Données conservées">
+                  <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-[#8FC3A5]">Données conservées</p>
+                  <ul className="mt-1 grid gap-1 text-xs text-[#A7AEA8] sm:grid-cols-2" aria-label="Données conservées">
                     {(apercu.conserves ?? []).map((c: string) => (
                       <li key={c} className="flex items-start gap-1.5">
-                        <span aria-hidden className="mt-0.5 text-[#5D9E7F]">✓</span>
+                        <span aria-hidden className="mt-0.5 text-[#6FA88B]">✓</span>
                         {c}
                       </li>
                     ))}
                   </ul>
                   <ul className="mt-2 space-y-1" aria-label="Avertissements">
                     {(apercu.avertissements ?? []).map((a) => (
-                      <li key={a} className="flex items-start gap-2 rounded-lg bg-[#D6A34D]/10 px-3 py-1.5 text-xs text-[#F0DCAE]">
+                      <li key={a} className="flex items-start gap-2 rounded-lg bg-[#D6A34D]/10 px-3 py-1.5 text-xs text-[#ECD9AE]">
                         <Icone tracé={TRACES.alerte} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         {a}
                       </li>
@@ -490,14 +490,14 @@ export function ResetCompteModal({
                 <Icone tracé={TRACES.alerte} className="h-4 w-4" />
                 Double confirmation obligatoire
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-[#DFE7E2]">
+              <p className="mt-2 text-xs leading-relaxed text-[#D8DAD5]">
                 Cette opération remet à zéro les données sélectionnées de <strong>{etablissement.name}</strong>{" "}
                 uniquement. <strong>Aucun autre établissement ne sera concerné.</strong> Les catalogue produits,
                 comptes, rôles, permissions, forfait et clients/fournisseurs sont conservés ; les factures légales
                 sont archivées de manière sécurisée.
               </p>
-              <label className="mt-3 block text-xs text-[#A7B7A8]">
-                Saisissez le nom exact de l&apos;établissement : <strong className="text-[#E8ECE8]">{etablissement.name}</strong>
+              <label className="mt-3 block text-xs text-[#A7AEA8]">
+                Saisissez le nom exact de l&apos;établissement : <strong className="text-[#D8DAD5]">{etablissement.name}</strong>
                 <input
                   ref={champNom}
                   type="text"
@@ -516,7 +516,7 @@ export function ResetCompteModal({
                   </span>
                 )}
               </label>
-              <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-[#DFE7E2]">
+              <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-[#D8DAD5]">
                 <input
                   type="checkbox"
                   checked={caseConfirmee}
@@ -541,7 +541,7 @@ export function ResetCompteModal({
                 type="button"
                 onClick={onFermer}
                 disabled={execution === "en_cours"}
-                className="min-h-11 rounded-xl border border-[#8FB59B]/40 px-5 py-2.5 text-sm text-[#DFE7E2] hover:bg-[#344440] disabled:opacity-40"
+                className="min-h-11 rounded-xl border border-[#C6AA78]/40 px-5 py-2.5 text-sm text-[#D8DAD5] hover:bg-[#323d37] disabled:opacity-40"
               >
                 Annuler
               </button>

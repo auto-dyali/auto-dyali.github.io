@@ -13,7 +13,7 @@ import { CourbeCA, DonutServices } from "@/components/graphiques";
 
 /* Refonte Session 3 — palette harmonisée au design system (émeraude douce,
    champagne, bleu doux) : plus de #31ffb0/#00d084 fluorescents. */
-const COULEURS = ["#6fa88b", "#d4b36a", "#5b8ee6", "#9aa5a0", "#86c9a6", "#f2d58a"];
+const COULEURS = ["#8fa89a", "#c6aa78", "#6e86b8", "#8e968f", "#8fc3a5", "#e8cd9a"];
 
 const CATEGORIES_LABEL: Record<string, string> = {
   piece: "Pièces",
@@ -60,9 +60,9 @@ export function CourbeCAReelle() {
       }
       const benefices = parMoisVentes.map((v, i) => v - parMoisDepenses[i]);
       setSeries([
-        { label: "Chiffre d'affaires", donnees: parMoisVentes, couleur: "#6fa88b" },
-        { label: "Dépenses", donnees: parMoisDepenses, couleur: "#d4b36a" },
-        { label: "Bénéfices", donnees: benefices, couleur: "#5b8ee6" },
+        { label: "Chiffre d'affaires", donnees: parMoisVentes, couleur: "#8fa89a" },
+        { label: "Dépenses", donnees: parMoisDepenses, couleur: "#c6aa78" },
+        { label: "Bénéfices", donnees: benefices, couleur: "#6e86b8" },
       ]);
     };
     const timer = window.setTimeout(() => void charger(), 0);
@@ -70,9 +70,9 @@ export function CourbeCAReelle() {
   }, []);
 
   if (erreur) return <p className="text-xs text-[#C5716B]">{erreur}</p>;
-  if (!series) return <p className="py-8 text-center text-xs text-[#A7B7A8]">Chargement des ventes…</p>;
+  if (!series) return <p className="py-8 text-center text-xs text-[#A7AEA8]">Chargement des ventes…</p>;
   if (!series.some((s) => s.donnees.some((v) => v !== 0))) {
-    return <p className="py-8 text-center text-xs text-[#A7B7A8]">Aucune vente enregistrée sur les 6 derniers mois — la courbe s’affichera dès la première vente.</p>;
+    return <p className="py-8 text-center text-xs text-[#A7AEA8]">Aucune vente enregistrée sur les 6 derniers mois — la courbe s’affichera dès la première vente.</p>;
   }
   return <CourbeCA series={series} />;
 }
@@ -121,7 +121,7 @@ export function DonutCAReel() {
   }, []);
 
   if (erreur) return <p className="text-xs text-[#C5716B]">{erreur}</p>;
-  if (parts === null) return <p className="py-8 text-center text-xs text-[#A7B7A8]">Chargement des ventes…</p>;
-  if (!parts.length) return <p className="py-8 text-center text-xs text-[#A7B7A8]">Aucune vente détaillée — la répartition apparaîtra après les premières ventes.</p>;
+  if (parts === null) return <p className="py-8 text-center text-xs text-[#A7AEA8]">Chargement des ventes…</p>;
+  if (!parts.length) return <p className="py-8 text-center text-xs text-[#A7AEA8]">Aucune vente détaillée — la répartition apparaîtra après les premières ventes.</p>;
   return <DonutServices parts={parts} />;
 }

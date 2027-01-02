@@ -19,7 +19,7 @@ export function RedirectAchats() {
     <div className="apparaitre flex min-h-[50vh] items-center justify-center p-6">
       <div className="carte max-w-md space-y-3 p-6 text-center">
         <h2 className="titre-or text-lg font-extrabold">Page fusionnée</h2>
-        <p className="text-sm text-[#A7B7A8]">
+        <p className="text-sm text-[#A7AEA8]">
           « Achats » a fusionné dans l&apos;entrée officielle « Fournisseurs &amp; Achats ».
           Redirection en cours…
         </p>

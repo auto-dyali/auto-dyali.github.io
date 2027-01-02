@@ -152,7 +152,7 @@ export default function ManagerInterventionDetailClient() {
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <div>
                 <h1 style={{ margin: 0 }}>{it.reference_code}</h1>
-                <div style={{ color: "#9fb3a5", marginTop: 4 }}>{it.day_date} · N° {it.daily_number} · {it.type_intervention}</div>
+                <div style={{ color: "#a2b2a7", marginTop: 4 }}>{it.day_date} · N° {it.daily_number} · {it.type_intervention}</div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <span style={{ background: interventionStatusColor(it.status) + "22", color: interventionStatusColor(it.status), border: `1px solid ${interventionStatusColor(it.status)}55`, padding: "8px 12px", borderRadius: 999, fontWeight: 700 }}>{formatInterventionStatus(it.status)}</span>
@@ -170,14 +170,14 @@ export default function ManagerInterventionDetailClient() {
                 <Info label="Durée active" value={formatSeconds(it.active_seconds)} />
                 <Info label="Total" value={`${Number(it.grand_total).toFixed(2)} DH`} />
               </div>
-              <div style={{ marginTop: 10 }}><div style={{ color: "#9fb3a5", fontSize: 12 }}>Description</div><div style={{ whiteSpace: "pre-wrap" }}>{it.description || "—"}</div></div>
+              <div style={{ marginTop: 10 }}><div style={{ color: "#a2b2a7", fontSize: 12 }}>Description</div><div style={{ whiteSpace: "pre-wrap" }}>{it.description || "—"}</div></div>
             </section>
 
             <section style={card}>
               <h2 style={h2}>Pièces / Main-d&apos;œuvre</h2>
-              {items.length === 0 ? <p style={{ color: "#9fb3a5" }}>Aucune ligne.</p> : items.map((l) => (
+              {items.length === 0 ? <p style={{ color: "#a2b2a7" }}>Aucune ligne.</p> : items.map((l) => (
                 <div key={l.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 0", borderBottom: "1px solid #294038" }}>
-                  <div><div style={{ fontWeight: 600 }}>{l.label}</div><div style={{ color: "#9fb3a5", fontSize: 12 }}>{l.kind} · Qté {Number(l.quantity)} · PU {Number(l.unit_price).toFixed(2)}</div></div>
+                  <div><div style={{ fontWeight: 600 }}>{l.label}</div><div style={{ color: "#a2b2a7", fontSize: 12 }}>{l.kind} · Qté {Number(l.quantity)} · PU {Number(l.unit_price).toFixed(2)}</div></div>
                   <div style={{ fontWeight: 700 }}>{Number(l.line_total).toFixed(2)} DH</div>
                 </div>
               ))}
@@ -188,10 +188,10 @@ export default function ManagerInterventionDetailClient() {
 
             <section style={card}>
               <h2 style={h2}>Historique des événements</h2>
-              {events.length === 0 ? <p style={{ color: "#9fb3a5" }}>Aucun événement.</p> : events.map((ev) => (
+              {events.length === 0 ? <p style={{ color: "#a2b2a7" }}>Aucun événement.</p> : events.map((ev) => (
                 <div key={ev.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "8px 0", borderBottom: "1px solid #294038", flexWrap: "wrap" }}>
                   <div style={{ fontWeight: 600 }}>{ev.event_type}</div>
-                  <div style={{ color: "#9fb3a5", fontSize: 13 }}>{new Date(ev.occurred_at).toLocaleString("fr-MA")}</div>
+                  <div style={{ color: "#a2b2a7", fontSize: 13 }}>{new Date(ev.occurred_at).toLocaleString("fr-MA")}</div>
                 </div>
               ))}
             </section>
@@ -203,7 +203,7 @@ export default function ManagerInterventionDetailClient() {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <div><div style={{ color: "#9fb3a5", fontSize: 12 }}>{label}</div><div style={{ fontWeight: 600 }}>{value}</div></div>;
+  return <div><div style={{ color: "#a2b2a7", fontSize: 12 }}>{label}</div><div style={{ fontWeight: 600 }}>{value}</div></div>;
 }
 function Row({ label, value, bold }: { label: string; value: number; bold?: boolean }) {
   return <div style={{ display: "flex", justifyContent: "space-between", fontWeight: bold ? 800 : 500 }}><span>{label}</span><span>{Number(value).toFixed(2)} DH</span></div>;

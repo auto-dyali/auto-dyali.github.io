@@ -106,7 +106,7 @@ function Pastille({ total }: { total: number }) {
   if (total <= 0) return null;
   return (
     <span
-      className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#25D366] px-1 text-[9px] font-extrabold leading-none text-[#12211A] ring-2 ring-[#252D2D]"
+      className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#25D366] px-1 text-[9px] font-extrabold leading-none text-[#12211A] ring-2 ring-[#111514]"
       aria-hidden="true"
     >
       {total > 9 ? "9+" : total}

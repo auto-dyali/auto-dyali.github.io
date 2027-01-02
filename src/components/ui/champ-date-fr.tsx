@@ -102,7 +102,7 @@ export function ChampDateFr({
 
   return (
     <div className={className}>
-      {label ? <span className="mb-1 block text-xs font-semibold text-[#A7B7A8]">{label}{required ? " *" : ""}</span> : null}
+      {label ? <span className="mb-1 block text-xs font-semibold text-[#A7AEA8]">{label}{required ? " *" : ""}</span> : null}
       <div className="relative flex items-center gap-1">
         <input
           id={id}
@@ -130,7 +130,7 @@ export function ChampDateFr({
           disabled={disabled}
           aria-label="Ouvrir le calendrier"
           title="Choisir une date"
-          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-[#31ffb0]/20 bg-black/30 text-[#A7B7A8] hover:text-[#8dffce]"
+          className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-[#31ffb0]/20 bg-black/30 text-[#A7AEA8] hover:text-[#8dffce]"
           onClick={() => {
             const el = pickerRef.current;
             if (!el) return;

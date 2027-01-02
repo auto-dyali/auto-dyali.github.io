@@ -96,26 +96,26 @@ function ModuleVerrouille({
   return (
     <div className="mx-auto max-w-xl">
       <section className="carte p-8 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#8FB59B]/15">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#C6AA78]/15">
           <Icone nom="cle" taille={26} />
         </span>
         <h1 className="titre-or mt-4 text-2xl font-extrabold">Module non inclus</h1>
-        <p className="mt-3 text-sm leading-6 text-[#A7B7A8]" data-testid="module-verrouille-motif">
-          <strong className="text-[#E8ECE8]">{nomModule}</strong> — {motif}
+        <p className="mt-3 text-sm leading-6 text-[#A7AEA8]" data-testid="module-verrouille-motif">
+          <strong className="text-[#D8DAD5]">{nomModule}</strong> — {motif}
         </p>
         {!planLoading && plan && (
-          <p className="mt-2 text-xs leading-5 text-[#A7B7A8]" data-testid="module-verrouille-forfait">
+          <p className="mt-2 text-xs leading-5 text-[#A7AEA8]" data-testid="module-verrouille-forfait">
             Forfait réellement attribué à votre établissement :{" "}
-            <strong className="text-[#DFE7E2]">{PLAN_LABEL[plan]}</strong>
+            <strong className="text-[#D8DAD5]">{PLAN_LABEL[plan]}</strong>
             {planRequis ? ` · forfait requis pour ce module : ${PLAN_LABEL[planRequis]}` : ""}
           </p>
         )}
-        <p className="mt-3 text-xs leading-5 text-[#A7B7A8]">
+        <p className="mt-3 text-xs leading-5 text-[#A7AEA8]">
           Contactez votre administrateur pour une mise à niveau, ou connectez-vous au compte
           Super Admin pour changer le forfait de l’établissement.
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <Link href="/tableau-de-bord" className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2]">
+          <Link href="/tableau-de-bord" className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5]">
             Retour au tableau de bord
           </Link>
           {offrirUpgrade && (
@@ -349,9 +349,9 @@ export function ShellApp({
 
   if (erreurSession) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#111514] p-6 text-center">
         <p className="text-sm text-[#D6A34D]">Impossible de joindre le serveur d&#39;authentification.</p>
-        <p className="max-w-md text-xs leading-5 text-[#A7B7A8]">
+        <p className="max-w-md text-xs leading-5 text-[#A7AEA8]">
           Vérifiez votre connexion internet, désactivez temporairement les bloqueurs/VPN, puis réessayez.
         </p>
         <button type="button" onClick={() => window.location.reload()} className="btn-or px-5 py-2 text-sm">
@@ -361,13 +361,13 @@ export function ShellApp({
     );
   }
 
-  if (!estConnecte || profil.loading) return <div className="flex min-h-screen items-center justify-center bg-[#252D2D] text-sm text-[#A7B7A8]">Vérification de la session…</div>;
+  if (!estConnecte || profil.loading) return <div className="flex min-h-screen items-center justify-center bg-[#111514] text-sm text-[#A7AEA8]">Vérification de la session…</div>;
 
   // Garde de rôle : refus explicite si l'URL est saisie manuellement.
   if (profil.role && !profil.is(["manager", "saas_admin", "caissier"])) {
     const destination = profil.role === "employee" ? "/employe/" : "/connexion/";
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#111514] p-6 text-center">
         <p className="text-sm text-[#C5716B]">Accès refusé : cette section est réservée aux gestionnaires professionnels.</p>
         <button type="button" onClick={() => router.replace(destination)} className="btn-or px-5 py-2 text-sm">
           Revenir à mon espace
@@ -380,8 +380,8 @@ export function ShellApp({
   const libelleRole = profil.role === "saas_admin" ? "Super Admin" : profil.role === "manager" ? "Manager" : profil.role === "caissier" ? "Caissier" : "Utilisateur";
   const etatConnexion = horsLigne ? "hors_ligne" : estConnecte ? "en_ligne" : "inconnu";
   const libelleConnexion = etatConnexion === "en_ligne" ? "EN LIGNE" : etatConnexion === "hors_ligne" ? "HORS LIGNE" : "ÉTAT INCONNU";
-  const couleurConnexion = etatConnexion === "en_ligne" ? "bg-[#3dffb4]" : etatConnexion === "hors_ligne" ? "bg-[#e05a5a]" : "bg-[#A7B7A8]";
-  const couleurTexteConnexion = etatConnexion === "en_ligne" ? "text-[#9af0c8]" : etatConnexion === "hors_ligne" ? "text-[#f0a8a4]" : "text-[#A7B7A8]";
+  const couleurConnexion = etatConnexion === "en_ligne" ? "bg-[#3dffb4]" : etatConnexion === "hors_ligne" ? "bg-[#e05a5a]" : "bg-[#A7AEA8]";
+  const couleurTexteConnexion = etatConnexion === "en_ligne" ? "text-[#9af0c8]" : etatConnexion === "hors_ligne" ? "text-[#f0a8a4]" : "text-[#A7AEA8]";
 
   // Garde de forfait : module présent dans l'URL mais pas dans l'offre.
   const moduleDemande = feature && !droits.loading && !droits.allows(feature);
@@ -389,12 +389,12 @@ export function ShellApp({
   const estPosFixe = actif === "Point de vente";
 
   const blocHaut = (reduite: boolean) => (
-    <div className={cn("shrink-0 border-b border-[#46524d] pb-3", reduite ? "px-1" : "px-1")}>
+    <div className={cn("shrink-0 border-b border-[#39433e] pb-3", reduite ? "px-1" : "px-1")}>
       <div className={cn("flex items-center gap-2", reduite ? "justify-center" : "justify-between")}>
         {!reduite && (
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Établissement</p>
-            <p className="mt-1 truncate text-xs font-bold text-[#E8ECE8]" title={nomEtablissement || "Établissement"}>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7AEA8]">Établissement</p>
+            <p className="mt-1 truncate text-xs font-bold text-[#D8DAD5]" title={nomEtablissement || "Établissement"}>
               {nomEtablissement || "Établissement"}
             </p>
           </div>
@@ -413,7 +413,7 @@ export function ShellApp({
       </div>
       {!reduite && (
         <div
-          className="mt-2 flex items-center gap-0.5 rounded-lg border border-[#46524d] p-0.5"
+          className="mt-2 flex items-center gap-0.5 rounded-lg border border-[#39433e] p-0.5"
           role="group"
           aria-label="Comportement du menu en réduction"
         >
@@ -425,7 +425,7 @@ export function ShellApp({
             aria-label="Mode du menu : Toujours développé"
             className={cn(
               "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
-              !autoReduction ? "bg-[#8FB59B] text-[#252D2D]" : "text-[#A7B7A8] hover:bg-[#344440]"
+              !autoReduction ? "bg-[#C6AA78] text-[#111514]" : "text-[#A7AEA8] hover:bg-[#323d37]"
             )}
           >
             Toujours développé
@@ -438,7 +438,7 @@ export function ShellApp({
             aria-label="Mode du menu : Réduire après sélection"
             className={cn(
               "flex-1 rounded-md px-2 py-1.5 text-[10px] font-bold transition",
-              autoReduction ? "bg-[#8FB59B] text-[#252D2D]" : "text-[#A7B7A8] hover:bg-[#344440]"
+              autoReduction ? "bg-[#C6AA78] text-[#111514]" : "text-[#A7AEA8] hover:bg-[#323d37]"
             )}
           >
             Réduire après sélection
@@ -446,7 +446,7 @@ export function ShellApp({
         </div>
       )}
       {reduite && (
-        <p className="mt-2 truncate text-center text-[9px] font-bold text-[#A7B7A8]" title={nomEtablissement || "Établissement"}>
+        <p className="mt-2 truncate text-center text-[9px] font-bold text-[#A7AEA8]" title={nomEtablissement || "Établissement"}>
           {nomEtablissement ? (nomEtablissement.length > 10 ? nomEtablissement.slice(0, 10) + "…" : nomEtablissement) : "—"}
         </p>
       )}
@@ -454,22 +454,22 @@ export function ShellApp({
   );
 
   const blocBas = (reduite: boolean) => (
-    <div className={cn("shrink-0 border-t border-[#46524d] pt-3", reduite ? "px-1" : "px-1")}>
-      <div className={cn("rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5", reduite && "px-1.5")}>
+    <div className={cn("shrink-0 border-t border-[#39433e] pt-3", reduite ? "px-1" : "px-1")}>
+      <div className={cn("rounded-2xl border border-[#39433e] bg-[#323d37] p-2.5", reduite && "px-1.5")}>
         <div className={cn("flex items-center gap-2.5", reduite && "flex-col gap-2")}>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" title={profil.fullName || "Utilisateur"} aria-label="Profil utilisateur">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#84998B] text-xs font-extrabold text-[#EEF1EE]" title={profil.fullName || "Utilisateur"} aria-label="Profil utilisateur">
             {initiales}
           </span>
           {!reduite && (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-[#E8ECE8]" title={profil.fullName || "Utilisateur"}>{profil.fullName || "Utilisateur"}</p>
-              <p className="truncate text-[10px] text-[#8da298]">{libelleRole}</p>
+              <p className="truncate text-xs font-bold text-[#D8DAD5]" title={profil.fullName || "Utilisateur"}>{profil.fullName || "Utilisateur"}</p>
+              <p className="truncate text-[10px] text-[#8e968f]">{libelleRole}</p>
             </div>
           )}
         </div>
 
         <div className={cn("mt-2 flex items-center gap-2", reduite ? "justify-center" : "justify-between")}>
-          <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-[#46524d] bg-[#252D2D] px-2 py-1", reduite && "px-1.5")} title={libelleConnexion} aria-label={libelleConnexion}>
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-[#39433e] bg-[#111514] px-2 py-1", reduite && "px-1.5")} title={libelleConnexion} aria-label={libelleConnexion}>
             <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", couleurConnexion)} aria-hidden="true" />
             {!reduite && <span className={cn("text-[10px] font-bold tracking-wide", couleurTexteConnexion)}>{libelleConnexion}</span>}
           </span>
@@ -492,12 +492,12 @@ export function ShellApp({
       </div>
 
       {!reduite && (
-        <div className="mt-3 rounded-xl bg-[#344440] px-3 py-2" data-testid="bloc-forfait">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">Offre</p>
+        <div className="mt-3 rounded-xl bg-[#323d37] px-3 py-2" data-testid="bloc-forfait">
+          <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7AEA8]">Offre</p>
           {droits.loading ? (
-            <p className="text-xs font-semibold text-[#A7B7A8]" role="status" data-testid="forfait-valeur">Chargement du forfait…</p>
+            <p className="text-xs font-semibold text-[#A7AEA8]" role="status" data-testid="forfait-valeur">Chargement du forfait…</p>
           ) : droits.plan ? (
-            <p className="text-xs font-bold text-[#F0DCae]" data-testid="forfait-valeur">{PLAN_LABEL[droits.plan]}</p>
+            <p className="text-xs font-bold text-[#ecd9ae]" data-testid="forfait-valeur">{PLAN_LABEL[droits.plan]}</p>
           ) : (
             <p
               className="text-xs font-semibold text-[#C5716B]"
@@ -514,7 +514,7 @@ export function ShellApp({
   );
 
   return (
-    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundColor: "var(--theme-bg, #252D2D)", backgroundImage: "var(--theme-texture-image, none), linear-gradient(rgba(37,45,45,.45),rgba(37,45,45,.62)), var(--theme-bg-image, url('" + basePath + "/images/backgrounds/connexion.webp'))" }}>
+    <div className={`flex ${estPosFixe ? "md:h-screen md:overflow-hidden" : "min-h-screen"} bg-cover bg-center bg-fixed ${["Tableau de bord", "Point de vente"].includes(actif) ? "maquette-shell" : ""}`} style={{ backgroundColor: "var(--theme-bg, #111514)", backgroundImage: "var(--theme-texture-image, none), linear-gradient(rgba(17, 21, 20,.45),rgba(17, 21, 20,.62)), var(--theme-bg-image, url('" + basePath + "/images/backgrounds/connexion.webp'))" }}>
       {/* Sidebar desktop */}
       <aside
         className={cn(
@@ -535,11 +535,11 @@ export function ShellApp({
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-label="Menu">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOuvert(false)} />
           <aside className="carte absolute top-0 left-0 flex h-full w-72 max-w-[88vw] flex-col overflow-hidden rounded-none p-3">
-            <div className="shrink-0 border-b border-[#46524d] pb-3">
+            <div className="shrink-0 border-b border-[#39433e] pb-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7B7A8]">Établissement</p>
-                  <p className="mt-1 truncate text-xs font-bold text-[#E8ECE8]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#A7AEA8]">Établissement</p>
+                  <p className="mt-1 truncate text-xs font-bold text-[#D8DAD5]" title={nomEtablissement || "Établissement"}>{nomEtablissement || "Établissement"}</p>
                 </div>
                 <button
                   type="button"
@@ -556,17 +556,17 @@ export function ShellApp({
               {nav(false)}
             </div>
 
-            <div className="shrink-0 border-t border-[#46524d] pt-3">
-              <div className="rounded-2xl border border-[#46524d] bg-[#2f3a38] p-2.5">
+            <div className="shrink-0 border-t border-[#39433e] pt-3">
+              <div className="rounded-2xl border border-[#39433e] bg-[#323d37] p-2.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#49675B] text-xs font-extrabold text-[#F2F7F3]" aria-label="Profil utilisateur">{initiales}</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#84998B] text-xs font-extrabold text-[#EEF1EE]" aria-label="Profil utilisateur">{initiales}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-[#E8ECE8]">{profil.fullName || "Utilisateur"}</p>
-                    <p className="truncate text-[10px] text-[#8da298]">{libelleRole}</p>
+                    <p className="truncate text-xs font-bold text-[#D8DAD5]">{profil.fullName || "Utilisateur"}</p>
+                    <p className="truncate text-[10px] text-[#8e968f]">{libelleRole}</p>
                   </div>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#46524d] bg-[#252D2D] px-2 py-1" title={libelleConnexion}>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39433e] bg-[#111514] px-2 py-1" title={libelleConnexion}>
                     <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", couleurConnexion)} aria-hidden="true" />
                     <span className={cn("text-[10px] font-bold tracking-wide", couleurTexteConnexion)}>{libelleConnexion}</span>
                   </span>
@@ -594,13 +594,13 @@ export function ShellApp({
         {!estPosFixe && (
         <header className="carte maquette-header sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 lg:px-7">
           <button type="button"
-            className="lg:hidden min-h-11 min-w-11 touch-manipulation rounded-lg bg-[#344440] p-2.5"
+            className="lg:hidden min-h-11 min-w-11 touch-manipulation rounded-lg bg-[#323d37] p-2.5"
             onClick={() => setOuvert(true)}
             aria-label="Ouvrir le menu"
             aria-expanded={ouvert}
           >
             <svg viewBox="0 0 20 20" width="18" height="18">
-              <path d="M3 5h14M3 10h11M3 15h14" stroke="#8FB59B" strokeWidth="2" strokeLinecap="round" />
+              <path d="M3 5h14M3 10h11M3 15h14" stroke="#C6AA78" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </button>
 
@@ -613,14 +613,14 @@ export function ShellApp({
           ) : (
             <>
               <div className="min-w-0 flex-1">
-                <p className="break-words whitespace-normal text-sm font-bold text-[#E8ECE8]">
-                  {salutation} <span className="block text-xs font-normal text-[#A7B7A8]">{sousTitre}</span>
+                <p className="break-words whitespace-normal text-sm font-bold text-[#D8DAD5]">
+                  {salutation} <span className="block text-xs font-normal text-[#A7AEA8]">{sousTitre}</span>
                 </p>
               </div>
 
               <form onSubmit={recherche} className="hidden items-center gap-2 md:flex">
                 <input name="q" type="search" placeholder="Client, véhicule, téléphone…" className="champ champ--long maquette-search w-64 min-h-11 py-2 text-sm" aria-label="Rechercher un client ou un véhicule" />
-                <button type="submit" aria-label="Lancer la recherche" className="maquette-icon-btn flex h-11 w-11 items-center justify-center rounded-xl text-[#F2D58A]">⌕</button>
+                <button type="submit" aria-label="Lancer la recherche" className="maquette-icon-btn flex h-11 w-11 items-center justify-center rounded-xl text-[#C6AA78]">⌕</button>
               </form>
             </>
           )}
@@ -640,16 +640,16 @@ export function ShellApp({
 
           {!estPosFixe && (
             <>
-              <div className="hidden sm:block text-right text-[11px] leading-tight text-[#A7B7A8] capitalize">
+              <div className="hidden sm:block text-right text-[11px] leading-tight text-[#A7AEA8] capitalize">
                 <span>{aujourdHui}</span>
-                <span className="mt-0.5 block text-[#DFE7E2]">{heureActuelle}</span>
+                <span className="mt-0.5 block text-[#D8DAD5]">{heureActuelle}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#344440] text-xs font-bold text-[#DFE7E2]" title={profil.fullName || "Utilisateur"}>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#323d37] text-xs font-bold text-[#D8DAD5]" title={profil.fullName || "Utilisateur"}>
                   {initiales}
                 </span>
-                <span className="hidden text-xs text-[#E8ECE8] md:block">{profil.fullName || "Manager"} <span className="block text-[10px] text-[#A7B7A8]">{libelleRole}</span></span>
+                <span className="hidden text-xs text-[#D8DAD5] md:block">{profil.fullName || "Manager"} <span className="block text-[10px] text-[#A7AEA8]">{libelleRole}</span></span>
               </div>
             </>
           )}
@@ -657,7 +657,7 @@ export function ShellApp({
         )}
 
         {horsLigne && (
-          <p role="status" className="bg-[#8FB59B]/20 px-4 py-2 text-center text-xs font-semibold text-[#DFE7E2] lg:px-7">
+          <p role="status" className="bg-[#C6AA78]/20 px-4 py-2 text-center text-xs font-semibold text-[#D8DAD5] lg:px-7">
             Hors connexion — les données affichées peuvent ne pas être à jour et les écritures seront impossibles jusqu’au retour du réseau.
           </p>
         )}
@@ -689,7 +689,7 @@ export function ShellApp({
             onSucces={(message) => setMessageDroit(message)}
           />
           {messageDroit && (
-            <p role="status" className="mx-auto mt-4 max-w-xl rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-center text-xs text-[#7FBF9E]">
+            <p role="status" className="mx-auto mt-4 max-w-xl rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-center text-xs text-[#8FC3A5]">
               {messageDroit}
             </p>
           )}
@@ -702,7 +702,7 @@ export function ShellApp({
       {actif !== "Point de vente" && (
         <nav
           aria-label="Navigation mobile"
-          className="carte safe-bas fixed bottom-0 left-0 right-0 z-30 flex items-stretch justify-around rounded-none border-t border-[#344440] lg:hidden"
+          className="carte safe-bas fixed bottom-0 left-0 right-0 z-30 flex items-stretch justify-around rounded-none border-t border-[#323d37] lg:hidden"
         >
         {([
           { label: "Tableau de bord", href: "/tableau-de-bord", icone: "ca", lib: "Accueil" },
@@ -715,7 +715,7 @@ export function ShellApp({
             aria-current={actif === m.label ? "page" : undefined}
             className={cn(
               "flex min-h-14 min-w-16 touch-manipulation flex-1 flex-col items-center justify-center gap-0.5 rounded-t-lg py-2 text-[10px] font-semibold transition",
-              actif === m.label ? "bg-[#344440] text-[#DFE7E2]" : "text-[#A7B7A8] active:bg-[#2C3735]",
+              actif === m.label ? "bg-[#323d37] text-[#D8DAD5]" : "text-[#A7AEA8] active:bg-[#29322E]",
             )}
           >
             <Icone nom={m.icone} taille={20} />
@@ -726,7 +726,7 @@ export function ShellApp({
           type="button"
           onClick={() => setOuvert(true)}
           aria-label="Ouvrir le menu complet"
-          className="flex min-h-14 min-w-16 touch-manipulation flex-1 flex-col items-center justify-center gap-0.5 rounded-t-lg py-2 text-[10px] font-semibold text-[#A7B7A8] active:bg-[#2C3735]"
+          className="flex min-h-14 min-w-16 touch-manipulation flex-1 flex-col items-center justify-center gap-0.5 rounded-t-lg py-2 text-[10px] font-semibold text-[#A7AEA8] active:bg-[#29322E]"
         >
           <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden>
             <path d="M3 5h14M3 10h11M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -741,11 +741,11 @@ export function ShellApp({
           <div className="carte w-full max-w-sm p-6 shadow-2xl">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C5716B]/15"><Icone nom="deconnexion" taille={20} /></span>
-              <h2 id="deconnexion-titre" className="font-bold text-[#E8ECE8]">Confirmer la déconnexion</h2>
+              <h2 id="deconnexion-titre" className="font-bold text-[#D8DAD5]">Confirmer la déconnexion</h2>
             </div>
-            <p className="mt-4 text-sm leading-6 text-[#A7B7A8]">Voulez-vous vraiment quitter votre espace AUTO DYALI ? Votre session sera fermée en toute sécurité.</p>
+            <p className="mt-4 text-sm leading-6 text-[#A7AEA8]">Voulez-vous vraiment quitter votre espace AUTO DYALI ? Votre session sera fermée en toute sécurité.</p>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setConfirmerDeconnexion(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7B7A8] hover:bg-[#344440]">Annuler</button>
+              <button type="button" onClick={() => setConfirmerDeconnexion(false)} className="rounded-lg px-4 py-2 text-sm text-[#A7AEA8] hover:bg-[#323d37]">Annuler</button>
               <button type="button" onClick={() => void seDeconnecter()} className="rounded-lg bg-[#C5716B] px-4 py-2 text-sm font-bold text-white hover:bg-[#B05A55]">Se déconnecter</button>
             </div>
           </div>

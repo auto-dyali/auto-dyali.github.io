@@ -57,7 +57,7 @@ export type BarrePaginationProps = {
 
 export function BarrePagination({ page, pages, total, unit = "élément(s)", canPrev, canNext, onPrev, onNext }: BarrePaginationProps) {
   return (
-    <nav aria-label="Pagination" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A7B7A8]">
+    <nav aria-label="Pagination" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#A7AEA8]">
       <span>
         {total} {unit} — page {page}/{pages}
       </span>

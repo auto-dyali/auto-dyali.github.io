@@ -203,9 +203,9 @@ function brouillonDepuisRow(r: EtablissementRow): Brouillon {
 function CarteStat({ label, valeur, detail, accent }: { label: string; valeur: string | number; detail?: string; accent?: string }) {
   return (
     <article className="carte-premium p-4">
-      <p className="text-[10px] uppercase tracking-[0.16em] text-[#A7B7A8]">{label}</p>
+      <p className="text-[10px] uppercase tracking-[0.16em] text-[#A7AEA8]">{label}</p>
       <p className={cn("mt-1.5 text-2xl font-extrabold", accent ?? "titre-or")}>{valeur}</p>
-      {detail && <p className="mt-1 text-[11px] leading-4 text-[#A7B7A8]">{detail}</p>}
+      {detail && <p className="mt-1 text-[11px] leading-4 text-[#A7AEA8]">{detail}</p>}
     </article>
   );
 }
@@ -501,25 +501,25 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
     : "Vérification en cours…";
 
   const etatMetaClasse = etatServeur.verifie && etatServeur.ok && etatServeur.meta_configured
-    ? "border-[#5D9E7F]"
+    ? "border-[#6FA88B]"
     : "border-[#C5716B]";
 
   return (
     <div className="mt-6 space-y-6" data-testid="admin-chatbot-console" data-variante={variante}>
       {/* Bandeau confidentialité + honnêteté */}
-      <section className="carte-premium border-l-4 border-[#8FB59B] p-5">
-        <h2 className="font-bold text-[#E8ECE8]">
+      <section className="carte-premium border-l-4 border-[#C6AA78] p-5">
+        <h2 className="font-bold text-[#D8DAD5]">
           {variante === "whatsapp"
             ? "Centre de contrôle WhatsApp + Chatbot IA"
             : "Moteur IA du chatbot — configuration & supervision"}
         </h2>
-        <p className="mt-2 text-sm leading-6 text-[#A7B7A8]">
+        <p className="mt-2 text-sm leading-6 text-[#A7AEA8]">
           Un seul moteur de chatbot partagé entre l’application AUTO DYALI PRO et WhatsApp. Le Super Admin
-          ne voit que des <strong className="text-[#DFE7E2]">statistiques agrégées et métadonnées sanitisées</strong> :
+          ne voit que des <strong className="text-[#D8DAD5]">statistiques agrégées et métadonnées sanitisées</strong> :
           aucune conversation client privée, aucun message, aucun secret (jeton Meta, clé API, clé Supabase)
           n’est lu, saisi ou affiché ici.
         </p>
-        <p className="mt-2 text-xs leading-5 text-[#A7B7A8]">
+        <p className="mt-2 text-xs leading-5 text-[#A7AEA8]">
           État réel : un message WhatsApp n’est « envoyé » que si l’API Meta a répondu 2xx. Sans identifiants
           serveur Meta valides (et webhook signé), les réponses restent enregistrées mais non envoyées. Ollama est gratuit
           (serveur local requis) ; Mistral API et WhatsApp Business Platform peuvent être payants — aucune souscription
@@ -540,24 +540,24 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
       )}
 
       {chargement ? (
-        <p className="carte-premium p-4 text-sm text-[#A7B7A8]">Chargement des statistiques réelles…</p>
+        <p className="carte-premium p-4 text-sm text-[#A7AEA8]">Chargement des statistiques réelles…</p>
       ) : (
         <>
           {/* 1. Tableau de bord global */}
           <section aria-label="Tableau de bord global">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-bold text-[#E8ECE8]">Tableau de bord global</h2>
+              <h2 className="text-lg font-bold text-[#D8DAD5]">Tableau de bord global</h2>
               <button
                 type="button"
                 onClick={() => { void charger(); void verifierServeur(); }}
                 disabled={verifServeur}
-                className="rounded-lg border border-[#8FB59B]/40 px-3 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#344440] disabled:opacity-40"
+                className="rounded-lg border border-[#C6AA78]/40 px-3 py-1.5 text-xs text-[#D8DAD5] hover:bg-[#323d37] disabled:opacity-40"
               >
                 {verifServeur ? "Vérification serveur…" : "Actualiser"}
               </button>
             </div>
             {!s ? (
-              <p className="carte-premium p-4 text-sm text-[#A7B7A8]">
+              <p className="carte-premium p-4 text-sm text-[#A7AEA8]">
                 Aucune statistique disponible : migration SQL non appliquée ou RPC inaccessible. Aucune valeur n’est inventée.
               </p>
             ) : (
@@ -568,11 +568,11 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                   <CarteStat label="Messages reçus" valeur={nombre(s.messages_recus)} detail={`30 derniers jours : ${nombre(s.messages_recus_30j ?? 0)}`} />
                   <CarteStat label="Messages envoyés" valeur={nombre(s.messages_envoyes)} detail={`30 derniers jours : ${nombre(s.messages_envoyes_30j ?? 0)}`} />
                   <CarteStat label="En attente humain" valeur={nombre(s.en_attente_humain)} detail={`Transferts en attente : ${nombre(s.transferts_en_attente ?? 0)}`} accent="text-[#D6A34D]" />
-                  <CarteStat label="Erreurs (24 h)" valeur={nombre(s.erreurs_24h)} detail="Événements de sévérité « error »" accent={nombre(s.erreurs_24h) > 0 ? "text-[#C5716B]" : "text-[#5D9E7F]"} />
+                  <CarteStat label="Erreurs (24 h)" valeur={nombre(s.erreurs_24h)} detail="Événements de sévérité « error »" accent={nombre(s.erreurs_24h) > 0 ? "text-[#C5716B]" : "text-[#6FA88B]"} />
                   <CarteStat label="Moteurs IA actifs" valeur={nombre(s.ia_actifs)} detail="Ollama / Mistral configurés (hors moteur local)" />
                   <CarteStat label="Numéros WhatsApp configurés" valeur={nombre(s.meta_phone_ids_configures ?? 0)} detail="Configuration présente en base (pas une preuve d’envoi)" />
                 </div>
-                <p className="mt-3 text-[11px] text-[#A7B7A8]">
+                <p className="mt-3 text-[11px] text-[#A7AEA8]">
                   Répartition par langue : {Object.entries(s.langues ?? {}).map(([k, v]) => `${k} : ${nombre(v)}`).join(" · ") || "—"}
                   {" · "}Événements par type : {Object.entries(s.events_par_type ?? {}).map(([k, v]) => `${LABEL_EVENT[k] ?? k} : ${nombre(v)}`).join(" · ") || "—"}
                 </p>
@@ -583,17 +583,17 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
           {/* 2. États réels : Meta + moteurs IA */}
           <section className="grid gap-4 lg:grid-cols-2" aria-label="État des connexions">
             <article className={cn("carte-premium border-l-4 p-5", etatMetaClasse)} data-testid="chatbot-meta-state">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">Connexion WhatsApp / Meta</p>
-              <h3 className="mt-1.5 font-bold text-[#E8ECE8]">{etatMeta}</h3>
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7AEA8]">Connexion WhatsApp / Meta</p>
+              <h3 className="mt-1.5 font-bold text-[#D8DAD5]">{etatMeta}</h3>
               {etatServeur.verifie && etatServeur.ok ? (
-                <ul className="mt-3 space-y-1 text-xs text-[#A7B7A8]">
+                <ul className="mt-3 space-y-1 text-xs text-[#A7AEA8]">
                   <li>Jeton d’accès Meta : {etatServeur.meta_configured ? "présent côté serveur (valeur jamais affichée)" : "absent"}</li>
                   <li>Identifiant de numéro : {etatServeur.meta_phone_number_configured ? "présent côté serveur" : "absent"}</li>
                   <li>Webhook signé (app secret + verify token) : {etatServeur.meta_webhook_configured ? "secrets présents" : "incomplet"}</li>
                   <li className="pt-1 text-[11px]">Vérifié le {dateHeure(etatServeur.checked_at)} — présence de secrets ≠ preuve d’envoi accepté par Meta.</li>
                 </ul>
               ) : (
-                <p className="mt-2 text-xs leading-5 text-[#A7B7A8]">
+                <p className="mt-2 text-xs leading-5 text-[#A7AEA8]">
                   {etatServeur.verifie
                     ? `L’état serveur n’a pas pu être constaté : ${etatServeur.ok ? "—" : etatServeur.raison}. Aucun état « connecté » n’est supposé.`
                     : "Vérification serveur en cours…"}
@@ -601,19 +601,19 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
               )}
             </article>
 
-            <article className="carte-premium border-l-4 border-[#8FB59B] p-5" data-testid="chatbot-ai-state">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7B7A8]">État du moteur IA (fournisseurs remplaçables)</p>
-              <h3 className="mt-1.5 font-bold text-[#E8ECE8]">
+            <article className="carte-premium border-l-4 border-[#C6AA78] p-5" data-testid="chatbot-ai-state">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#A7AEA8]">État du moteur IA (fournisseurs remplaçables)</p>
+              <h3 className="mt-1.5 font-bold text-[#D8DAD5]">
                 Moteur local AUTO DYALI : toujours actif (gratuit, repli garanti)
               </h3>
               {etatServeur.verifie && etatServeur.ok ? (
-                <ul className="mt-3 space-y-1 text-xs text-[#A7B7A8]">
+                <ul className="mt-3 space-y-1 text-xs text-[#A7AEA8]">
                   <li>Ollama : {etatServeur.ollama_configured ? `URL serveur présente · modèle par défaut ${etatServeur.ollama_model}` : "non configuré côté serveur (OLLAMA_BASE_URL absent)"}</li>
                   <li>Mistral : {etatServeur.mistral_configured ? `clé serveur présente · modèle par défaut ${etatServeur.mistral_model}` : "non configuré côté serveur (MISTRAL_API_KEY absent)"}</li>
                   <li className="pt-1 text-[11px]">La disponibilité réelle d’un fournisseur est enregistrée à chaque appel dans la configuration de l’établissement (ok / unavailable) ; en cas d’échec, le moteur local répond sans invention.</li>
                 </ul>
               ) : (
-                <p className="mt-2 text-xs leading-5 text-[#A7B7A8]">
+                <p className="mt-2 text-xs leading-5 text-[#A7AEA8]">
                   État des fournisseurs non vérifiable pour l’instant
                   {etatServeur.verifie && !etatServeur.ok ? ` (${etatServeur.raison})` : ""}. Le moteur local déterministe
                   reste le repli utilisé par défaut.
@@ -624,21 +624,21 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
 
           {/* 3. Établissements : activation, langue, moteur IA */}
           <section className="carte overflow-hidden" aria-label="Établissements" data-testid="chatbot-establishments">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <h2 className="font-bold text-[#E8ECE8]">Établissements · activation et configuration</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <h2 className="font-bold text-[#D8DAD5]">Établissements · activation et configuration</h2>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
                 Chaque établissement garde sa configuration indépendante (WhatsApp, chatbot, langue, fournisseur IA, quota).
                 Les compteurs sont agrégés — aucun contenu de conversation n’est affiché.
               </p>
             </div>
             {etablissements.length === 0 ? (
-              <p className="p-5 text-sm text-[#A7B7A8]">
+              <p className="p-5 text-sm text-[#A7AEA8]">
                 Aucun établissement retourné (migration non appliquée ou aucun établissement).
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[1040px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-4 py-3">Établissement</th>
                       <th className="px-4 py-3">WhatsApp</th>
@@ -651,23 +651,23 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {etablissements.map((row) => {
                       const b = brouillons[row.establishment_id] ?? brouillonDepuisRow(row);
                       const act = actions[row.establishment_id];
                       return (
                         <tr key={row.establishment_id} className="align-top">
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-[#E8ECE8]">{row.plan?.toUpperCase() ?? "—"} · {row.name ?? "Établissement"}</p>
-                            <p className="text-[11px] text-[#A7B7A8]">
+                            <p className="font-semibold text-[#D8DAD5]">{row.plan?.toUpperCase() ?? "—"} · {row.name ?? "Établissement"}</p>
+                            <p className="text-[11px] text-[#A7AEA8]">
                               {row.city ?? "—"} · {row.phone_configured ? "numéro WhatsApp configuré" : "numéro WhatsApp non configuré"}
                             </p>
-                            <p className="text-[11px] text-[#A7B7A8]">
+                            <p className="text-[11px] text-[#A7AEA8]">
                               IA : {row.ai_last_status ?? "unknown"}{row.ai_last_error ? ` · ${row.ai_last_error}` : ""}
                             </p>
                           </td>
                           <td className="px-4 py-3">
-                            <label className="flex items-center gap-2 text-xs text-[#DFE7E2]">
+                            <label className="flex items-center gap-2 text-xs text-[#D8DAD5]">
                               <input
                                 type="checkbox"
                                 checked={b.whatsapp}
@@ -678,7 +678,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                             </label>
                           </td>
                           <td className="px-4 py-3">
-                            <label className="flex items-center gap-2 text-xs text-[#DFE7E2]">
+                            <label className="flex items-center gap-2 text-xs text-[#D8DAD5]">
                               <input
                                 type="checkbox"
                                 checked={b.chatbot}
@@ -687,7 +687,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                               />
                               {b.chatbot ? "Activé" : "Désactivé"}
                             </label>
-                            <label className="mt-1.5 flex items-center gap-2 text-[11px] text-[#A7B7A8]">
+                            <label className="mt-1.5 flex items-center gap-2 text-[11px] text-[#A7AEA8]">
                               <input
                                 type="checkbox"
                                 checked={b.aiEnabled}
@@ -726,7 +726,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                                 <option key={f.id} value={f.id}>{f.label}</option>
                               ))}
                             </select>
-                            <p className="mt-1 text-[10px] text-[#A7B7A8]">
+                            <p className="mt-1 text-[10px] text-[#A7AEA8]">
                               {b.provider === "local" ? "Gratuit, sans clé" : b.provider === "ollama" ? "Gratuit (serveur local requis)" : "Payant à l’usage (clé serveur)"}
                             </p>
                           </td>
@@ -753,9 +753,9 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                               aria-label={`Quota quotidien IA ${row.name ?? ""}`}
                               className="champ w-24 text-xs"
                             />
-                            <p className="mt-1 text-[10px] text-[#A7B7A8]">0 = illimité</p>
+                            <p className="mt-1 text-[10px] text-[#A7AEA8]">0 = illimité</p>
                           </td>
-                          <td className="px-4 py-3 text-[11px] text-[#A7B7A8]">
+                          <td className="px-4 py-3 text-[11px] text-[#A7AEA8]">
                             <p>{nombre(row.conversations_count)} conversation(s)</p>
                             <p>{nombre(row.messages_count)} message(s)</p>
                             <p>{nombre(row.pending_transfers)} transfert(s) en attente</p>
@@ -785,23 +785,23 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
 
           {/* 3bis. Droits IA des responsables d'établissement (octroi explicite, jamais automatique) */}
           <section className="carte overflow-hidden" aria-label="Droits IA des responsables" data-testid="chatbot-droits-ia">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <h2 className="font-bold text-[#E8ECE8]">Droits IA des responsables d&rsquo;établissement</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
-                Le forfait <strong className="text-[#DFE7E2]">GOLD</strong> ouvre la fonctionnalité « AUTO DYALI AI », mais le responsable voit le chatbot
-                flottant <strong className="text-[#DFE7E2]">uniquement si une ligne de permission</strong>
-                <code className="text-[#DFE7E2]">permissions(ai, can_view=true)</code> existe pour son établissement.
-                L&rsquo;octroi est <strong className="text-[#DFE7E2]">explicite et contrôlé ici par le Super Admin</strong> : aucun droit n&rsquo;est ajouté automatiquement,
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <h2 className="font-bold text-[#D8DAD5]">Droits IA des responsables d&rsquo;établissement</h2>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
+                Le forfait <strong className="text-[#D8DAD5]">GOLD</strong> ouvre la fonctionnalité « AUTO DYALI AI », mais le responsable voit le chatbot
+                flottant <strong className="text-[#D8DAD5]">uniquement si une ligne de permission</strong>
+                <code className="text-[#D8DAD5]">permissions(ai, can_view=true)</code> existe pour son établissement.
+                L&rsquo;octroi est <strong className="text-[#D8DAD5]">explicite et contrôlé ici par le Super Admin</strong> : aucun droit n&rsquo;est ajouté automatiquement,
                 et les rôles caissier / employé ne sont jamais concernés. Chaque modification cible un seul établissement
                 (isolation multi-tenant, RLS de la table permissions).
               </p>
             </div>
             {droitsIA.length === 0 ? (
-              <p className="p-5 text-sm text-[#A7B7A8]">Aucun établissement retourné (migration ou RPC indisponible).</p>
+              <p className="p-5 text-sm text-[#A7AEA8]">Aucun établissement retourné (migration ou RPC indisponible).</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-4 py-3">Établissement</th>
                       <th className="px-4 py-3">Plan</th>
@@ -811,20 +811,20 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {droitsIA.map((r) => {
                       const eligib = r.plan === "gold";
                       const act = r;
                       return (
                         <tr key={r.establishment_id} className="align-top">
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-[#E8ECE8]">{r.name ?? "Établissement"}</p>
-                            <p className="text-[11px] text-[#A7B7A8]">{r.establishment_id}</p>
+                            <p className="font-semibold text-[#D8DAD5]">{r.name ?? "Établissement"}</p>
+                            <p className="text-[11px] text-[#A7AEA8]">{r.establishment_id}</p>
                           </td>
                           <td className="px-4 py-3">
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] ${
-                                r.plan === "gold" ? "bg-[#5D9E7F]/15 text-[#9ED3B4]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                                r.plan === "gold" ? "bg-[#6FA88B]/15 text-[#9ED3B4]" : "bg-[#6E7772]/15 text-[#C6AA78]"
                               }`}
                             >
                               {r.plan ?? "—"}
@@ -833,7 +833,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                           <td className="px-4 py-3">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] ${
-                                r.chatbot ? "bg-[#5D9E7F]/15 text-[#9ED3B4]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                                r.chatbot ? "bg-[#6FA88B]/15 text-[#9ED3B4]" : "bg-[#6E7772]/15 text-[#C6AA78]"
                               }`}
                             >
                               {r.chatbot ? "Activé" : "Désactivé"}
@@ -842,7 +842,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                           <td className="px-4 py-3">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] ${
-                                r.ia ? "bg-[#8FB59B]/15 text-[#DFE7E2]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                                r.ia ? "bg-[#C6AA78]/15 text-[#D8DAD5]" : "bg-[#6E7772]/15 text-[#C6AA78]"
                               }`}
                             >
                               {r.ia ? "Configuré" : "Non configuré"}
@@ -851,7 +851,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                           <td className="px-4 py-3">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] ${
-                                r.hasAiPermission ? "bg-[#5D9E7F]/15 text-[#9ED3B4]" : "bg-[#6B7B73]/15 text-[#8FB59B]"
+                                r.hasAiPermission ? "bg-[#6FA88B]/15 text-[#9ED3B4]" : "bg-[#6E7772]/15 text-[#C6AA78]"
                               }`}
                             >
                               {r.hasAiPermission ? "Accordé" : "Non accordé"}
@@ -859,13 +859,13 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                           </td>
                           <td className="px-4 py-3">
                             {!eligib ? (
-                              <p className="text-[10px] text-[#8FB59B]">Non éligible (forfait ≠ gold)</p>
+                              <p className="text-[10px] text-[#C6AA78]">Non éligible (forfait ≠ gold)</p>
                             ) : (
                               <button
                                 type="button"
                                 disabled={act.saving === true}
                                 onClick={() => void basculerDroitsIA(r.establishment_id, !act.hasAiPermission)}
-                                className="rounded-lg border border-[#8FB59B]/40 px-3 py-1 text-[11px] text-[#DFE7E2] transition hover:bg-[#344440] disabled:opacity-40 whitespace-nowrap"
+                                className="rounded-lg border border-[#C6AA78]/40 px-3 py-1 text-[11px] text-[#D8DAD5] transition hover:bg-[#323d37] disabled:opacity-40 whitespace-nowrap"
                               >
                                 {act.saving ? "…" : act.hasAiPermission ? "Révoquer l'IA" : "Accorder l'IA"}
                               </button>
@@ -884,19 +884,19 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
 
           {/* 4. Transferts superviseur */}
           <section className="carte overflow-hidden" aria-label="Transferts superviseur" data-testid="chatbot-transfers">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <h2 className="font-bold text-[#E8ECE8]">Transferts vers un humain / superviseur</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <h2 className="font-bold text-[#D8DAD5]">Transferts vers un humain / superviseur</h2>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
                 Demandes clients WhatsApp ou utilisateurs PRO transmises à l’équipe. Seules les métadonnées (établissement,
                 motif, statut) sont visibles ; le contenu de la conversation reste privé dans l’établissement.
               </p>
             </div>
             {transferts.length === 0 ? (
-              <p className="p-5 text-sm text-[#A7B7A8]">Aucun transfert enregistré.</p>
+              <p className="p-5 text-sm text-[#A7AEA8]">Aucun transfert enregistré.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-4 py-3">Établissement</th>
                       <th className="px-4 py-3">Demandeur</th>
@@ -907,26 +907,26 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                       <th className="px-4 py-3" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {transferts.map((t) => {
                       const act = actions[`transfert-${t.id}`];
                       return (
                         <tr key={t.id}>
-                          <td className="px-4 py-3 text-[#E8ECE8]">{t.establishment_name ?? "—"}</td>
-                          <td className="px-4 py-3 text-[#A7B7A8]">{LABEL_DEMANDEUR[t.requested_by] ?? t.requested_by}</td>
-                          <td className="px-4 py-3 text-[#A7B7A8]">{t.reason ?? "—"}</td>
+                          <td className="px-4 py-3 text-[#D8DAD5]">{t.establishment_name ?? "—"}</td>
+                          <td className="px-4 py-3 text-[#A7AEA8]">{LABEL_DEMANDEUR[t.requested_by] ?? t.requested_by}</td>
+                          <td className="px-4 py-3 text-[#A7AEA8]">{t.reason ?? "—"}</td>
                           <td className="px-4 py-3">
                             <span className={cn(
                               "rounded-full px-2 py-0.5 text-[11px]",
                               t.status === "pending" ? "bg-[#D6A34D]/15 text-[#D6A34D]"
-                                : t.status === "resolved" ? "bg-[#5D9E7F]/15 text-[#9ED3B4]"
-                                : "bg-[#8FB59B]/15 text-[#DFE7E2]",
+                                : t.status === "resolved" ? "bg-[#6FA88B]/15 text-[#9ED3B4]"
+                                : "bg-[#C6AA78]/15 text-[#D8DAD5]",
                             )}>
                               {LABEL_STATUT_TRANSFERT[t.status] ?? t.status}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-[#A7B7A8]">{dateHeure(t.created_at)}</td>
-                          <td className="px-4 py-3 text-[#A7B7A8]">{t.assigned_to_name ?? "—"}</td>
+                          <td className="px-4 py-3 text-[#A7AEA8]">{dateHeure(t.created_at)}</td>
+                          <td className="px-4 py-3 text-[#A7AEA8]">{t.assigned_to_name ?? "—"}</td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap gap-1.5">
                               {t.status === "pending" && (
@@ -934,7 +934,7 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                                   type="button"
                                   disabled={act?.saving === true}
                                   onClick={() => void majTransfert(t, "acknowledged")}
-                                  className="rounded-lg border border-[#8FB59B]/40 px-2.5 py-1 text-[11px] text-[#DFE7E2] hover:bg-[#344440] disabled:opacity-40"
+                                  className="rounded-lg border border-[#C6AA78]/40 px-2.5 py-1 text-[11px] text-[#D8DAD5] hover:bg-[#323d37] disabled:opacity-40"
                                 >
                                   Prendre en charge
                                 </button>
@@ -963,19 +963,19 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
 
           {/* 5. Historique des événements / erreurs */}
           <section className="carte overflow-hidden" aria-label="Événements et erreurs" data-testid="chatbot-events">
-            <div className="border-b border-[#8FB59B]/10 p-5">
-              <h2 className="font-bold text-[#E8ECE8]">Historique des événements et erreurs (sanitisé)</h2>
-              <p className="mt-1 text-xs text-[#A7B7A8]">
+            <div className="border-b border-[#C6AA78]/10 p-5">
+              <h2 className="font-bold text-[#D8DAD5]">Historique des événements et erreurs (sanitisé)</h2>
+              <p className="mt-1 text-xs text-[#A7AEA8]">
                 Métadonnées uniquement : type, sévérité, fournisseur, message technique court. Jamais de contenu de message
                 ni de secret. Les 30 derniers événements.
               </p>
             </div>
             {evenements.length === 0 ? (
-              <p className="p-5 text-sm text-[#A7B7A8]">Aucun événement enregistré.</p>
+              <p className="p-5 text-sm text-[#A7AEA8]">Aucun événement enregistré.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[780px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr>
                       <th className="px-4 py-3">Date</th>
                       <th className="px-4 py-3">Établissement</th>
@@ -985,24 +985,24 @@ export function AdminChatbotConsole({ variante }: { variante: "whatsapp" | "chat
                       <th className="px-4 py-3">Message</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {evenements.map((ev) => (
                       <tr key={ev.id}>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-[#A7B7A8]">{dateHeure(ev.created_at)}</td>
-                        <td className="px-4 py-2.5 text-xs text-[#A7B7A8]">{ev.establishment_name ?? "Plateforme"}</td>
-                        <td className="px-4 py-2.5 text-xs text-[#E8ECE8]">{LABEL_EVENT[ev.event_type] ?? ev.event_type}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-[#A7AEA8]">{dateHeure(ev.created_at)}</td>
+                        <td className="px-4 py-2.5 text-xs text-[#A7AEA8]">{ev.establishment_name ?? "Plateforme"}</td>
+                        <td className="px-4 py-2.5 text-xs text-[#D8DAD5]">{LABEL_EVENT[ev.event_type] ?? ev.event_type}</td>
                         <td className="px-4 py-2.5">
                           <span className={cn(
                             "rounded-full px-2 py-0.5 text-[11px]",
                             ev.severity === "error" ? "bg-[#C5716B]/15 text-[#F0B7B2]"
                               : ev.severity === "warning" ? "bg-[#D6A34D]/15 text-[#D6A34D]"
-                              : "bg-[#8FB59B]/15 text-[#A7B7A8]",
+                              : "bg-[#C6AA78]/15 text-[#A7AEA8]",
                           )}>
                             {ev.severity}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-[#A7B7A8]">{ev.provider ?? "—"}</td>
-                        <td className="px-4 py-2.5 text-xs text-[#DFE7E2]">{ev.message}</td>
+                        <td className="px-4 py-2.5 text-xs text-[#A7AEA8]">{ev.provider ?? "—"}</td>
+                        <td className="px-4 py-2.5 text-xs text-[#D8DAD5]">{ev.message}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -120,12 +120,12 @@ function metaFournisseurDe(f: Fournisseur): Record<string, string> {
 }
 
 const STATUTS_PO: Record<string, { label: string; classe: string }> = {
-  draft: { label: "Brouillon", classe: "bg-[#344440] text-[#DFE7E2]" },
-  sent: { label: "Commandée", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  ordered: { label: "Commandée", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  partially_received: { label: "Réception partielle", classe: "bg-[#8FB59B]/20 text-[#DFE7E2]" },
-  partial: { label: "Réception partielle", classe: "bg-[#8FB59B]/20 text-[#DFE7E2]" },
-  received: { label: "Reçue", classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
+  draft: { label: "Brouillon", classe: "bg-[#323d37] text-[#D8DAD5]" },
+  sent: { label: "Commandée", classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  ordered: { label: "Commandée", classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  partially_received: { label: "Réception partielle", classe: "bg-[#C6AA78]/20 text-[#D8DAD5]" },
+  partial: { label: "Réception partielle", classe: "bg-[#C6AA78]/20 text-[#D8DAD5]" },
+  received: { label: "Reçue", classe: "bg-[#6FA88B]/15 text-[#8FC3A5]" },
   cancelled: { label: "Annulée", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
 };
 
@@ -137,10 +137,10 @@ type RappelItemRet = { return_id: string; product_id: string | null; quantity: n
 type RappelData = { po: RappelItemPo[]; rec: RappelItemRec[]; fac: RappelItemFac[]; ret: RappelItemRet[] };
 
 const RAPPROCHEMENT_STYLES: Record<string, { label: string; classe: string }> = {
-  conforme: { label: "Conforme", classe: "bg-[#5D9E7F]/15 text-[#7FBF9E]" },
+  conforme: { label: "Conforme", classe: "bg-[#6FA88B]/15 text-[#8FC3A5]" },
   ecart: { label: "Écart", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
-  en_cours: { label: "En cours", classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" },
-  annulee: { label: "Annulée", classe: "bg-[#344440] text-[#A7B7A8]" }
+  en_cours: { label: "En cours", classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" },
+  annulee: { label: "Annulée", classe: "bg-[#323d37] text-[#A7AEA8]" }
 };
 const RAPPROCHEMENT_RELEMENT: Record<string, string> = {
   a_payer: "À payer", partiellement_payee: "Partiellement réglée", payee: "Réglée", contestee: "Contestée", annulee: "Annulée"
@@ -309,7 +309,7 @@ export function FournisseursModule() {
           </>
         )}
         {line.product_id
-          ? <p className="text-[10px] text-[#7FBF9E]">Lié: {catalogue.find(p => p.id === line.product_id)?.nom}</p>
+          ? <p className="text-[10px] text-[#8FC3A5]">Lié: {catalogue.find(p => p.id === line.product_id)?.nom}</p>
           : <p className="text-[10px] text-[#C5716B]">Produit catalogue réel obligatoire (stock).</p>}
       </div>
     );
@@ -2434,50 +2434,50 @@ export function FournisseursModule() {
       {/* P1-D : KPI RÉELS — agrégats établissement (RLS), cohérents avec les listes détaillées. */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Fournisseurs</p>
+          <p className="text-xs text-[#A7AEA8]">Fournisseurs</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.fournisseurs ?? 0}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Commandes en cours</p>
+          <p className="text-xs text-[#A7AEA8]">Commandes en cours</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.commandesEnCours ?? 0}</p>
-          <p className="mt-1 text-[10px] text-[#A7B7A8]">Brouillons + commandées + partiellement reçues</p>
+          <p className="mt-1 text-[10px] text-[#A7AEA8]">Brouillons + commandées + partiellement reçues</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Réceptions en retard</p>
+          <p className="text-xs text-[#A7AEA8]">Réceptions en retard</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.receptionsEnRetard ?? 0}</p>
-          <p className="mt-1 text-[10px] text-[#A7B7A8]">Commandées / partielles avec échéance passée</p>
+          <p className="mt-1 text-[10px] text-[#A7AEA8]">Commandées / partielles avec échéance passée</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Factures à traiter</p>
+          <p className="text-xs text-[#A7AEA8]">Factures à traiter</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.facturesAtraiter ?? 0}</p>
           <p className="mt-1 text-[10px] text-[#C5716B]">dont {kpi?.facturesEnRetard ?? 0} en retard de règlement</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">TTC facturé</p>
+          <p className="text-xs text-[#A7AEA8]">TTC facturé</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.ttcFacture ?? 0)}</p>
-          <p className="mt-1 text-[10px] text-[#A7B7A8]">HT : {formatMad(kpi?.htFacture ?? 0)} — hors factures annulées</p>
+          <p className="mt-1 text-[10px] text-[#A7AEA8]">HT : {formatMad(kpi?.htFacture ?? 0)} — hors factures annulées</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Réglé</p>
+          <p className="text-xs text-[#A7AEA8]">Réglé</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.paye ?? 0)}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Reste dû</p>
+          <p className="text-xs text-[#A7AEA8]">Reste dû</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.resteDu ?? 0)}</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Avoirs disponibles</p>
+          <p className="text-xs text-[#A7AEA8]">Avoirs disponibles</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : formatMad(kpi?.avoirsDisponibles ?? 0)}</p>
-          <p className="mt-1 text-[10px] text-[#A7B7A8]">{kpi?.retoursEnCours ?? 0} retour(s) en cours</p>
+          <p className="mt-1 text-[10px] text-[#A7AEA8]">{kpi?.retoursEnCours ?? 0} retour(s) en cours</p>
         </article>
         <article className="carte p-5">
-          <p className="text-xs text-[#A7B7A8]">Écarts TTC BC → factures</p>
+          <p className="text-xs text-[#A7AEA8]">Écarts TTC BC → factures</p>
           <p className="titre-or mt-1 text-2xl font-extrabold">{loading ? "…" : kpi?.ecartsTtc ?? 0}</p>
-          <p className="mt-1 text-[10px] text-[#A7B7A8]">Détail ligne à ligne : onglet Historique de chaque fiche</p>
+          <p className="mt-1 text-[10px] text-[#A7AEA8]">Détail ligne à ligne : onglet Historique de chaque fiche</p>
         </article>
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{notice}</p>}
+      {notice && <p role="status" className="rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{notice}</p>}
       {error && <p role="alert" className="rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p>}
 
       {/* Sélecteur de fournisseur générique — partagé par les 5 actions dépendantes d'un fournisseur */}
@@ -2485,17 +2485,17 @@ export function FournisseursModule() {
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label={ACTION_PICK_LABEL[actionPickFor]} onClick={(e)=>{ if(e.target===e.currentTarget) setActionPickFor(null); }}>
           <div className="carte w-full max-w-xl p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Fournisseurs & Achats</p><h2 className="titre-or mt-1 text-xl font-extrabold">{ACTION_PICK_LABEL[actionPickFor]}</h2><p className="mt-1 text-xs text-[#A7B7A8]">Sélectionnez le fournisseur pour ouvrir le formulaire correspondant.</p></div>
-              <button type="button" className="text-2xl text-[#A7B7A8]" onClick={()=>setActionPickFor(null)} aria-label="Fermer">×</button>
+              <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8]">Fournisseurs & Achats</p><h2 className="titre-or mt-1 text-xl font-extrabold">{ACTION_PICK_LABEL[actionPickFor]}</h2><p className="mt-1 text-xs text-[#A7AEA8]">Sélectionnez le fournisseur pour ouvrir le formulaire correspondant.</p></div>
+              <button type="button" className="text-2xl text-[#A7AEA8]" onClick={()=>setActionPickFor(null)} aria-label="Fermer">×</button>
             </div>
             <div className="max-h-[50vh] space-y-2 overflow-auto">
               {fournisseurs.map((f) => (
-                <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-[#8FB59B]/15 bg-[#344440]/40 px-3 py-2.5 text-left transition-colors hover:border-[#D4A843]/40 hover:bg-[#344440]/70" onClick={()=>void choisirFournisseurPourAction(f)}>
-                  <span className="font-semibold text-[#DFE7E2]">{f.name}</span>
-                  <span className="text-xs text-[#A7B7A8]">{f.phone || f.contact_name || ""}</span>
+                <button key={f.id} type="button" className="flex w-full items-center justify-between rounded-lg border border-[#C6AA78]/15 bg-[#323d37]/40 px-3 py-2.5 text-left transition-colors hover:border-[#C9A558]/40 hover:bg-[#323d37]/70" onClick={()=>void choisirFournisseurPourAction(f)}>
+                  <span className="font-semibold text-[#D8DAD5]">{f.name}</span>
+                  <span className="text-xs text-[#A7AEA8]">{f.phone || f.contact_name || ""}</span>
                 </button>
               ))}
-              {!fournisseurs.length && <p className="text-sm text-[#A7B7A8]">Aucun fournisseur. Créez d'abord un fournisseur.</p>}
+              {!fournisseurs.length && <p className="text-sm text-[#A7AEA8]">Aucun fournisseur. Créez d'abord un fournisseur.</p>}
             </div>
           </div>
         </div>
@@ -2503,9 +2503,9 @@ export function FournisseursModule() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Achats Supabase</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Achats Supabase</p>
           <h1 className="titre-or mt-1 text-2xl font-extrabold">Fournisseurs & Achats</h1>
-          <p className="mt-1 text-sm text-[#A7B7A8]">Fournisseurs, bons de commande, bons de livraison, réceptions, factures, retours & avoirs.</p>
+          <p className="mt-1 text-sm text-[#A7AEA8]">Fournisseurs, bons de commande, bons de livraison, réceptions, factures, retours & avoirs.</p>
         </div>
       </div>
 
@@ -2532,7 +2532,7 @@ export function FournisseursModule() {
       </div>
 
       <section className="carte overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#8FB59B]/10 p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 border-b border-[#C6AA78]/10 p-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <input
               type="search"
@@ -2542,9 +2542,9 @@ export function FournisseursModule() {
               className="champ min-h-11 w-full pl-10"
               aria-label="Rechercher un fournisseur"
             />
-            <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7B7A8]">⌕</span>
+            <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A7AEA8]">⌕</span>
           </div>
-          <label className="shrink-0 text-xs text-[#A7B7A8]">
+          <label className="shrink-0 text-xs text-[#A7AEA8]">
             Tri{" "}
             <select
               value={triFournisseurs}
@@ -2558,17 +2558,17 @@ export function FournisseursModule() {
               <option value="created_desc">Plus récents</option>
             </select>
           </label>
-          <p className="shrink-0 text-xs text-[#A7B7A8]" role="status">
+          <p className="shrink-0 text-xs text-[#A7AEA8]" role="status">
             {loading ? "Chargement…" : `${totalFournisseurs} fournisseur${totalFournisseurs > 1 ? "s" : ""}`}
           </p>
         </div>
 
         {loading ? (
-          <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement…</p>
+          <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement…</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+              <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                 <tr>
                   <th className="px-5 py-3">Fournisseur</th>
                   <th className="px-5 py-3">Contact</th>
@@ -2577,7 +2577,7 @@ export function FournisseursModule() {
                   <th className="px-5 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#8FB59B]/10">
+              <tbody className="divide-y divide-[#C6AA78]/10">
                 {fournisseurs.map((f) => {
                   const solde = Number(f.balance_due ?? 0);
                   const meta = metaFournisseurDe(f);
@@ -2586,26 +2586,26 @@ export function FournisseursModule() {
                     <tr key={f.id} className="group">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D4A843]/15 text-sm font-extrabold text-[#F2D58A] ring-1 ring-[#D4A843]/30">{initiale}</span>
+                          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#C9A558]/15 text-sm font-extrabold text-[#E8CD9A] ring-1 ring-[#C9A558]/30">{initiale}</span>
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#E8ECE8]">{f.name}</p>
+                            <p className="truncate font-semibold text-[#D8DAD5]">{f.name}</p>
                             <p className="mt-1 flex flex-wrap items-center gap-1.5">
                               {meta.categorie && <span className="badge-pro">{meta.categorie}</span>}
-                              {meta.ice && <span className="text-[10px] text-[#8FB59B]">ICE {meta.ice}</span>}
+                              {meta.ice && <span className="text-[10px] text-[#C6AA78]">ICE {meta.ice}</span>}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">{f.contact_name ?? "—"}</td>
-                      <td className="px-5 py-4 text-[#A7B7A8]">
+                      <td className="px-5 py-4 text-[#A7AEA8]">{f.contact_name ?? "—"}</td>
+                      <td className="px-5 py-4 text-[#A7AEA8]">
                         {f.phone ?? "—"}
                         {(meta.ville || meta.adresse) && (
-                          <span className="block text-[11px] text-[#8FB59B]">
+                          <span className="block text-[11px] text-[#C6AA78]">
                             {[meta.adresse, meta.ville].filter(Boolean).join(", ")}
                           </span>
                         )}
                       </td>
-                      <td className={`px-5 py-4 text-right font-bold ${solde > 0.001 ? "text-[#8FB59B]" : "text-[#5D9E7F]"}`}>
+                      <td className={`px-5 py-4 text-right font-bold ${solde > 0.001 ? "text-[#C6AA78]" : "text-[#6FA88B]"}`}>
                         {formatMad(solde)}
                       </td>
                       <td className="px-5 py-4 text-right">
@@ -2619,14 +2619,14 @@ export function FournisseursModule() {
               </tbody>
             </table>
             {!totalFournisseurs && (
-              <p className="p-8 text-center text-sm text-[#A7B7A8]">
+              <p className="p-8 text-center text-sm text-[#A7AEA8]">
                 {recherche.trim() ? "Aucun résultat pour cette recherche." : "Aucun fournisseur — créez le premier avec « + Nouveau fournisseur »."}
               </p>
             )}
           </div>
         )}
         {!loading && totalFournisseurs > 0 && (
-          <div className="border-t border-[#8FB59B]/10 p-4">
+          <div className="border-t border-[#C6AA78]/10 p-4">
             <BarrePagination
               page={pageFournisseurs}
               pages={Math.max(1, Math.ceil(totalFournisseurs / PAGE_TAILLE_FOURNISSEURS))}
@@ -2647,11 +2647,11 @@ export function FournisseursModule() {
           <div className="carte my-4 w-full max-w-3xl p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 items-start gap-4">
-                <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D4A843]/15 text-lg font-extrabold text-[#F2D58A] ring-1 ring-[#D4A843]/30">{(selection.name || "?").trim().charAt(0).toUpperCase()}</span>
+                <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#C9A558]/15 text-lg font-extrabold text-[#E8CD9A] ring-1 ring-[#C9A558]/30">{(selection.name || "?").trim().charAt(0).toUpperCase()}</span>
                 <div className="min-w-0">
-                <p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">Fiche fournisseur</p>
+                <p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">Fiche fournisseur</p>
                 <h2 className="titre-or mt-1 truncate text-xl font-extrabold">{selection.name}</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   {selection.contact_name ?? "Contact —"} · {selection.phone ?? "tél. —"} {selection.email ? `· ${selection.email}` : ""}
                 </p>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
@@ -2660,64 +2660,64 @@ export function FournisseursModule() {
                   {metaFournisseurDe(selection).rc && <span className="badge-pro">RC {metaFournisseurDe(selection).rc}</span>}
                 </p>
                 {(metaFournisseurDe(selection).adresse || metaFournisseurDe(selection).ville || metaFournisseurDe(selection).conditions || metaFournisseurDe(selection).delai) && (
-                  <dl className="mt-3 grid gap-x-6 gap-y-1 text-[11px] text-[#A7B7A8] sm:grid-cols-2">
+                  <dl className="mt-3 grid gap-x-6 gap-y-1 text-[11px] text-[#A7AEA8] sm:grid-cols-2">
                     {metaFournisseurDe(selection).adresse && (
-                      <div className="flex justify-between gap-3"><dt>Adresse</dt><dd className="text-right text-[#DFE7E2]">{metaFournisseurDe(selection).adresse}{metaFournisseurDe(selection).ville ? `, ${metaFournisseurDe(selection).ville}` : ""}</dd></div>
+                      <div className="flex justify-between gap-3"><dt>Adresse</dt><dd className="text-right text-[#D8DAD5]">{metaFournisseurDe(selection).adresse}{metaFournisseurDe(selection).ville ? `, ${metaFournisseurDe(selection).ville}` : ""}</dd></div>
                     )}
                     {metaFournisseurDe(selection).conditions && (
-                      <div className="flex justify-between gap-3"><dt>Paiement</dt><dd className="text-right text-[#DFE7E2]">{metaFournisseurDe(selection).conditions}</dd></div>
+                      <div className="flex justify-between gap-3"><dt>Paiement</dt><dd className="text-right text-[#D8DAD5]">{metaFournisseurDe(selection).conditions}</dd></div>
                     )}
                     {metaFournisseurDe(selection).delai && (
-                      <div className="flex justify-between gap-3"><dt>Délai</dt><dd className="text-right text-[#DFE7E2]">{metaFournisseurDe(selection).delai}</dd></div>
+                      <div className="flex justify-between gap-3"><dt>Délai</dt><dd className="text-right text-[#D8DAD5]">{metaFournisseurDe(selection).delai}</dd></div>
                     )}
                   </dl>
                 )}
-                {decoderNotes(selection.notes).texte && <p className="mt-2 text-xs text-[#A7B7A8]">Notes : {decoderNotes(selection.notes).texte}</p>}
+                {decoderNotes(selection.notes).texte && <p className="mt-2 text-xs text-[#A7AEA8]">Notes : {decoderNotes(selection.notes).texte}</p>}
                 </div>
               </div>
-              <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7B7A8]" aria-label="Fermer">×</button>
+              <button type="button" onClick={() => setSelection(null)} className="text-2xl text-[#A7AEA8]" aria-label="Fermer">×</button>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#8FB59B]/20 bg-[#344440]/40 p-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C6AA78]/20 bg-[#323d37]/40 p-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7B7A8]">Solde dû</p>
-                <p className={`titre-or mt-1 text-2xl font-extrabold ${Number(selection.balance_due) > 0.001 ? "text-[#8FB59B]" : "text-[#5D9E7F]"}`}>
+                <p className="text-[10px] uppercase tracking-[0.15em] text-[#A7AEA8]">Solde dû</p>
+                <p className={`titre-or mt-1 text-2xl font-extrabold ${Number(selection.balance_due) > 0.001 ? "text-[#C6AA78]" : "text-[#6FA88B]"}`}>
                   {formatMad(Number(selection.balance_due ?? 0))}
                 </p>
               </div>
-              <p className="text-xs text-[#A7B7A8]">
+              <p className="text-xs text-[#A7AEA8]">
                 {commandes.length} commande(s) au total
               </p>
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
               {([["informations","Informations"],["commandes","Bons de commande"],["bl","Bons de livraison"],["receptions","Réceptions"],["factures","Factures"],["retours","Retours & avoirs"],["historique","Historique"],["documents","Documents"]] as const).map(([k,l]) => (
-                <button key={k} type="button" onClick={() => setOngletFiche(k)} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${ongletFiche===k?"bg-[#D4A843]/20 text-[#F2D58A]":"bg-[#344440] text-[#A7B7A8] hover:text-[#DFE7E2]"}`}>{l}</button>
+                <button key={k} type="button" onClick={() => setOngletFiche(k)} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${ongletFiche===k?"bg-[#C9A558]/20 text-[#E8CD9A]":"bg-[#323d37] text-[#A7AEA8] hover:text-[#D8DAD5]"}`}>{l}</button>
               ))}
             </div>
-            {chargementFiche ? (<p className="py-6 text-center text-sm text-[#A7B7A8]">Chargement…</p>) : (
+            {chargementFiche ? (<p className="py-6 text-center text-sm text-[#A7AEA8]">Chargement…</p>) : (
               <div className="mt-3 space-y-3">
                 {ongletFiche === "informations" && (
-                  <div className="grid gap-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#DFE7E2] sm:grid-cols-2">
-                    <p><span className="text-[#A7B7A8]">Fournisseur :</span> {selection.name}</p>
-                    <p><span className="text-[#A7B7A8]">Contact :</span> {selection.contact_name || "—"}</p>
-                    <p><span className="text-[#A7B7A8]">Téléphone :</span> {selection.phone || "—"}</p>
-                    <p><span className="text-[#A7B7A8]">Email :</span> {selection.email || "—"}</p>
-                    <p><span className="text-[#A7B7A8]">Solde dû :</span> <span className="font-bold text-[#F2D58A]">{formatMad(Number(selection.balance_due ?? 0))}</span></p>
+                  <div className="grid gap-3 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4 text-sm text-[#D8DAD5] sm:grid-cols-2">
+                    <p><span className="text-[#A7AEA8]">Fournisseur :</span> {selection.name}</p>
+                    <p><span className="text-[#A7AEA8]">Contact :</span> {selection.contact_name || "—"}</p>
+                    <p><span className="text-[#A7AEA8]">Téléphone :</span> {selection.phone || "—"}</p>
+                    <p><span className="text-[#A7AEA8]">Email :</span> {selection.email || "—"}</p>
+                    <p><span className="text-[#A7AEA8]">Solde dû :</span> <span className="font-bold text-[#E8CD9A]">{formatMad(Number(selection.balance_due ?? 0))}</span></p>
                     {soldeF && (<>
-                      <p><span className="text-[#A7B7A8]">Total facturé (annulations exclues) :</span> {formatMad(Number(soldeF.total_facture))}</p>
-                      <p><span className="text-[#A7B7A8]">Total payé (paiements enregistrés) :</span> {formatMad(Number(soldeF.total_paye))}</p>
-                      <p><span className="text-[#A7B7A8]">Avoirs valides / utilisés :</span> {formatMad(Number(soldeF.avoirs_valides))} / {formatMad(Number(soldeF.avoirs_utilises))}</p>
-                      <p><span className="text-[#A7B7A8]">Solde fournisseur (dû − avoirs utilisés) :</span> <span className="font-bold text-[#F2D58A]">{formatMad(Number(soldeF.solde_fournisseur))}</span></p>
+                      <p><span className="text-[#A7AEA8]">Total facturé (annulations exclues) :</span> {formatMad(Number(soldeF.total_facture))}</p>
+                      <p><span className="text-[#A7AEA8]">Total payé (paiements enregistrés) :</span> {formatMad(Number(soldeF.total_paye))}</p>
+                      <p><span className="text-[#A7AEA8]">Avoirs valides / utilisés :</span> {formatMad(Number(soldeF.avoirs_valides))} / {formatMad(Number(soldeF.avoirs_utilises))}</p>
+                      <p><span className="text-[#A7AEA8]">Solde fournisseur (dû − avoirs utilisés) :</span> <span className="font-bold text-[#E8CD9A]">{formatMad(Number(soldeF.solde_fournisseur))}</span></p>
                     </>)}
                   </div>
                 )}
 
                 {ongletFiche === "commandes" && (
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"+ Nouveau bon de commande"}</button><button type="button" onClick={()=>setShowCdForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showCdForm?"Fermer":"+ Nouvelle commande directe"}</button></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7AEA8]">Réception via RPC transactionnelle uniquement (0059). Aucune écriture stock client-side. Livraisons partielles/multiples supportées.</p><button type="button" onClick={()=>setShowBcForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBcForm?"Fermer":"+ Nouveau bon de commande"}</button><button type="button" onClick={()=>setShowCdForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showCdForm?"Fermer":"+ Nouvelle commande directe"}</button></div>
                     {showBcForm && (
-                      <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                      <div className="space-y-3 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
                         <div className="grid gap-2 sm:grid-cols-2">
                           <input className="champ" placeholder="Réf. BC (auto si vide)" value={bcForm.reference} onChange={e=>setBcForm({...bcForm,reference:e.target.value})} />
                           <ChampDateFr label="Date de commande" value={bcForm.ordered_at} onChange={(iso)=>setBcForm({...bcForm,ordered_at:iso})} />
@@ -2726,7 +2726,7 @@ export function FournisseursModule() {
                         </div>
                         <div className="overflow-x-auto">
                           <table data-testid="bc-lines-table" className="w-full min-w-[1100px] text-left text-xs">
-                            <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
+                            <thead className="text-[#A7AEA8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
                             <tbody>
                               {bcLines.map((l,idx)=>{ const q=Number(l.quantity||0), pu=Number(l.unit_price||0), rem=Number(l.discount_pct||0); const lineHt=q*pu*(1-rem/100);
                                 return (
@@ -2751,7 +2751,7 @@ export function FournisseursModule() {
                                   <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
                                   <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
                                   <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>setBcLines(bcLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
-                                  <td className="py-1 text-[#DFE7E2]">{lineHt.toFixed(2)}</td>
+                                  <td className="py-1 text-[#D8DAD5]">{lineHt.toFixed(2)}</td>
                                 </tr>
                               );})}
                             </tbody>
@@ -2759,13 +2759,13 @@ export function FournisseursModule() {
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcLines([...bcLines, emptyBcLine()])}>+ Ligne</button>
-                          {(() => { const t=calcBcTotals(bcLines); return <p className="text-xs text-[#DFE7E2]">HT {t.ht.toFixed(2)} · TVA {t.tva.toFixed(2)} · <span className="font-bold text-[#F2D58A]">TTC {t.ttc.toFixed(2)} MAD</span></p>; })()}
+                          {(() => { const t=calcBcTotals(bcLines); return <p className="text-xs text-[#D8DAD5]">HT {t.ht.toFixed(2)} · TVA {t.tva.toFixed(2)} · <span className="font-bold text-[#E8CD9A]">TTC {t.ttc.toFixed(2)} MAD</span></p>; })()}
                         </div>
                         <div><button type="button" disabled={saving} onClick={()=>void creerBonCommande()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Création…":"Créer le bon de commande"}</button></div>
                       </div>
                     )}
                     {showCdForm && (
-                      <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                      <div className="space-y-3 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
                         <div className="grid gap-2 sm:grid-cols-2">
                           <input className="champ" placeholder="Réf. CD (auto si vide)" value={cdForm.reference} onChange={e=>setCdForm({...cdForm,reference:e.target.value})} />
                           <ChampDateFr label="Date de commande" value={cdForm.ordered_at} onChange={(iso)=>setCdForm({...cdForm,ordered_at:iso})} />
@@ -2776,7 +2776,7 @@ export function FournisseursModule() {
                         </div>
                         <div className="overflow-x-auto">
                           <table data-testid="cd-lines-table" className="w-full min-w-[1100px] text-left text-xs">
-                            <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
+                            <thead className="text-[#A7AEA8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">Produit catalogue / désignation</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1">Total HT</th></tr></thead>
                             <tbody>
                               {cdLines.map((l,idx)=>{ const q=Number(l.quantity||0), pu=Number(l.unit_price||0), rem=Number(l.discount_pct||0); const lineHt=q*pu*(1-rem/100);
                                 return (
@@ -2799,22 +2799,22 @@ export function FournisseursModule() {
                                   <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,unit_price:e.target.value}:x))} /></td>
                                   <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,discount_pct:e.target.value}:x))} /></td>
                                   <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>setCdLines(cdLines.map((x,i)=>i===idx?{...x,tva_pct:e.target.value}:x))} /></td>
-                                  <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{lineHt.toFixed(2)}</td>
+                                  <td className="py-1 pr-2 text-right font-semibold text-[#D8DAD5]">{lineHt.toFixed(2)}</td>
                                   <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setCdLines(cdLines.filter((_,i)=>i!==idx))}>X</button></td>
                                 </tr>
                                 );})}
-                              {!cdLines.length && <tr><td className="px-3 py-2 text-center text-[#A7B7A8]">Aucune ligne.</td></tr>}
+                              {!cdLines.length && <tr><td className="px-3 py-2 text-center text-[#A7AEA8]">Aucune ligne.</td></tr>}
                             </tbody>
                           </table>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setCdLines([...cdLines, emptyBcLine()])}>+ Ligne</button>
-                          {(() => { const t=calcBcTotals(cdLines); return <p className="text-xs text-[#DFE7E2]">HT {t.ht.toFixed(2)} · TVA {t.tva.toFixed(2)} · <span className="font-bold text-[#F2D58A]">TTC {t.ttc.toFixed(2)} MAD</span></p>; })()}
+                          {(() => { const t=calcBcTotals(cdLines); return <p className="text-xs text-[#D8DAD5]">HT {t.ht.toFixed(2)} · TVA {t.tva.toFixed(2)} · <span className="font-bold text-[#E8CD9A]">TTC {t.ttc.toFixed(2)} MAD</span></p>; })()}
                         </div>
                         <div><button type="button" disabled={saving} onClick={()=>void creerCommandeDirecte()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Création…":"Créer la commande directe"}</button></div>
                       </div>
                     )}
-                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[#A7B7A8]">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[#A7AEA8]">
                       <label>
                         Statut{" "}
                         <select value={filtreStatutCommandes} onChange={(e) => setFiltreStatutCommandes(e.target.value)} className="champ min-h-8 py-0.5 text-xs" aria-label="Filtrer les commandes par statut">
@@ -2839,21 +2839,21 @@ export function FournisseursModule() {
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[920px] text-left text-sm">
-                        <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BC</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Montant</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Action</th></tr></thead>
-                        <tbody className="divide-y divide-[#8FB59B]/10">
-                          {pgCommandes.slice.map((c)=>{ const info=STATUTS_PO[c.status]??STATUTS_PO.draft; return (<tr key={c.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{c.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{selection.name}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(c.ordered_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span></td><td className="px-4 py-3 text-right font-bold text-[#E8ECE8]">{formatMad(Number(c.total_amount))}</td><td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(c.paid_amount))}</td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-2"><button type="button" onClick={()=>void ouvrirBcDetail(c)} className="btn-sec px-2 py-1 text-xs">Voir/Impr.</button> {(c.status==="ordered"||c.status==="partial"||c.status==="sent"||c.status==="partially_received") && (<button type="button" disabled={traitement===c.id} onClick={()=>void recevoirCommande(c)} className="btn-or px-2.5 py-1.5 text-xs disabled:opacity-40">{traitement===c.id?"Réception…":"Réceptionner"}</button>)}</div></td></tr>); })}
+                        <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">N° BC</th><th className="px-4 py-3">Fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Montant</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Action</th></tr></thead>
+                        <tbody className="divide-y divide-[#C6AA78]/10">
+                          {pgCommandes.slice.map((c)=>{ const info=STATUTS_PO[c.status]??STATUTS_PO.draft; return (<tr key={c.id}><td className="px-4 py-3 font-semibold text-[#D8DAD5]">{c.reference}</td><td className="px-4 py-3 text-[#A7AEA8]">{selection.name}</td><td className="px-4 py-3 text-[#A7AEA8]">{new Date(c.ordered_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${info.classe}`}>{info.label}</span></td><td className="px-4 py-3 text-right font-bold text-[#D8DAD5]">{formatMad(Number(c.total_amount))}</td><td className="px-4 py-3 text-right text-[#A7AEA8]">{formatMad(Number(c.paid_amount))}</td><td className="px-4 py-3 text-right"><div className="flex justify-end gap-2"><button type="button" onClick={()=>void ouvrirBcDetail(c)} className="btn-sec px-2 py-1 text-xs">Voir/Impr.</button> {(c.status==="ordered"||c.status==="partial"||c.status==="sent"||c.status==="partially_received") && (<button type="button" disabled={traitement===c.id} onClick={()=>void recevoirCommande(c)} className="btn-or px-2.5 py-1.5 text-xs disabled:opacity-40">{traitement===c.id?"Réception…":"Réceptionner"}</button>)}</div></td></tr>); })}
                         </tbody>
                       </table>
-                      {!commandesTriees.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune commande{filtreStatutCommandes !== "tous" ? " pour ce filtre" : ""}.</p>}
+                      {!commandesTriees.length && <p className="p-6 text-center text-sm text-[#A7AEA8]">Aucune commande{filtreStatutCommandes !== "tous" ? " pour ce filtre" : ""}.</p>}
                     </div>
                     <div className="p-4 pt-2">
                       <BarrePagination page={pgCommandes.page} pages={pgCommandes.pages} total={pgCommandes.total} unit="commande(s)" canPrev={pgCommandes.canPrev} canNext={pgCommandes.canNext} onPrev={pgCommandes.prev} onNext={pgCommandes.next} />
                     </div>
 
                     {bcDetail && (
-                      <div className="rounded-xl border border-[#D4A843]/20 bg-[#344440]/30 p-4">
+                      <div className="rounded-xl border border-[#C9A558]/20 bg-[#323d37]/30 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-semibold text-[#DFE7E2]">Rapprochement BC {bcDetail.commande.reference}</p>
+                          <p className="text-sm font-semibold text-[#D8DAD5]">Rapprochement BC {bcDetail.commande.reference}</p>
                           <div className="flex gap-2">
                             <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>imprimerBc(bcDetail)}>Imprimer BC</button>
                             {bcDetail.commande.status === "draft" && (
@@ -2867,31 +2867,31 @@ export function FournisseursModule() {
                         </div>
                         <div className="mt-3 overflow-x-auto">
                           <table className="w-full min-w-[760px] text-left text-xs">
-                            <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Produit catalogue</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Déjà reçu</th><th className="px-3 py-2 text-right">Restant</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
-                            <tbody className="divide-y divide-[#8FB59B]/10">
-                              {bcDetail.items.map(it=>{ const q=Number(it.quantity||0), r=Number(it.received_quantity||0), rest=Math.max(0,q-r); const pu=Number(it.unit_price||0); const prod = it.product_id ? catalogProducts.find(p=>p.id===it.product_id) : null; return (<tr key={it.id} className={rest>0?"":"opacity-70"}><td className="px-3 py-2 text-[#DFE7E2]">{it.label}</td><td className="px-3 py-2 text-xs">{prod ? <span className="text-[#7FBF9E]">{prod.nom}{prod.reference?` (${prod.reference})`:''}</span> : <span className="text-[#C5716B]">Non lié</span>}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{q}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{r}</td><td className={`px-3 py-2 text-right font-semibold ${rest>0?"text-[#F2D58A]":"text-[#7FBF9E]"}`}>{rest}</td><td className="px-3 py-2 text-right text-[#A7B7A8]">{pu.toFixed(2)}</td><td className="px-3 py-2 text-right text-[#DFE7E2]">{(q*pu).toFixed(2)}</td></tr>); })}
+                            <thead className="bg-[#323d37]/50 uppercase text-[#A7AEA8]"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Produit catalogue</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Déjà reçu</th><th className="px-3 py-2 text-right">Restant</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
+                            <tbody className="divide-y divide-[#C6AA78]/10">
+                              {bcDetail.items.map(it=>{ const q=Number(it.quantity||0), r=Number(it.received_quantity||0), rest=Math.max(0,q-r); const pu=Number(it.unit_price||0); const prod = it.product_id ? catalogProducts.find(p=>p.id===it.product_id) : null; return (<tr key={it.id} className={rest>0?"":"opacity-70"}><td className="px-3 py-2 text-[#D8DAD5]">{it.label}</td><td className="px-3 py-2 text-xs">{prod ? <span className="text-[#8FC3A5]">{prod.nom}{prod.reference?` (${prod.reference})`:''}</span> : <span className="text-[#C5716B]">Non lié</span>}</td><td className="px-3 py-2 text-right text-[#A7AEA8]">{q}</td><td className="px-3 py-2 text-right text-[#A7AEA8]">{r}</td><td className={`px-3 py-2 text-right font-semibold ${rest>0?"text-[#E8CD9A]":"text-[#8FC3A5]"}`}>{rest}</td><td className="px-3 py-2 text-right text-[#A7AEA8]">{pu.toFixed(2)}</td><td className="px-3 py-2 text-right text-[#D8DAD5]">{(q*pu).toFixed(2)}</td></tr>); })}
                             </tbody>
                           </table>
-                          {!bcDetail.items.length && <p className="p-3 text-sm text-[#A7B7A8]">Aucune ligne détaillée.</p>}
+                          {!bcDetail.items.length && <p className="p-3 text-sm text-[#A7AEA8]">Aucune ligne détaillée.</p>}
                            {(bcDetail.commande.status === "ordered" || bcDetail.commande.status === "partial" || bcDetail.commande.status === "sent" || bcDetail.commande.status === "partially_received") && (
                             <div className="mt-3">
                               <button type="button" className="btn-or px-3 py-1.5 text-xs" onClick={()=>setShowRecepDetail(v=>!v)}>{showRecepDetail?"Fermer réception détaillée":"Réception détaillée (accepté/refusé)"}</button>
                             </div>
                           )}
                           {showRecepDetail && (
-                            <div className="mt-3 space-y-2 rounded-lg border border-[#D4A843]/20 p-3">
-                              <p className="text-xs text-[#A7B7A8]">Saisissez les quantités acceptées/refusées. Seules les quantités acceptées entreront en stock (validation serveur RPC v2). Refus/endommagés ne bougent pas le stock.</p>
-                              {recepBl && <p className="text-xs font-semibold text-[#F2D58A]">Réception liée au BL {recepBl.internal_reference} — chaque ligne traitée sera rattachée à sa ligne BL (traçabilité BL → réception).</p>}
+                            <div className="mt-3 space-y-2 rounded-lg border border-[#C9A558]/20 p-3">
+                              <p className="text-xs text-[#A7AEA8]">Saisissez les quantités acceptées/refusées. Seules les quantités acceptées entreront en stock (validation serveur RPC v2). Refus/endommagés ne bougent pas le stock.</p>
+                              {recepBl && <p className="text-xs font-semibold text-[#E8CD9A]">Réception liée au BL {recepBl.internal_reference} — chaque ligne traitée sera rattachée à sa ligne BL (traçabilité BL → réception).</p>}
                               <div className="overflow-x-auto">
                                 <table data-testid="reception-table" className="w-full min-w-[860px] text-left text-xs">
-                                  <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Commandé</th><th className="py-1 pr-2">Déjà reçu</th><th className="py-1 pr-2">Restant</th><th className="py-1 pr-2">Accepté</th><th className="py-1 pr-2">Refusé</th><th className="py-1 pr-2">Endommagé</th><th className="py-1 pr-2">Commentaire</th></tr></thead>
+                                  <thead className="text-[#A7AEA8]"><tr><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Commandé</th><th className="py-1 pr-2">Déjà reçu</th><th className="py-1 pr-2">Restant</th><th className="py-1 pr-2">Accepté</th><th className="py-1 pr-2">Refusé</th><th className="py-1 pr-2">Endommagé</th><th className="py-1 pr-2">Commentaire</th></tr></thead>
                                   <tbody>
                                     {recepLines.map((l,idx)=>{ const remaining=Math.max(0,l.ordered-l.already); return (
                                       <tr key={l.purchase_order_item_id}>
-                                        <td className="py-1 pr-2 text-[#DFE7E2]">{l.label}</td>
-                                        <td className="py-1 pr-2 text-[#A7B7A8]">{l.ordered}</td>
-                                        <td className="py-1 pr-2 text-[#A7B7A8]">{l.already}</td>
-                                        <td className="py-1 pr-2 text-[#F2D58A]">{remaining}</td>
+                                        <td className="py-1 pr-2 text-[#D8DAD5]">{l.label}</td>
+                                        <td className="py-1 pr-2 text-[#A7AEA8]">{l.ordered}</td>
+                                        <td className="py-1 pr-2 text-[#A7AEA8]">{l.already}</td>
+                                        <td className="py-1 pr-2 text-[#E8CD9A]">{remaining}</td>
                                         <td className="py-1 pr-2"><input className="champ" value={l.accepted} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,accepted:e.target.value}:x))} /></td>
                                         <td className="py-1 pr-2"><input className="champ" value={l.refused} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,refused:e.target.value}:x))} /></td>
                                         <td className="py-1 pr-2"><input className="champ" value={l.damaged} onChange={e=>setRecepLines(recepLines.map((x,i)=>i===idx?{...x,damaged:e.target.value}:x))} /></td>
@@ -2908,15 +2908,15 @@ export function FournisseursModule() {
                             <div className="mt-3">
                               <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcEditMode(v=>!v)}>{bcEditMode?"Fermer édition":"Modifier lignes"}</button>
                             </div>
-                          ) : <p className="mt-2 text-xs text-[#A7B7A8]">Lignes verrouillées (commande partiellement/totalement réceptionnée ou statut non modifiable).</p>; })()}
+                          ) : <p className="mt-2 text-xs text-[#A7AEA8]">Lignes verrouillées (commande partiellement/totalement réceptionnée ou statut non modifiable).</p>; })()}
                           {bcEditMode && (
-                            <div className="mt-3 space-y-2 rounded-lg border border-[#8FB59B]/10 p-3">
+                            <div className="mt-3 space-y-2 rounded-lg border border-[#C6AA78]/10 p-3">
                               {bcEditLines.map((l,idx)=>(
                                 <div key={idx} className="grid gap-2 sm:grid-cols-2">
                                   <div className="space-y-2">
                                     <input className="champ" placeholder="Désignation" value={l.label} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,label:e.target.value}:x))} />
                                     <ChampCascadeStock line={l} onPatch={patch=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,...patch}:x))} />
-                                    <p className="text-[10px] text-[#A7B7A8]">Sans produit lié = ligne service/frais (aucun mouvement de stock à la réception).</p>
+                                    <p className="text-[10px] text-[#A7AEA8]">Sans produit lié = ligne service/frais (aucun mouvement de stock à la réception).</p>
                                   </div>
                                   <div className="grid gap-2">
                                     <input className="champ" placeholder="Qté" value={l.quantity} onChange={e=>setBcEditLines(bcEditLines.map((x,i)=>i===idx?{...x,quantity:e.target.value}:x))} />
@@ -2929,7 +2929,7 @@ export function FournisseursModule() {
                               <div className="flex gap-2"><button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setBcEditLines([...bcEditLines,{label:"",quantity:"1",unit_price:"0",product_id:null,discount_pct:"0",tva_pct:"0",typeCat:'',marque:'',modele:''}])}>+ Ligne</button><button type="button" disabled={saving} className="btn-or px-3 py-1.5 text-xs disabled:opacity-40" onClick={()=>void sauvegarderLignesBc()}>{saving?"Enregistrement…":"Enregistrer les lignes"}</button></div>
                             </div>
                           )}
-                          <p className="mt-2 text-xs text-[#A7B7A8]">Rapprochement BC/BL : livré/accepté/refusé/anomalies détaillés disponibles après migration 0059 (lignes BL). Réception restante validée uniquement via RPC transactionnelle (anti-doublon, livraisons partielles/multiples).</p>
+                          <p className="mt-2 text-xs text-[#A7AEA8]">Rapprochement BC/BL : livré/accepté/refusé/anomalies détaillés disponibles après migration 0059 (lignes BL). Réception restante validée uniquement via RPC transactionnelle (anti-doublon, livraisons partielles/multiples).</p>
                         </div>
                       </div>
                     )}
@@ -2938,9 +2938,9 @@ export function FournisseursModule() {
 
                 {ongletFiche === "bl" && (
                   <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7B7A8]">Saisie manuelle BL. Import PDF/photo (référence). Code-barres/QR manuel. OCR = préparation non opérationnelle. Doublon réf. fournisseur bloqué DB.</p><button type="button" onClick={()=>setShowBlForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBlForm?"Fermer":"Nouveau BL"}</button></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-[#A7AEA8]">Saisie manuelle BL. Import PDF/photo (référence). Code-barres/QR manuel. OCR = préparation non opérationnelle. Doublon réf. fournisseur bloqué DB.</p><button type="button" onClick={()=>setShowBlForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showBlForm?"Fermer":"Nouveau BL"}</button></div>
                     {showBlForm && (
-                      <div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                      <div className="space-y-3 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
                         <div className="grid gap-2 sm:grid-cols-2">
                           <input className="champ" placeholder="Réf. BL fournisseur" value={blForm.supplier_reference} onChange={e=>setBlForm({...blForm,supplier_reference:e.target.value})} />
                           <ChampDateFr label="Date du BL" value={blForm.document_date} onChange={(iso)=>setBlForm({...blForm,document_date:iso})} />
@@ -2949,16 +2949,16 @@ export function FournisseursModule() {
                             <input className="champ flex-1" placeholder="Code-barres / QR" value={blForm.barcode} onChange={e=>setBlForm({...blForm,barcode:e.target.value})} />
                             <button type="button" className="btn-sec px-2 py-1 text-xs" onClick={async()=>{ try { const BD=(window as any).BarcodeDetector; if(!BD){ setError("Scan caméra non disponible sur cet appareil/navigateur. Saisie manuelle requise."); return;} const det=new BD({formats:["qr_code","ean_13","code_128","code_39","ean_8","upc_a"]}); const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}); const video=document.createElement("video"); video.srcObject=stream; await video.play(); await new Promise(r=>setTimeout(r,800)); const canvas=document.createElement("canvas"); canvas.width=video.videoWidth||640; canvas.height=video.videoHeight||480; canvas.getContext("2d")?.drawImage(video,0,0); stream.getTracks().forEach(t=>t.stop()); const codes=await det.detect(canvas); if(codes?.[0]?.rawValue) setBlForm(f=>({...f, barcode: codes[0].rawValue})); else setError("Aucun code détecté. Réessayez ou saisissez manuellement."); } catch { setError("Scan caméra indisponible. Saisie manuelle requise."); } }}>Scan</button>
                           </div>
-                          <label className="text-xs text-[#A7B7A8] sm:col-span-2">Import PDF/photo (référence document ; OCR préparation, non opérationnel)
+                          <label className="text-xs text-[#A7AEA8] sm:col-span-2">Import PDF/photo (référence document ; OCR préparation, non opérationnel)
                             <input className="champ mt-1" type="file" accept="application/pdf,image/*" onChange={e=>{ const f=e.target.files?.[0] ?? null; setBlFile(f); setBlForm({...blForm, document_name: f?f.name:""}); }} />
-                            {blForm.document_name && <span className="mt-1 block text-[11px] text-[#DFE7E2]">Document sélectionné : {blForm.document_name} (sera téléversé dans le stockage privé à l'enregistrement).</span>}
+                            {blForm.document_name && <span className="mt-1 block text-[11px] text-[#D8DAD5]">Document sélectionné : {blForm.document_name} (sera téléversé dans le stockage privé à l'enregistrement).</span>}
                           </label>
                           <input className="champ sm:col-span-2" placeholder="Notes / anomalies" value={blForm.notes} onChange={e=>setBlForm({...blForm,notes:e.target.value})} />
                         </div>
                         <div className="overflow-x-auto">
-                          <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes BL (détail)</p>
+                          <p className="mb-2 text-xs font-semibold text-[#D8DAD5]">Lignes BL (détail)</p>
                                                                                   <table data-testid="bl-lines-table" className="w-full min-w-[860px] text-left text-xs">
-                            <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Produit / réf</th><th className="py-1 pr-2">Qté livrée</th><th className="py-1 pr-2">Qté acceptée</th><th className="py-1 pr-2">Qté refusée</th><th className="py-1 pr-2">PU</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Anomalie</th><th></th></tr></thead>
+                            <thead className="text-[#A7AEA8]"><tr><th className="py-1 pr-2">Produit / réf</th><th className="py-1 pr-2">Qté livrée</th><th className="py-1 pr-2">Qté acceptée</th><th className="py-1 pr-2">Qté refusée</th><th className="py-1 pr-2">PU</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Anomalie</th><th></th></tr></thead>
                             <tbody>
                               {blLines.map((l, idx) => (
                                 <tr key={idx}>
@@ -2977,7 +2977,7 @@ export function FournisseursModule() {
                                     {l.kind === 'product' ? (
                                       <div className="space-y-1">
                                         {l.product_id ? (
-                                          <p className="text-[10px] text-[#7FBF9E]">Lié: {catalogProducts.find(p => p.id === l.product_id)?.nom}</p>
+                                          <p className="text-[10px] text-[#8FC3A5]">Lié: {catalogProducts.find(p => p.id === l.product_id)?.nom}</p>
                                         ) : (
                                           <div className="grid gap-1">
                                             <select aria-label="TYPE" className="champ" value={l.typeCat || ''} onChange={e => setBlLines(blLines.map((x, i) => i === idx ? { ...x, typeCat: e.target.value, marque: '', modele: '', product_id: null } : x))}>
@@ -3034,7 +3034,7 @@ export function FournisseursModule() {
                         <div><button type="button" disabled={saving} onClick={()=>void creerBonLivraison()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le BL"}</button></div>
                       </div>
                     )}
-                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° BL interne</th><th className="px-4 py-3">Réf. fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Document</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{pgBls.slice.map((b)=>{ const d = docs.find(x=>x.related_id===b.id && x.document_type==="bon_livraison"); const cmdLiee = b.purchase_order_id ? commandes.find(c=>c.id===b.purchase_order_id) : null; const detail = blDetail?.id===b.id ? blDetail : null; return (<Fragment key={b.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{b.internal_reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.supplier_reference||"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{b.document_date?new Date(b.document_date).toLocaleDateString("fr-FR"):"—"}</td><td className="px-4 py-3 text-[#A7B7A8]">{cmdLiee ? <>{cmdLiee.reference}{cmdLiee.order_kind === 'commande_directe' ? ' · CD' : ''}</> : "—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{b.status}</td><td className="px-4 py-3">{d ? <button type="button" className="text-xs font-semibold text-[#F2D58A] underline decoration-[#D4A843]/40" onClick={()=>void ouvrirDocument(d,"apercu")}>{d.file_name}</button> : <span className="text-[#A7B7A8]">—</span>}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleBlDetail(b)}>{detail?"Masquer lignes":"Lignes / écarts"}</button>{b.purchase_order_id ? <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void ouvrirReceptionDepuisBL(b)}>Réceptionner via BL</button> : <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" title="Aucun faux BC : véritable commande directe de rapprochement (décision 1.1). Le stock ne bouge qu'à la validation de réception." onClick={()=>void creerCommandeDirecteDepuisBL(b)}>Créer CD de rapprochement</button>}{(b.status==="enregistre"||b.status==="controle") && <><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"controle")}>Contrôler</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"valide")}>Valider</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"refuse")}>Refuser</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutBL(b,"annule")}>Annuler</button></>}</div></td></tr>{detail && (<tr><td colSpan={7} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes BL — quantités annoncées / acceptées / refusées et écarts :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Livrée</th><th className="py-0.5 pr-2">Acceptée</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">TVA %</th><th className="py-0.5">Écart</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}{l.produit ? ` (${l.produit})` : " · service"}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{l.livree}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{l.acceptee}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{l.tva}</td><td className="py-0.5 text-[#F2D58A]">{l.ecart}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={6} className="py-1 text-[#A7B7A8]">Aucune ligne (BL sans détail).</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!bls.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucun BL.</p>}
+                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">N° BL interne</th><th className="px-4 py-3">Réf. fournisseur</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BC associé</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Document</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#C6AA78]/10">{pgBls.slice.map((b)=>{ const d = docs.find(x=>x.related_id===b.id && x.document_type==="bon_livraison"); const cmdLiee = b.purchase_order_id ? commandes.find(c=>c.id===b.purchase_order_id) : null; const detail = blDetail?.id===b.id ? blDetail : null; return (<Fragment key={b.id}><tr><td className="px-4 py-3 font-semibold text-[#D8DAD5]">{b.internal_reference}</td><td className="px-4 py-3 text-[#A7AEA8]">{b.supplier_reference||"—"}</td><td className="px-4 py-3 text-[#A7AEA8]">{b.document_date?new Date(b.document_date).toLocaleDateString("fr-FR"):"—"}</td><td className="px-4 py-3 text-[#A7AEA8]">{cmdLiee ? <>{cmdLiee.reference}{cmdLiee.order_kind === 'commande_directe' ? ' · CD' : ''}</> : "—"}</td><td className="px-4 py-3 text-[#D8DAD5]">{b.status}</td><td className="px-4 py-3">{d ? <button type="button" className="text-xs font-semibold text-[#E8CD9A] underline decoration-[#C9A558]/40" onClick={()=>void ouvrirDocument(d,"apercu")}>{d.file_name}</button> : <span className="text-[#A7AEA8]">—</span>}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleBlDetail(b)}>{detail?"Masquer lignes":"Lignes / écarts"}</button>{b.purchase_order_id ? <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void ouvrirReceptionDepuisBL(b)}>Réceptionner via BL</button> : <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" title="Aucun faux BC : véritable commande directe de rapprochement (décision 1.1). Le stock ne bouge qu'à la validation de réception." onClick={()=>void creerCommandeDirecteDepuisBL(b)}>Créer CD de rapprochement</button>}{(b.status==="enregistre"||b.status==="controle") && <><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"controle")}>Contrôler</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"valide")}>Valider</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutBL(b,"refuse")}>Refuser</button><button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutBL(b,"annule")}>Annuler</button></>}</div></td></tr>{detail && (<tr><td colSpan={7} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#D8DAD5]">Lignes BL — quantités annoncées / acceptées / refusées et écarts :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7AEA8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Livrée</th><th className="py-0.5 pr-2">Acceptée</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">TVA %</th><th className="py-0.5">Écart</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#C6AA78]/10"><td className="py-0.5 pr-2 text-[#D8DAD5]">{l.label}{l.produit ? ` (${l.produit})` : " · service"}</td><td className="py-0.5 pr-2 text-[#A7AEA8]">{l.livree}</td><td className="py-0.5 pr-2 text-[#A7AEA8]">{l.acceptee}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#A7AEA8]">{l.tva}</td><td className="py-0.5 text-[#E8CD9A]">{l.ecart}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={6} className="py-1 text-[#A7AEA8]">Aucune ligne (BL sans détail).</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!bls.length && <p className="p-6 text-center text-sm text-[#A7AEA8]">Aucun BL.</p>}
 </div>
 <div className="p-4 pt-2">
   <BarrePagination page={pgBls.page} pages={pgBls.pages} total={pgBls.total} unit="BL" canPrev={pgBls.canPrev} canNext={pgBls.canNext} onPrev={pgBls.prev} onNext={pgBls.next} />
@@ -3044,8 +3044,8 @@ export function FournisseursModule() {
 
                 {ongletFiche === "receptions" && (
                   <div className="space-y-3">
-                    <p className="text-xs text-[#A7B7A8]">Rapprochement/validation : quantités commandées/livrées/acceptées/refusées et anomalies gérés par schéma 0059 + RPC. Validation = RPC uniquement, pas d'écriture stock client-side. Livraisons partielles/multiples : supportées.</p>
-                    <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{pgReceptions.slice.map((r)=>{ const detail = recepDetail?.id===r.id ? recepDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.delivery_note_id?(bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status==="annulee" ? <span className="rounded-full bg-[#C5716B]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C5716B]">Annulée (contre-passée)</span> : r.status}{r.status==="annulee" && <p className="mt-0.5 text-[10px] text-[#A7B7A8]">{r.annulation_de_reception_id ? `Annulation de la réception ${receptions.find(x=>x.id===r.annulation_de_reception_id) ? receptions.find(x=>x.id===r.annulation_de_reception_id)!.id.slice(0,8) : r.annulation_de_reception_id.slice(0,8)}` : "Réception annulée"}{r.motif_annulation ? ` — motif : ${r.motif_annulation}` : ""}</p>}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleReceptionDetail(r)}>{detail?"Masquer lignes":"Détail lignes"}</button>{r.status==="validee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" title="Contre-passation contrôlée (RPC 0081) : mouvements inverses traçables, autres réceptions intactes." onClick={()=>void annulerReception(r)}>{traitement===r.id?"Annulation…":"Annuler la réception"}</button>}</div></td></tr>{detail && (<tr><td colSpan={5} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes de réception (seules les quantités reçues sont entrées en stock) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Reçue (stock)</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">Endommagée</th><th className="py-0.5">Anomalie</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-[#7FBF9E]">{l.recue}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#F2D58A]">{l.endommagee}</td><td className="py-0.5 text-[#A7B7A8]">{l.anomalie ?? "—"}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7B7A8]">Aucune ligne de réception.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune réception (migration 0059 requise).</p>}
+                    <p className="text-xs text-[#A7AEA8]">Rapprochement/validation : quantités commandées/livrées/acceptées/refusées et anomalies gérés par schéma 0059 + RPC. Validation = RPC uniquement, pas d'écriture stock client-side. Livraisons partielles/multiples : supportées.</p>
+                    <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">Réception</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">BL</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#C6AA78]/10">{pgReceptions.slice.map((r)=>{ const detail = recepDetail?.id===r.id ? recepDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#D8DAD5]">{r.id.slice(0,8)}</td><td className="px-4 py-3 text-[#A7AEA8]">{new Date(r.received_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7AEA8]">{r.delivery_note_id?(bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-[#D8DAD5]">{r.status==="annulee" ? <span className="rounded-full bg-[#C5716B]/15 px-2 py-0.5 text-[11px] font-semibold text-[#C5716B]">Annulée (contre-passée)</span> : r.status}{r.status==="annulee" && <p className="mt-0.5 text-[10px] text-[#A7AEA8]">{r.annulation_de_reception_id ? `Annulation de la réception ${receptions.find(x=>x.id===r.annulation_de_reception_id) ? receptions.find(x=>x.id===r.annulation_de_reception_id)!.id.slice(0,8) : r.annulation_de_reception_id.slice(0,8)}` : "Réception annulée"}{r.motif_annulation ? ` — motif : ${r.motif_annulation}` : ""}</p>}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleReceptionDetail(r)}>{detail?"Masquer lignes":"Détail lignes"}</button>{r.status==="validee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" title="Contre-passation contrôlée (RPC 0081) : mouvements inverses traçables, autres réceptions intactes." onClick={()=>void annulerReception(r)}>{traitement===r.id?"Annulation…":"Annuler la réception"}</button>}</div></td></tr>{detail && (<tr><td colSpan={5} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#D8DAD5]">Lignes de réception (seules les quantités reçues sont entrées en stock) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7AEA8]"><tr><th className="py-0.5 pr-2">Produit / ligne</th><th className="py-0.5 pr-2">Reçue (stock)</th><th className="py-0.5 pr-2">Refusée</th><th className="py-0.5 pr-2">Endommagée</th><th className="py-0.5">Anomalie</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#C6AA78]/10"><td className="py-0.5 pr-2 text-[#D8DAD5]">{l.label}</td><td className="py-0.5 pr-2 text-[#8FC3A5]">{l.recue}</td><td className="py-0.5 pr-2 text-[#C5716B]">{l.refusee}</td><td className="py-0.5 pr-2 text-[#E8CD9A]">{l.endommagee}</td><td className="py-0.5 text-[#A7AEA8]">{l.anomalie ?? "—"}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7AEA8]">Aucune ligne de réception.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!receptions.length && <p className="p-6 text-center text-sm text-[#A7AEA8]">Aucune réception (migration 0059 requise).</p>}
 </div>
 <div className="p-4 pt-2">
   <BarrePagination page={pgReceptions.page} pages={pgReceptions.pages} total={pgReceptions.total} unit="réception(s)" canPrev={pgReceptions.canPrev} canNext={pgReceptions.canNext} onPrev={pgReceptions.prev} onNext={pgReceptions.next} />
@@ -3055,9 +3055,9 @@ export function FournisseursModule() {
 
                 {ongletFiche === "factures" && (
                   <div className="space-y-3">
-                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-xs text-[#A7B7A8]"><p className="font-semibold text-[#DFE7E2]">Rapprochement commande / livraison / réception / facture</p><p className="mt-1">Contrôle quantités facturées vs reçues, prix/remises/TVA, écarts. Liens BC/BL/réception tracés (migration 0059). Factures: supplier_invoices (0020).</p></div>
+                    <div className="rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4 text-xs text-[#A7AEA8]"><p className="font-semibold text-[#D8DAD5]">Rapprochement commande / livraison / réception / facture</p><p className="mt-1">Contrôle quantités facturées vs reçues, prix/remises/TVA, écarts. Liens BC/BL/réception tracés (migration 0059). Factures: supplier_invoices (0020).</p></div>
                     <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setShowFactureForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showFactureForm?"Fermer":"Nouvelle facture"}</button></div>
-                    {showFactureForm && (<div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                    {showFactureForm && (<div className="space-y-3 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
                       <div className="grid gap-2 sm:grid-cols-2">
                         <input className="champ" placeholder="N° facture fournisseur *" value={factureForm.number} onChange={e=>setFactureForm({...factureForm,number:e.target.value})} />
                         <ChampDateFr label="Date de facture" value={factureForm.invoice_date} onChange={(iso)=>setFactureForm({...factureForm,invoice_date:iso})} />
@@ -3068,11 +3068,11 @@ export function FournisseursModule() {
                         <select className="champ sm:col-span-2" value={factureForm.purchase_order_id} onChange={e=>setFactureForm({...factureForm,purchase_order_id:e.target.value})}><option value="">Associer à une commande (optionnel)</option>{commandes.map(c=>(<option key={c.id} value={c.id}>{c.reference}{c.order_kind === 'commande_directe' ? ' · commande directe' : ''}</option>))}</select>
                         <select className="champ" value={factureForm.delivery_note_id} onChange={e=>setFactureForm({...factureForm,delivery_note_id:e.target.value})}><option value="">BL lié (optionnel)</option>{bls.map(b=>(<option key={b.id} value={b.id}>{b.internal_reference}</option>))}</select>
                         <div className="champ sm:col-span-2">
-                          <p className="text-xs text-[#A7B7A8]">Réceptions couvertes par cette facture (multiple — décision 1.6) :</p>
-                          {receptions.length === 0 && <p className="mt-1 text-[11px] text-[#A7B7A8]">Aucune réception enregistrée.</p>}
+                          <p className="text-xs text-[#A7AEA8]">Réceptions couvertes par cette facture (multiple — décision 1.6) :</p>
+                          {receptions.length === 0 && <p className="mt-1 text-[11px] text-[#A7AEA8]">Aucune réception enregistrée.</p>}
                           <div className="mt-1 flex flex-wrap gap-2">
                             {receptions.map(r=>(
-                              <label key={r.id} className="flex items-center gap-1 rounded border border-[#8FB59B]/20 px-2 py-1 text-[11px] text-[#DFE7E2]">
+                              <label key={r.id} className="flex items-center gap-1 rounded border border-[#C6AA78]/20 px-2 py-1 text-[11px] text-[#D8DAD5]">
                                 <input type="checkbox" checked={factureReceptions.includes(r.id)} onChange={e=>setFactureReceptions(prev=>e.target.checked ? [...prev, r.id] : prev.filter(x=>x!==r.id))} />
                                 Réception {new Date(r.received_at).toLocaleDateString("fr-FR")}{r.delivery_note_id ? ` · BL ${bls.find(b=>b.id===r.delivery_note_id)?.internal_reference ?? r.delivery_note_id.slice(0,8)}` : ""}
                               </label>
@@ -3081,9 +3081,9 @@ export function FournisseursModule() {
                         </div>
                       </div>
                       <div className="overflow-x-auto mt-3">
-                        <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes facture (produits catalogue STOCK)</p>
+                        <p className="mb-2 text-xs font-semibold text-[#D8DAD5]">Lignes facture (produits catalogue STOCK)</p>
                         <table data-testid="facture-lines-table" className="w-full min-w-[1100px] text-left text-xs">
-                          <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">TYPE</th><th className="py-1 pr-2">MARQUE</th><th className="py-1 pr-2">MODÈLE / DÉSIGNATION</th><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Total HT</th><th className="py-1">Action</th></tr></thead>
+                          <thead className="text-[#A7AEA8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">TYPE</th><th className="py-1 pr-2">MARQUE</th><th className="py-1 pr-2">MODÈLE / DÉSIGNATION</th><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Total HT</th><th className="py-1">Action</th></tr></thead>
                           <tbody>
                             {factureLines.map((l,idx)=>(
                               <tr key={idx} className="align-top">
@@ -3118,11 +3118,11 @@ export function FournisseursModule() {
                                 <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>handleFactureUnitPriceChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>handleFactureDiscountChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>handleFactureTVAChange(e,idx)} /></td>
-                                <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
+                                <td className="py-1 pr-2 text-right font-semibold text-[#D8DAD5]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
                                 <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setFactureLines(factureLines.filter((_,i)=>i!==idx))}>X</button></td>
                               </tr>
                             ))}
-                            {!factureLines.length && <tr><td className="px-3 py-2 text-center text-[#A7B7A8]">Aucune ligne.</td></tr>}
+                            {!factureLines.length && <tr><td className="px-3 py-2 text-center text-[#A7AEA8]">Aucune ligne.</td></tr>}
                           </tbody>
                         </table>
                         <div className="flex flex-wrap items-center gap-3">
@@ -3131,7 +3131,7 @@ export function FournisseursModule() {
                       </div>
                       <div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerFactureFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer la facture"}</button></div>
                     </div>)}
-                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[#A7B7A8]">
+                    <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[#A7AEA8]">
                       <label>
                         Statut{" "}
                         <select value={filtreStatutFactures} onChange={(e) => setFiltreStatutFactures(e.target.value)} className="champ min-h-8 py-0.5 text-xs" aria-label="Filtrer les factures par statut">
@@ -3145,43 +3145,43 @@ export function FournisseursModule() {
                       </label>
                       <span role="status">{pgFactures.total} facture(s)</span>
                     </div>
-                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° facture</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Commande</th><th className="px-4 py-3 text-right">Montant TTC</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Reste</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{pgFactures.slice.map((f)=>{ const reste=Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)); const annulable = f.status!=="annulee"; const detail = facDetail?.id===f.id ? facDetail : null; const paiementsFac = (paiements ?? []).filter(p=>p.invoice_id===f.id); let cumulFac = 0; return (<Fragment key={f.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{f.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(f.invoice_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{f.purchase_order_id?(commandes.find(c=>c.id===f.purchase_order_id)?.reference ?? f.purchase_order_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-right text-[#DFE7E2]">{formatMad(Number(f.total))}</td><td className="px-4 py-3 text-right text-[#A7B7A8]">{formatMad(Number(f.paid_amount))}</td><td className="px-4 py-3 text-right font-semibold text-[#F2D58A]">{formatMad(reste)}</td><td className="px-4 py-3 text-[#DFE7E2]">{f.status}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleFacDetail(f)}>{detail?"Masquer":"Détail"}</button>{reste>0 && annulable && <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void enregistrerPaiement(f)}>Paiement</button>}{annulable && f.status !== "contestee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutFacture(f,"contestee")}>Contester</button>}{f.status === "contestee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#8FB59B] disabled:opacity-40" onClick={()=>{ setNotice(null); setError(null); demanderMotif({ titre: "Résoudre la contestation", message: `Facture ${f.number} — la résolution recalcule le statut financier réel (paiements/avoirs). Le motif est obligatoire (audit).`, libelleConfirmer: "Résoudre la contestation", danger: false, motifLabel: "Motif de résolution", motifPlaceholder: "Ex. litige fournisseur clos, avoir accepté…", motifObligatoire: true, action: (motif) => executerResolutionContestee(f, motif) }); }}>Résoudre</button>}{annulable && f.status !== "contestee" && Number(f.paid_amount||0)===0 && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutFacture(f,"annulee")}>Annuler</button>}</div></td></tr>{detail && (<tr><td colSpan={8} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes facturées (prix commandé/facturé par produit) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Désignation</th><th className="py-0.5 pr-2 text-right">Qté</th><th className="py-0.5 pr-2 text-right">PU HT net</th><th className="py-0.5 pr-2 text-right">Remise %</th><th className="py-0.5 pr-2 text-right">TVA</th><th className="py-0.5 text-right">TTC</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.qte}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.pu.toFixed(2)}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.remise}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.tva.toFixed(2)}</td><td className="py-0.5 text-right text-[#F2D58A]">{l.ttc.toFixed(2)}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={6} className="py-1 text-[#A7B7A8]">Aucune ligne (migration 0072 requise pour les lignes produits).</td></tr>}</tbody></table><p className="mt-2 mb-1 text-[11px] font-semibold text-[#DFE7E2]">Paiements de cette facture :</p>{paiements===null ? <p className="text-[11px] text-[#A7B7A8]">Historique indisponible (migration 0076 non appliquée).</p> : !paiementsFac.length ? <p className="text-[11px] text-[#A7B7A8]">Aucun paiement enregistré.</p> : <table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Date</th><th className="py-0.5 pr-2 text-right">Montant</th><th className="py-0.5 pr-2">Mode</th><th className="py-0.5 pr-2">Référence</th><th className="py-0.5 pr-2">Auteur</th><th className="py-0.5 text-right">Solde après</th></tr></thead><tbody>{paiementsFac.map(p=>{ cumulFac += Number(p.amount||0); return (<tr key={p.id} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#A7B7A8]">{new Date(p.payment_date).toLocaleDateString("fr-FR")}</td><td className={`py-0.5 pr-2 text-right font-semibold ${Number(p.amount)<0?"text-[#C5716B]":"text-[#7FBF9E]"}`}>{Number(p.amount)<0?"Contre-écriture ":""}{formatMad(Number(p.amount))}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{p.mode}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{p.reference ?? "—"}</td><td className="py-0.5 pr-2 text-[#A7B7A8]">{p.created_by ? (nomsProfils[p.created_by] ?? p.created_by.slice(0,8)) : "—"}</td><td className="py-0.5 text-right text-[#F2D58A]">{formatMad(cumulFac)}</td></tr>); })}</tbody></table>}</td></tr>)}</Fragment>); })}</tbody></table>{!facturesFiltrees.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune facture{filtreStatutFactures !== "tous" ? " pour ce filtre" : " (migration 0020 si absente)"}.</p>}
+                    <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm"><thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">N° facture</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Commande</th><th className="px-4 py-3 text-right">Montant TTC</th><th className="px-4 py-3 text-right">Payé</th><th className="px-4 py-3 text-right">Reste</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-[#C6AA78]/10">{pgFactures.slice.map((f)=>{ const reste=Math.max(0,Number(f.total||0)-Number(f.paid_amount||0)); const annulable = f.status!=="annulee"; const detail = facDetail?.id===f.id ? facDetail : null; const paiementsFac = (paiements ?? []).filter(p=>p.invoice_id===f.id); let cumulFac = 0; return (<Fragment key={f.id}><tr><td className="px-4 py-3 font-semibold text-[#D8DAD5]">{f.number}</td><td className="px-4 py-3 text-[#A7AEA8]">{new Date(f.invoice_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7AEA8]">{f.purchase_order_id?(commandes.find(c=>c.id===f.purchase_order_id)?.reference ?? f.purchase_order_id.slice(0,8)):"—"}</td><td className="px-4 py-3 text-right text-[#D8DAD5]">{formatMad(Number(f.total))}</td><td className="px-4 py-3 text-right text-[#A7AEA8]">{formatMad(Number(f.paid_amount))}</td><td className="px-4 py-3 text-right font-semibold text-[#E8CD9A]">{formatMad(reste)}</td><td className="px-4 py-3 text-[#D8DAD5]">{f.status}</td><td className="px-4 py-3"><div className="flex flex-wrap gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleFacDetail(f)}>{detail?"Masquer":"Détail"}</button>{reste>0 && annulable && <button type="button" disabled={!!traitement} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void enregistrerPaiement(f)}>Paiement</button>}{annulable && f.status !== "contestee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutFacture(f,"contestee")}>Contester</button>}{f.status === "contestee" && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C6AA78] disabled:opacity-40" onClick={()=>{ setNotice(null); setError(null); demanderMotif({ titre: "Résoudre la contestation", message: `Facture ${f.number} — la résolution recalcule le statut financier réel (paiements/avoirs). Le motif est obligatoire (audit).`, libelleConfirmer: "Résoudre la contestation", danger: false, motifLabel: "Motif de résolution", motifPlaceholder: "Ex. litige fournisseur clos, avoir accepté…", motifObligatoire: true, action: (motif) => executerResolutionContestee(f, motif) }); }}>Résoudre</button>}{annulable && f.status !== "contestee" && Number(f.paid_amount||0)===0 && <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutFacture(f,"annulee")}>Annuler</button>}</div></td></tr>{detail && (<tr><td colSpan={8} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#D8DAD5]">Lignes facturées (prix commandé/facturé par produit) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7AEA8]"><tr><th className="py-0.5 pr-2">Désignation</th><th className="py-0.5 pr-2 text-right">Qté</th><th className="py-0.5 pr-2 text-right">PU HT net</th><th className="py-0.5 pr-2 text-right">Remise %</th><th className="py-0.5 pr-2 text-right">TVA</th><th className="py-0.5 text-right">TTC</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#C6AA78]/10"><td className="py-0.5 pr-2 text-[#D8DAD5]">{l.label}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.qte}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.pu.toFixed(2)}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.remise}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.tva.toFixed(2)}</td><td className="py-0.5 text-right text-[#E8CD9A]">{l.ttc.toFixed(2)}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={6} className="py-1 text-[#A7AEA8]">Aucune ligne (migration 0072 requise pour les lignes produits).</td></tr>}</tbody></table><p className="mt-2 mb-1 text-[11px] font-semibold text-[#D8DAD5]">Paiements de cette facture :</p>{paiements===null ? <p className="text-[11px] text-[#A7AEA8]">Historique indisponible (migration 0076 non appliquée).</p> : !paiementsFac.length ? <p className="text-[11px] text-[#A7AEA8]">Aucun paiement enregistré.</p> : <table className="w-full text-left text-[11px]"><thead className="text-[#A7AEA8]"><tr><th className="py-0.5 pr-2">Date</th><th className="py-0.5 pr-2 text-right">Montant</th><th className="py-0.5 pr-2">Mode</th><th className="py-0.5 pr-2">Référence</th><th className="py-0.5 pr-2">Auteur</th><th className="py-0.5 text-right">Solde après</th></tr></thead><tbody>{paiementsFac.map(p=>{ cumulFac += Number(p.amount||0); return (<tr key={p.id} className="border-t border-[#C6AA78]/10"><td className="py-0.5 pr-2 text-[#A7AEA8]">{new Date(p.payment_date).toLocaleDateString("fr-FR")}</td><td className={`py-0.5 pr-2 text-right font-semibold ${Number(p.amount)<0?"text-[#C5716B]":"text-[#8FC3A5]"}`}>{Number(p.amount)<0?"Contre-écriture ":""}{formatMad(Number(p.amount))}</td><td className="py-0.5 pr-2 text-[#A7AEA8]">{p.mode}</td><td className="py-0.5 pr-2 text-[#A7AEA8]">{p.reference ?? "—"}</td><td className="py-0.5 pr-2 text-[#A7AEA8]">{p.created_by ? (nomsProfils[p.created_by] ?? p.created_by.slice(0,8)) : "—"}</td><td className="py-0.5 text-right text-[#E8CD9A]">{formatMad(cumulFac)}</td></tr>); })}</tbody></table>}</td></tr>)}</Fragment>); })}</tbody></table>{!facturesFiltrees.length && <p className="p-6 text-center text-sm text-[#A7AEA8]">Aucune facture{filtreStatutFactures !== "tous" ? " pour ce filtre" : " (migration 0020 si absente)"}.</p>}
 </div>
 <div className="p-4 pt-2">
   <BarrePagination page={pgFactures.page} pages={pgFactures.pages} total={pgFactures.total} unit="facture(s)" canPrev={pgFactures.canPrev} canNext={pgFactures.canNext} onPrev={pgFactures.prev} onNext={pgFactures.next} />
 </div>
-                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                    <div className="rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-[#DFE7E2]">Historique des paiements fournisseurs (partiels et totaux, corrections en contre-écriture tracée)</p>
+                        <p className="text-sm font-semibold text-[#D8DAD5]">Historique des paiements fournisseurs (partiels et totaux, corrections en contre-écriture tracée)</p>
                         <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>void chargerPaiements()}>Actualiser</button>
                       </div>
                       {paiements===null ? (
-                        <p className="mt-2 text-xs text-[#A7B7A8]">Historique indisponible : table supplier_payments absente (migration 0076 non appliquée).</p>
+                        <p className="mt-2 text-xs text-[#A7AEA8]">Historique indisponible : table supplier_payments absente (migration 0076 non appliquée).</p>
                       ) : !paiements.length ? (
-                        <p className="mt-2 text-xs text-[#A7B7A8]">Aucun paiement enregistré pour ce fournisseur.</p>
+                        <p className="mt-2 text-xs text-[#A7AEA8]">Aucun paiement enregistré pour ce fournisseur.</p>
                       ) : (
                         <div className="mt-3 overflow-x-auto">
                           <table className="w-full min-w-[1080px] text-left text-xs">
-                            <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Facture</th><th className="px-3 py-2 text-right">Montant</th><th className="px-3 py-2">Mode</th><th className="px-3 py-2">Référence</th><th className="px-3 py-2">Auteur</th><th className="px-3 py-2 text-right">Solde avant</th><th className="px-3 py-2 text-right">Solde après</th><th className="px-3 py-2">Motif</th><th className="px-3 py-2">Action</th></tr></thead>
-                            <tbody className="divide-y divide-[#8FB59B]/10">
+                            <thead className="bg-[#323d37]/50 uppercase text-[#A7AEA8]"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Facture</th><th className="px-3 py-2 text-right">Montant</th><th className="px-3 py-2">Mode</th><th className="px-3 py-2">Référence</th><th className="px-3 py-2">Auteur</th><th className="px-3 py-2 text-right">Solde avant</th><th className="px-3 py-2 text-right">Solde après</th><th className="px-3 py-2">Motif</th><th className="px-3 py-2">Action</th></tr></thead>
+                            <tbody className="divide-y divide-[#C6AA78]/10">
                               {(() => { let cumul = 0; const dejaContreEcrits = new Set(paiements.filter(p=>p.contre_ecrit_de).map(p=>String(p.contre_ecrit_de))); return paiements.map(p=>{ const avant = cumul; cumul += Number(p.amount||0); const apres = cumul; const estContreEcriture = Number(p.amount)<0; return (
                                 <tr key={p.id}>
-                                  <td className="px-3 py-2 text-[#A7B7A8]">{new Date(p.payment_date).toLocaleDateString("fr-FR")}</td>
-                                  <td className="px-3 py-2 text-[#DFE7E2]">{p.invoice_id ? (facturesF.find(f=>f.id===p.invoice_id)?.number ?? p.invoice_id.slice(0,8)) : "—"}</td>
-                                  <td className={`px-3 py-2 text-right font-semibold ${estContreEcriture?"text-[#C5716B]":"text-[#7FBF9E]"}`}>{estContreEcriture?"Contre-écriture ":""}{formatMad(Number(p.amount))}</td>
-                                  <td className="px-3 py-2 text-[#A7B7A8]">{p.mode}</td>
-                                  <td className="px-3 py-2 text-[#A7B7A8]">{p.reference ?? "—"}</td>
-                                  <td className="px-3 py-2 text-[#A7B7A8]">{p.created_by ? (nomsProfils[p.created_by] ?? p.created_by.slice(0,8)) : "—"}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{formatMad(avant)}</td>
-                                  <td className="px-3 py-2 text-right font-semibold text-[#F2D58A]">{formatMad(apres)}</td>
-                                  <td className="px-3 py-2 text-[11px] text-[#A7B7A8]">{p.motif ?? "—"}</td>
-                                  <td className="px-3 py-2">{!estContreEcriture && !dejaContreEcrits.has(p.id) ? <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" title="Créer une écriture inverse tracée (paiement original conservé)." onClick={()=>void contreEcrirePaiement(p)}>Contre-écriture</button> : <span className="text-[11px] text-[#A7B7A8]">—</span>}</td>
+                                  <td className="px-3 py-2 text-[#A7AEA8]">{new Date(p.payment_date).toLocaleDateString("fr-FR")}</td>
+                                  <td className="px-3 py-2 text-[#D8DAD5]">{p.invoice_id ? (facturesF.find(f=>f.id===p.invoice_id)?.number ?? p.invoice_id.slice(0,8)) : "—"}</td>
+                                  <td className={`px-3 py-2 text-right font-semibold ${estContreEcriture?"text-[#C5716B]":"text-[#8FC3A5]"}`}>{estContreEcriture?"Contre-écriture ":""}{formatMad(Number(p.amount))}</td>
+                                  <td className="px-3 py-2 text-[#A7AEA8]">{p.mode}</td>
+                                  <td className="px-3 py-2 text-[#A7AEA8]">{p.reference ?? "—"}</td>
+                                  <td className="px-3 py-2 text-[#A7AEA8]">{p.created_by ? (nomsProfils[p.created_by] ?? p.created_by.slice(0,8)) : "—"}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{formatMad(avant)}</td>
+                                  <td className="px-3 py-2 text-right font-semibold text-[#E8CD9A]">{formatMad(apres)}</td>
+                                  <td className="px-3 py-2 text-[11px] text-[#A7AEA8]">{p.motif ?? "—"}</td>
+                                  <td className="px-3 py-2">{!estContreEcriture && !dejaContreEcrits.has(p.id) ? <button type="button" disabled={!!traitement} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" title="Créer une écriture inverse tracée (paiement original conservé)." onClick={()=>void contreEcrirePaiement(p)}>Contre-écriture</button> : <span className="text-[11px] text-[#A7AEA8]">—</span>}</td>
                                 </tr> ); }); })()}
                             </tbody>
                           </table>
                         </div>
                       )}
-                      <p className="mt-2 text-[11px] text-[#A7B7A8]">Correction d'un paiement : contre-écriture tracée uniquement (motif + auteur + date) — aucun paiement n'est jamais supprimé (décision 1.C).</p>
+                      <p className="mt-2 text-[11px] text-[#A7AEA8]">Correction d'un paiement : contre-écriture tracée uniquement (motif + auteur + date) — aucun paiement n'est jamais supprimé (décision 1.C).</p>
                     </div>
                   </div>
                 )}
@@ -3189,16 +3189,16 @@ export function FournisseursModule() {
                 {ongletFiche === "retours" && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>setShowRetourForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showRetourForm?"Fermer":"Nouveau retour"}</button><button type="button" onClick={()=>setShowAvoirForm(v=>!v)} className="btn-sec px-3 py-1.5 text-xs">{showAvoirForm?"Fermer":"Nouvel avoir"}</button></div>
-                    {showRetourForm && (<div className="space-y-3 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
+                    {showRetourForm && (<div className="space-y-3 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
                       <div className="grid gap-2 sm:grid-cols-2">
                         <input className="champ" placeholder="Réf. retour (auto si vide)" value={retourForm.reference} onChange={e=>setRetourForm({...retourForm,reference:e.target.value})} />
                         <input className="champ sm:col-span-2" placeholder="Motif (produit incorrect/endommagé, qty, réf BL/réception/facture)" value={retourForm.reason} onChange={e=>setRetourForm({...retourForm,reason:e.target.value})} />
-                        <p className="text-[11px] text-[#A7B7A8] sm:col-span-2">Montant total calculé automatiquement depuis les lignes (HT − remise + TVA × qté).</p>
+                        <p className="text-[11px] text-[#A7AEA8] sm:col-span-2">Montant total calculé automatiquement depuis les lignes (HT − remise + TVA × qté).</p>
                       </div>
                       <div className="overflow-x-auto mt-3">
-                        <p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Lignes retour (produits catalogue STOCK)</p>
+                        <p className="mb-2 text-xs font-semibold text-[#D8DAD5]">Lignes retour (produits catalogue STOCK)</p>
                         <table data-testid="retour-lines-table" className="w-full min-w-[1100px] text-left text-xs">
-                          <thead className="text-[#A7B7A8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">TYPE</th><th className="py-1 pr-2">MARQUE</th><th className="py-1 pr-2">MODÈLE / DÉSIGNATION</th><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Total HT</th><th className="py-1">Action</th></tr></thead>
+                          <thead className="text-[#A7AEA8]"><tr><th className="py-1 pr-2">Type</th><th className="py-1 pr-2">TYPE</th><th className="py-1 pr-2">MARQUE</th><th className="py-1 pr-2">MODÈLE / DÉSIGNATION</th><th className="py-1 pr-2">Produit</th><th className="py-1 pr-2">Qté</th><th className="py-1 pr-2">PU HT</th><th className="py-1 pr-2">Remise %</th><th className="py-1 pr-2">TVA %</th><th className="py-1 pr-2">Total HT</th><th className="py-1">Action</th></tr></thead>
                           <tbody>
                             {retourLines.map((l,idx)=>(
                               <tr key={idx} className="align-top">
@@ -3233,26 +3233,26 @@ export function FournisseursModule() {
                                 <td className="py-1 pr-2"><input aria-label="PU HT" className="champ" value={l.unit_price} onChange={e=>handleRetourUnitPriceChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input aria-label="Remise %" className="champ" value={l.discount_pct} onChange={e=>handleRetourDiscountChange(e,idx)} /></td>
                                 <td className="py-1 pr-2"><input aria-label="TVA %" className="champ" value={l.tva_pct} onChange={e=>handleRetourTVAChange(e,idx)} /></td>
-                                <td className="py-1 pr-2 text-right font-semibold text-[#DFE7E2]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
+                                <td className="py-1 pr-2 text-right font-semibold text-[#D8DAD5]">{(Number(l.quantity||0)*Number(l.unit_price||0)*(1-Number(l.discount_pct||0)/100)).toFixed(2)}</td>
                                 <td className="py-1"><button type="button" className="btn-sec px-2 py-1 text-xs text-[#C5716B]" onClick={()=>setRetourLines(retourLines.filter((_,i)=>i!==idx))}>X</button></td>
                               </tr>
                             ))}
-                            {!retourLines.length && <tr><td className="px-3 py-2 text-center text-[#A7B7A8]">Aucune ligne.</td></tr>}
+                            {!retourLines.length && <tr><td className="px-3 py-2 text-center text-[#A7AEA8]">Aucune ligne.</td></tr>}
                           </tbody>
                         </table>
                         <div className="flex flex-wrap items-center gap-3">
                           <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setRetourLines([...retourLines,emptyRetourLine()])}>+ Ligne</button>
                         </div>
                       </div>
-                      <div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerRetourFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le retour"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Sortie stock uniquement après validation du retour (flux tracé). Aucune sortie stock automatique ici.</p></div>
+                      <div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerRetourFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer le retour"}</button><p className="mt-2 text-xs text-[#A7AEA8]">Sortie stock uniquement après validation du retour (flux tracé). Aucune sortie stock automatique ici.</p></div>
                     </div>)}
-                    {showAvoirForm && (<div className="grid gap-2 rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="N° avoir fournisseur *" value={avoirForm.number} onChange={e=>setAvoirForm({...avoirForm,number:e.target.value})} /><ChampDateFr label="Date de l'avoir" value={avoirForm.credit_date} onChange={(iso)=>setAvoirForm({...avoirForm,credit_date:iso})} /><input className="champ" placeholder="Montant HT" value={avoirForm.amount_ht} onChange={e=>setAvoirForm({...avoirForm,amount_ht:e.target.value})} /><input className="champ" placeholder="TVA" value={avoirForm.vat_amount} onChange={e=>setAvoirForm({...avoirForm,vat_amount:e.target.value})} /><input className="champ" placeholder="Montant TTC (auto HT+TVA si vide)" value={avoirForm.amount_ttc} onChange={e=>setAvoirForm({...avoirForm,amount_ttc:e.target.value})} /><select className="champ" value={avoirForm.status} onChange={e=>setAvoirForm({...avoirForm,status:e.target.value})}><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="valide">Validé</option><option value="conteste">Contesté</option><option value="annule">Annulé</option></select><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerAvoirFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer l'avoir"}</button><p className="mt-2 text-xs text-[#A7B7A8]">Avoir jamais considéré reçu avant confirmation. Solde restant = TTC - utilisé. Anti-doublon numéro (DB).</p></div></div>)}
-                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Retours</p><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Motif / liens (BL/Réception/Facture)</th><th className="px-4 py-3">Montant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{pgRetours.slice.map((r)=>{ const detail = retDetail?.id===r.id ? retDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{r.reference}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{r.reason||"—"}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(r.total_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{r.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleRetDetail(r)}>{detail?"Masquer":"Détail"}</button>{(r.status!=="valide" && r.status!=="annule") && <button type="button" disabled={traitement===r.id} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void validerRetour(r.id, r.reference)}>{traitement===r.id?"Validation…":"Valider retour"}</button>}{(r.status==="en_attente"||r.status==="expedie") && <button type="button" disabled={traitement===r.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void annulerRetour(r)}>Annuler</button>}{(r.status==="valide"||r.status==="annule") && <span className="text-xs text-[#A7B7A8]">—</span>}</div></td></tr>{detail && (<tr><td colSpan={6} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#DFE7E2]">Lignes du retour (sortie stock uniquement après validation — RPC 0073) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7B7A8]"><tr><th className="py-0.5 pr-2">Désignation</th><th className="py-0.5 pr-2 text-right">Qté</th><th className="py-0.5 pr-2 text-right">PU HT</th><th className="py-0.5 pr-2 text-right">Remise %</th><th className="py-0.5 text-right">TVA %</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#8FB59B]/10"><td className="py-0.5 pr-2 text-[#DFE7E2]">{l.label}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.qte}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.pu.toFixed(2)}</td><td className="py-0.5 pr-2 text-right text-[#A7B7A8]">{l.remise}</td><td className="py-0.5 text-right text-[#A7B7A8]">{l.tva}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7B7A8]">Aucune ligne.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!retoursF.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun retour.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Validation retour = RPC serveur <code>validate_supplier_return</code> (transactionnelle, sortie stock uniquement après validation, anti-doublon).</p>
+                    {showAvoirForm && (<div className="grid gap-2 rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4 sm:grid-cols-2"><input className="champ" placeholder="N° avoir fournisseur *" value={avoirForm.number} onChange={e=>setAvoirForm({...avoirForm,number:e.target.value})} /><ChampDateFr label="Date de l'avoir" value={avoirForm.credit_date} onChange={(iso)=>setAvoirForm({...avoirForm,credit_date:iso})} /><input className="champ" placeholder="Montant HT" value={avoirForm.amount_ht} onChange={e=>setAvoirForm({...avoirForm,amount_ht:e.target.value})} /><input className="champ" placeholder="TVA" value={avoirForm.vat_amount} onChange={e=>setAvoirForm({...avoirForm,vat_amount:e.target.value})} /><input className="champ" placeholder="Montant TTC (auto HT+TVA si vide)" value={avoirForm.amount_ttc} onChange={e=>setAvoirForm({...avoirForm,amount_ttc:e.target.value})} /><select className="champ" value={avoirForm.status} onChange={e=>setAvoirForm({...avoirForm,status:e.target.value})}><option value="en_attente">En attente</option><option value="recu">Reçu</option><option value="valide">Validé</option><option value="conteste">Contesté</option><option value="annule">Annulé</option></select><div className="sm:col-span-2"><button type="button" disabled={saving} onClick={()=>void creerAvoirFournisseur()} className="btn-or px-4 py-2 text-xs disabled:opacity-40">{saving?"Enregistrement…":"Enregistrer l'avoir"}</button><p className="mt-2 text-xs text-[#A7AEA8]">Avoir jamais considéré reçu avant confirmation. Solde restant = TTC - utilisé. Anti-doublon numéro (DB).</p></div></div>)}
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#D8DAD5]">Retours</p><table className="w-full min-w-[860px] text-left text-sm"><thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">Référence</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Motif / liens (BL/Réception/Facture)</th><th className="px-4 py-3">Montant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#C6AA78]/10">{pgRetours.slice.map((r)=>{ const detail = retDetail?.id===r.id ? retDetail : null; return (<Fragment key={r.id}><tr><td className="px-4 py-3 font-semibold text-[#D8DAD5]">{r.reference}</td><td className="px-4 py-3 text-[#A7AEA8]">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7AEA8]">{r.reason||"—"}</td><td className="px-4 py-3 text-[#D8DAD5]">{formatMad(Number(r.total_amount))}</td><td className="px-4 py-3 text-[#D8DAD5]">{r.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1"><button type="button" className="btn-sec px-2 py-1 text-xs" onClick={()=>void toggleRetDetail(r)}>{detail?"Masquer":"Détail"}</button>{(r.status!=="valide" && r.status!=="annule") && <button type="button" disabled={traitement===r.id} className="btn-or px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void validerRetour(r.id, r.reference)}>{traitement===r.id?"Validation…":"Valider retour"}</button>}{(r.status==="en_attente"||r.status==="expedie") && <button type="button" disabled={traitement===r.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void annulerRetour(r)}>Annuler</button>}{(r.status==="valide"||r.status==="annule") && <span className="text-xs text-[#A7AEA8]">—</span>}</div></td></tr>{detail && (<tr><td colSpan={6} className="bg-[#2D3A38]/60 px-4 py-2"><p className="mb-1 text-[11px] font-semibold text-[#D8DAD5]">Lignes du retour (sortie stock uniquement après validation — RPC 0073) :</p><table className="w-full text-left text-[11px]"><thead className="text-[#A7AEA8]"><tr><th className="py-0.5 pr-2">Désignation</th><th className="py-0.5 pr-2 text-right">Qté</th><th className="py-0.5 pr-2 text-right">PU HT</th><th className="py-0.5 pr-2 text-right">Remise %</th><th className="py-0.5 text-right">TVA %</th></tr></thead><tbody>{detail.lignes.map((l,i)=>(<tr key={i} className="border-t border-[#C6AA78]/10"><td className="py-0.5 pr-2 text-[#D8DAD5]">{l.label}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.qte}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.pu.toFixed(2)}</td><td className="py-0.5 pr-2 text-right text-[#A7AEA8]">{l.remise}</td><td className="py-0.5 text-right text-[#A7AEA8]">{l.tva}</td></tr>))}{!detail.lignes.length && <tr><td colSpan={5} className="py-1 text-[#A7AEA8]">Aucune ligne.</td></tr>}</tbody></table></td></tr>)}</Fragment>); })}</tbody></table>{!retoursF.length && <p className="p-4 text-sm text-[#A7AEA8]">Aucun retour.</p>}<p className="mt-2 text-xs text-[#A7AEA8]">Validation retour = RPC serveur <code>validate_supplier_return</code> (transactionnelle, sortie stock uniquement après validation, anti-doublon).</p>
 </div>
 <div className="p-4 pt-2">
   <BarrePagination page={pgRetours.page} pages={pgRetours.pages} total={pgRetours.total} unit="retour(s)" canPrev={pgRetours.canPrev} canNext={pgRetours.canNext} onPrev={pgRetours.prev} onNext={pgRetours.next} />
 </div>
-                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#DFE7E2]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{pgAvoirs.slice.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#DFE7E2]">{a.number}</td><td className="px-4 py-3 text-[#A7B7A8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#DFE7E2]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7B7A8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#F2D58A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#DFE7E2]">{a.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button>}{!["conteste","annule"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"conteste")}>Contester</button>}{!["annule","conteste"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"annule")}>Annuler</button>}</div></td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7B7A8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7B7A8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p>
+                    <div className="overflow-x-auto"><p className="mb-2 text-xs font-semibold text-[#D8DAD5]">Avoirs</p><table className="w-full min-w-[1120px] text-left text-sm"><thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">N° avoir</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">HT</th><th className="px-4 py-3">TVA</th><th className="px-4 py-3">TTC</th><th className="px-4 py-3">Utilisé</th><th className="px-4 py-3">Remboursé</th><th className="px-4 py-3">Solde restant</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#C6AA78]/10">{pgAvoirs.slice.map((a)=>{ const used = Number(a.amount_used||0); const refunded = Number((a as any).amount_refunded||0); const restant = Math.max(0, Number(a.amount_ttc||0) - used - refunded); return (<tr key={a.id}><td className="px-4 py-3 font-semibold text-[#D8DAD5]">{a.number}</td><td className="px-4 py-3 text-[#A7AEA8]">{new Date(a.credit_date).toLocaleDateString("fr-FR")}</td><td className="px-4 py-3 text-[#A7AEA8]">{formatMad(Number(a.amount_ht))}</td><td className="px-4 py-3 text-[#A7AEA8]">{formatMad(Number(a.vat_amount))}</td><td className="px-4 py-3 text-[#D8DAD5]">{formatMad(Number(a.amount_ttc))}</td><td className="px-4 py-3 text-[#A7AEA8]">{formatMad(used)}</td><td className="px-4 py-3 text-[#A7AEA8]">{formatMad(refunded)}</td><td className="px-4 py-3 font-semibold text-[#E8CD9A]">{formatMad(restant)}</td><td className="px-4 py-3 text-[#D8DAD5]">{a.status}</td><td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-1">{(restant>0 && !["conteste","annule","en_attente","recu"].includes(a.status)) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void utiliserAvoir(a)}>{traitement===a.id?"...":"Utiliser / Rembourser"}</button>}{!["conteste","annule"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"conteste")}>Contester</button>}{!["annule","conteste"].includes(a.status) && <button type="button" disabled={traitement===a.id} className="btn-sec px-2 py-1 text-xs text-[#C5716B] disabled:opacity-40" onClick={()=>void changerStatutAvoir(a,"annule")}>Annuler</button>}</div></td></tr>); })}</tbody></table>{!avoirs.length && <p className="p-4 text-sm text-[#A7AEA8]">Aucun avoir.</p>}<p className="mt-2 text-xs text-[#A7AEA8]">Usage/remboursement via RPC <code>apply_supplier_credit_note_usage</code> (transactionnel, anti-dépassement, historique). Solde = TTC - utilisé - remboursé.</p>
 </div>
 <div className="p-4 pt-2">
   <BarrePagination page={pgAvoirs.page} pages={pgAvoirs.pages} total={pgAvoirs.total} unit="avoir(s)" canPrev={pgAvoirs.canPrev} canNext={pgAvoirs.canNext} onPrev={pgAvoirs.prev} onNext={pgAvoirs.next} />
@@ -3262,13 +3262,13 @@ export function FournisseursModule() {
 
                 {ongletFiche === "historique" && (
                   <div className="space-y-4">
-                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
-                      <p className="font-semibold text-[#DFE7E2]">Rapprochement à trois pièces — BC → Réceptions → Factures</p>
+                    <div className="rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4 text-sm text-[#A7AEA8]">
+                      <p className="font-semibold text-[#D8DAD5]">Rapprochement à trois pièces — BC → Réceptions → Factures</p>
                       {rappelChargement && <p className="mt-2 text-xs" role="status">Chargement des lignes du rapprochement…</p>}
                       {rappelErreur && <p className="mt-2 text-xs text-[#C5716B]" role="alert">{rappelErreur}</p>}
                       <div className="mt-3 overflow-x-auto">
                         <table className="w-full min-w-[1240px] text-left text-xs">
-                          <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]">
+                          <thead className="bg-[#323d37]/50 uppercase text-[#A7AEA8]">
                             <tr>
                               <th className="px-3 py-2">BC</th>
                               <th className="px-3 py-2">Statut BC</th>
@@ -3285,14 +3285,14 @@ export function FournisseursModule() {
                               <th className="px-3 py-2">Écarts</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#8FB59B]/10">
+                          <tbody className="divide-y divide-[#C6AA78]/10">
                             {lignesRapprochement.map((l) => {
                               const ouverts = !!rappelDetailOuvert[l.commandeId];
                               const style = RAPPROCHEMENT_STYLES[l.statutRapprochement] ?? RAPPROCHEMENT_STYLES.en_cours;
                               return (
                               <Fragment key={l.commandeId}>
                                 <tr>
-                                  <td className="px-3 py-2 font-semibold text-[#DFE7E2]">{l.reference}</td>
+                                  <td className="px-3 py-2 font-semibold text-[#D8DAD5]">{l.reference}</td>
                                   <td className="px-3 py-2">{(STATUTS_PO[l.statutPo] ?? STATUTS_PO.draft).label}</td>
                                   <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${style.classe}`}>{style.label}</span></td>
                                   <td className="px-3 py-2 text-right">{l.quantites.commande}</td>
@@ -3301,12 +3301,12 @@ export function FournisseursModule() {
                                   <td className="px-3 py-2 text-right">{l.quantites.facturee}</td>
                                   <td className="px-3 py-2">{l.nbBlLies} BL · {l.nbReceptionsValidees} réception(s) validée(s)</td>
                                   <td className="px-3 py-2">{l.factures.length ? l.factures.map((f) => `${f.number} — ${(RAPPROCHEMENT_RELEMENT[f.status] ?? f.status)}${f.reste > 0 ? ` · reste ${formatMad(f.reste)}` : ""}`).join(" ; ") : "—"}</td>
-                                  <td className="px-3 py-2 text-right text-[#DFE7E2]">{formatMad(l.montants.commandeTtc)}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{l.montants.factureTtc ? formatMad(l.montants.factureTtc) : "—"}</td>
-                                  <td className={`px-3 py-2 text-right font-semibold ${l.montants.factureTtc ? (Math.abs(l.montants.ecartTtc) < 0.01 ? "text-[#7FBF9E]" : "text-[#F2D58A]") : "text-[#A7B7A8]"}`}>{l.montants.factureTtc ? formatMad(l.montants.ecartTtc) : "—"}</td>
+                                  <td className="px-3 py-2 text-right text-[#D8DAD5]">{formatMad(l.montants.commandeTtc)}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{l.montants.factureTtc ? formatMad(l.montants.factureTtc) : "—"}</td>
+                                  <td className={`px-3 py-2 text-right font-semibold ${l.montants.factureTtc ? (Math.abs(l.montants.ecartTtc) < 0.01 ? "text-[#8FC3A5]" : "text-[#E8CD9A]") : "text-[#A7AEA8]"}`}>{l.montants.factureTtc ? formatMad(l.montants.ecartTtc) : "—"}</td>
                                   <td className="px-3 py-2">
-                                    {l.ecarts.length === 0 ? <span className="text-[#7FBF9E]">aucun</span> : (
-                                      <button type="button" className="text-xs font-semibold text-[#F2D58A] underline decoration-[#D4A843]/40" onClick={() => setRappelDetailOuvert((m) => ({ ...m, [l.commandeId]: !m[l.commandeId] }))}>
+                                    {l.ecarts.length === 0 ? <span className="text-[#8FC3A5]">aucun</span> : (
+                                      <button type="button" className="text-xs font-semibold text-[#E8CD9A] underline decoration-[#C9A558]/40" onClick={() => setRappelDetailOuvert((m) => ({ ...m, [l.commandeId]: !m[l.commandeId] }))}>
                                         {ouverts ? "Masquer" : `${l.ecarts.length} écart(s)`}
                                       </button>
                                     )}
@@ -3316,7 +3316,7 @@ export function FournisseursModule() {
                                   <tr><td colSpan={13} className="bg-[#2D3A38]/60 px-3 py-2">
                                     <ul className="list-disc space-y-1 pl-5">
                                       {l.ecarts.map((e, i) => (
-                                        <li key={i}><span className="font-semibold text-[#F2D58A]">[{RAPPROCHEMENT_ECARTS[e.type] ?? e.type} · origine {(RAPPROCHEMENT_ORIGINES[e.origine] ?? e.origine)}]</span> {e.detail}</li>
+                                        <li key={i}><span className="font-semibold text-[#E8CD9A]">[{RAPPROCHEMENT_ECARTS[e.type] ?? e.type} · origine {(RAPPROCHEMENT_ORIGINES[e.origine] ?? e.origine)}]</span> {e.detail}</li>
                                       ))}
                                     </ul>
                                   </td></tr>
@@ -3330,10 +3330,10 @@ export function FournisseursModule() {
                       </div>
                       <p className="mt-3 text-xs">Sources de vérité : « Reçu » = réceptions VALIDÉES uniquement (les réceptions annulées sont contre-passées — 0081) ; « Retourné » = retours validés uniquement ; « Facturé » = factures hors annulées (les factures contestées restent affichées mais ne comptent pas — une pièce n'est jamais conforme automatiquement en cas d'écart). Rapprochement via les liens existants (purchase_order_item_id, purchase_order_id) — aucun document doublon.</p>
                     </div>
-                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
-                      <p className="font-semibold text-[#DFE7E2]">Synthèse</p>
+                    <div className="rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4 text-sm text-[#A7AEA8]">
+                      <p className="font-semibold text-[#D8DAD5]">Synthèse</p>
                       <ul className="mt-2 list-disc space-y-1 pl-5">
-                        <li>Rapprochement : <span className="text-[#7FBF9E]">{resumeRapprochement.conforme} conforme(s)</span>, <span className="text-[#C5716B]">{resumeRapprochement.ecart} avec écart(s) ({resumeRapprochement.totalEcarts} anomalie(s) au total)</span>, {resumeRapprochement.enCours} en cours, {resumeRapprochement.annulee} annulée(s).</li>
+                        <li>Rapprochement : <span className="text-[#8FC3A5]">{resumeRapprochement.conforme} conforme(s)</span>, <span className="text-[#C5716B]">{resumeRapprochement.ecart} avec écart(s) ({resumeRapprochement.totalEcarts} anomalie(s) au total)</span>, {resumeRapprochement.enCours} en cours, {resumeRapprochement.annulee} annulée(s).</li>
                         <li>Commandes (BC) : {commandes.length} — total {formatMad(commandes.reduce((s,c)=>s+Number(c.total_amount||0),0))}</li>
                         <li>Bons de livraison (BL) : {bls.length}</li>
                         <li>Réceptions validées : {receptions.filter((r) => r.status === "validee").length} (traçabilité RPC 0059)</li>
@@ -3341,32 +3341,32 @@ export function FournisseursModule() {
                         <li>Retours : {retoursF.length} — Avoirs : {avoirs.length} (solde restant {formatMad(avoirs.reduce((s,a)=>s+Math.max(0,Number(a.amount_ttc||0)-Number(a.amount_used||0)-Number((a as any).amount_refunded||0)),0))})</li>
                       </ul>
                     </div>
-                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4 text-sm text-[#A7B7A8]">
+                    <div className="rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4 text-sm text-[#A7AEA8]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-semibold text-[#DFE7E2]">Suivi produits — par produit réel (commandé → livré → accepté → réceptionné → facturé → retourné)</p>
+                        <p className="font-semibold text-[#D8DAD5]">Suivi produits — par produit réel (commandé → livré → accepté → réceptionné → facturé → retourné)</p>
                         <button type="button" disabled={suiviChargement} className="btn-sec px-3 py-1.5 text-xs disabled:opacity-40" onClick={()=>void chargerSuiviProduits()}>{suiviChargement?"Chargement…":(suiviProduits?"Actualiser":"Charger le suivi produits")}</button>
                       </div>
                       <p className="mt-1 text-xs">Sources : lignes commande (BC/CD), lignes BL, lignes de réception, lignes facture (0072), lignes retour. Catalogue STOCK unique de l'établissement — vrais <code>product_id</code>, aucun produit fictif.</p>
                       {suiviProduits && (suiviProduits.length ? (
                         <div className="mt-3 overflow-x-auto">
                           <table className="w-full min-w-[1080px] text-left text-xs">
-                            <thead className="bg-[#344440]/50 uppercase text-[#A7B7A8]"><tr><th className="px-3 py-2">Produit</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Livré</th><th className="px-3 py-2 text-right">Accepté</th><th className="px-3 py-2 text-right">Réceptionné</th><th className="px-3 py-2 text-right">Facturé</th><th className="px-3 py-2 text-right">Retourné</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">TVA %</th><th className="px-3 py-2 text-right">HT facturé</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">TTC facturé</th><th className="px-3 py-2">Références</th></tr></thead>
-                            <tbody className="divide-y divide-[#8FB59B]/10">
+                            <thead className="bg-[#323d37]/50 uppercase text-[#A7AEA8]"><tr><th className="px-3 py-2">Produit</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Livré</th><th className="px-3 py-2 text-right">Accepté</th><th className="px-3 py-2 text-right">Réceptionné</th><th className="px-3 py-2 text-right">Facturé</th><th className="px-3 py-2 text-right">Retourné</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">TVA %</th><th className="px-3 py-2 text-right">HT facturé</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">TTC facturé</th><th className="px-3 py-2">Références</th></tr></thead>
+                            <tbody className="divide-y divide-[#C6AA78]/10">
                               {suiviProduits.map(p=>(
                                 <tr key={p.product_id}>
-                                  <td className="px-3 py-2 font-semibold text-[#DFE7E2]">{p.nom}</td>
-                                  <td className="px-3 py-2 text-right text-[#DFE7E2]">{p.commande}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.livree}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.acceptee}</td>
-                                  <td className="px-3 py-2 text-right text-[#7FBF9E]">{p.receptionnee}</td>
-                                  <td className="px-3 py-2 text-right text-[#F2D58A]">{p.facturee}</td>
+                                  <td className="px-3 py-2 font-semibold text-[#D8DAD5]">{p.nom}</td>
+                                  <td className="px-3 py-2 text-right text-[#D8DAD5]">{p.commande}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{p.livree}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{p.acceptee}</td>
+                                  <td className="px-3 py-2 text-right text-[#8FC3A5]">{p.receptionnee}</td>
+                                  <td className="px-3 py-2 text-right text-[#E8CD9A]">{p.facturee}</td>
                                   <td className="px-3 py-2 text-right text-[#C5716B]">{p.retournee}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.pu.toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.tva_pct}</td>
-                                  <td className="px-3 py-2 text-right text-[#DFE7E2]">{p.ht.toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-right text-[#A7B7A8]">{p.tva_montant.toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-right font-semibold text-[#F2D58A]">{p.ttc.toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-[11px] text-[#A7B7A8]">{p.refs.length ? p.refs.join(", ") : "—"}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{p.pu.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{p.tva_pct}</td>
+                                  <td className="px-3 py-2 text-right text-[#D8DAD5]">{p.ht.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right text-[#A7AEA8]">{p.tva_montant.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-right font-semibold text-[#E8CD9A]">{p.ttc.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-[11px] text-[#A7AEA8]">{p.refs.length ? p.refs.join(", ") : "—"}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -3380,31 +3380,31 @@ export function FournisseursModule() {
                 )}
                 {ongletFiche === "documents" && (
                   <div className="space-y-3">
-                    <div className="rounded-xl border border-[#8FB59B]/10 bg-[#344440]/30 p-4">
-                      <p className="font-semibold text-[#DFE7E2]">Documents fournisseur (stockage privé)</p>
-                      <p className="mt-1 text-xs text-[#A7B7A8]">PDF/photos liés aux BL, réceptions, factures, retours/avoirs. Accès par URL signée (établissement isolé). Le bucket n'est jamais public.</p>
+                    <div className="rounded-xl border border-[#C6AA78]/10 bg-[#323d37]/30 p-4">
+                      <p className="font-semibold text-[#D8DAD5]">Documents fournisseur (stockage privé)</p>
+                      <p className="mt-1 text-xs text-[#A7AEA8]">PDF/photos liés aux BL, réceptions, factures, retours/avoirs. Accès par URL signée (établissement isolé). Le bucket n'est jamais public.</p>
                       <div className="mt-3 flex flex-wrap items-end gap-2">
-                        <label className="text-xs text-[#A7B7A8]">Type
+                        <label className="text-xs text-[#A7AEA8]">Type
                           <select className="champ mt-1" value={docType} onChange={e=>setDocType(e.target.value as any)}>
                             <option value="autre">Autre</option><option value="bon_livraison">Bon de livraison</option><option value="facture">Facture</option><option value="retour">Retour</option><option value="avoir">Avoir</option>
                           </select>
                         </label>
-                        <label className="text-xs text-[#A7B7A8]">Fichier (PDF/image)
+                        <label className="text-xs text-[#A7AEA8]">Fichier (PDF/image)
                           <input className="champ mt-1" type="file" accept="application/pdf,image/*" onChange={e=>setDocFile(e.target.files?.[0] ?? null)} />
                         </label>
                         <button type="button" disabled={saving || !docFile} className="btn-or px-4 py-2 text-xs disabled:opacity-40" onClick={()=>void ajouterDocument()}>{saving?"Envoi…":"Ajouter le document"}</button>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs text-[#A7B7A8]">Aucune suppression physique : « Archiver » masque le document (fichier + ligne + auteur + date + motif conservés — décision 1.D). Remplacement : ajoutez le nouveau document, archivez l'ancien.</p>
+                      <p className="text-xs text-[#A7AEA8]">Aucune suppression physique : « Archiver » masque le document (fichier + ligne + auteur + date + motif conservés — décision 1.D). Remplacement : ajoutez le nouveau document, archivez l'ancien.</p>
                       <button type="button" className="btn-sec px-3 py-1.5 text-xs" onClick={()=>setVoirArchives(v=>!v)}>
                         {voirArchives ? "Masquer les archivés" : `Voir archivés (${docs.filter(d=>d.archive_le).length})`}
                       </button>
                     </div>
-                    <div className="overflow-x-auto rounded-xl border border-[#8FB59B]/10">
+                    <div className="overflow-x-auto rounded-xl border border-[#C6AA78]/10">
                       <table className="w-full min-w-[980px] text-left text-sm">
-                        <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-4 py-3">Fichier</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Document lié</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Auteur</th><th className="px-4 py-3">Actions</th></tr></thead>
-                        <tbody className="divide-y divide-[#8FB59B]/10">
+                        <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-4 py-3">Fichier</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Document lié</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Auteur</th><th className="px-4 py-3">Actions</th></tr></thead>
+                        <tbody className="divide-y divide-[#C6AA78]/10">
                           {pgDocs.slice.map((d) => {
                             const linked = d.document_type === "bon_livraison" ? bls.find(b=>b.id===d.related_id)?.internal_reference
                               : d.document_type === "facture" ? facturesF.find(f=>f.id===d.related_id)?.number
@@ -3415,11 +3415,11 @@ export function FournisseursModule() {
                             const archived = !!d.archive_le;
                             return (
                               <tr key={d.id} className={archived ? "opacity-60" : ""}>
-                                <td className="px-4 py-3 text-[#DFE7E2]"><p className="font-semibold">{d.file_name}{archived && <span className="ml-2 rounded-full bg-[#C5716B]/15 px-2 py-0.5 text-[10px] font-semibold text-[#C5716B]">ARCHIVÉ</span>}</p><p className="text-[11px] text-[#A7B7A8]">{d.mime_type || "type inconnu"}{d.size_bytes ? ` · ${Math.round(d.size_bytes/1024)} Ko` : ""}{archived ? ` · archivé le ${new Date(d.archive_le!).toLocaleString("fr-FR")}${d.archive_motif ? ` — motif : ${d.archive_motif}` : ""}` : ""}</p></td>
-                                <td className="px-4 py-3 text-[#A7B7A8]">{d.document_type}</td>
-                                <td className="px-4 py-3 text-[#A7B7A8]">{linked || d.related_id?.slice(0,8) || "—"}</td>
-                                <td className="px-4 py-3 text-[#A7B7A8]">{new Date(d.created_at).toLocaleString("fr-FR")}</td>
-                                <td className="px-4 py-3 text-[#A7B7A8]">{d.uploaded_by ? (nomsProfils[d.uploaded_by] ?? d.uploaded_by.slice(0,8)) : "—"}</td>
+                                <td className="px-4 py-3 text-[#D8DAD5]"><p className="font-semibold">{d.file_name}{archived && <span className="ml-2 rounded-full bg-[#C5716B]/15 px-2 py-0.5 text-[10px] font-semibold text-[#C5716B]">ARCHIVÉ</span>}</p><p className="text-[11px] text-[#A7AEA8]">{d.mime_type || "type inconnu"}{d.size_bytes ? ` · ${Math.round(d.size_bytes/1024)} Ko` : ""}{archived ? ` · archivé le ${new Date(d.archive_le!).toLocaleString("fr-FR")}${d.archive_motif ? ` — motif : ${d.archive_motif}` : ""}` : ""}</p></td>
+                                <td className="px-4 py-3 text-[#A7AEA8]">{d.document_type}</td>
+                                <td className="px-4 py-3 text-[#A7AEA8]">{linked || d.related_id?.slice(0,8) || "—"}</td>
+                                <td className="px-4 py-3 text-[#A7AEA8]">{new Date(d.created_at).toLocaleString("fr-FR")}</td>
+                                <td className="px-4 py-3 text-[#A7AEA8]">{d.uploaded_by ? (nomsProfils[d.uploaded_by] ?? d.uploaded_by.slice(0,8)) : "—"}</td>
                                 <td className="px-4 py-3">
                                   <div className="flex flex-wrap gap-2">
                                     <button type="button" disabled={!!busy} className="btn-sec px-2 py-1 text-xs" onClick={()=>void ouvrirDocument(d,"apercu")}>{docBusy===d.id+"apercu"?"…":"Aperçu"}</button>
@@ -3435,7 +3435,7 @@ export function FournisseursModule() {
                           })}
                         </tbody>
                       </table>
-                      {!pgDocs.total && <p className="p-6 text-center text-sm text-[#A7B7A8]">{voirArchives ? "Aucun document (archivés inclus)." : "Aucun document actif. Ajoutez un PDF/photo lors de l'enregistrement d'un BL (stockage privé)."}</p>}
+                      {!pgDocs.total && <p className="p-6 text-center text-sm text-[#A7AEA8]">{voirArchives ? "Aucun document (archivés inclus)." : "Aucun document actif. Ajoutez un PDF/photo lors de l'enregistrement d'un BL (stockage privé)."}</p>}
                     </div>
                     <div className="p-4 pt-2">
                       <BarrePagination page={pgDocs.page} pages={pgDocs.pages} total={pgDocs.total} unit="document(s)" canPrev={pgDocs.canPrev} canNext={pgDocs.canNext} onPrev={pgDocs.prev} onNext={pgDocs.next} />
@@ -3446,7 +3446,7 @@ export function FournisseursModule() {
                   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Aperçu document" onClick={(e)=>{ if(e.target===e.currentTarget) setDocPreview(null); }}>
                     <div className="carte my-4 w-full max-w-5xl max-h-[calc(100dvh-14rem)] overflow-auto p-4">
                       <div className="mb-3 flex items-center justify-between gap-3">
-                        <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7B7A8]">Aperçu document</p><p className="font-semibold text-[#DFE7E2]">{docPreview.name}</p></div>
+                        <div><p className="text-xs uppercase tracking-[0.15em] text-[#A7AEA8]">Aperçu document</p><p className="font-semibold text-[#D8DAD5]">{docPreview.name}</p></div>
                         <div className="flex gap-2"><a className="btn-sec px-3 py-2 text-xs" href={docPreview.url} target="_blank" rel="noopener noreferrer">Ouvrir / Télécharger</a><button type="button" className="btn-sec px-3 py-2 text-xs" onClick={()=>setDocPreview(null)}>Fermer</button></div>
                       </div>
                       {docPreview.mime.startsWith("image/") ? (
@@ -3454,9 +3454,9 @@ export function FournisseursModule() {
                       ) : docPreview.mime === "application/pdf" || docPreview.name.toLowerCase().endsWith('.pdf') ? (
                         <iframe src={docPreview.url} title={docPreview.name} className="h-[72vh] w-full rounded-lg bg-white" />
                       ) : (
-                        <div className="rounded-lg border border-[#8FB59B]/15 bg-[#344440]/30 p-6 text-sm text-[#A7B7A8]">Aperçu non disponible pour ce type de fichier. Utilisez « Ouvrir / Télécharger ».</div>
+                        <div className="rounded-lg border border-[#C6AA78]/15 bg-[#323d37]/30 p-6 text-sm text-[#A7AEA8]">Aperçu non disponible pour ce type de fichier. Utilisez « Ouvrir / Télécharger ».</div>
                       )}
-                      <p className="mt-2 text-[11px] text-[#A7B7A8]">L'URL signée est temporaire. En cas d'expiration, fermez et rouvrez l'aperçu.</p>
+                      <p className="mt-2 text-[11px] text-[#A7AEA8]">L'URL signée est temporaire. En cas d'expiration, fermez et rouvrez l'aperçu.</p>
                     </div>
                   </div>,
                   document.body
@@ -3475,7 +3475,7 @@ export function FournisseursModule() {
               <div className="min-w-0">
                 <p className="form-pro__eyebrow">Achats · fiche fournisseur</p>
                 <h2 id="nouveau-four-titre" className="titre-or mt-1 text-2xl font-extrabold">Nouveau fournisseur</h2>
-                <p className="mt-1 text-sm text-[#A7B7A8]">
+                <p className="mt-1 text-sm text-[#A7AEA8]">
                   Coordonnées, informations commerciales et conditions — utilisables immédiatement dans les commandes d’achat.
                 </p>
               </div>
@@ -3625,7 +3625,7 @@ export function FournisseursModule() {
         >
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-avoir-montant">Montant (MAD)</label>
+              <label className="mb-1 block text-xs text-[#A7AEA8]" htmlFor="modale-avoir-montant">Montant (MAD)</label>
               <input
                 id="modale-avoir-montant"
                 className="champ w-full"
@@ -3638,9 +3638,9 @@ export function FournisseursModule() {
               />
             </div>
             <fieldset>
-              <legend className="mb-1 block text-xs text-[#A7B7A8]">Type d&apos;opération</legend>
+              <legend className="mb-1 block text-xs text-[#A7AEA8]">Type d&apos;opération</legend>
               <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 text-sm text-[#DFE7E2]">
+                <label className="flex items-center gap-2 text-sm text-[#D8DAD5]">
                   <input
                     type="radio"
                     name="modale-avoir-type"
@@ -3649,7 +3649,7 @@ export function FournisseursModule() {
                   />
                   Utilisation (facture / dette)
                 </label>
-                <label className="flex items-center gap-2 text-sm text-[#DFE7E2]">
+                <label className="flex items-center gap-2 text-sm text-[#D8DAD5]">
                   <input
                     type="radio"
                     name="modale-avoir-type"
@@ -3678,7 +3678,7 @@ export function FournisseursModule() {
         >
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-montant">Montant (MAD)</label>
+              <label className="mb-1 block text-xs text-[#A7AEA8]" htmlFor="modale-paiement-montant">Montant (MAD)</label>
               <input
                 id="modale-paiement-montant"
                 className="champ w-full"
@@ -3691,7 +3691,7 @@ export function FournisseursModule() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-mode">Mode de règlement</label>
+              <label className="mb-1 block text-xs text-[#A7AEA8]" htmlFor="modale-paiement-mode">Mode de règlement</label>
               <select
                 id="modale-paiement-mode"
                 className="champ w-full"
@@ -3709,11 +3709,11 @@ export function FournisseursModule() {
                 <option value="traites">Traités</option>
                 <option value="autre">Autre</option>
               </select>
-              <p className="mt-1 text-[10px] text-[#A7B7A8]">Valeurs alignées sur la contrainte de base supplier_payments (mode_check).</p>
+              <p className="mt-1 text-[10px] text-[#A7AEA8]">Valeurs alignées sur la contrainte de base supplier_payments (mode_check).</p>
               {paiement.mode === "cheque" && (
-                <div className="mt-2 rounded-xl border border-[#F2D58A]/30 bg-[#F2D58A]/5 p-3">
-                  <p className="text-xs font-bold text-[#F2D58A]">Chèque fournisseur</p>
-                  <p className="mt-1 text-[11px] text-[#A7B7A8]">Banque: {chequeFournisseur.banque || "—"} · N°: {chequeFournisseur.numero || "—"} · Statut: {chequeFournisseur.statut}</p>
+                <div className="mt-2 rounded-xl border border-[#E8CD9A]/30 bg-[#E8CD9A]/5 p-3">
+                  <p className="text-xs font-bold text-[#E8CD9A]">Chèque fournisseur</p>
+                  <p className="mt-1 text-[11px] text-[#A7AEA8]">Banque: {chequeFournisseur.banque || "—"} · N°: {chequeFournisseur.numero || "—"} · Statut: {chequeFournisseur.statut}</p>
                   <button type="button" className="btn-sec mt-2 min-h-10 px-3 text-xs font-bold" onClick={() => setChequeFournisseurModal(true)}>
                     {chequeFournisseur.numero && chequeFournisseur.banque ? "Modifier les détails du chèque" : "Renseigner le chèque (photo / détails)"}
                   </button>
@@ -3721,7 +3721,7 @@ export function FournisseursModule() {
               )}
             </div>
             <div>
-              <label className="mb-1 block text-xs text-[#A7B7A8]" htmlFor="modale-paiement-ref">Référence (n° chèque, virement…)</label>
+              <label className="mb-1 block text-xs text-[#A7AEA8]" htmlFor="modale-paiement-ref">Référence (n° chèque, virement…)</label>
               <input
                 id="modale-paiement-ref"
                 className="champ w-full"
@@ -3736,9 +3736,9 @@ export function FournisseursModule() {
               <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#31ffb0]/25 bg-[#0a1f18] p-4 shadow-2xl">
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8da298]">Paiement fournisseur par chèque</p>
-                    <h3 className="text-base font-black text-[#F2F7F3]">Détails du chèque émis</h3>
-                    <p className="mt-1 text-xs text-[#A7B7A8]">Fournisseur : <span className="font-semibold text-[#DFE7E2]">{selection?.name ?? "—"}</span> · Facture : <span className="font-semibold text-[#DFE7E2]">{paiement.facture.number}</span></p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8e968f]">Paiement fournisseur par chèque</p>
+                    <h3 className="text-base font-black text-[#EEF1EE]">Détails du chèque émis</h3>
+                    <p className="mt-1 text-xs text-[#A7AEA8]">Fournisseur : <span className="font-semibold text-[#D8DAD5]">{selection?.name ?? "—"}</span> · Facture : <span className="font-semibold text-[#D8DAD5]">{paiement.facture.number}</span></p>
                   </div>
                   <button type="button" onClick={() => setChequeFournisseurModal(false)} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#31ffb0]/20 bg-black/30 text-lg text-[#D9F4E7]">×</button>
                 </div>
@@ -3781,8 +3781,8 @@ export function FournisseursModule() {
                 <div className="mt-3 rounded-xl border border-[#31ffb0]/15 bg-black/20 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-sm font-bold text-[#F2F7F3]">Photo du chèque</p>
-                      <p className="text-[11px] text-[#A7B7A8]">Une seule capture/import. Photo conservée. Reconnaissance automatique uniquement si lecteur compatible configuré ; vérification humaine obligatoire.</p>
+                      <p className="text-sm font-bold text-[#EEF1EE]">Photo du chèque</p>
+                      <p className="text-[11px] text-[#A7AEA8]">Une seule capture/import. Photo conservée. Reconnaissance automatique uniquement si lecteur compatible configuré ; vérification humaine obligatoire.</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <label className="btn-sec inline-flex min-h-11 cursor-pointer items-center px-3 text-xs font-bold">
@@ -3804,14 +3804,14 @@ export function FournisseursModule() {
                     </div>
                   </div>
                   {chequeFournisseur.photoErreur ? <p role="alert" className="mt-2 text-xs text-[#F0A8A4]">{chequeFournisseur.photoErreur}</p> : null}
-                  {chequeFournisseur.analyseInfo ? <p role="status" className="mt-2 text-xs text-[#F2D58A]">{chequeFournisseur.analyseInfo}</p> : null}
-                  {chequeFournisseur.photoPreviewUrl ? <img src={chequeFournisseur.photoPreviewUrl} alt="Photo du chèque fournisseur" className="mt-3 max-h-56 w-full rounded-xl border border-[#31ffb0]/15 object-contain" /> : <p className="mt-2 text-xs text-[#8DA298]">Aucune photo jointe. Saisie manuelle possible.</p>}
+                  {chequeFournisseur.analyseInfo ? <p role="status" className="mt-2 text-xs text-[#E8CD9A]">{chequeFournisseur.analyseInfo}</p> : null}
+                  {chequeFournisseur.photoPreviewUrl ? <img src={chequeFournisseur.photoPreviewUrl} alt="Photo du chèque fournisseur" className="mt-3 max-h-56 w-full rounded-xl border border-[#31ffb0]/15 object-contain" /> : <p className="mt-2 text-xs text-[#8E968F]">Aucune photo jointe. Saisie manuelle possible.</p>}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                   <button type="button" className="btn-sec min-h-11 px-4 text-sm" onClick={() => setChequeFournisseurModal(false)}>Fermer</button>
                   <button type="button" className="btn-or min-h-11 px-4 text-sm" onClick={() => setChequeFournisseurModal(false)}>Valider les détails</button>
                 </div>
-                <p className="mt-2 text-[10px] text-[#8DA298]">Le chèque sera enregistré dans le module central Chèques après confirmation du paiement (aucun double paiement).</p>
+                <p className="mt-2 text-[10px] text-[#8E968F]">Le chèque sera enregistré dans le module central Chèques après confirmation du paiement (aucun double paiement).</p>
               </div>
             </div>
           )}

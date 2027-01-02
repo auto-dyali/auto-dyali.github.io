@@ -19,9 +19,9 @@ function useRows(table: string, select: string, order = "created_at") {
   return { rows, setRows, loading, error };
 }
 
-function Header({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) { return <div className="mb-6"><p className="text-xs uppercase tracking-[0.2em] text-[#A7B7A8]">{eyebrow}</p><h1 className="titre-or mt-1 text-2xl font-extrabold">{title}</h1><p className="mt-1 text-sm text-[#A7B7A8]">{description}</p></div>; }
+function Header({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) { return <div className="mb-6"><p className="text-xs uppercase tracking-[0.2em] text-[#A7AEA8]">{eyebrow}</p><h1 className="titre-or mt-1 text-2xl font-extrabold">{title}</h1><p className="mt-1 text-sm text-[#A7AEA8]">{description}</p></div>; }
 function ErrorBox({ error }: { error: string | null }) { return error ? <p role="alert" className="mb-4 rounded-lg bg-[#C5716B]/15 px-4 py-3 text-sm text-[#C5716B]">{error}</p> : null; }
-function Loading({ loading }: { loading: boolean }) { return loading ? <p className="p-8 text-center text-sm text-[#A7B7A8]">Chargement des données…</p> : null; }
+function Loading({ loading }: { loading: boolean }) { return loading ? <p className="p-8 text-center text-sm text-[#A7AEA8]">Chargement des données…</p> : null; }
 
 
 function Modal({ title, close, children, large = false }: { title: string; close: () => void; children: ReactNode; large?: boolean }) {
@@ -47,12 +47,12 @@ function Submit({ saving, onAnnuler, libelle = "Enregistrer", confirmeAbandon }:
      Enregistrer / Annuler restent accessibles même dans un formulaire long
      (défilement interne de la carte). Cibles tactiles ≥ 44 px. */
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex flex-col-reverse gap-2 border-t border-[#8FB59B]/12 bg-[#2a3533]/97 px-5 py-3 backdrop-blur sm:flex-row sm:justify-end sm:gap-3" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}>
+    <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex flex-col-reverse gap-2 border-t border-[#C6AA78]/12 bg-[#2a3533]/97 px-5 py-3 backdrop-blur sm:flex-row sm:justify-end sm:gap-3" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}>
       {onAnnuler && (
         <button
           type="button"
           onClick={() => { if (confirmeAbandon && !peutAbandonner(confirmeAbandon())) return; onAnnuler(); }}
-          className="min-h-11 rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm font-semibold text-[#DFE7E2] transition hover:bg-[#344440]"
+          className="min-h-11 rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm font-semibold text-[#D8DAD5] transition hover:bg-[#323d37]"
         >
           Annuler
         </button>
@@ -215,30 +215,30 @@ export function CaisseModule() {
     <>
       <Header eyebrow="Finance Supabase" title="Caisse" description="Fond, encaissements réels et dépenses du jour." />
       <ErrorBox error={erreur} />
-      {message && <p role="status" className="mb-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{message}</p>}
       <Loading loading={loading} />
       {!loading && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <article className="carte p-5">
-              <p className="text-xs text-[#A7B7A8]">Fond de caisse</p>
+              <p className="text-xs text-[#A7AEA8]">Fond de caisse</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">{active ? money(active.opening_amount) : "—"}</p>
-              {active && <p className="mt-1 text-xs text-[#A7B7A8]">Ouverte à {heure(active.opened_at)}</p>}
+              {active && <p className="mt-1 text-xs text-[#A7AEA8]">Ouverte à {heure(active.opened_at)}</p>}
             </article>
             <article className="carte p-5">
-              <p className="text-xs text-[#A7B7A8]">Encaissé aujourd’hui</p>
+              <p className="text-xs text-[#A7AEA8]">Encaissé aujourd’hui</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">{money(encaisseJour)}</p>
-              <p className="mt-1 text-xs text-[#A7B7A8]">{encaissements.length} paiement{encaissements.length > 1 ? "s" : ""} réel{encaissements.length > 1 ? "s" : ""}</p>
+              <p className="mt-1 text-xs text-[#A7AEA8]">{encaissements.length} paiement{encaissements.length > 1 ? "s" : ""} réel{encaissements.length > 1 ? "s" : ""}</p>
             </article>
             <article className="carte p-5">
-              <p className="text-xs text-[#A7B7A8]">Dépenses du jour</p>
+              <p className="text-xs text-[#A7AEA8]">Dépenses du jour</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">{money(depenseJour)}</p>
-              <p className="mt-1 text-xs text-[#A7B7A8]">{depensesDuJour.length} ligne{depensesDuJour.length > 1 ? "s" : ""}</p>
+              <p className="mt-1 text-xs text-[#A7AEA8]">{depensesDuJour.length} ligne{depensesDuJour.length > 1 ? "s" : ""}</p>
             </article>
             <article className="carte p-5">
-              <p className="text-xs text-[#A7B7A8]">Solde théorique</p>
+              <p className="text-xs text-[#A7AEA8]">Solde théorique</p>
               <p className="titre-or mt-2 text-2xl font-extrabold">{active ? money(soldeTheorique) : "—"}</p>
-              <p className="mt-1 text-xs text-[#A7B7A8]">{active ? "Fond + encaissé − dépenses" : "Aucune session ouverte"}</p>
+              <p className="mt-1 text-xs text-[#A7AEA8]">{active ? "Fond + encaissé − dépenses" : "Aucune session ouverte"}</p>
             </article>
           </div>
 
@@ -247,7 +247,7 @@ export function CaisseModule() {
               <h2 className="font-bold">Session de caisse</h2>
               {active ? (
                 <>
-                  <p className="mt-4 text-sm text-[#A7B7A8]">Ouverte depuis {heure(active.opened_at)} — solde théorique {money(soldeTheorique)}.</p>
+                  <p className="mt-4 text-sm text-[#A7AEA8]">Ouverte depuis {heure(active.opened_at)} — solde théorique {money(soldeTheorique)}.</p>
                   <button
                     type="button"
                     onClick={() => { setMontantCompte(String(Math.max(soldeTheorique, 0))); setClotureOuverte(true); }}
@@ -262,7 +262,7 @@ export function CaisseModule() {
                     <span>Fond de caisse initial (MAD)</span>
                     <input type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={opening} onChange={(e) => setOpening(e.target.value)} />
                   </label>
-                  <div className="mt-4 flex gap-2"><button type="button" onClick={() => setOpening("")} disabled={saving || opening === ""} className="rounded-lg border border-[#8FB59B]/40 px-4 py-2 text-sm text-[#DFE7E2] disabled:opacity-40">Effacer</button><button type="button" onClick={() => void ouvrirCaisse()} disabled={saving} className="btn-or px-4 py-2 text-sm">Ouvrir la caisse</button></div>
+                  <div className="mt-4 flex gap-2"><button type="button" onClick={() => setOpening("")} disabled={saving || opening === ""} className="rounded-lg border border-[#C6AA78]/40 px-4 py-2 text-sm text-[#D8DAD5] disabled:opacity-40">Effacer</button><button type="button" onClick={() => void ouvrirCaisse()} disabled={saving} className="btn-or px-4 py-2 text-sm">Ouvrir la caisse</button></div>
                 </>
               )}
             </section>
@@ -284,8 +284,8 @@ export function CaisseModule() {
                   <span>Montant (MAD) *</span>
                   <input required type="number" min="0" step="0.01" className="champ" placeholder="0.00" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
                 </label>
-                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#8FB59B]/10 pt-3">
-                  <p className="text-[0.65rem] text-[#8DA298]">* Champs obligatoires — la dépense impacte le solde du jour.</p>
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#C6AA78]/10 pt-3">
+                  <p className="text-[0.65rem] text-[#8E968F]">* Champs obligatoires — la dépense impacte le solde du jour.</p>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setExpense({ label: "", category: "autre", amount: "" })} disabled={saving} className="btn-sec px-4 py-2 text-sm">Annuler</button>
                     <button type="submit" disabled={saving} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer la dépense"}</button>
@@ -297,40 +297,40 @@ export function CaisseModule() {
 
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <section className="carte overflow-hidden">
-              <h2 className="border-b border-[#8FB59B]/10 p-5 font-bold">
-                Dépenses du jour <span className="ml-2 text-xs font-normal text-[#A7B7A8]">− {money(depenseJour)}</span>
+              <h2 className="border-b border-[#C6AA78]/10 p-5 font-bold">
+                Dépenses du jour <span className="ml-2 text-xs font-normal text-[#A7AEA8]">− {money(depenseJour)}</span>
               </h2>
-              <ul className="divide-y divide-[#8FB59B]/10">
+              <ul className="divide-y divide-[#C6AA78]/10">
                 {depensesDuJour.map((d) => (
                   <li key={d.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <span>
                       {d.label}
-                      <span className="ml-2 text-xs text-[#A7B7A8]">{CATEGORIES_DEPENSE[d.category] ?? d.category}</span>
+                      <span className="ml-2 text-xs text-[#A7AEA8]">{CATEGORIES_DEPENSE[d.category] ?? d.category}</span>
                     </span>
-                    <span className="font-semibold text-[#DFE7E2]">− {money(d.amount)}</span>
+                    <span className="font-semibold text-[#D8DAD5]">− {money(d.amount)}</span>
                   </li>
                 ))}
-                {!depensesDuJour.length && <li className="px-5 py-6 text-center text-sm text-[#A7B7A8]">Aucune dépense aujourd’hui.</li>}
+                {!depensesDuJour.length && <li className="px-5 py-6 text-center text-sm text-[#A7AEA8]">Aucune dépense aujourd’hui.</li>}
               </ul>
             </section>
 
             <section className="carte overflow-hidden">
-              <h2 className="border-b border-[#8FB59B]/10 p-5 font-bold">Historique des sessions</h2>
+              <h2 className="border-b border-[#C6AA78]/10 p-5 font-bold">Historique des sessions</h2>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-left text-sm">
-                  <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+                  <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
                     <tr><th className="px-4 py-3">Ouverture</th><th className="px-4 py-3">Fond</th><th className="px-4 py-3">Théorique</th><th className="px-4 py-3">Clôturé</th><th className="px-4 py-3">Écart</th></tr>
                   </thead>
-                  <tbody className="divide-y divide-[#8FB59B]/10">
+                  <tbody className="divide-y divide-[#C6AA78]/10">
                     {sessions.map((s) => {
                       const ecart = s.closing_amount != null && s.expected_amount != null ? Number(s.closing_amount) - Number(s.expected_amount) : null;
                       return (
                         <tr key={s.id}>
-                          <td className="px-4 py-3">{date(s.opened_at)}<p className="text-xs text-[#A7B7A8]">{heure(s.opened_at)}</p></td>
+                          <td className="px-4 py-3">{date(s.opened_at)}<p className="text-xs text-[#A7AEA8]">{heure(s.opened_at)}</p></td>
                           <td className="px-4 py-3">{money(s.opening_amount)}</td>
-                          <td className="px-4 py-3 text-[#A7B7A8]">{s.expected_amount != null ? money(s.expected_amount) : "—"}</td>
-                          <td className="px-4 py-3 text-[#DFE7E2]">{s.closing_amount != null ? money(s.closing_amount) : "En cours"}</td>
-                          <td className={`px-4 py-3 font-semibold ${ecart == null ? "text-[#A7B7A8]" : ecart === 0 ? "text-[#5D9E7F]" : "text-[#C79A6B]"}`}>
+                          <td className="px-4 py-3 text-[#A7AEA8]">{s.expected_amount != null ? money(s.expected_amount) : "—"}</td>
+                          <td className="px-4 py-3 text-[#D8DAD5]">{s.closing_amount != null ? money(s.closing_amount) : "En cours"}</td>
+                          <td className={`px-4 py-3 font-semibold ${ecart == null ? "text-[#A7AEA8]" : ecart === 0 ? "text-[#6FA88B]" : "text-[#D0A35F]"}`}>
                             {ecart == null ? "—" : `${ecart > 0 ? "+" : "−"}${money(Math.abs(ecart))}`}
                           </td>
                         </tr>
@@ -338,7 +338,7 @@ export function CaisseModule() {
                     })}
                   </tbody>
                 </table>
-                {!sessions.length && <p className="p-6 text-center text-sm text-[#A7B7A8]">Aucune session enregistrée.</p>}
+                {!sessions.length && <p className="p-6 text-center text-sm text-[#A7AEA8]">Aucune session enregistrée.</p>}
               </div>
             </section>
           </div>
@@ -347,15 +347,15 @@ export function CaisseModule() {
 
       {clotureOuverte && active && (
         <Modal title="Clôturer la caisse" close={() => setClotureOuverte(false)}>
-          <p className="text-sm text-[#A7B7A8]">
-            Solde théorique calculé à l’instant : <span className="font-bold text-[#DFE7E2]">{money(soldeTheorique)}</span> (fond + encaissements − dépenses du jour).
+          <p className="text-sm text-[#A7AEA8]">
+            Solde théorique calculé à l’instant : <span className="font-bold text-[#D8DAD5]">{money(soldeTheorique)}</span> (fond + encaissements − dépenses du jour).
           </p>
-          <label className="mt-4 grid gap-2 text-sm text-[#A7B7A8]">
+          <label className="mt-4 grid gap-2 text-sm text-[#A7AEA8]">
             Montant compté en caisse (MAD)
             <input type="number" min="0" step="0.01" className="champ" value={montantCompte} onChange={(e) => setMontantCompte(e.target.value)} />
           </label>
           <div className="mt-4 flex justify-end gap-3">
-            <button type="button" onClick={() => setClotureOuverte(false)} className="rounded-lg border border-[#8FB59B]/30 px-4 py-2 text-sm text-[#A7B7A8]">Annuler</button>
+            <button type="button" onClick={() => setClotureOuverte(false)} className="rounded-lg border border-[#C6AA78]/30 px-4 py-2 text-sm text-[#A7AEA8]">Annuler</button>
             <button type="button" disabled={saving} onClick={() => void cloreCaisse()} className="btn-or px-4 py-2 text-sm">{saving ? "Enregistrement…" : "Valider la clôture"}</button>
           </div>
         </Modal>
@@ -377,9 +377,9 @@ type Rdv = {
 };
 
 const STATUT_RDV: Record<string, { label: string; classe: string }> = {
-  confirmed: { label: "Confirmé", classe: "bg-[#8DA298]/15 text-[#8DA298]" },
-  done: { label: "Terminé", classe: "bg-[#A7B7A8]/20 text-[#A7B7A8]" },
-  no_show: { label: "Absent", classe: "bg-[#C79A6B]/15 text-[#C79A6B]" },
+  confirmed: { label: "Confirmé", classe: "bg-[#8E968F]/15 text-[#8E968F]" },
+  done: { label: "Terminé", classe: "bg-[#A7AEA8]/20 text-[#A7AEA8]" },
+  no_show: { label: "Absent", classe: "bg-[#D0A35F]/15 text-[#D0A35F]" },
   cancelled: { label: "Annulé", classe: "bg-[#C5716B]/15 text-[#C5716B]" },
 };
 
@@ -499,7 +499,7 @@ export function PlanningModule() {
     <>
       <Header eyebrow="Organisation Supabase" title="Planning" description="Rendez-vous du jour, statuts réels et affectations." />
       <ErrorBox error={erreur} />
-      {message && <p role="status" className="mb-4 rounded-lg bg-[#5D9E7F]/10 px-4 py-3 text-sm text-[#7FBF9E]">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-lg bg-[#6FA88B]/10 px-4 py-3 text-sm text-[#8FC3A5]">{message}</p>}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {([["jour", "Aujourd’hui"], ["semaine", "Cette semaine"], ["tous", "Tous"]] as const).map(([cle, label]) => (
@@ -507,7 +507,7 @@ export function PlanningModule() {
               key={cle}
               type="button"
               onClick={() => setFiltrePeriode(cle)}
-              className={`rounded-lg border px-3 py-1.5 text-xs ${filtrePeriode === cle ? "border-[#8FB59B]/50 bg-[#8FB59B]/15 text-[#DFE7E2]" : "border-[#8FB59B]/20 text-[#A7B7A8]"}`}
+              className={`rounded-lg border px-3 py-1.5 text-xs ${filtrePeriode === cle ? "border-[#C6AA78]/50 bg-[#C6AA78]/15 text-[#D8DAD5]" : "border-[#C6AA78]/20 text-[#A7AEA8]"}`}
             >
               {label}
             </button>
@@ -521,41 +521,41 @@ export function PlanningModule() {
       </div>
 
       <section className="carte overflow-hidden">
-        <p className="border-b border-[#8FB59B]/10 p-5 text-xs text-[#A7B7A8]">{visibles.length} rendez-vous affichés</p>
+        <p className="border-b border-[#C6AA78]/10 p-5 text-xs text-[#A7AEA8]">{visibles.length} rendez-vous affichés</p>
         <Loading loading={loading} />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]">
+            <thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]">
               <tr><th className="px-4 py-3">Horaire</th><th className="px-4 py-3">Client</th><th className="px-4 py-3">Véhicule</th><th className="px-4 py-3">Technicien</th><th className="px-4 py-3">Canal</th><th className="px-4 py-3">Statut</th><th className="px-4 py-3">Actions</th></tr>
             </thead>
-            <tbody className="divide-y divide-[#8FB59B]/10">
+            <tbody className="divide-y divide-[#C6AA78]/10">
               {visibles.map((rdv) => {
-                const statut = STATUT_RDV[rdv.status] ?? { label: rdv.status, classe: "bg-[#8FB59B]/15 text-[#DFE7E2]" };
+                const statut = STATUT_RDV[rdv.status] ?? { label: rdv.status, classe: "bg-[#C6AA78]/15 text-[#D8DAD5]" };
                 return (
                   <tr key={rdv.id}>
                     <td className="px-4 py-4">
-                      <p className="font-semibold text-[#DFE7E2]">{date(rdv.slot_start)}</p>
-                      <p className="text-xs text-[#A7B7A8]">{heure(rdv.slot_start)} → {heure(rdv.slot_end)}</p>
+                      <p className="font-semibold text-[#D8DAD5]">{date(rdv.slot_start)}</p>
+                      <p className="text-xs text-[#A7AEA8]">{heure(rdv.slot_start)} → {heure(rdv.slot_end)}</p>
                     </td>
                     <td className="px-4 py-4">
                       {rdv.clients?.full_name ?? "Client au comptoir"}
-                      {rdv.notes && <p className="mt-1 max-w-[200px] text-xs text-[#A7B7A8]">{rdv.notes}</p>}
+                      {rdv.notes && <p className="mt-1 max-w-[200px] text-xs text-[#A7AEA8]">{rdv.notes}</p>}
                     </td>
-                    <td className="px-4 py-4 text-[#A7B7A8]">{rdv.vehicles ? `${rdv.vehicles.brand} ${rdv.vehicles.model} · ${rdv.vehicles.plate}` : "—"}</td>
-                    <td className="px-4 py-4 text-[#A7B7A8]">{rdv.employees?.full_name ?? "Non affecté"}</td>
-                    <td className="px-4 py-4 text-xs text-[#A7B7A8]">{CANAUX_RDV[rdv.channel] ?? rdv.channel}</td>
+                    <td className="px-4 py-4 text-[#A7AEA8]">{rdv.vehicles ? `${rdv.vehicles.brand} ${rdv.vehicles.model} · ${rdv.vehicles.plate}` : "—"}</td>
+                    <td className="px-4 py-4 text-[#A7AEA8]">{rdv.employees?.full_name ?? "Non affecté"}</td>
+                    <td className="px-4 py-4 text-xs text-[#A7AEA8]">{CANAUX_RDV[rdv.channel] ?? rdv.channel}</td>
                     <td className="px-4 py-4">
                       <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statut.classe}`}>{statut.label}</span>
                     </td>
                     <td className="px-4 py-4">
                       {rdv.status === "confirmed" ? (
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "done")} className="rounded-lg border border-[#8FB59B]/30 px-2.5 py-1.5 text-xs text-[#DFE7E2] hover:bg-[#8FB59B]/10">Terminé</button>
-                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "no_show")} className="rounded-lg border border-[#C79A6B]/30 px-2.5 py-1.5 text-xs text-[#C79A6B] hover:bg-[#C79A6B]/10">Absent</button>
+                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "done")} className="rounded-lg border border-[#C6AA78]/30 px-2.5 py-1.5 text-xs text-[#D8DAD5] hover:bg-[#C6AA78]/10">Terminé</button>
+                          <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "no_show")} className="rounded-lg border border-[#D0A35F]/30 px-2.5 py-1.5 text-xs text-[#D0A35F] hover:bg-[#D0A35F]/10">Absent</button>
                           <button type="button" disabled={saving} onClick={() => void changerStatut(rdv, "cancelled")} className="rounded-lg border border-[#C5716B]/30 px-2.5 py-1.5 text-xs text-[#C5716B] hover:bg-[#C5716B]/10">Annuler</button>
                         </div>
                       ) : (
-                        <span className="text-xs text-[#A7B7A8]">—</span>
+                        <span className="text-xs text-[#A7AEA8]">—</span>
                       )}
                     </td>
                   </tr>
@@ -563,7 +563,7 @@ export function PlanningModule() {
               })}
             </tbody>
           </table>
-          {!loading && !visibles.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucun rendez-vous pour ce filtre.</p>}
+          {!loading && !visibles.length && <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucun rendez-vous pour ce filtre.</p>}
         </div>
       </section>
 
@@ -652,7 +652,7 @@ h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:
   }
 
   const colonnes: ColonneDataTable<Row>[] = [
-    { cle: "number", libelle: "Facture", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#DFE7E2]">{String(r.number ?? "—")}</span> },
+    { cle: "number", libelle: "Facture", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#D8DAD5]">{String(r.number ?? "—")}</span> },
     { cle: "sales", libelle: "Vente", valeur: (r) => String((r.sales as Row | null)?.reference ?? ""), render: (r) => String((r.sales as Row | null)?.reference ?? "—"), cellClass: "hidden md:table-cell" },
     { cle: "issued_at", libelle: "Date", valeur: (r) => String(date(r.issued_at)), render: (r) => date(r.issued_at) },
     { cle: "total", libelle: "Total", numerique: true, valeur: (r) => money(r.total), render: (r) => money(r.total) },
@@ -671,17 +671,17 @@ export function RapportsModule() {
   /* Session 3 « Next-Generation Premium » — badges de statut premium sémantiques,
      recherche intégrée, pagination moderne, cartes smartphone intelligentes. */
   const colonnes: ColonneDataTable<Row>[] = [
-    { cle: "reference", libelle: "Référence", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#DFE7E2]">{String(r.reference ?? "—")}</span> },
+    { cle: "reference", libelle: "Référence", cartePrimaire: true, render: (r) => <span className="font-semibold text-[#D8DAD5]">{String(r.reference ?? "—")}</span> },
     { cle: "created_at", libelle: "Date", valeur: (r) => String(date(r.created_at)), render: (r) => date(r.created_at) },
     { cle: "status", libelle: "Statut", cartePrimaire: true, valeur: (r) => libellerStatut(r.status as string), render: (r) => <StatutBadge label={libellerStatut(r.status as string)} ton={tonPourStatut(r.status as string)} /> },
     { cle: "total", libelle: "Total", numerique: true, valeur: (r) => money(r.total), render: (r) => money(r.total) },
   ];
-  return <><Header eyebrow="Pilotage Supabase" title="Rapports" description="Indicateurs calculés à partir des ventes enregistrées." /><ErrorBox error={error} /><div className="grid gap-4 sm:grid-cols-3"><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Chiffre d’affaires</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(total)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Encaissé</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(paid)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7B7A8]">Ventes</p><p className="titre-or mt-2 text-2xl font-extrabold">{rows.length}</p></article></div><div className="mt-5"><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une vente (référence, statut)…" vide={{ titre: "Aucune vente enregistrée", détail: "Les ventes du point de vente apparaîtront ici dès la première vente." }} /></div></>;
+  return <><Header eyebrow="Pilotage Supabase" title="Rapports" description="Indicateurs calculés à partir des ventes enregistrées." /><ErrorBox error={error} /><div className="grid gap-4 sm:grid-cols-3"><article className="carte p-5"><p className="text-xs text-[#A7AEA8]">Chiffre d’affaires</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(total)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7AEA8]">Encaissé</p><p className="titre-or mt-2 text-2xl font-extrabold">{money(paid)}</p></article><article className="carte p-5"><p className="text-xs text-[#A7AEA8]">Ventes</p><p className="titre-or mt-2 text-2xl font-extrabold">{rows.length}</p></article></div><div className="mt-5"><DataTable colonnes={colonnes} lignes={rows} chargement={loading} parPage={10} placeholderRecherche="Rechercher une vente (référence, statut)…" vide={{ titre: "Aucune vente enregistrée", détail: "Les ventes du point de vente apparaîtront ici dès la première vente." }} /></div></>;
 }
 
 export function RecentSalesModule() {
   const { rows, loading, error } = useRows("sales", "id, reference, status, total, paid_total, created_at");
-  return <section className="carte mt-6 overflow-hidden"><div className="flex items-center justify-between border-b border-[#8FB59B]/10 p-5"><div><h2 className="font-bold">Dernières ventes</h2><p className="mt-1 text-xs text-[#A7B7A8]">Ventes enregistrées dans Supabase.</p></div><span className="text-xs text-[#A7B7A8]">{rows.length} vente{rows.length > 1 ? "s" : ""}</span></div><ErrorBox error={error} /><Loading loading={loading} />{!loading && <div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead className="bg-[#344440]/50 text-xs uppercase text-[#A7B7A8]"><tr><th className="px-5 py-3">Référence</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Total</th><th className="px-5 py-3">Encaissé</th><th className="px-5 py-3">Date</th></tr></thead><tbody className="divide-y divide-[#8FB59B]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-5 py-4 font-semibold text-[#DFE7E2]">{String(row.reference)}</td><td className="px-5 py-4 text-[#A7B7A8]">{String(row.status)}</td><td className="px-5 py-4 text-[#E8ECE8]">{money(row.total)}</td><td className="px-5 py-4 text-[#A7B7A8]">{money(row.paid_total)}</td><td className="px-5 py-4 text-[#A7B7A8]">{date(row.created_at)}</td></tr>)}</tbody></table>{!rows.length && <p className="p-8 text-center text-sm text-[#A7B7A8]">Aucune vente enregistrée.</p>}</div>}</section>;
+  return <section className="carte mt-6 overflow-hidden"><div className="flex items-center justify-between border-b border-[#C6AA78]/10 p-5"><div><h2 className="font-bold">Dernières ventes</h2><p className="mt-1 text-xs text-[#A7AEA8]">Ventes enregistrées dans Supabase.</p></div><span className="text-xs text-[#A7AEA8]">{rows.length} vente{rows.length > 1 ? "s" : ""}</span></div><ErrorBox error={error} /><Loading loading={loading} />{!loading && <div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead className="bg-[#323d37]/50 text-xs uppercase text-[#A7AEA8]"><tr><th className="px-5 py-3">Référence</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Total</th><th className="px-5 py-3">Encaissé</th><th className="px-5 py-3">Date</th></tr></thead><tbody className="divide-y divide-[#C6AA78]/10">{rows.map((row) => <tr key={String(row.id)}><td className="px-5 py-4 font-semibold text-[#D8DAD5]">{String(row.reference)}</td><td className="px-5 py-4 text-[#A7AEA8]">{String(row.status)}</td><td className="px-5 py-4 text-[#D8DAD5]">{money(row.total)}</td><td className="px-5 py-4 text-[#A7AEA8]">{money(row.paid_total)}</td><td className="px-5 py-4 text-[#A7AEA8]">{date(row.created_at)}</td></tr>)}</tbody></table>{!rows.length && <p className="p-8 text-center text-sm text-[#A7AEA8]">Aucune vente enregistrée.</p>}</div>}</section>;
 }
 
 export function ParametresModule() {
@@ -703,8 +703,8 @@ export function ParametresModule() {
         <section className="carte p-8"><Loading loading /></section>
       ) : data ? (
         <form onSubmit={save} className="carte max-w-3xl p-6">
-          <h2 className="font-bold text-[#E8ECE8]">Identité &amp; coordonnées</h2>
-          <p className="mt-1 text-xs text-[#A7B7A8]">Ces informations apparaissent sur les documents, tickets et communications de l’établissement.</p>
+          <h2 className="font-bold text-[#D8DAD5]">Identité &amp; coordonnées</h2>
+          <p className="mt-1 text-xs text-[#A7AEA8]">Ces informations apparaissent sur les documents, tickets et communications de l’établissement.</p>
 
           <fieldset className="form-section mt-4">
             <legend>Identité de l’établissement</legend>
@@ -738,10 +738,10 @@ export function ParametresModule() {
             </div>
           </fieldset>
 
-          {message && <p role="status" className="mt-4 text-sm text-[#7FBF9E]">{message}</p>}
+          {message && <p role="status" className="mt-4 text-sm text-[#8FC3A5]">{message}</p>}
           {erreurEnreg && <p role="alert" className="mt-4 text-sm text-[#F0A8A4]">{erreurEnreg}</p>}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[0.65rem] text-[#8DA298]">Les changements sont appliqués à l’établissement connecté.</p>
+            <p className="text-[0.65rem] text-[#8E968F]">Les changements sont appliqués à l’établissement connecté.</p>
             <div className="flex gap-2">
               <button type="button" disabled={saving || !data || !initial || JSON.stringify(initial) === JSON.stringify(data)} onClick={() => { setData(initial); setMessage(null); setErreurEnreg(null); }} className="btn-sec min-h-11 px-4 py-2 text-sm disabled:opacity-40">Annuler</button>
               <button type="submit" disabled={saving} className="btn-or min-h-11 px-5 py-2 text-sm">{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</button>

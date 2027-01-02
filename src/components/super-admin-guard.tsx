@@ -90,7 +90,7 @@ export function SuperAdminGuard({ children, titre = "zone" }: { children: ReactN
 
   if (etat === "chargement") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#252D2D] text-sm text-[#A7B7A8]">
+      <main className="flex min-h-screen items-center justify-center bg-[#111514] text-sm text-[#A7AEA8]">
         Vérification de la session…
       </main>
     );
@@ -109,9 +109,9 @@ export function SuperAdminGuard({ children, titre = "zone" }: { children: ReactN
   const versConnexion = etat === "refuse" || etat === "session";
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#252D2D] p-6 text-center">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#111514] p-6 text-center">
       <p className="text-sm text-[#C5716B]">{message}</p>
-      {detail && <p className="max-w-xl text-xs text-[#A7B7A8]">{detail}</p>}
+      {detail && <p className="max-w-xl text-xs text-[#A7AEA8]">{detail}</p>}
       <button
         type="button"
         onClick={() => (versConnexion ? router.replace("/connexion/") : window.location.reload())}

@@ -431,17 +431,17 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
           data-testid="chatbot-flottant-bouton"
           className={cn(
             "group relative flex h-12 w-12 items-center justify-center rounded-full transition-transform duration-200 hover:-translate-y-0.5 hover:scale-[1.06] active:scale-95 motion-reduce:hover:transform-none sm:h-14 sm:w-14",
-            ouvert && "ring-2 ring-[#E9D998]/60",
+            ouvert && "ring-2 ring-[#E6D3A0]/60",
           )}
         >
           <span aria-hidden className="absolute inset-0 rounded-full shadow-[0_10px_26px_-6px_rgba(233,217,152,0.45),0_4px_10px_rgba(0,0,0,0.5)]" />
-          <span aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-b from-[#4E615B] via-[#2C3735] to-[#161D1B] ring-1 ring-[#E9D998]/60" />
+          <span aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-b from-[#4E615B] via-[#29322E] to-[#161D1B] ring-1 ring-[#E6D3A0]/60" />
           <span aria-hidden className="absolute left-[16%] right-[40%] top-[8%] h-[28%] rounded-full bg-gradient-to-b from-white/35 to-white/0 blur-[2px]" />
           <svg viewBox="0 0 32 32" className="relative h-6 w-6 sm:h-7 sm:w-7" aria-hidden>
             <defs>
               <linearGradient id="chatbotRobotCorps" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#FFF7D6" />
-                <stop offset="45%" stopColor="#E9D998" />
+                <stop offset="45%" stopColor="#E6D3A0" />
                 <stop offset="100%" stopColor="#B3A05C" />
               </linearGradient>
               <linearGradient id="chatbotRobotVisiere" x1="0" y1="0" x2="0" y2="1">
@@ -483,22 +483,22 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
           dir={langueUI === "ar" ? "rtl" : "ltr"}
           data-testid="chatbot-fenetre"
           className={cn(
-            "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-[#8FB59B]/30 bg-[#252D2D] shadow-2xl",
+            "fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-[#C6AA78]/30 bg-[#111514] shadow-2xl",
             "chatbot-fenetre h-[min(72vh,560px)]",
             mode === "super-admin" && "chatbot-fenetre chatbot-fenetre--sa",
           )}
         >
           {/* En-tête */}
-          <header className="flex items-start gap-3 border-b border-[#8FB59B]/15 bg-[#2C3735] px-4 py-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E9D998]/10">
-              <Icone nom="ia" taille={20} couleur="#E9D998" />
+          <header className="flex items-start gap-3 border-b border-[#C6AA78]/15 bg-[#29322E] px-4 py-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E6D3A0]/10">
+              <Icone nom="ia" taille={20} couleur="#E6D3A0" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="truncate text-sm font-extrabold text-[#E8ECE8]">{L.titre}</h2>
-              <p className="truncate text-[11px] text-[#A7B7A8]">{L.sousTitre}</p>
+              <h2 className="truncate text-sm font-extrabold text-[#D8DAD5]">{L.titre}</h2>
+              <p className="truncate text-[11px] text-[#A7AEA8]">{L.sousTitre}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <div className="flex overflow-hidden rounded-lg border border-[#8FB59B]/30" role="group" aria-label="Langue">
+              <div className="flex overflow-hidden rounded-lg border border-[#C6AA78]/30" role="group" aria-label="Langue">
                 {(["fr", "ar"] as const).map((lg) => (
                   <button
                     key={lg}
@@ -507,7 +507,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
                     aria-pressed={langueUI === lg}
                     className={cn(
                       "px-2 py-1 text-[10px] font-bold uppercase transition",
-                      langueUI === lg ? "bg-[#8FB59B] text-[#252D2D]" : "text-[#A7B7A8] hover:bg-[#344440]",
+                      langueUI === lg ? "bg-[#C6AA78] text-[#111514]" : "text-[#A7AEA8] hover:bg-[#323d37]",
                     )}
                   >
                     {lg === "fr" ? "FR" : "AR"}
@@ -519,7 +519,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
                 onClick={() => setOuvert(false)}
                 aria-label={L.fermerFenetre}
                 title={L.fermerFenetre}
-                className="flex h-11 w-11 items-center justify-center rounded-lg text-[#A7B7A8] transition hover:bg-[#344440] hover:text-[#E8ECE8]"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-[#A7AEA8] transition hover:bg-[#323d37] hover:text-[#D8DAD5]"
               >
                 <span className="sr-only">Fermer</span>
                 <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -530,15 +530,15 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
           </header>
 
           {/* Bandeau mode / liens */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8FB59B]/10 bg-[#252D2D] px-4 py-2 text-[10px] text-[#A7B7A8]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C6AA78]/10 bg-[#111514] px-4 py-2 text-[10px] text-[#A7AEA8]">
             <span>{role === "saas_admin" ? (langueUI === "ar" ? "وضع المدير العام — إحصائيات مجمعة فقط" : "Mode Super Admin — statistiques agrégées uniquement") : L.modeLocal}</span>
             <span className="flex items-center gap-2">
               {mode === "super-admin" || role === "saas_admin" ? (
-                <Link href="/super-admin/whatsapp" className="text-[#E9D998] underline-offset-2 hover:underline" onClick={() => setOuvert(false)}>
+                <Link href="/super-admin/whatsapp" className="text-[#E6D3A0] underline-offset-2 hover:underline" onClick={() => setOuvert(false)}>
                   {L.lienConsole}
                 </Link>
               ) : (
-                <Link href="/tableau-de-bord/assistant" className="text-[#E9D998] underline-offset-2 hover:underline" onClick={() => setOuvert(false)}>
+                <Link href="/tableau-de-bord/assistant" className="text-[#E6D3A0] underline-offset-2 hover:underline" onClick={() => setOuvert(false)}>
                   {L.lienAssistant}
                 </Link>
               )}
@@ -547,24 +547,24 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
 
           {/* Messages */}
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
-            {messagesAffiches.length === 0 && <p className="text-xs text-[#A7B7A8]">{L.vide}</p>}
+            {messagesAffiches.length === 0 && <p className="text-xs text-[#A7AEA8]">{L.vide}</p>}
             {messagesAffiches.map((m) => (
               <article key={m.id} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
                 <div
                   dir="auto"
                   className={cn(
                     "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-6",
-                    m.role === "user" ? "bg-[#8FB59B]/20 text-[#E8ECE8]" : "bg-[#344440]/80 text-[#E8ECE8]",
+                    m.role === "user" ? "bg-[#C6AA78]/20 text-[#D8DAD5]" : "bg-[#323d37]/80 text-[#D8DAD5]",
                     m.bloquee && "border border-[#C5716B]/40",
                   )}
                 >
                   <p className="whitespace-pre-line break-words">{m.texte}</p>
                   {m.lignes && m.lignes.length > 0 && (
-                    <ul className="mt-2 divide-y divide-[#8FB59B]/10 border-t border-[#8FB59B]/10">
+                    <ul className="mt-2 divide-y divide-[#C6AA78]/10 border-t border-[#C6AA78]/10">
                       {m.lignes.map((l, i) => (
                         <li key={i} className="flex flex-wrap justify-between gap-2 py-1.5 text-xs">
-                          <span className="text-[#E8ECE8]">{l.gauche}</span>
-                          <span className="font-semibold text-[#DFE7E2]">{l.droite}</span>
+                          <span className="text-[#D8DAD5]">{l.gauche}</span>
+                          <span className="font-semibold text-[#D8DAD5]">{l.droite}</span>
                         </li>
                       ))}
                     </ul>
@@ -573,20 +573,20 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
                     <Link
                       href={m.lien.href}
                       onClick={() => setOuvert(false)}
-                      className="mt-2 inline-block rounded-lg border border-[#8DA298]/40 px-2.5 py-1 text-xs text-[#8DA298] hover:bg-[#344440]"
+                      className="mt-2 inline-block rounded-lg border border-[#8E968F]/40 px-2.5 py-1 text-xs text-[#8E968F] hover:bg-[#323d37]"
                     >
                       {m.lien.label} →
                     </Link>
                   )}
                 </div>
                 {m.role === "assistant" && (
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[#A7B7A8]">
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[#A7AEA8]">
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5",
-                        m.mode === "ia" ? "bg-[#E9D998]/15 text-[#E9D998]" :
+                        m.mode === "ia" ? "bg-[#E6D3A0]/15 text-[#E6D3A0]" :
                         m.mode === "fallback" ? "bg-[#D6A34D]/15 text-[#D6A34D]" :
-                        "bg-[#8FB59B]/10 text-[#A7B7A8]",
+                        "bg-[#C6AA78]/10 text-[#A7AEA8]",
                       )}
                     >
                       {m.mode === "ia"
@@ -595,7 +595,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
                           ? L.modeFallback
                           : L.modeLocal}
                     </span>
-                    {m.transfertHumain && <span className="rounded-full bg-[#8FB59B]/15 px-2 py-0.5 text-[#C9EEDA]">{L.transfert}</span>}
+                    {m.transfertHumain && <span className="rounded-full bg-[#C6AA78]/15 px-2 py-0.5 text-[#C9EEDA]">{L.transfert}</span>}
                     {m.bloquee && <span className="rounded-full bg-[#C5716B]/15 px-2 py-0.5 text-[#F0B7B2]">{L.blocage}</span>}
                     {m.horodatage && <span>{horodatage(m.horodatage)}</span>}
                   </div>
@@ -603,11 +603,11 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
               </article>
             ))}
             {attente && (
-              <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs text-[#A7B7A8]">
+              <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs text-[#A7AEA8]">
                 <span className="inline-flex gap-1" aria-hidden>
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E9D998] [animation-delay:0ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E9D998] [animation-delay:150ms]" />
-                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E9D998] [animation-delay:300ms]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E6D3A0] [animation-delay:0ms]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E6D3A0] [animation-delay:150ms]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#E6D3A0] [animation-delay:300ms]" />
                 </span>
                 {L.analyse}
               </div>
@@ -616,8 +616,8 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
           </div>
 
           {/* Questions rapides */}
-          <div className="border-t border-[#8FB59B]/10 px-4 py-2">
-            <p className="mb-1.5 text-[10px] uppercase tracking-[0.14em] text-[#A7B7A8]">{L.aideRapide}</p>
+          <div className="border-t border-[#C6AA78]/10 px-4 py-2">
+            <p className="mb-1.5 text-[10px] uppercase tracking-[0.14em] text-[#A7AEA8]">{L.aideRapide}</p>
             <div className="flex flex-wrap gap-1.5">
               {questionsRapides.map((q) => (
                 <button
@@ -626,7 +626,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
                   disabled={attente}
                   onClick={() => void envoyer(q.question)}
                   title={L.suggestion(q.label)}
-                  className="rounded-full border border-[#8FB59B]/25 px-2.5 py-1 text-[11px] text-[#DFE7E2] transition hover:bg-[#8FB59B]/15 disabled:opacity-40"
+                  className="rounded-full border border-[#C6AA78]/25 px-2.5 py-1 text-[11px] text-[#D8DAD5] transition hover:bg-[#C6AA78]/15 disabled:opacity-40"
                 >
                   {q.label}
                 </button>
@@ -639,7 +639,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
           )}
 
           {/* Saisie */}
-          <form onSubmit={soumettre} className="flex items-center gap-2 border-t border-[#8FB59B]/15 px-3 py-3">
+          <form onSubmit={soumettre} className="flex items-center gap-2 border-t border-[#C6AA78]/15 px-3 py-3">
             <input
               value={saisie}
               onChange={(e) => setSaisie(e.target.value)}
@@ -658,7 +658,7 @@ export function ChatbotFlottant({ mode = "pro" }: { mode?: "pro" | "super-admin"
             </button>
           </form>
 
-          <p className="border-t border-[#8FB59B]/10 px-4 py-2 text-[10px] leading-4 text-[#8da298]">
+          <p className="border-t border-[#C6AA78]/10 px-4 py-2 text-[10px] leading-4 text-[#8e968f]">
             {L.avertissement}
             {persistance === "indisponible" && <><br />{L.nonPersiste}</>}
             {persistance === "memoire" && <><br />{L.memoire}</>}

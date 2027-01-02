@@ -145,24 +145,24 @@ export default function SupportPage() {
       />
 
       <section className="mt-6 grid gap-4 sm:grid-cols-3">
-        <article className="carte-premium p-5"><p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Tickets ouverts</p><p className="titre-or mt-2 text-3xl font-extrabold">{ouverts}</p></article>
-        <article className="carte-premium p-5"><p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Priorité haute / urgente</p><p className="titre-or mt-2 text-3xl font-extrabold">{urgents}</p></article>
-        <article className="carte-premium p-5"><p className="text-xs uppercase tracking-[0.18em] text-[#A7B7A8]">Total</p><p className="titre-or mt-2 text-3xl font-extrabold">{tickets.length}</p></article>
+        <article className="carte-premium p-5"><p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Tickets ouverts</p><p className="titre-or mt-2 text-3xl font-extrabold">{ouverts}</p></article>
+        <article className="carte-premium p-5"><p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Priorité haute / urgente</p><p className="titre-or mt-2 text-3xl font-extrabold">{urgents}</p></article>
+        <article className="carte-premium p-5"><p className="text-xs uppercase tracking-[0.18em] text-[#A7AEA8]">Total</p><p className="titre-or mt-2 text-3xl font-extrabold">{tickets.length}</p></article>
       </section>
 
       <div className="carte-premium mt-6 grid gap-3 p-4 sm:grid-cols-4">
-        <label className="text-xs text-[#A7B7A8] sm:col-span-2">
+        <label className="text-xs text-[#A7AEA8] sm:col-span-2">
           Recherche
           <input type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Sujet, message, entreprise, catégorie…" className="champ mt-1 min-h-11 w-full" aria-label="Rechercher un ticket" />
         </label>
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           Statut
           <select value={filtreStatut} onChange={(e) => setFiltreStatut(e.target.value)} className="champ mt-1 min-h-11">
             <option value="tous">Tous</option>
             {STATUTS.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
-        <label className="text-xs text-[#A7B7A8]">
+        <label className="text-xs text-[#A7AEA8]">
           Priorité
           <select value={filtrePriorite} onChange={(e) => setFiltrePriorite(e.target.value)} className="champ mt-1 min-h-11">
             <option value="toutes">Toutes</option>
@@ -187,12 +187,12 @@ export default function SupportPage() {
             <ul className="space-y-2">
               {visibles.map((t) => (
                 <li key={t.id}>
-                  <button type="button" onClick={() => setSelection(t)} className={`w-full rounded-xl border p-3 text-left transition ${selection?.id === t.id ? "border-[#8FB59B] bg-[#344440]" : "border-[#8FB59B]/15 bg-[#2C3735] hover:border-[#8FB59B]/40"}`}>
+                  <button type="button" onClick={() => setSelection(t)} className={`w-full rounded-xl border p-3 text-left transition ${selection?.id === t.id ? "border-[#C6AA78] bg-[#323d37]" : "border-[#C6AA78]/15 bg-[#29322E] hover:border-[#C6AA78]/40"}`}>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-[#E8ECE8]">{t.subject}</p>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] uppercase ${t.priority === "urgent" ? "bg-[#C5716B]/20 text-[#C5716B]" : t.priority === "high" ? "bg-[#D6A34D]/20 text-[#D6A34D]" : "bg-[#344440] text-[#A7B7A8]"}`}>{t.priority}</span>
+                      <p className="truncate text-sm font-semibold text-[#D8DAD5]">{t.subject}</p>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] uppercase ${t.priority === "urgent" ? "bg-[#C5716B]/20 text-[#C5716B]" : t.priority === "high" ? "bg-[#D6A34D]/20 text-[#D6A34D]" : "bg-[#323d37] text-[#A7AEA8]"}`}>{t.priority}</span>
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-[#A7B7A8]">{t.establishments?.name ?? "Sans établissement"} · {t.status} · {dateFrCourte(t.created_at)}</p>
+                    <p className="mt-1 truncate text-[11px] text-[#A7AEA8]">{t.establishments?.name ?? "Sans établissement"} · {t.status} · {dateFrCourte(t.created_at)}</p>
                   </button>
                 </li>
               ))}
@@ -202,31 +202,31 @@ export default function SupportPage() {
           {/* Détail */}
           <div className="carte-premium p-5 lg:col-span-3">
             {!selection ? (
-              <p className="text-sm text-[#A7B7A8]">Sélectionnez un ticket pour voir ses échanges et y répondre.</p>
+              <p className="text-sm text-[#A7AEA8]">Sélectionnez un ticket pour voir ses échanges et y répondre.</p>
             ) : (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="font-bold text-[#E8ECE8]">{selection.subject}</h2>
-                    <p className="mt-1 text-[11px] text-[#A7B7A8]">{selection.establishments?.name ?? "Sans établissement"} · {selection.category} · {dateFrCourte(selection.created_at)}</p>
+                    <h2 className="font-bold text-[#D8DAD5]">{selection.subject}</h2>
+                    <p className="mt-1 text-[11px] text-[#A7AEA8]">{selection.establishments?.name ?? "Sans établissement"} · {selection.category} · {dateFrCourte(selection.created_at)}</p>
                   </div>
                   <select value={selection.status} onChange={(e) => void changerStatut(e.target.value)} className="champ min-h-9 py-1 text-xs" aria-label="Statut du ticket">
                     {STATUTS.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
-                <p className="mt-4 rounded-lg bg-[#2C3735] p-3 text-sm text-[#E8ECE8]">{selection.body}</p>
+                <p className="mt-4 rounded-lg bg-[#29322E] p-3 text-sm text-[#D8DAD5]">{selection.body}</p>
 
                 <div className="mt-4">
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7B7A8]">Échanges</p>
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-[#A7AEA8]">Échanges</p>
                   <ul className="mt-2 max-h-56 space-y-2 overflow-y-auto pr-1">
-                    {chargementMsgs && <li className="text-xs text-[#A7B7A8]">Chargement…</li>}
+                    {chargementMsgs && <li className="text-xs text-[#A7AEA8]">Chargement…</li>}
                     {messages.map((m) => (
-                      <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.is_staff ? "ml-6 bg-[#8FB59B]/15 text-[#D0C6AE]" : "mr-6 bg-[#344440]/60 text-[#E8ECE8]"}`}>
-                        <p className="text-[10px] uppercase text-[#A7B7A8]">{m.is_staff ? "Équipe AUTO DYALI" : "Client"} · {new Date(m.created_at).toLocaleString("fr-FR")}</p>
+                      <li key={m.id} className={`rounded-lg px-3 py-2 text-sm ${m.is_staff ? "ml-6 bg-[#C6AA78]/15 text-[#C6AA78]" : "mr-6 bg-[#323d37]/60 text-[#D8DAD5]"}`}>
+                        <p className="text-[10px] uppercase text-[#A7AEA8]">{m.is_staff ? "Équipe AUTO DYALI" : "Client"} · {new Date(m.created_at).toLocaleString("fr-FR")}</p>
                         <p className="mt-1">{m.body}</p>
                       </li>
                     ))}
-                    {!chargementMsgs && messages.length === 0 && <li className="text-xs text-[#A7B7A8]">Aucun échange pour ce ticket.</li>}
+                    {!chargementMsgs && messages.length === 0 && <li className="text-xs text-[#A7AEA8]">Aucun échange pour ce ticket.</li>}
                   </ul>
                 </div>
 

@@ -19,10 +19,10 @@ export type Toast = {
 };
 
 const TYPE_STYLE: Record<ToastType, { bg: string; text: string; border: string; icon: string }> = {
-  success: { bg: "bg-[#5D9E7F]/15", text: "text-[#5D9E7F]", border: "border-[#5D9E7F]/30", icon: "✓" },
+  success: { bg: "bg-[#6FA88B]/15", text: "text-[#6FA88B]", border: "border-[#6FA88B]/30", icon: "✓" },
   error:   { bg: "bg-[#C5716B]/15", text: "text-[#C5716B]", border: "border-[#C5716B]/30", icon: "✕" },
   warning: { bg: "bg-[#D6A34D]/15", text: "text-[#D6A34D]", border: "border-[#D6A34D]/30", icon: "⚠" },
-  info:    { bg: "bg-[#8FB59B]/15", text: "text-[#8FB59B]", border: "border-[#8FB59B]/30", icon: "ℹ" },
+  info:    { bg: "bg-[#C6AA78]/15", text: "text-[#C6AA78]", border: "border-[#C6AA78]/30", icon: "ℹ" },
 };
 
 const ToastContext = createContext<{ addToast: (t: Omit<Toast, "id">) => string; removeToast: (id: string) => void } | null>(null);
@@ -61,19 +61,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             return (
               <div
                 key={t.id}
-                className={`pointer-events-auto flex items-start gap-3 rounded-lg border border-[#8FB59B]/30 px-4 py-3 min-w-[300px] max-w-[450px] shadow-lg shadow-[#000]/40 backdrop-blur-sm transition-all duration-300 ${style.bg} ${style.border}`}
+                className={`pointer-events-auto flex items-start gap-3 rounded-lg border border-[#C6AA78]/30 px-4 py-3 min-w-[300px] max-w-[450px] shadow-lg shadow-[#000]/40 backdrop-blur-sm transition-all duration-300 ${style.bg} ${style.border}`}
               >
-                <div className="shrink-0 mt-0.5 text-[#E8ECE8] font-bold">{style.icon}</div>
+                <div className="shrink-0 mt-0.5 text-[#D8DAD5] font-bold">{style.icon}</div>
                 <div className="flex-1 min-w-0">
                   <div className={`${style.text} font-bold text-sm leading-tight`}>{t.title}</div>
                   {t.message && (
-                    <div className="text-[#A7B7A8] text-xs mt-0.5 leading-tight">{t.message}</div>
+                    <div className="text-[#A7AEA8] text-xs mt-0.5 leading-tight">{t.message}</div>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => removeToast(t.id)}
-                  className="ml-2 shrink-0 rounded bg-[#344440]/30 px-1.5 py-1 text-xs text-[#A7B7A8] hover:text-[#E8ECE8]"
+                  className="ml-2 shrink-0 rounded bg-[#323d37]/30 px-1.5 py-1 text-xs text-[#A7AEA8] hover:text-[#D8DAD5]"
                   aria-label="Fermer la notification"
                 >
                   ✕

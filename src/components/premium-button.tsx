@@ -42,7 +42,7 @@ export const PremiumButton = forwardRef<HTMLButtonElement, PropsPremiumButton>(
       // États disabled
       disabled && "cursor-not-allowed opacity-50 pointer-events-none",
       // Focus visible (accessibilité)
-      "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6fb894] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1a2420]",
+      "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C6AA78] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111514]",
       className,
     ]
       .filter(Boolean)
@@ -50,21 +50,21 @@ export const PremiumButton = forwardRef<HTMLButtonElement, PropsPremiumButton>(
 
     const variantClasses: Record<PremiumButtonVariant, string> = {
       principale: [
-        // Émeraude satinée avec relief 3D
-        "bg-gradient-to-b from-[#6fa88b] via-[#55896f] to-[#43705a] text-[#04120c]",
-        "border border-[#5d9e7f]/60",
-        "shadow-[0_4px_0_#2e4038,0_10px_22px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-4px_8px_rgba(0,0,0,0.14)]",
-        "hover:-translate-y-px hover:brightness-110 active:translate-y-[2px] active:shadow-[0_1px_0_#2e4038,0_4px_10px_rgba(0,0,0,0.28),inset_0_2px_6px_rgba(0,0,0,0.2)]",
-        "focus:ring-[#6fb894]",
+        // SIGNATURE — champagne brossé satiné avec relief 3D (accent précieux)
+        "bg-gradient-to-b from-[#d8c096] via-[#c6aa78] to-[#ab8f60] text-[#171914]",
+        "border border-[#C6AA78]/45",
+        "shadow-[0_4px_0_#8a744e,0_10px_22px_rgba(0,0,0,0.32),0_4px_14px_rgba(198,170,120,0.12),inset_0_1px_0_rgba(255,255,255,0.30),inset_0_-4px_8px_rgba(0,0,0,0.12)]",
+        "hover:-translate-y-px hover:brightness-108 active:translate-y-[2px] active:shadow-[0_1px_0_#8a744e,0_4px_10px_rgba(0,0,0,0.28),inset_0_2px_6px_rgba(0,0,0,0.18)]",
+        "focus:ring-[#C6AA78]",
       ].join(" "),
       secondaire: [
-        // Graphite avec bordure satinée
-        "bg-gradient-to-b from-[#3a4a44] to-[#2a3a34] text-[#DFE7E2]",
-        "border border-[#8FB59B]/30",
+        // SIGNATURE — graphite titane avec bordure satinée champagne
+        "bg-gradient-to-b from-[#36413d] to-[#2d3733] text-[#D8DAD5]",
+        "border border-[#C6AA78]/25",
         "shadow-[0_2px_6px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.05)]",
-        "hover:from-[#4a5a54] hover:to-[#3a4a44] hover:border-[#8FB59B]/50 hover:shadow-[0_3px_10px_rgba(0,0,0,0.3)]",
-        "active:from-[#2a3a34] active:to-[#1a2a24] active:shadow-[0_1px_3px_rgba(0,0,0,0.2)]",
-        "focus:ring-[#8FB59B]",
+        "hover:from-[#3e4a45] hover:to-[#36413d] hover:border-[#C6AA78]/45 hover:shadow-[0_3px_10px_rgba(0,0,0,0.3)]",
+        "active:from-[#2d3733] active:to-[#232b28] active:shadow-[0_1px_3px_rgba(0,0,0,0.2)]",
+        "focus:ring-[#C6AA78]",
       ].join(" "),
       danger: [
         // Rouge satiné (non fluorescent)
@@ -76,13 +76,13 @@ export const PremiumButton = forwardRef<HTMLButtonElement, PropsPremiumButton>(
         "focus:ring-[#d47a76]",
       ].join(" "),
       tertiaire: [
-        // Champagne discret
-        "bg-gradient-to-b from-[#d6c58f] to-[#b8a670] text-[#1a1610]",
-        "border border-[#d4b36a]/50",
-        "shadow-[0_2px_6px_rgba(212,179,106,0.3),inset_0_1px_0_rgba(255,255,255,0.2)]",
-        "hover:from-[#e0d0a0] hover:to-[#c8b680] hover:shadow-[0_3px_10px_rgba(212,179,106,0.4)]",
-        "active:from-[#c6b580] active:to-[#a89660] active:shadow-[0_1px_3px_rgba(212,179,106,0.25)]",
-        "focus:ring-[#d6c58f]",
+        // SIGNATURE — champagne discret : graphite chaud, texte champagne
+        "bg-gradient-to-b from-[#3a4038] to-[#2f352e] text-[#D5BC91]",
+        "border border-[#C6AA78]/35",
+        "shadow-[0_2px_6px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.06)]",
+        "hover:from-[#444b41] hover:to-[#3a4038] hover:border-[#C6AA78]/55 hover:shadow-[0_3px_10px_rgba(0,0,0,0.3)]",
+        "active:from-[#2f352e] active:to-[#262b25] active:shadow-[0_1px_3px_rgba(0,0,0,0.2)]",
+        "focus:ring-[#C6AA78]",
       ].join(" "),
     };
 
