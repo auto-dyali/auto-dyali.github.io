@@ -313,11 +313,13 @@ test("icône IA dédiée ajoutée à icones.tsx (distincte de WhatsApp)", () => 
   vrai(/^\s*ia:\s*\(/m.test(ico), "tracé ia");
   vrai(/\bwhatsapp:\s*\(/m.test(ico), "whatsapp conservé");
 });
-test("chatbot flottant monté dans shell-app (PRO) et super-admin-module-page (Super Admin)", () => {
+test("chatbot flottant monté dans shell-app (PRO) et super-admin-shell (Super Admin, toutes les pages)", () => {
   const shell = lire("src/components/shell-app.tsx");
-  const mod = lire("src/components/super-admin-module-page.tsx");
+  const shellSa = lire("src/components/super-admin-shell.tsx");
   vrai(/<ChatbotFlottant mode="pro"/.test(shell), "PRO");
-  vrai(/<ChatbotFlottant mode="super-admin"/.test(mod), "Super Admin");
+  // Une instance unique au niveau du shell Super Admin — toutes les pages
+  // (vue générale, modules, souscription) y ont accès, y compris le dashboard.
+  vrai(/<ChatbotFlottant mode="super-admin"/.test(shellSa), "Super Admin (shell global)");
 });
 test("pages Super Admin : ModulePage unique + console réelle + aucun contenu privé", () => {
   const waPage = lire("src/app/super-admin/whatsapp/page.tsx");
