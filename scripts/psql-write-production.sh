@@ -397,8 +397,10 @@ controles_prealables() {
         echo "REFUS : audit_psr_has_permission existe déjà — S-01/S-02 déjà appliqué (ne pas rejouer)." >&2
         return 3
       fi
-      if [ "${guards:-0}" != "0" ]; then
-        echo "REFUS : ${guards} policy(s) '*_guard' existent déjà — S-01/S-02 a déjà été appliquée (ne pas rejouer)." >&2
+      # NB : seules les policies audit_psr_* s'appliquent à S-01/S-02 — les 6 policies
+      # *_guard de B-02 (20261211090000) existent déjà après l'étape 1 du pack et doivent être ignorées ici.
+      if [ "$(lire_valeur_sql "select count(*)::int as v from pg_policy where polname like 'audit_psr_%';")" != "0" ]; then
+        echo "REFUS : $(lire_valeur_sql "select count(*)::int as v from pg_policy where polname like 'audit_psr_%';") policy(s) 'audit_psr_*' existent déjà — S-01/S-02 a déjà été appliquée (ne pas rejouer)." >&2
         return 3
       fi
       ;;
