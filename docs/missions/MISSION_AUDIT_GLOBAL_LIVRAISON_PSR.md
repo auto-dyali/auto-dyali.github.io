@@ -18,7 +18,7 @@
 | Corrections locales | **TERMINÉ** — 2 migrations Staging + 2 migrations Production préparées + resynchronisation Edge Function |
 | Application Staging | **VALIDÉ** — migrations `20270101120000` et `20270101121000` appliquées, enregistrées, sauvegardes générées |
 | Tests fonctionnels réels Staging | **VALIDÉ** — **63/63 PASS**, nettoyage vérifié `0|0|0|0|0|0|0|0` |
-| Tests techniques locaux | **TESTÉ (2027-01-01)** — tsc 0 ; ESLint 0 (53 warnings) ; `npm test` **397/398** (échec `create-member-account` préexistant, confirmé sur base propre) ; Vitest unitaire **166/166** ; build Next (Turbopack) 80 pages OK |
+| Tests techniques locaux | **TESTÉ (2027-01-02)** — tsc 0 ; ESLint 0 (53 warnings) ; `npm test` **398/398** (échec `create-member-account` résolu : ajout contrôle minuscule + `caractère spécial`) ; Vitest unitaire **166/166** ; build Next (Turbopack) 80 pages OK |
 | Validation Production | **NON TESTÉ fonctionnellement / LECTURE SEULE uniquement** — aucune écriture autorisée |
 | État Production actuel | **NO-GO** (faille permissions serveur active, B-02 absent, modules annoncés incomplets, drift forfait SILVER) |
 | Décision de livraison | **GO SOUS CONDITIONS** — livraison PSR possible **uniquement après** application en Production du pack validé Staging (GO Production explicite requis) et recette des 9 parcours |
@@ -211,7 +211,7 @@ Voir `docs/missions/preuves/audit-psr-livraison/PRODUCTION_PACK.md` :
 
 | Test | Commande / méthode | Résultat | Statut |
 |---|---|---|---|
-| Suite Node | `npm test` | **397/398 pass** — 1 échec `create-member-account : complexité complète` (préexistant, confirmé sur base propre via `git stash`) | TESTÉ |
+| Suite Node | `npm test` | **398/398 pass** — échec `create-member-account` résolu (ajout minuscule + `caractère spécial`, alignement sur le contrat des 4 Edge Functions) | TESTÉ |
 | TypeScript | `npx tsc --noEmit` | exit **0** | TESTÉ |
 | ESLint global | `npm run lint` | 0 erreur, 53 warnings (base inchangée) | TESTÉ |
 | Build Next (Turbopack) | `npm run build` | exit **0**, 80 pages statiques | TESTÉ |
